@@ -1,0 +1,15 @@
+/* ============================================================
+ * 우리집 관리 — 기기/로컬 전용 설정 덮어쓰기 (선택)
+ * ------------------------------------------------------------
+ * 이 파일을 config.local.js 로 복사해서 값을 채우면 config.js 보다 우선합니다.
+ * config.local.js 는 .gitignore 에 들어 있어 GitHub에 올라가지 않습니다.
+ * Supabase anon key 자체는 공개되어도 안전한 키이므로 config.js 에 바로
+ * 넣어도 됩니다. (비공개로 두고 싶은 값만 여기에)
+ * ============================================================ */
+window.APP_CONFIG = Object.assign(window.APP_CONFIG || {}, {
+  SUPABASE_URL: "https://YOUR-PROJECT-REF.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....(anon public key)",
+  QUOTES_FUNCTION_URL: "https://YOUR-PROJECT-REF.supabase.co/functions/v1/quotes",
+  AI_FUNCTION_URL: "https://YOUR-PROJECT-REF.supabase.co/functions/v1/ai-assistant",
+  SYNC_POLL_MS: 4000
+});
