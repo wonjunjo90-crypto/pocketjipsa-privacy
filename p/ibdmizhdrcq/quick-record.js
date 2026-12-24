@@ -544,9 +544,9 @@
     } else if (QR.state === 'preview') {
       var badge = QR.source === 'free'
         ? '<span class="qr-badge free" id="qrSourceBadge">⚡ 0원 로컬 인식 · AI 호출 0회</span>'
-        : '<span class="qr-badge" id="qrSourceBadge">✨ AI 인식 결과 (저장 전 확인)</span>';
+        : '<span class="qr-badge" id="qrSourceBadge">✨ AI 인식</span>';
       html = '<div class="qr-result" id="qrResult">' +
-        '<div class="qr-result-head"><span>' + (QR.source === 'free' ? '인식 결과 (저장 전 확인)' : 'AI 인식 결과 (저장 전 확인)') + '</span>' + badge + '</div>' +
+        '<div class="qr-result-head"><span>인식 결과 (저장 전 확인)</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a) {
           var ln = actionLine(a);
           return '<div class="qr-line"><span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span>' + esc(ln.text) + '</span></div>';
