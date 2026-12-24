@@ -558,18 +558,102 @@
     return 'food';
   }
 
-  function classifyReceiptItem(name) {
+  // 🧠 AI 정밀 분석이 저장한 범용 학습 규칙: 키워드 → target tab / subzone
+  //    (예: "비타민D" → med, "삼겹살" → fridge:freezer, "세탁세제" → pantry:laundry, "냉동만두" → fridge:freezer)
+  var LEARNED_TAB_RE = /^(fridge|pantry|med|gamja|home|subs|asset|events|car)(?::\s*([a-z_]+))?$/;
+  function findLearnedTabRule(text, parsedRules) {
+    var tNorm = normKey(text || '');
+    if (!tNorm || !parsedRules || !parsedRules.length) return null;
+    var best = null;
+    for (var i = 0; i < parsedRules.length; i++) {
+      var r = parsedRules[i];
+      if (!r || r.field !== 'tab') continue;
+      var res = String(r.result || '').trim();
+      var m = LEARNED_TAB_RE.exec(res);
+      if (!m) continue;
+      var kw = normKey(r.keyword);
+      if (!kw || kw.length < 2) continue;
+      var hit = tNorm.indexOf(kw) >= 0 || (kw.indexOf(tNorm) >= 0 && tNorm.length >= 2);
+      if (!hit) continue;
+      var score = kw.length + (tNorm === kw ? 100 : 0);
+      if (!best || score > best.score) best = { tab: m[1], sub: m[2] || '', keyword: String(r.keyword || ''), result: res, score: score, source: r.source || '' };
+    }
+    return best;
+  }
+  function buildLearnedTabAction(name, tab, info, date, note) {
+    var amt = Math.max(0, Math.round(Number(info && info.amount) || 0));
+    var nm = String(name || '').trim();
+    if (!nm) return null;
+    if (tab === 'med') return { kind: 'med_item', tab: 'med', title: nm, data: { name: nm, owner: '', times: '', note: note }, _originSource: 'free_ocr' };
+    if (tab === 'gamja') return { kind: 'pet_log', tab: 'gamja', title: nm, data: { date: date || '', title: nm, note: note }, _originSource: 'free_ocr' };
+    if (tab === 'home') return { kind: 'home_contract', tab: 'home', title: nm, data: { contractType: '', name: nm, address: '', deposit: 0, monthlyRent: 0, maintenance: 0, startDate: '', endDate: '', depositInsurance: '', landlord: '', note: note }, _originSource: 'free_ocr' };
+    if (tab === 'subs') {
+      if (!(amt > 0)) return null;
+      return { kind: 'sub_item', tab: 'subs', title: nm, data: { name: nm, amount: amt, payDay: '', category: '기타', note: note }, _originSource: 'free_ocr' };
+    }
+    if (tab === 'asset') {
+      if (!(amt > 0)) return null;
+      return { kind: 'asset_item', tab: 'asset', title: nm, data: { assetType: 'saving', name: nm, balance: amt, qty: 0, symbol: '', avgPrice: 0, note: note }, _originSource: 'free_ocr' };
+    }
+    if (tab === 'events') return { kind: 'event_item', tab: 'events', title: nm, data: { eventType: 'calendar', name: nm, date: date || '', amount: 0, note: note }, _originSource: 'free_ocr' };
+    if (tab === 'car') return { kind: 'car_info', tab: 'car', title: nm, data: { model: nm, odo: 0, insExp: '', inspExp: '' }, _originSource: 'free_ocr' };
+    return null;
+  }
+  // 글 안에 AI가 학습한 다른 탭 품목 키워드가 있으면 해당 탭 항목도 같이 제안한다 (로컬 파서·무료 OCR 공통)
+  function buildLearnedTextTabActions(combined, parsed, date, parsedRules, existingActions) {
+    var out = [];
+    var tNorm = normKey(combined || '');
+    if (!tNorm || !parsedRules || !parsedRules.length) return out;
+    var used = {};
+    (existingActions || []).forEach(function (a) {
+      var nm = normKey((a && a.data && (a.data.name || a.data.title)) || (a && a.title) || '');
+      if (nm) used[nm] = true;
+      if (a && a.kind === 'tx') used['tx'] = true;
+    });
+    var seenKw = {};
+    for (var i = 0; i < parsedRules.length && out.length < 5; i++) {
+      var r = parsedRules[i];
+      if (!r || r.field !== 'tab') continue;
+      var m = LEARNED_TAB_RE.exec(String(r.result || '').trim());
+      if (!m) continue;
+      if (m[1] === 'fridge' || m[1] === 'pantry') continue;   // 냉장·팬트리는 구매내역 품목 분류가 처리
+      var kw = normKey(r.keyword);
+      if (!kw || kw.length < 2 || seenKw[kw]) continue;
+      if (tNorm.indexOf(kw) < 0) continue;
+      if (used[kw]) continue;
+      var act = buildLearnedTabAction(String(r.keyword), m[1], { amount: parsed && parsed.amount, qty: 1 }, date, '무료 OCR (0원) · 학습 규칙');
+      if (act) { out.push(act); seenKw[kw] = true; used[kw] = true; }
+    }
+    return out;
+  }
+
+  function classifyReceiptItem(name, parsedRules) {
     var s = String(name || ''), i;
+    var rules = parsedRules;
+    if (rules == null) {
+      try { rules = parseRuleObjects(readRulesFromStorage()); } catch (e0) { rules = []; }
+    }
+    // 🧠 AI가 분류해 학습한 품목 키워드 규칙(키워드 → 탭/구역) 우선
+    var learned = findLearnedTabRule(s, rules);
+    if (learned) {
+      if (learned.tab === 'fridge') return { target: 'fridge', zone: learned.sub || 'fridge', keyword: learned.keyword, byRule: true };
+      if (learned.tab === 'pantry') return { target: 'pantry', cat: learned.sub || 'food', keyword: learned.keyword, byRule: true };
+      return { target: learned.tab, tab: learned.tab, keyword: learned.keyword, byRule: true };
+    }
     for (i = 0; i < ITEM_FREEZER_WORDS.length; i++) if (s.indexOf(ITEM_FREEZER_WORDS[i]) >= 0) return { target: 'fridge', zone: 'freezer', keyword: ITEM_FREEZER_WORDS[i] };
     for (i = 0; i < ITEM_PANTRY_STRONG_WORDS.length; i++) if (s.indexOf(ITEM_PANTRY_STRONG_WORDS[i]) >= 0) return { target: 'pantry', cat: pantryCatOf(s), keyword: ITEM_PANTRY_STRONG_WORDS[i] };
     for (i = 0; i < ITEM_FRIDGE_WORDS.length; i++) if (s.indexOf(ITEM_FRIDGE_WORDS[i]) >= 0) return { target: 'fridge', zone: 'fridge', keyword: ITEM_FRIDGE_WORDS[i] };
     return { target: 'pantry', cat: pantryCatOf(s), keyword: '' };
   }
 
-  function buildReceiptItemActions(items, date) {
+  function buildReceiptItemActions(items, date, parsedRules) {
     var out = [];
+    var rules = parsedRules;
+    if (rules == null) {
+      try { rules = parseRuleObjects(readRulesFromStorage()); } catch (e0) { rules = []; }
+    }
     (items || []).forEach(function (it) {
-      var cls = classifyReceiptItem(it.name);
+      var cls = classifyReceiptItem(it.name, rules);
       var note = '영수증 구매' + (date ? ' · ' + date : '');
       if (cls.target === 'fridge') {
         out.push({
@@ -581,12 +665,16 @@
           },
           _originSource: 'free_ocr', _receiptItem: true
         });
-      } else {
+      } else if (cls.target === 'pantry') {
         out.push({
           kind: 'pantry_item', tab: 'pantry', title: it.name,
           data: { name: it.name, cat: cls.cat || 'food', qty: it.qty, minQty: 1, loc: '', note: note },
           _originSource: 'free_ocr', _receiptItem: true
         });
+      } else {
+        // 🧠 학습 규칙으로 다른 탭(약·영양제 · 반려동물 · 구독 · 자산 · 경조사 · 집 · 차량)에 배정
+        var a = buildLearnedTabAction(it.name, cls.target, { amount: it.amount, qty: it.qty }, date, note);
+        if (a) { a._receiptItem = true; out.push(a); }
       }
     });
     return out;
@@ -843,11 +931,11 @@
     var textNorm = normKey(combined);
     // 영수증 구매내역 → 냉장고·팬트리 품목 자동 추출 (OCR 본문만 사용)
     var receiptItems = extractReceiptItems(splitLines(rawText));
-    var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0 };
+    var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0, other: 0 };
     receiptItems.forEach(function (it) {
-      var cl = classifyReceiptItem(it.name);
-      it.target = cl.target; it.zone = cl.zone || ''; it.cat = cl.cat || ''; it.matchedKeyword = cl.keyword || '';
-      if (cl.target === 'fridge') receiptCounts.fridge++; else receiptCounts.pantry++;
+      var cl = classifyReceiptItem(it.name, parsedRules);
+      it.target = cl.target; it.zone = cl.zone || ''; it.cat = cl.cat || ''; it.matchedKeyword = cl.keyword || ''; it.byRule = !!cl.byRule;
+      if (cl.target === 'fridge') receiptCounts.fridge++; else if (cl.target === 'pantry') receiptCounts.pantry++; else receiptCounts.other++;
     });
 
     // 분류: 학습 규칙 > 키워드 사전
@@ -912,9 +1000,15 @@
         });
       }
     }
-    // 영수증 구매내역 품목 → 냉장고·팬트리 항목 N건 추가
-    var itemActions = buildReceiptItemActions(receiptItems, parsed.date || todayStr);
+    // 영수증 구매내역 품목 → 냉장고·팬트리(또는 학습된 다른 탭) 항목 N건 추가
+    var itemActions = buildReceiptItemActions(receiptItems, parsed.date || todayStr, parsedRules);
     for (var ia = 0; ia < itemActions.length; ia++) actions.push(itemActions[ia]);
+    // 🧠 로컬 파서: 글 안에 AI가 학습한 다른 탭 품목 키워드가 있으면 그 탭 항목도 함께 제안
+    //    (예: "비타민D 12,000원" → 💊 약·영양제) — 저장 전 미리보기에서 사용자가 확인·수정한다
+    try {
+      var learnedLineActs = buildLearnedTextTabActions(combined, parsed, parsed.date || todayStr, parsedRules, actions);
+      for (var la = 0; la < learnedLineActs.length; la++) actions.push(learnedLineActs[la]);
+    } catch (eLt) {}
 
     var summary;
     if (level === 'high') {
@@ -1256,6 +1350,10 @@
     parsePaymentText: parsePaymentText,
     parseRuleObjects: parseRuleObjects,
     findLearned: findLearned,
+    findLearnedTabRule: findLearnedTabRule,
+    buildLearnedTabAction: buildLearnedTabAction,
+    classifyReceiptItem: classifyReceiptItem,
+    buildReceiptItemActions: buildReceiptItemActions,
     classifyCategory: classifyCategory,
     readRulesFromStorage: readRulesFromStorage,
     buildResult: buildResult,

@@ -60,10 +60,20 @@
     parent_birthday: '가족 생신 D-day'
   };
   // 📄 PDF 서류 첨부: 무료 OCR은 이미지 전용이라 PDF가 담기면 자동으로 AI 정밀 분석으로 보낸다.
-  //   · 비용 방어: 사진 1장 = 1장, PDF 1쪽 = 1장 (총 3장 초과 시 선택 차단 · 1쪽당 크레딧 1장 차감)
+  //   · 스토어판: 비용 방어 — 사진 1장 = 1장, PDF 1쪽 = 1장 (총 3장 초과 시 선택 차단 · 1쪽당 크레딧 1장 차감 · PDF 3MB 이하)
+  //   · 전용판(personal): 3쪽 제한·크레딧 문구 없음. PDF 최대 20쪽 · 20MB까지 받고,
+  //     서버 1회 상한(3단위 · PDF 3MB)에 맞춰 클라이언트에서 3쪽씩(용량 크면 2·1쪽씩) 자동 분할해 순차 호출한 뒤 결과를 합친다.
   var AI_PDF_MAX_BYTES = 6 * 1024 * 1024;
   var AI_MAX_PDF_PAGES = AI_MAX_PHOTOS;
   var AI_PAGE_LIMIT_MSG = 'PDF는 1회 최대 3쪽까지만 분석할 수 있어요 (핵심 페이지만 캡처하거나 나눠 올려 주세요)';
+  var AI_PDF_MAX_BYTES_PERSONAL = 20 * 1024 * 1024;   // 전용판: PDF 1개 최대 20MB
+  var AI_MAX_PDF_PAGES_PERSONAL = 20;                  // 전용판: PDF 1회 최대 20쪽
+  var AI_MAX_PHOTOS_PERSONAL = 9;                      // 전용판: 사진 최대 9장 (3장씩 나눠 호출)
+  var AI_CHUNK_UNITS = 3;                              // 서버 1회 요청 상한 (이미지 1 · PDF 1쪽 = 1단위)
+  var AI_CHUNK_PDF_BYTES = 3 * 1024 * 1024;            // 서버 1회 PDF 상한 3MB
+  function maxPhotos() { return isPersonal() ? AI_MAX_PHOTOS_PERSONAL : AI_MAX_PHOTOS; }
+  function maxPdfBytes() { return isPersonal() ? AI_PDF_MAX_BYTES_PERSONAL : AI_PDF_MAX_BYTES; }
+  function maxPdfPages() { return isPersonal() ? AI_MAX_PDF_PAGES_PERSONAL : AI_MAX_PDF_PAGES; }
   var LEARNABLE_FIELDS = {
     category: '카테고리', method: '결제 방식', who: '결제자', fixed: '고정비 여부',
     zone: '보관 위치', cat: '팬트리 분류', owner: '사용자', walletName: '충전페이',
@@ -108,7 +118,7 @@
       result: null, questions: [], answerMap: {}, answerLog: [],
       actions: [], viewHistory: [], applied: null, busy: false,
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
-      needCredits: 0, lastAdReward: null, serverUsage: null
+      needCredits: 0, lastAdReward: null, serverUsage: null, progress: null
     };
   }
 
@@ -172,7 +182,7 @@
   function readPdfFile(file) {
     return new Promise(function (resolve, reject) {
       if (!isPdfFile(file)) { reject(new Error('not_pdf')); return; }
-      if (file.size > AI_PDF_MAX_BYTES) { reject(new Error('pdf_too_large')); return; }
+      if (file.size > maxPdfBytes()) { reject(new Error('pdf_too_large')); return; }
       var reader = new FileReader();
       reader.onerror = function () { reject(new Error('read_failed')); };
       reader.onload = function () {
@@ -182,14 +192,140 @@
         } else if (/^data:[^,]*;base64,/i.test(url)) {
           url = url.replace(/^data:[^,]*,/, 'data:application/pdf;base64,');
         } else { reject(new Error('read_failed')); return; }
-        resolve({
+        var pdfItem = {
           isPdf: true, dataUrl: url, mimeType: 'application/pdf',
           name: String(file.name || '문서.pdf'), size: Number(file.size) || 0,
           pages: estimatePdfPages(url)
-        });
+        };
+        // 전용판: 페이지 수를 정확히 알기 위해 pdf-lib 로 한 번 더 센다 (압축 객체 스트림 PDF 대비)
+        if (isPersonal() && window.PDFLib && typeof window.PDFLib.PDFDocument === 'function') {
+          try {
+            window.PDFLib.PDFDocument.load(dataUrlToBytes(url), { ignoreEncryption: true }).then(function (doc) {
+              var n = doc.getPageCount();
+              if (n > 0) pdfItem.pages = n;
+              resolve(pdfItem);
+            }).catch(function () { resolve(pdfItem); });
+            return;
+          } catch (e) {}
+        }
+        resolve(pdfItem);
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  /* ---------- 📄 전용판 PDF 자동 분할 (pdf-lib · 최대 3쪽 / 3MB 묶음) ---------- */
+  function dataUrlToBytes(dataUrl) {
+    var b64 = String(dataUrl || '');
+    var idx = b64.indexOf(',');
+    if (idx >= 0) b64 = b64.slice(idx + 1);
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  function bytesToBase64(bytes) {
+    var bin = '';
+    var CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CH, bytes.length)));
+    }
+    return btoa(bin);
+  }
+  function bytesToPdfDataUrl(bytes) {
+    return 'data:application/pdf;base64,' + bytesToBase64(bytes);
+  }
+  // PDF 한 개를 서버 상한(3쪽 · 3MB)에 맞는 조각들로 나눈다. 3쪽이 3MB를 넘으면 2쪽 → 1쪽으로 줄여 시도.
+  function splitPdfToServerParts(im) {
+    var totalPages = pdfUnitPages(im);
+    var tooBig = function (p) { return (p.pages || 0) > AI_CHUNK_UNITS || (p.size || 0) > AI_CHUNK_PDF_BYTES; };
+    if (!tooBig(im)) {
+      return Promise.resolve([{ item: im, pages: Math.max(1, totalPages), pageFrom: 1, pageTo: totalPages }]);
+    }
+    if (!window.PDFLib || typeof window.PDFLib.PDFDocument !== 'function') {
+      return Promise.reject(new Error('pdf_split_unavailable'));
+    }
+    var srcBytes;
+    try { srcBytes = dataUrlToBytes(im.dataUrl); } catch (e) { return Promise.reject(new Error('pdf_split_failed')); }
+    return window.PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true }).then(function (srcDoc) {
+      var total = srcDoc.getPageCount();
+      if (!total) throw new Error('pdf_split_failed');
+      var parts = [];
+      var start = 0;
+      function next() {
+        if (start >= total) return Promise.resolve(parts);
+        var tryN = Math.min(AI_CHUNK_UNITS, total - start);
+        function attempt(n) {
+          var idxs = [];
+          for (var k = 0; k < n; k++) idxs.push(start + k);
+          return window.PDFLib.PDFDocument.create().then(function (outDoc) {
+            return outDoc.copyPages(srcDoc, idxs).then(function (copied) {
+              copied.forEach(function (p) { outDoc.addPage(p); });
+              return outDoc.save();
+            });
+          }).then(function (bytes) {
+            if (bytes.length > AI_CHUNK_PDF_BYTES && n > 1) return attempt(n - 1);
+            if (bytes.length > AI_CHUNK_PDF_BYTES) throw new Error('pdf_page_too_large');
+            parts.push({
+              item: {
+                isPdf: true, isPdfPart: true, dataUrl: bytesToPdfDataUrl(bytes), mimeType: 'application/pdf',
+                name: im.name, size: bytes.length, pages: n
+              },
+              pages: n, pageFrom: start + 1, pageTo: start + n
+            });
+            start += n;
+            return next();
+          });
+        }
+        return attempt(tryN);
+      }
+      return next();
+    }).catch(function (err) {
+      if (err && (err.message === 'pdf_page_too_large' || err.message === 'pdf_split_failed')) throw err;
+      // 암호화·손상 PDF 등은 원본이 서버 상한 안이면 그대로 보낸다
+      if (!tooBig(im)) return [{ item: im, pages: Math.max(1, totalPages), pageFrom: 1, pageTo: totalPages }];
+      throw new Error('pdf_split_failed');
+    });
+  }
+  // 개인판: 첨부 전체를 서버 1회 상한(3단위 · PDF 3MB)에 맞는 요청 묶음으로 나눈다.
+  function buildPersonalRequestChunks(imgs) {
+    return Promise.all(imgs.map(function (im) {
+      if (!isPdfItem(im)) return Promise.resolve([{ item: im, units: 1 }]);
+      return splitPdfToServerParts(im).then(function (parts) {
+        return parts.map(function (p, i) {
+          var u = { item: p.item, units: Math.max(1, p.pages || 1) };
+          if (p.item.isPdfPart) { u.pdfPartNo = i + 1; u.pageFrom = p.pageFrom; u.pageTo = p.pageTo; }
+          return u;
+        });
+      });
+    })).then(function (groups) {
+      var flat = [].concat.apply([], groups);
+      var chunks = [], cur = [], curUnits = 0;
+      flat.forEach(function (u) {
+        if (cur.length && curUnits + u.units > AI_CHUNK_UNITS) { chunks.push(cur); cur = []; curUnits = 0; }
+        cur.push(u); curUnits += u.units;
+      });
+      if (cur.length) chunks.push(cur);
+      return chunks;
+    });
+  }
+  function chunkToImagesPayload(chunk) {
+    return chunk.map(function (u) {
+      return { imageBase64: u.item.dataUrl, mimeType: u.item.mimeType || 'image/jpeg' };
+    });
+  }
+  function chunkNoteSuffix(chunk, index, total) {
+    if (total <= 1) return '';
+    var ranges = [];
+    chunk.forEach(function (u) {
+      if (u.item && isPdfItem(u.item)) {
+        var from = u.pageFrom || 1, to = u.pageTo || (u.pageFrom ? u.pageFrom + (u.pages || 1) - 1 : (u.item.pages || 1));
+        ranges.push('PDF ' + (u.item.name || '문서') + ' ' + from + (to > from ? '~' + to : '') + '쪽');
+      } else {
+        ranges.push('사진 1장');
+      }
+    });
+    return '\n[첨부 분할 ' + (index + 1) + '/' + total + ' — ' + ranges.join(', ') + '] 이 묶음의 자료만 정리해서 JSON 으로 답해 주세요. (전체 자료의 다른 부분은 다른 요청에서 처리됩니다)';
   }
   function normalizeName(v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); }
   function people() {
@@ -729,7 +865,9 @@
   function photoTrayHtml() {
     var imgs = imagesOf();
     if (!imgs.length) {
-      return '<label class="ai-upload" for="aiFileInput"><span style="font-size:26px;">📷</span><strong>카메라 촬영 · 갤러리 사진 · 결제 캡처 · PDF 서류 선택</strong><span>영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF<br>한 번에 최대 3쪽까지 (사진 1장·PDF 1쪽 = 크레딧 1장) · PDF 3MB 이하 · ⚡ 무료 OCR은 0원</span></label><input type="file" id="aiFileInput" accept="image/*,.pdf,application/pdf" multiple style="display:none;">';
+      return '<label class="ai-upload" for="aiFileInput"><span style="font-size:26px;">📷</span><strong>카메라 촬영 · 갤러리 사진 · 결제 캡처 · PDF 서류 선택</strong><span>' + (isPersonal()
+        ? '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF<br>사진·PDF 여러 장 무제한 분석 · PDF 최대 20쪽 · 20MB 이하 · ⚡ 무료 OCR은 0원'
+        : '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF<br>한 번에 최대 3쪽까지 (사진 1장·PDF 1쪽 = 크레딧 1장) · PDF 3MB 이하 · ⚡ 무료 OCR은 0원') + '</span></label><input type="file" id="aiFileInput" accept="image/*,.pdf,application/pdf" multiple style="display:none;">';
     }
     return '<div class="ai-thumb-grid">' + imgs.map(function (im, i) {
       var isPdf = isPdfItem(im);
@@ -748,7 +886,7 @@
     }).join('') + '</div>' +
       '<div class="ai-btn-row" style="justify-content:space-between;">' +
         '<label class="btn-soft" style="height:36px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 10px;">다른 사진 고르기<input type="file" id="aiFileInput2" accept="image/*,.pdf,application/pdf" multiple hidden></label>' +
-        '<span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + '/' + AI_MAX_PHOTOS + '장 담김</span>' +
+        '<span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + (isPersonal() ? '장 담김' : '/' + AI_MAX_PHOTOS + '장 담김') + '</span>' +
       '</div>';
   }
 
@@ -758,12 +896,15 @@
     var dis = canAnalyze() ? '' : 'disabled style="opacity:.45;"';
     var cost = Math.max(1, totalUnits(imgs));
     var sumTxt = attachmentSummary(imgs);
+    var personal = isPersonal();
     return '' +
-      '<div class="ai-step">1 / 3 · 사진·PDF(최대 3쪽) 또는 메모 올리기</div>' +
+      '<div class="ai-step">' + (personal ? '1 / 3 · 사진·PDF 여러 장 또는 메모 올리기' : '1 / 3 · 사진·PDF(최대 3쪽) 또는 메모 올리기') + '</div>' +
       creditStatusHtml() +
       htmlNotice() +
       '<div class="ai-hybrid-info">⚡ <b>결제 캡처·영수증</b>은 폰 안에서 <b>무료 OCR(0원)</b>로 바로 읽고, <b>실물 사진·애매한 것</b>은 <b>✨ AI 정밀 분석</b>으로 보내요.</div>' +
-      (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">📄 <b>PDF 서류</b>가 담겨 있어요 — 무료 OCR은 이미지 전용이라 <b>✨ AI 정밀 분석</b>으로 바로 판독해요. <b>사진 1장·PDF 1쪽 = 크레딧 1장</b> · 1회 최대 <b>3쪽</b>까지 (3MB 이하)</div>' : '') +
+      (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
+        ? '📄 <b>PDF 서류</b>가 담겨 있어요 — 무료 OCR은 이미지 전용이라 <b>✨ AI 정밀 분석</b>으로 바로 판독해요. <b>전용판은 여러 쪽 PDF를 자동으로 나눠 분석해 한 번에 정리</b>해요 (최대 20쪽 · 20MB)'
+        : '📄 <b>PDF 서류</b>가 담겨 있어요 — 무료 OCR은 이미지 전용이라 <b>✨ AI 정밀 분석</b>으로 바로 판독해요. <b>사진 1장·PDF 1쪽 = 크레딧 1장</b> · 1회 최대 <b>3쪽</b>까지 (3MB 이하)') + '</div>' : '') +
       htmlError() +
       photoTrayHtml() +
       (sumTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(sumTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)') + '</div>' : '') +
@@ -781,16 +922,19 @@
     S.error = '';
     S.notice = '';
     var cur = imagesOf();
-    var room = AI_MAX_PHOTOS - cur.length;
+    var cap = maxPhotos();
+    var room = cap - cur.length;
     if (files.length > room) {
       if (room <= 0) {
-        S.error = '사진은 최대 ' + AI_MAX_PHOTOS + '장까지 담을 수 있어요. (지금 ' + cur.length + '장 담김)';
+        S.error = isPersonal()
+          ? '한 번에 최대 ' + cap + '개까지 담을 수 있어요. (지금 ' + cur.length + '개 담김)'
+          : '사진은 최대 ' + AI_MAX_PHOTOS + '장까지 담을 수 있어요. (지금 ' + cur.length + '장 담김)';
         renderModal();
         return;
       }
       S.error = (cur.length === 0)
-        ? '한 번에 AI 분석은 최대 ' + AI_MAX_PHOTOS + '장까지예요. 선택한 ' + files.length + '장 중 처음 ' + room + '장만 담았어요.'
-        : '사진은 최대 ' + AI_MAX_PHOTOS + '장까지 담을 수 있어요. ' + files.length + '장 중 ' + room + '장만 더 담았어요.';
+        ? (isPersonal() ? '한 번에 AI 분석은 최대 ' + cap + '개까지예요. 선택한 ' + files.length + '개 중 처음 ' + room + '개만 담았어요.' : '한 번에 AI 분석은 최대 ' + AI_MAX_PHOTOS + '장까지예요. 선택한 ' + files.length + '장 중 처음 ' + room + '장만 담았어요.')
+        : (isPersonal() ? '최대 ' + cap + '개까지 담을 수 있어요. ' + files.length + '개 중 ' + room + '개만 더 담았어요.' : '사진은 최대 ' + AI_MAX_PHOTOS + '장까지 담을 수 있어요. ' + files.length + '장 중 ' + room + '장만 더 담았어요.');
       files = files.slice(0, room);
     }
     var keepError = S.error;
@@ -802,8 +946,28 @@
         return makePhotoThumb(im.dataUrl, 128).then(function (t) { if (t) im.thumb = t; return im; });
       }));
     }).then(function (imgs) {
-      // 📄 비용 방어: 사진 1장 + PDF 1쪽 = 1장 — 총 3장(쪽)을 넘으면 첨부를 받지 않는다.
       var curImgs = imagesOf();
+      if (isPersonal()) {
+        // 🏠 전용판: PDF 3쪽 제한 없음 — 대신 PDF 1회 20쪽 · 20MB, 사진 9장까지 (서버 상한에 맞춰 자동 분할 호출)
+        var all = curImgs.concat(imgs);
+        var photoN = all.filter(function (x) { return !isPdfItem(x); }).length;
+        var pdfPages = all.reduce(function (s, x) { return s + (isPdfItem(x) ? pdfUnitPages(x) : 0); }, 0);
+        if (photoN > AI_MAX_PHOTOS_PERSONAL) {
+          S.error = '전용판 사진은 한 번에 최대 ' + AI_MAX_PHOTOS_PERSONAL + '장까지 담을 수 있어요. (지금 ' + photoN + '장)';
+          S.view = 'input'; renderModal(); return;
+        }
+        if (pdfPages > AI_MAX_PDF_PAGES_PERSONAL) {
+          S.error = '전용판은 PDF를 한 번에 최대 ' + AI_MAX_PDF_PAGES_PERSONAL + '쪽까지 분석할 수 있어요. (지금 ' + pdfPages + '쪽 담김)';
+          S.view = 'input'; renderModal(); return;
+        }
+        S.images = all;
+        syncPrimaryImage();
+        S.error = keepError;
+        S.view = 'input';
+        renderModal();
+        return;
+      }
+      // 📄 비용 방어(스토어판): 사진 1장 + PDF 1쪽 = 1장 — 총 3장(쪽)을 넘으면 첨부를 받지 않는다.
       if (totalUnits(curImgs) + totalUnits(imgs) > AI_MAX_PHOTOS) {
         S.error = AI_PAGE_LIMIT_MSG;
         S.view = 'input';
@@ -818,9 +982,13 @@
     }).catch(function (err) {
       var code = String(err && err.message || '');
       if (code === 'pdf_too_large') {
-        S.error = 'PDF는 1회 최대 3쪽(3MB)까지만 분석할 수 있어요 (핵심 페이지만 캡처하거나 나눠 올려 주세요).';
+        S.error = isPersonal()
+          ? 'PDF는 최대 20MB까지 올릴 수 있어요 (파일을 나누거나 압축해서 다시 시도해 주세요).'
+          : 'PDF는 1회 최대 3쪽(3MB)까지만 분석할 수 있어요 (핵심 페이지만 캡처하거나 나눠 올려 주세요).';
       } else {
-        S.error = '파일을 읽지 못했어요. 다른 사진(JPG·PNG)이나 PDF(3MB 이하)로 다시 시도해 주세요.';
+        S.error = isPersonal()
+          ? '파일을 읽지 못했어요. 다른 사진(JPG·PNG)이나 PDF(20MB 이하)로 다시 시도해 주세요.'
+          : '파일을 읽지 못했어요. 다른 사진(JPG·PNG)이나 PDF(3MB 이하)로 다시 시도해 주세요.';
       }
       S.view = 'input';
       renderModal();
@@ -1104,7 +1272,14 @@
   }
 
   function htmlLoading() {
-    return '<div class="ai-center"><div class="ai-spinner"></div><div style="font-size:14px;font-weight:800;">✨ AI 정밀 분석이 사진·PDF와 메모를 정리하고 있어요…</div><div class="ai-lead" style="margin-top:6px;"><span class="ai-badge ai">✨ AI 정밀 분석</span> 제품이 생소하면 웹 검색으로 확인한 뒤 탭과 카테고리를 정해요.<br>보통 10~25초 걸려요.</div></div>';
+    var prog = (S && S.progress && S.progress.total > 1) ? S.progress : null;
+    var title = prog
+      ? '✨ AI 정밀 분석이 PDF를 나눠 정리하고 있어요… (' + prog.done + '/' + prog.total + ')'
+      : '✨ AI 정밀 분석이 사진·PDF와 메모를 정리하고 있어요…';
+    var sub = prog
+      ? 'PDF를 3쪽씩 자동으로 나눠 순차 분석한 뒤 결과를 합쳐 한 번에 보여 드려요.<br>묶음마다 10~25초 걸려요.'
+      : '제품이 생소하면 웹 검색으로 확인한 뒤 탭과 카테고리를 정해요.<br>보통 10~25초 걸려요.';
+    return '<div class="ai-center"><div class="ai-spinner"></div><div style="font-size:14px;font-weight:800;" id="aiLoadingTitle">' + title + '</div><div class="ai-lead" style="margin-top:6px;"><span class="ai-badge ai">✨ AI 정밀 분석</span> ' + sub + '</div></div>';
   }
 
   function htmlQuestions() {
@@ -1331,11 +1506,12 @@
       return;
     }
     var imgs = imagesOf();
+    var personal = isPersonal();
     // 사진 1장 = 1장, PDF 1쪽 = 1장. 첨부가 없고 메모만 있으면 1장.
     var cost = imgs.length ? totalUnits(imgs) : 1;
     // 첫 분석은 총 장수만큼 크레딧을 쓴다. 같은 분석의 후속 답변(follow-up)은 크레딧을 또 쓰지 않는다.
-    var chargeCredits = (isFollowup || isPersonal()) ? 0 : cost;
-    if (imgs.length > AI_MAX_PHOTOS || totalUnits(imgs) > AI_MAX_PHOTOS) {
+    var chargeCredits = (isFollowup || personal) ? 0 : cost;
+    if (!personal && (imgs.length > AI_MAX_PHOTOS || totalUnits(imgs) > AI_MAX_PHOTOS)) {
       S.error = imgs.length > AI_MAX_PHOTOS
         ? '한 번에 AI 분석은 최대 ' + AI_MAX_PHOTOS + '장까지 올릴 수 있어요. (' + imgs.length + '장 선택됨)'
         : AI_PAGE_LIMIT_MSG;
@@ -1343,8 +1519,14 @@
       renderModal();
       return;
     }
+    if (personal && totalUnits(imgs) > AI_MAX_PDF_PAGES_PERSONAL) {
+      S.error = '전용판은 PDF를 한 번에 최대 ' + AI_MAX_PDF_PAGES_PERSONAL + '쪽까지 분석할 수 있어요. (지금 ' + totalUnits(imgs) + '쪽 담김)';
+      S.view = isFollowup ? 'questions' : 'input';
+      renderModal();
+      return;
+    }
     var usageBefore = dailyUsage();
-    if (!isPersonal() && usageBefore.count + cost > AI_DAILY_LIMIT) {
+    if (!personal && usageBefore.count + cost > AI_DAILY_LIMIT) {
       S.error = '오늘 AI 분석 한도(' + AI_DAILY_LIMIT + '장)를 모두 사용했어요. 내일 다시 이용하거나 ⚡ 무료 OCR(0원)을 바로 이용해 주세요.';
       S.view = isFollowup ? 'questions' : 'input';
       renderModal();
@@ -1368,152 +1550,225 @@
       return { questionId: a.questionId, question: a.question, answer: a.answer, field: a.field, item: a.item };
     });
     // 무료 체험 몫(trialUse): 이번 분석에 쓸 크레딧 중 무료 체험 잔여량에서 먼저 쓴다 (서버가 ANDROID_ID 평생 10장으로 검증·차감)
-    var trialUse = (chargeCredits > 0 && !isPersonal()) ? Math.min(chargeCredits, trialBalance()) : 0;
+    var trialUse = (chargeCredits > 0 && !personal) ? Math.min(chargeCredits, trialBalance()) : 0;
     var totalBefore = creditBalance();
     var trialBefore = trialBalance();
-    var payload = {
-      images: imgs.map(function (im) { return { imageBase64: im.dataUrl, mimeType: im.mimeType || 'image/jpeg' }; }),
-      imageBase64: imgs[0] ? imgs[0].dataUrl : '',
-      mimeType: imgs[0] ? (imgs[0].mimeType || 'image/jpeg') : '',
-      deviceId: aiDeviceId(),
-      trialUse: trialUse,
-      personal: isPersonal() || undefined,
-      personalKey: isPersonal() ? personalKey() : undefined,
-      note: String(S.note || '').trim(),
-      rules: readRulesForPrompt(),
-      context: buildContext(),
-      answers: answers,
-      previous: previous
-    };
-    // 사용량 차감(요청 전) — 실패하면 아래 catch 에서 되돌린다.
+    var staticNote = String(S.note || '').trim();
+
+    function buildPayload(imagesList, noteSuffix) {
+      return {
+        images: imagesList,
+        imageBase64: imagesList[0] ? imagesList[0].imageBase64 : '',
+        mimeType: imagesList[0] ? imagesList[0].mimeType : '',
+        deviceId: aiDeviceId(),
+        trialUse: trialUse,
+        personal: personal || undefined,
+        personalKey: personal ? personalKey() : undefined,
+        note: (staticNote + (noteSuffix || '')).trim(),
+        rules: readRulesForPrompt(),
+        context: buildContext(),
+        answers: answers,
+        previous: previous
+      };
+    }
+
+    // 서버(ai-assistant) 1회 호출 — 응답 JSON 을 돌려주고, 실패는 코드·메시지가 매핑된 Error 로 reject
+    function postAiJson(payload) {
+      var ctrl = null, timer = null;
+      try {
+        if (typeof AbortController === 'function') {
+          ctrl = new AbortController();
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 75000);
+        }
+      } catch (e) {}
+      var headers = aiHeaders();
+      if (key) { headers.apikey = key; headers.Authorization = 'Bearer ' + key; }
+      return fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+        .then(function (res) {
+          return res.text().then(function (txt) {
+            var data = null;
+            try { data = JSON.parse(txt); } catch (e) {}
+            return { res: res, data: data, txt: txt };
+          });
+        })
+        .then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.res.ok || !r.data || r.data.ok !== true) {
+            var code = r.data && r.data.code ? String(r.data.code) : '';
+            var msg = r.data && r.data.message ? String(r.data.message) : ('HTTP ' + r.res.status);
+            var e0;
+            if (code === 'MISSING_API_KEY') {
+              e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버에 GEMINI_API_KEY 또는 OPENAI_API_KEY가 아직 등록되지 않았어요.)');
+            } else if (code === 'MODEL_OUTPUT_ERROR') {
+              e0 = new Error('AI가 답을 JSON 형식으로 정리하지 못했어요. 같은 사진으로 한 번 더 분석해 주세요.');
+            } else if (code === 'IMAGE_TOO_LARGE') {
+              e0 = new Error('사진이 너무 커요. 조금 더 작은 사진으로 다시 시도해 주세요.');
+            } else if (code === 'PDF_TOO_LARGE') {
+              e0 = new Error('PDF가 너무 커요. 6MB 이하 PDF로 다시 시도해 주세요.');
+            } else if (code === 'TOO_MANY_PAGES') {
+              e0 = new Error(personal ? 'PDF 나눠 분석 묶음이 서버 한도를 넘었어요. 다시 시도해 주세요.' : AI_PAGE_LIMIT_MSG);
+            } else if (code === 'TOO_MANY_IMAGES') {
+              e0 = new Error('한 번에 AI 분석은 최대 ' + (personal ? AI_CHUNK_UNITS : AI_MAX_PHOTOS) + '장까지예요. 사진 수를 줄여 다시 시도해 주세요.');
+            } else if (code === 'DAILY_LIMIT_EXCEEDED') {
+              e0 = new Error('이 기기에서 오늘 AI 분석 ' + AI_DAILY_LIMIT + '장 한도를 모두 사용했어요. 내일 다시 이용하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
+            } else if (code === 'TRIAL_EXHAUSTED') {
+              e0 = new Error('이 기기의 무료 체험 AI 크레딧 ' + FREE_TRIAL_CREDITS + '장을 모두 사용했어요. (재설치해도 같은 기기에서는 다시 지급되지 않아요)\n📺 리워드 광고를 보고 충전하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
+            } else if (code === 'GLOBAL_DAILY_LIMIT') {
+              e0 = new Error('오늘 AI 분석 사용량이 한도에 도달했어요. 잠시 후 다시 시도하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
+            } else if (r.res.status === 404) {
+              e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버 ai-assistant 함수가 아직 배포되지 않았어요.)');
+            } else {
+              e0 = new Error('AI 분석에 실패했어요: ' + msg);
+            }
+            e0.code = code;
+            try { e0.trial = r.data && r.data.trial ? r.data.trial : null; } catch (_) {}
+            throw e0;
+          }
+          return r.data;
+        }, function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+    }
+
+    // 전용판: 여러 묶음(PDF 3쪽씩 자동 분할)의 응답을 하나의 미리보기 결과로 합친다.
+    function mergeChunkResults(results) {
+      var actions = [], questions = [], rules = [], summaries = [], providers = [];
+      results.forEach(function (d, ci) {
+        if (!d) return;
+        if (d.provider) providers.push(d.provider);
+        if (d.summary) summaries.push(String(d.summary));
+        (Array.isArray(d.rules) ? d.rules : []).forEach(function (r) { rules.push(r); });
+        (Array.isArray(d.questions) ? d.questions : []).forEach(function (q) {
+          var q2 = clone(q);
+          q2.id = 'c' + (ci + 1) + '_' + String(q && q.id != null ? q.id : ('q' + questions.length));
+          questions.push(q2);
+        });
+        (Array.isArray(d.actions) ? d.actions : []).forEach(function (a) { actions.push(a); });
+      });
+      return {
+        ok: true, source: 'ai', provider: providers[0] || '',
+        chunked: results.length > 1, chunks: results.length,
+        summary: summaries.join('\n').trim(),
+        questions: questions, actions: actions, rules: rules,
+        usage: { images: results.length, requests: results.length }
+      };
+    }
+
+    var chargedThisRequest = true;
+    function applyAnalysisSuccess(d) {
+      chargedThisRequest = false;
+      // 서버가 알려 준 평생 체험 잔여량으로 맞춘다 (같은 기기 재설치 시 서버 0장 → 화면도 0장)
+      if (d && d.trial && typeof d.trial.remaining === 'number') {
+        try { adoptTrialFromServer(d.trial); } catch (_) {}
+      }
+      d.source = 'ai';
+      S.result = d;
+      S.serverUsage = d.usage || null;
+      S.questions = Array.isArray(d.questions) ? d.questions : [];
+      if (S.questions.length > 0) {
+        var keep = {};
+        S.questions.forEach(function (q) {
+          if (S.answerMap[q.id] && q.options.indexOf(S.answerMap[q.id]) >= 0) keep[q.id] = S.answerMap[q.id];
+        });
+        S.answerMap = keep;
+        S.view = 'questions';
+      } else {
+        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a); });
+        S.actions = acts.map(function (a, i) {
+          var c = clone(a);
+          c._id = 'act_' + i + '_' + base36();
+          c._originKind = c.kind;
+          c._originTab = c.tab;
+          c._originData = clone(c.data || {});
+          return c;
+        });
+        S.view = 'preview';
+      }
+      S.progress = null;
+      S.busy = false;
+      renderModal();
+    }
+
+    function handleAnalyzeError(err) {
+      S.progress = null;
+      S.busy = false;
+      var errCode = err && err.code ? String(err.code) : '';
+      if (chargedThisRequest) {
+        chargedThisRequest = false;
+        if (chargeCredits > 0) {
+          setCreditBalance(totalBefore);
+          setTrialBalance(trialBefore);
+        }
+        if (errCode === 'DAILY_LIMIT_EXCEEDED') {
+          var uu = dailyUsage();
+          setDailyUsage(AI_DAILY_LIMIT, uu.date);
+        } else {
+          addDailyUsage(-cost);
+        }
+      }
+      if (errCode === 'TRIAL_EXHAUSTED' && err && err.trial && typeof err.trial.remaining === 'number') {
+        try {
+          var trRem = Math.max(0, Math.min(Math.floor(Number(err.trial.remaining) || 0), FREE_TRIAL_CREDITS));
+          var trAd = Math.max(0, creditBalance() - trialBalance());
+          setTrialBalance(0);
+          setCreditBalance(trAd + trRem);
+          setTrialBalance(trRem);
+        } catch (_) {}
+        S.needCredits = chargeCredits;
+        S.notice = '';
+        S.error = String(err && err.message || '').replace(/\\n/g, '\n');
+        S.view = 'credit';
+        renderModal();
+        return;
+      }
+      var m = String(err && err.message || err || '알 수 없는 오류');
+      if (err && err.name === 'AbortError') m = '✨ AI 정밀 분석 응답이 너무 늦어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n결제 캡처는 ⚡ 무료 OCR(0원)을 바로 쓰실 수 있어요.';
+      if (/Failed to fetch|NetworkError|load failed/i.test(m)) m = '실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.)';
+      if (m === 'pdf_page_too_large') m = 'PDF의 한 쪽 용량이 3MB를 넘어 자동으로 나눌 수 없어요. 스캔 화질을 낮추거나 페이지를 나눠서 다시 시도해 주세요.';
+      else if (m === 'pdf_split_failed' || m === 'pdf_split_unavailable') m = 'PDF를 나눠 읽지 못했어요. 암호가 걸렸거나 손상된 PDF가 아닌지 확인한 뒤 다시 시도해 주세요.';
+      S.error = m;
+      S.view = isFollowup ? 'questions' : 'input';
+      renderModal();
+    }
+
+    // 사용량 차감(요청 전) — 실패하면 handleAnalyzeError 에서 되돌린다.
     if (chargeCredits > 0) {
       setCreditBalance(totalBefore - chargeCredits);
       setTrialBalance(Math.max(0, trialBefore - trialUse));
     }
     addDailyUsage(cost);
-    var chargedThisRequest = true;
-    S.view = 'loading'; S.error = ''; S.notice = ''; renderModal();
-    var ctrl = null, timer = null;
-    try {
-      if (typeof AbortController === 'function') {
-        ctrl = new AbortController();
-        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 75000);
-      }
-    } catch (e) {}
-    var headers = aiHeaders();
-    if (key) { headers.apikey = key; headers.Authorization = 'Bearer ' + key; }
-    fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
-      .then(function (res) {
-        return res.text().then(function (txt) {
-          var data = null;
-          try { data = JSON.parse(txt); } catch (e) {}
-          return { res: res, data: data, txt: txt };
-        });
-      })
-      .then(function (r) {
-        if (timer) clearTimeout(timer);
-        if (!r.res.ok || !r.data || r.data.ok !== true) {
-          var code = r.data && r.data.code ? String(r.data.code) : '';
-          var msg = r.data && r.data.message ? String(r.data.message) : ('HTTP ' + r.res.status);
-          var e0;
-          if (code === 'MISSING_API_KEY') {
-            e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버에 GEMINI_API_KEY 또는 OPENAI_API_KEY가 아직 등록되지 않았어요.)');
-          } else if (code === 'MODEL_OUTPUT_ERROR') {
-            e0 = new Error('AI가 답을 JSON 형식으로 정리하지 못했어요. 같은 사진으로 한 번 더 분석해 주세요.');
-          } else if (code === 'IMAGE_TOO_LARGE') {
-            e0 = new Error('사진이 너무 커요. 조금 더 작은 사진으로 다시 시도해 주세요.');
-          } else if (code === 'PDF_TOO_LARGE') {
-            e0 = new Error('PDF가 너무 커요. 6MB 이하 PDF로 다시 시도해 주세요.');
-          } else if (code === 'TOO_MANY_PAGES') {
-            e0 = new Error(AI_PAGE_LIMIT_MSG);
-          } else if (code === 'TOO_MANY_IMAGES') {
-            e0 = new Error('한 번에 AI 분석은 최대 ' + AI_MAX_PHOTOS + '장까지예요. 사진 수를 줄여 다시 시도해 주세요.');
-          } else if (code === 'DAILY_LIMIT_EXCEEDED') {
-            e0 = new Error('이 기기에서 오늘 AI 분석 ' + AI_DAILY_LIMIT + '장 한도를 모두 사용했어요. 내일 다시 이용하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
-          } else if (code === 'TRIAL_EXHAUSTED') {
-            e0 = new Error('이 기기의 무료 체험 AI 크레딧 ' + FREE_TRIAL_CREDITS + '장을 모두 사용했어요. (재설치해도 같은 기기에서는 다시 지급되지 않아요)\n📺 리워드 광고를 보고 충전하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
-          } else if (code === 'GLOBAL_DAILY_LIMIT') {
-            e0 = new Error('오늘 AI 분석 사용량이 한도에 도달했어요. 잠시 후 다시 시도하거나 ⚡ 무료 OCR(0원)을 이용해 주세요.');
-          } else if (r.res.status === 404) {
-            e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버 ai-assistant 함수가 아직 배포되지 않았어요.)');
-          } else {
-            e0 = new Error('AI 분석에 실패했어요: ' + msg);
-          }
-          e0.code = code;
-          try { e0.trial = r.data && r.data.trial ? r.data.trial : null; } catch (_) {}
-          throw e0;
-        }
-        chargedThisRequest = false;
-        var d = r.data;
-        // 서버가 알려 준 평생 체험 잔여량으로 맞춘다 (같은 기기 재설치 시 서버 0장 → 화면도 0장)
-        if (d && d.trial && typeof d.trial.remaining === 'number') {
-          try { adoptTrialFromServer(d.trial); } catch (_) {}
-        }
-        d.source = 'ai';
-        S.result = d;
-        S.serverUsage = d.usage || null;
-        S.questions = Array.isArray(d.questions) ? d.questions : [];
-        if (S.questions.length > 0) {
-          var keep = {};
-          S.questions.forEach(function (q) {
-            if (S.answerMap[q.id] && q.options.indexOf(S.answerMap[q.id]) >= 0) keep[q.id] = S.answerMap[q.id];
+    S.view = 'loading'; S.error = ''; S.notice = ''; S.progress = null;
+    renderModal();
+
+    var imagesList0 = imgs.map(function (im) { return { imageBase64: im.dataUrl, mimeType: im.mimeType || 'image/jpeg' }; });
+    var run;
+    if (personal) {
+      run = buildPersonalRequestChunks(imgs).then(function (chunks) {
+        if (!chunks.length) return postAiJson(buildPayload(imagesList0, ''));
+        if (chunks.length === 1) return postAiJson(buildPayload(chunkToImagesPayload(chunks[0]), chunkNoteSuffix(chunks[0], 0, 1)));
+        S.progress = { done: 0, total: chunks.length };
+        try { if (S.view === 'loading') renderModal(); } catch (e) {}
+        var results = [];
+        return chunks.reduce(function (chain, chunk, ci) {
+          return chain.then(function () {
+            S.progress = { done: ci, total: chunks.length };
+            try { if (S.view === 'loading') renderModal(); } catch (e) {}
+            return postAiJson(buildPayload(chunkToImagesPayload(chunk), chunkNoteSuffix(chunk, ci, chunks.length)))
+              .then(function (d) { results.push(d); S.progress = { done: ci + 1, total: chunks.length }; })
+              .catch(function (err) {
+                var em = String(err && err.message || err || '');
+                var e2 = new Error('PDF 나눠 분석 중 ' + (ci + 1) + '/' + chunks.length + '번째 묶음에서 문제가 생겼어요: ' + em);
+                e2.code = err && err.code; e2.trial = err && err.trial;
+                throw e2;
+              });
           });
-          S.answerMap = keep;
-          S.view = 'questions';
-        } else {
-          var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a); });
-          S.actions = acts.map(function (a, i) {
-            var c = clone(a);
-            c._id = 'act_' + i + '_' + base36();
-            c._originKind = c.kind;
-            c._originTab = c.tab;
-            c._originData = clone(c.data || {});
-            return c;
-          });
-          S.view = 'preview';
-        }
-        S.busy = false;
-        renderModal();
-      })
-      .catch(function (err) {
-        if (timer) clearTimeout(timer);
-        S.busy = false;
-        var errCode = err && err.code ? String(err.code) : '';
-        if (chargedThisRequest) {
-          chargedThisRequest = false;
-          if (chargeCredits > 0) {
-            setCreditBalance(totalBefore);
-            setTrialBalance(trialBefore);
-          }
-          if (errCode === 'DAILY_LIMIT_EXCEEDED') {
-            var uu = dailyUsage();
-            setDailyUsage(AI_DAILY_LIMIT, uu.date);
-          } else {
-            addDailyUsage(-cost);
-          }
-        }
-        if (errCode === 'TRIAL_EXHAUSTED' && err && err.trial && typeof err.trial.remaining === 'number') {
-          try {
-            var trRem = Math.max(0, Math.min(Math.floor(Number(err.trial.remaining) || 0), FREE_TRIAL_CREDITS));
-            var trAd = Math.max(0, creditBalance() - trialBalance());
-            setTrialBalance(0);
-            setCreditBalance(trAd + trRem);
-            setTrialBalance(trRem);
-          } catch (_) {}
-          S.needCredits = chargeCredits;
-          S.notice = '';
-          S.error = String(err && err.message || '').replace(/\\n/g, '\n');
-          S.view = 'credit';
-          renderModal();
-          return;
-        }
-        var m = String(err && err.message || err || '알 수 없는 오류');
-        if (err && err.name === 'AbortError') m = '✨ AI 정밀 분석 응답이 너무 늦어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n결제 캡처는 ⚡ 무료 OCR(0원)을 바로 쓰실 수 있어요.';
-        if (/Failed to fetch|NetworkError|load failed/i.test(m)) m = '실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.)';
-        S.error = m;
-        S.view = isFollowup ? 'questions' : 'input';
-        renderModal();
+        }, Promise.resolve()).then(function () { return mergeChunkResults(results); });
       });
+    } else {
+      run = postAiJson(buildPayload(imagesList0, ''));
+    }
+    run.then(function (d) { applyAnalysisSuccess(d); }).catch(function (err) { handleAnalyzeError(err); });
   }
 
   /* ------------------------------------------------------------------
@@ -1978,8 +2233,73 @@
     return String(v == null ? '' : v);
   }
 
-  function buildRulesToLearn() {
+  // 🔎 사용자가 이미 직접 지정해 둔 우선 규칙이 있으면 AI 자동 학습으로 덮어쓰지 않는다.
+  //    (manual · edit · ocr · answer 출처 또는 예전 형식 규칙은 보존, 같은 AI 자동 규칙만 갱신)
+  function hasUserRuleFor(field, keyword) {
+    try {
+      var kwNorm = String(keyword || '').trim().toLowerCase();
+      if (!kwNorm) return false;
+      var slug = '분류_' + field + '_' + sanitizeSlug(keyword);
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf(RULE_PREFIX) !== 0) continue;
+        var o = null;
+        try { o = JSON.parse(LS.getItem(k) || 'null'); } catch (e) { o = null; }
+        if (!o || typeof o !== 'object') continue;
+        var sameSlug = (k === RULE_PREFIX + slug);
+        var sameFieldKw = (String(o.field || '') === field) && (String(o.keyword || '').trim().toLowerCase() === kwNorm);
+        if (!sameSlug && !sameFieldKw) continue;
+        var src = String(o.source || '').trim().toLowerCase();
+        if (src === 'ai') continue;   // AI 자동 학습 규칙은 새 결과로 갱신 가능
+        return true;                   // 사용자 지정(manual/edit/ocr/answer) 우선 규칙은 보존
+      }
+    } catch (e) {}
+    return false;
+  }
+  function isValidLearnCategory(v) {
+    var s = String(v || '').trim();
+    if (!s) return false;
+    var list = CATEGORY_OPTIONS.slice();
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.categories)) {
+        window.WooriAIApp.categories.forEach(function (c) { if (c && c.name) list.push(c.name); });
+      }
+    } catch (e) {}
+    return list.indexOf(s) >= 0;
+  }
+  function isValidLearnMethod(v) {
+    var s = String(v || '').trim();
+    if (!s || s === '기타') return false;
+    var list = METHOD_OPTIONS.slice();
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.methods)) {
+        window.WooriAIApp.methods.forEach(function (m) { if (m && m.name) list.push(m.name); });
+      }
+    } catch (e) {}
+    return list.indexOf(s) >= 0;
+  }
+  // 💳 원문·메모에서 카드·페이·뱅크 키워드 찾기 (예: 삼성카드 · 카카오페이 · 토스뱅크)
+  function extractPaymentKeywords(text) {
+    var out = [];
+    var s = String(text || '');
+    var re = /([가-힣A-Za-z]{2,8})(카드|체크|페이|뱅크|은행|상품권)/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var kw = (m[1] + m[2]).trim();
+      if (/^(신용|체크|법인|기업|개인|우리|저희|이|그|제|해당|모바일|삼성페이|결제)(카드|체크|페이)$/.test(kw)) continue;
+      if (/^(신용카드|체크카드|모바일카드|법인카드)$/.test(kw)) continue;
+      if (kw.length < 3 || out.indexOf(kw) >= 0) continue;
+      out.push(kw);
+    }
+    return out;
+  }
+
+  function buildRulesToLearn(actionsOverride, resultOverride, answerLogOverride, sourceTextOverride) {
     var map = {};
+    var actList = Array.isArray(actionsOverride) ? actionsOverride : (S.actions || []);
+    var resultObj = resultOverride !== undefined ? resultOverride : (S.result || null);
+    var answerList = Array.isArray(answerLogOverride) ? answerLogOverride : (S.answerLog || []);
+    var sourceText = sourceTextOverride !== undefined ? String(sourceTextOverride || '') : String(S.note || '');
     function add(r) {
       if (!r || !String(r.value || '').trim()) return;
       var slug = sanitizeSlug(r.slug || r.title || r.value, 'rule_' + Object.keys(map).length);
@@ -1990,10 +2310,10 @@
       if (r.result) obj.result = String(r.result).slice(0, 60);
       map[slug] = obj;
     }
-    if (S.result && Array.isArray(S.result.rules)) {
-      S.result.rules.forEach(function (r) { add({ slug: r.slug, title: r.title, value: r.value, source: 'ai' }); });
+    if (resultObj && Array.isArray(resultObj.rules)) {
+      resultObj.rules.forEach(function (r) { add({ slug: r.slug, title: r.title, value: r.value, source: 'ai' }); });
     }
-    (S.answerLog || []).forEach(function (a) {
+    answerList.forEach(function (a) {
       var slug = '답변_' + sanitizeSlug(a.questionId) + (a.item ? '_' + sanitizeSlug(a.item, 'item') : '');
       add({
         slug: slug,
@@ -2002,8 +2322,8 @@
         source: 'answer'
       });
     });
-    // ⚡ 무료 OCR로 분류한 가계부 내역: 저장하면 가맹점→카테고리·결제방식·결제자를 학습한다.
-    (S.actions || []).forEach(function (action) {
+    // ⚡ 무료 OCR로 분류한 가계부 내역: 저장하면 가맹점→카테고리·결제방식을 학습한다.
+    actList.forEach(function (action) {
       if (!action || action._originSource !== 'free_ocr' || action.kind !== 'tx') return;
       var d = action.data || {};
       var entity = String(d.title || '').trim();
@@ -2023,7 +2343,102 @@
         });
       });
     });
-    (S.actions || []).forEach(function (action) {
+    // ✨ AI 정밀 분석(사진·PDF·메모·빠른 기록 AI)으로 등록하는 가계부 내역도
+    //    가맹점/제목 키워드 → 카테고리 · 결제수단 규칙을 자동 저장한다.
+    //    → 다음에 같은 가맹점·카드 문구가 0원 무료 OCR(free-ocr.js)이나 문자/카톡 공유(notification-ledger.js)로
+    //      들어오면 AI 호출 없이 이 학습 규칙으로 바로 분류된다.
+    actList.forEach(function (action) {
+      if (!action) return;
+      var k0 = (action.kind === 'transaction') ? 'tx' : action.kind;
+      if (k0 !== 'tx') return;
+      if (action._originSource === 'free_ocr') return;     // 무료 OCR 은 위 블록에서 이미 학습
+      var d0 = action.data || {};
+      if (d0.type === '이체' || d0.category === '이체') return;   // 이체는 예외
+      var entity = String(d0.title || action.title || '').trim();
+      if (!entity || entity.length < 2 || entity.length > 40) return;
+      var learnedFields = [];
+      if (d0.category && isValidLearnCategory(d0.category)) learnedFields.push(['category', String(d0.category).trim()]);
+      if (d0.method && isValidLearnMethod(d0.method)) learnedFields.push(['method', String(d0.method).trim()]);
+      learnedFields.forEach(function (fv) {
+        var field = fv[0], res = fv[1];
+        if (hasUserRuleFor(field, entity)) return;   // 사용자가 직접 지정한 우선 규칙은 덮어쓰지 않음
+        add({
+          slug: '분류_' + field + '_' + sanitizeSlug(entity),
+          title: '"' + entity.slice(0, 24) + '" ' + LEARNABLE_FIELDS[field] + ' → ' + displayVal(field, res) + ' (AI 자동 학습)',
+          value: '"' + entity + '"의 ' + LEARNABLE_FIELDS[field] + '은(는) 항상 "' + displayVal(field, res) + '"로 정리한다. (AI 정밀 분석 결과를 사용자가 확인·저장함)',
+          source: 'ai', field: field, keyword: entity, result: res
+        });
+      });
+      // 카드·페이 키워드(예: 삼성카드 · 카카오페이) → 결제수단 규칙도 함께 누적
+      //    (어느 결제의 키워드인지 헷갈리지 않게: 그 항목의 제목·메모에서 먼저 찾고,
+      //     가계부 항목이 하나뿐일 때만 사용자가 쓴 원문(메모·빠른기록 문장)도 본다)
+      if (d0.method && isValidLearnMethod(d0.method)) {
+        var txN = 0;
+        actList.forEach(function (a) { if (a && (a.kind === 'tx' || a.kind === 'transaction')) txN++; });
+        var paySrc = String(d0.note || '') + '\n' + String(action.title || '') + (txN === 1 ? ('\n' + sourceText) : '');
+        extractPaymentKeywords(paySrc).forEach(function (kw) {
+          if (kw.toLowerCase() === entity.toLowerCase()) return;
+          if (hasUserRuleFor('method', kw)) return;
+          add({
+            slug: '분류_method_' + sanitizeSlug(kw),
+            title: '"' + kw + '" ' + LEARNABLE_FIELDS.method + ' → ' + displayVal('method', d0.method) + ' (AI 자동 학습)',
+            value: '"' + kw + '" 문구의 ' + LEARNABLE_FIELDS.method + '은(는) 항상 "' + displayVal('method', d0.method) + '"로 정리한다. (AI 정밀 분석 결과를 사용자가 확인·저장함)',
+            source: 'ai', field: 'method', keyword: kw, result: String(d0.method)
+          });
+        });
+      }
+    });
+    // 🗂️ AI가 분류한 다른 탭 품목/키워드도 범용 학습 규칙(키워드 → target tab / subzone)으로 저장한다.
+    //    · 냉장·냉동·팬트리 품목 → 0원 무료 OCR 영수증 구매내역 분류에 적용
+    //    · 약·영양제 · 반려동물 · 집·계약 · 구독·고정비 · 자산 · 경조사·모임 · 차량 → 로컬 파서가 같은 탭으로 배정
+    //    · 학습값은 미리보기의 스마트 기본값일 뿐, 최종 저장은 항상 사용자가 확인한 뒤에만 실행된다.
+    var NON_TX_TAB_RESULT = {
+      fridge_item: function (d) { return 'fridge:' + (String(d.zone || d.loc || 'fridge').split(':')[0] || 'fridge'); },
+      pantry_item: function (d) { return 'pantry:' + (String(d.cat || 'food') || 'food'); },
+      med_item: function () { return 'med'; },
+      pet_log: function () { return 'gamja'; },
+      home_contract: function () { return 'home'; },
+      sub_item: function () { return 'subs'; },
+      asset_item: function () { return 'asset'; },
+      event_item: function () { return 'events'; },
+      parent_birthday: function () { return 'events'; },
+      car_info: function () { return 'car'; }
+    };
+    var TAB_RESULT_LABELS = {
+      'fridge:fridge': '🧊 냉장', 'fridge:freezer': '🧊 냉동', 'fridge:pantry': '🥫 실온(냉장 탭)', 'fridge:storage': '📦 창고',
+      'pantry:kitchen': '📦 팬트리 주방·위생', 'pantry:laundry': '📦 팬트리 세탁·청소', 'pantry:bath': '📦 팬트리 욕실·생활',
+      'pantry:food': '📦 팬트리 비상식량·음료', 'pantry:pet': '📦 팬트리 반려동물', 'pantry:etc': '📦 팬트리 공구·기타',
+      med: '💊 약·영양제', gamja: '🐱 반려동물', home: '🏠 우리집·계약', subs: '🔁 구독·고정비',
+      asset: '💼 자산·주식', events: '🎁 경조사·모임', car: '🚗 차량'
+    };
+    function tabResultLabel(res) { return TAB_RESULT_LABELS[res] || res; }
+    actList.forEach(function (action) {
+      if (!action) return;
+      var kind = action.kind;
+      if (!NON_TX_TAB_RESULT[kind]) return;
+      var d1 = action.data || {};
+      var kw = String(d1.name || (kind === 'pet_log' ? d1.title : '') || d1.model || d1.title || action.title || '').trim();
+      if (!kw || kw.length < 2 || kw.length > 40) return;
+      var res = '';
+      try { res = String(NON_TX_TAB_RESULT[kind](d1) || '').trim(); } catch (e) { res = ''; }
+      if (!res) return;
+      if (res.indexOf('fridge:') === 0) {
+        var zz = res.slice(7);
+        if (['fridge', 'freezer', 'pantry', 'storage'].indexOf(zz) < 0) res = 'fridge:fridge';
+      }
+      if (res.indexOf('pantry:') === 0) {
+        var pc = res.slice(7);
+        if (['kitchen', 'laundry', 'bath', 'food', 'pet', 'etc'].indexOf(pc) < 0) res = 'pantry:food';
+      }
+      if (hasUserRuleFor('tab', kw)) return;   // 사용자가 직접 지정한 우선 규칙은 보존
+      add({
+        slug: '분류_tab_' + sanitizeSlug(kw),
+        title: '"' + kw.slice(0, 24) + '" → ' + tabResultLabel(res) + ' (AI 자동 학습)',
+        value: '"' + kw + '"은(는) ' + tabResultLabel(res) + '로 정리한다. (AI 정밀 분석 결과를 사용자가 확인·저장함)',
+        source: 'ai', field: 'tab', keyword: kw, result: res
+      });
+    });
+    actList.forEach(function (action) {
       var d = action.data || {};
       var od = action._originData || {};
       var entity = String(od.name || d.name || od.title || d.title || od.walletName || d.walletName || action.title || '').trim();

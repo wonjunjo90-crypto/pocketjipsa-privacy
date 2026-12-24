@@ -450,8 +450,12 @@
           var c2 = JSON.parse(JSON.stringify(a));
           c2._id = 'qract_' + i + '_' + Date.now().toString(36);
           c2._originSource = 'ai';
+          c2._originKind = c2.kind;
+          c2._originTab = c2.tab;
+          c2._originData = JSON.parse(JSON.stringify(c2.data || {}));
           return c2;
         });
+        QR.result = d;
         QR.questions = [];
         QR.source = 'ai';
         QR.state = QR.actions.length ? 'preview' : 'empty';
@@ -622,6 +626,14 @@
         var ln = actionLine(a);
         saved.push(ln.text + (r === 'update' ? ' (기존 항목에 합침)' : ''));
       }
+      // 🧠 AI가 분류한 가맹점·카드·품목 키워드 → 카테고리·결제수단·탭/구역 학습 규칙 자동 저장
+      //    (다음번 0원 무료 OCR·문자/카톡 공유·로컬 파서에서 AI 호출 없이 같은 분류로 배정)
+      try {
+        if (typeof internals.buildRulesToLearn === 'function') {
+          var learnedRules = internals.buildRulesToLearn(acts, QR.result || null, QR.answers || [], String(QR.text || ''));
+          if (learnedRules && learnedRules.length && typeof internals.persistRules === 'function') internals.persistRules(learnedRules);
+        }
+      } catch (eRule) {}
       QR.saved = saved;
       QR.state = 'saved';
       QR.actions = [];

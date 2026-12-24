@@ -328,12 +328,27 @@
     if ((!method || method === '기타') && /(신용|카드|승인)/.test(text)) method = '신용카드';
     if (methods.indexOf(method) < 0) method = '기타';
 
+    // 🧠 학습 규칙(가맹점·카드 키워드 → 결제수단) 우선 — AI 호출 없이 0원으로 분류
+    var notifRules = [];
+    if (O && typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function') {
+      try { notifRules = O.parseRuleObjects(O.readRulesFromStorage()); } catch (eR) { notifRules = []; }
+    }
+    if (!isTransfer && !isDeposit && notifRules.length && typeof O.findLearned === 'function') {
+      try {
+        var learnedMethod = O.findLearned(normKey(text), normKey(merchant || ''), 'method', methods, notifRules);
+        if (learnedMethod && learnedMethod.result && methods.indexOf(learnedMethod.result) >= 0) {
+          method = learnedMethod.result;
+          result.learnedMethod = learnedMethod;
+        }
+      } catch (eM) {}
+    }
+
     // 카테고리: 무료 OCR 규칙 분류 재사용 (학습 규칙 포함) — 이체는 예산 제외 '이체'로 고정
     var category = isTransfer ? '이체' : (isDeposit ? '부수입·기타수입' : '기타');
     if (!isDeposit && !isTransfer && O && typeof O.classifyCategory === 'function') {
       try {
-        var rules = (typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function')
-          ? O.parseRuleObjects(O.readRulesFromStorage()) : [];
+        var rules = notifRules.length ? notifRules : ((typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function')
+          ? O.parseRuleObjects(O.readRulesFromStorage()) : []);
         var cls = O.classifyCategory((merchant || '') + '\n' + text, merchant || '', rules, categories);
         if (cls && cls.category && categories.indexOf(cls.category) >= 0) category = cls.category;
       } catch (e) {}

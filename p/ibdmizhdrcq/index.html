@@ -2135,11 +2135,13 @@
   .hero-ai-hint b { font-weight: 800; }
   .hero-ai-hint:active { transform: scale(.98); }
 </style>
-<!-- 고양이 비서 4단계 표정 미리 불러오기 (표정 전환 시 깜빡임 방지) -->
-<link rel="preload" as="image" href="assets/cat-mood-1-ok.jpg">
-<link rel="preload" as="image" href="assets/cat-mood-2-focus.jpg">
-<link rel="preload" as="image" href="assets/cat-mood-3-warn.jpg">
-<link rel="preload" as="image" href="assets/cat-mood-4-over.jpg">
+<!-- 🐱 치즈 태비 6종 동적 아이콘 미리 불러오기 (깜빡임 방지) -->
+<link rel="preload" as="image" href="assets/cheese-tabby/default.png">
+<link rel="preload" as="image" href="assets/cheese-tabby/christmas.png">
+<link rel="preload" as="image" href="assets/cheese-tabby/holiday.png">
+<link rel="preload" as="image" href="assets/cheese-tabby/childrens_day.png">
+<link rel="preload" as="image" href="assets/cheese-tabby/new_year.png">
+<link rel="preload" as="image" href="assets/cheese-tabby/birthday.png">
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -2161,6 +2163,8 @@
     <button type="button" class="hub-tab" id="editHubNamesBtn" title="메뉴 이름·이모지·순서·구성원 이름 편집">⚙️ 메뉴 편집</button>
   </nav>
   <div id="smartAlertPanel" style="display:none;margin-bottom:12px;"></div>
+  <!-- 🎂 생일 당일 헤더 배너 (치즈 태비 생일 고양이와 함께 표시) -->
+  <div id="heroBdayBanner" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#FFE7F0,#FFF3D6);border:1px solid #FFD0E0;color:#8A3B5C;font-size:14px;font-weight:800;text-align:center;box-shadow:0 4px 12px rgb(0 0 0 / .06);"></div>
 
   <div class="hub-view active" id="hubLedger">
   <div class="hero">
@@ -2190,8 +2194,8 @@
         <div class="hero-amount"><span id="totalAmount">0</span><span class="unit">원</span></div>
         <div id="heroFixedNote" style="font-size:12px;color:rgb(255 255 255 / .78);margin-top:4px;">총 지출 0원 · 필수 고정비 0원 별도</div>
       </div>
-      <div id="heroCatBadge" aria-hidden="true" data-mood="ok">
-        <img id="heroCatImg" src="assets/cat-mood-1-ok.jpg" alt="" data-mood="ok" data-mood-level="1">
+      <div id="heroCatBadge" aria-hidden="true" data-icon-state="default">
+        <img id="heroCatImg" src="assets/cheese-tabby/default.png" alt="포켓집사 치즈 태비 고양이" data-icon-state="default">
       </div>
     </div>
 
@@ -2378,6 +2382,14 @@
         <span id="fWasteArrow">▼</span>
       </button>
       <div id="fridgeWasteSummary" style="font-size:12px;color:var(--quiet);margin-top:8px;"></div>
+      <div id="fridgeWasteControls" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;">
+        <button type="button" class="ghost-btn" id="fWasteClearPrevBtn" style="padding:4px 9px;font-size:11.5px;">🧹 지난 달 비우기</button>
+        <button type="button" class="ghost-btn" id="fWasteClearAllBtn" style="padding:4px 9px;font-size:11.5px;color:var(--red);">🧹 전체 비우기</button>
+        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:auto;">
+          <input type="checkbox" id="fWasteAutoCleanToggle" style="width:16px;height:16px;"> 30일 지난 기록 자동 정리
+        </label>
+      </div>
+      <div id="fridgeWasteAutoNote" style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.45;"></div>
       <div class="hub-list" id="fridgeWasteList" style="display:none;margin-top:10px;"></div>
     </div>
   </div>
@@ -3589,6 +3601,16 @@
           </label>
         </div>
         <div style="font-size:11px;color:var(--quiet);margin-top:5px;line-height:1.5;">갤럭시 상단 알림창에 <b>🏠 홈 · 🤖 AI 자동기입 · ✏️ + 지출</b> 고정 바로가기를 띄워요. <b>🤖 AI 자동기입</b>을 누르면 앱 메인을 열지 않고 작은 AI 빠른 기록 팝업이 바로 열려요.</div>
+      </div>
+      <div id="dynIconSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;line-height:1.35;">🐱 특별한 날 고양이 아이콘 자동 변신 <span id="dynIconToggleState" style="font-size:11px;font-weight:800;color:var(--accent);">켜짐</span></div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;">
+            <input type="checkbox" id="dynIconToggle" style="width:18px;height:18px;" checked> 켜기
+          </label>
+        </div>
+        <div id="dynIconNowDesc" style="font-size:11px;color:var(--quiet);margin-top:5px;line-height:1.5;">오늘: 🐱 기본</div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:3px;line-height:1.5;">생일 당일 · 크리스마스(12/24~25) · 새해 첫날(1/1) · 설날·추석 연휴 · 어린이날(5/5)에 앱 아이콘과 헤더 고양이가 <b>치즈 태비 6종</b>으로 자동 변신해요. 끄면 항상 기본 고양이로 돌아가요.</div>
       </div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn-soft" id="closeHubNamesBtn" style="flex:1;height:42px;">닫기</button>
@@ -5520,45 +5542,18 @@
       if (note) { note.textContent = '서버 조회를 쓸 수 없어 기본 내장 통계(2025년, 2026-02-26 발표)를 쓰고 있어요. 위 출처 링크에서 최신 발표를 확인할 수 있어요.'; note.style.color = 'var(--quiet)'; }
     }
   };
-  // 고양이 비서 표정: 이번 달 변동예산 사용률(varSpent / varBudget)에 따라 4단계 이미지로 전환
-  //   1단계(ok)    : pct < 50            (변동예산 0 · 지출 0 인 초기 상태도 1단계)
-  //   2단계(focus) : 50 <= pct < 80
-  //   3단계(warn)  : 80 <= pct < 100
-  //   4단계(over)  : pct >= 100 (변동예산 0원인데 변동소비 > 0 인 경우도 포함)
-  const HERO_CAT_MOODS = {
-    1: { src: 'assets/cat-mood-1-ok.jpg', key: 'ok' },
-    2: { src: 'assets/cat-mood-2-focus.jpg', key: 'focus' },
-    3: { src: 'assets/cat-mood-3-warn.jpg', key: 'warn' },
-    4: { src: 'assets/cat-mood-4-over.jpg', key: 'over' },
-  };
-  function heroCatMoodLevel(varBudget, varSpent) {
-    if (!(varBudget > 0)) return varSpent > 0 ? 4 : 1;
-    const pct = (varSpent / varBudget) * 100;
-    if (pct >= 100) return 4;
-    if (pct >= 80) return 3;
-    if (pct >= 50) return 2;
-    return 1;
-  }
+  // 🐱 치즈 태비 6종 동적 아이콘 — 날짜(생일·크리스마스·새해·명절·어린이날)에 맞춰 헤더 고양이를 바꾼다.
+  //   (예전 4단계 지출 표정 사진은 쓰지 않는다 — dynamic-icon.js 공용 모듈로 통일)
   function updateHeroCatMood(varBudget, varSpent) {
-    const img = $('heroCatImg');
-    if (!img) return;
-    const level = heroCatMoodLevel(varBudget, varSpent);
-    const mood = HERO_CAT_MOODS[level];
-    if (img.getAttribute('src') !== mood.src) img.setAttribute('src', mood.src);
-    img.setAttribute('data-mood', mood.key);
-    img.setAttribute('data-mood-level', String(level));
-    const badge = $('heroCatBadge');
-    if (badge) badge.setAttribute('data-mood', mood.key);
+    try { if (window.PocketIconState) window.PocketIconState.apply(); } catch (e) {}
   }
   function preloadHeroCatMoods() {
-    const cur = $('heroCatImg');
-    const curSrc = cur ? cur.getAttribute('src') : '';
-    Object.keys(HERO_CAT_MOODS).forEach(k => {
-      const src = HERO_CAT_MOODS[k].src;
-      if (src === curSrc) return;
-      const pre = new Image();
-      pre.src = src;
-    });
+    try {
+      ['default', 'christmas', 'holiday', 'childrens_day', 'new_year', 'birthday'].forEach(k => {
+        const pre = new Image();
+        pre.src = 'assets/cheese-tabby/' + k + '.png';
+      });
+    } catch (e) {}
   }
   function render() {
     refreshPlanConfig();
@@ -7471,6 +7466,66 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
+  // 🧹 냉장고 버려진·다 먹은 기록 정리 (지난 기록 비우기 · 30일 지난 기록 자동 정리)
+  const FRIDGE_AUTOCLEAN_KEY = 'fridge_auto_clean_old';
+  let fridgeAutoCleanedCount = 0;
+  function fridgeAutoCleanOn() {
+    try { return localStorage.getItem(FRIDGE_AUTOCLEAN_KEY) !== '0'; } catch { return true; }
+  }
+  function setFridgeAutoClean(on) {
+    try { localStorage.setItem(FRIDGE_AUTOCLEAN_KEY, on ? '1' : '0'); } catch {}
+  }
+  function autoCleanOldFridgeLogs(force) {
+    try {
+      const today = new Date();
+      const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const curYm = getLocalYm();
+      try { if (!force && sessionStorage.getItem('fridge_autoclean_day') === todayIso) return 0; } catch {}
+      if (!fridgeAutoCleanOn()) return 0;
+      const cutoffMs = today.getTime() - 30 * 86400000;
+      const cd = new Date(cutoffMs);
+      const cutoffIso = `${cd.getFullYear()}-${String(cd.getMonth() + 1).padStart(2, '0')}-${String(cd.getDate()).padStart(2, '0')}`;
+      let removed = 0;
+      // 1) 버려진 식재료 기록(fwaste_*) — 이번 달 낭비 합계는 유지(이번 달 기록은 건드리지 않음)
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('fwaste_')) keys.push(k);
+      }
+      for (const k of keys) {
+        try {
+          const w = JSON.parse(localStorage.getItem(k) || 'null');
+          if (!w) { localStorage.removeItem(k); removed++; continue; }
+          const d = String(w.date || '');
+          if (d.startsWith(curYm)) continue;
+          const old = /^\d{4}-\d{2}-\d{2}$/.test(d) ? (d < cutoffIso) : (Number(w.ts || 0) > 0 && Number(w.ts) < cutoffMs);
+          if (old) { localStorage.removeItem(k); removed++; }
+        } catch {}
+      }
+      // 2) 다 먹은 재료(consumed) — 30일 지난 기록 정리 (이번 달 것은 유지)
+      const all = loadFridgeItems();
+      for (const it of all) {
+        if (it.status !== 'consumed') continue;
+        const ym = String(it.consumedYm || '');
+        if (ym && ym >= curYm) continue;
+        let old = false;
+        if (Number(it.consumedAt || 0) > 0) old = Number(it.consumedAt) < cutoffMs;
+        else if (/^\d{4}-\d{2}$/.test(ym)) {
+          const [yy, mm] = ym.split('-').map(Number);
+          const endOfMonth = new Date(yy, mm, 0).getTime() + 86400000;
+          old = endOfMonth < cutoffMs;
+        }
+        if (!old) continue;
+        if (it.isDefault) { it.status = 'cleared'; it.qty = 0; saveFridgeItem(it); }
+        else { const key = it._storageKey || (String(it.id).startsWith('custom_') ? it.id : ('custom_' + it.id)); localStorage.removeItem(key); }
+        removed++;
+      }
+      fridgeAutoCleanedCount = removed;
+      try { sessionStorage.setItem('fridge_autoclean_day', todayIso); } catch {}
+      return removed;
+    } catch { return 0; }
+  }
+
   function autoResetMonthlyConsumedFridge() {
     const curYm = getLocalYm();
     const lastYm = localStorage.getItem('fridge_consumed_reset_ym') || '';
@@ -7503,6 +7558,7 @@
       it.qty = 0;
       it.status = 'consumed';
       it.consumedYm = getLocalYm();
+      it.consumedAt = Date.now();
     }
     saveFridgeItem(it);
     renderFridgeHub();
@@ -7651,6 +7707,7 @@
 
   function renderFridgeHub() {
     autoResetMonthlyConsumedFridge();
+    try { autoCleanOldFridgeLogs(false); } catch {}
     const all = loadFridgeItems();
     const active = all.filter(x => x.status !== 'consumed' && x.status !== 'discarded' && x.status !== 'cleared');
     const consumed = all.filter(x => x.status === 'consumed');
@@ -7956,9 +8013,12 @@
       $('fridgeConsumedList').style.display = fridgeShowConsumed ? 'flex' : 'none';
       $('fConsumedArrow').textContent = fridgeShowConsumed ? '▲' : '▼';
       $('fridgeConsumedList').innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--quiet);padding:0 2px 4px;">
-          <span>🗓️ 매달 1일 00:00 자동 초기화</span>
-          <button type="button" class="ghost-btn" id="fClearConsumedNowBtn" style="padding:3px 8px;font-size:11px;">지금 비우기</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--quiet);padding:0 2px 4px;">
+          <span>🗓️ 매달 1일 00:00 자동 초기화 · 30일 지난 기록은 자동 정리</span>
+          <span style="display:flex;gap:6px;">
+            <button type="button" class="ghost-btn" id="fConsumedClearPrevBtn" style="padding:3px 8px;font-size:11px;">🧹 지난 달 비우기</button>
+            <button type="button" class="ghost-btn" id="fClearConsumedNowBtn" style="padding:3px 8px;font-size:11px;">지금 비우기</button>
+          </span>
         </div>
       ` + consumed.map(it => `
         <div class="hub-row">
@@ -7966,30 +8026,57 @@
             <div class="hub-row-title" style="text-decoration:line-through;color:var(--quiet);">${esc(it.name)}</div>
             <div class="hub-row-sub">📍 ${esc(fridgeSlotLabel(fridgeSlotOfItem(it, fzSlots)))}</div>
           </div>
+          <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 8px;color:var(--red);" data-fconsumed-del="${it.id}" title="이 다 먹은 기록 삭제">🗑️</button>
           <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;" data-frestore="${it.id}">복구</button>
         </div>
       `).join('');
-      if ($('fClearConsumedNowBtn')) {
-        $('fClearConsumedNowBtn').onclick = () => {
-          for (const it of consumed) {
-            if (it.isDefault) {
-              it.status = 'cleared';
-              it.qty = 0;
-              saveFridgeItem(it);
-            } else {
-              const key = it._storageKey || (String(it.id).startsWith('custom_') ? it.id : ('custom_' + it.id));
-              localStorage.removeItem(key);
+      const clearConsumedItems = (list, msg) => {
+        if (!list.length) return;
+        const snap = list.map(it => {
+          const key = it.isDefault ? ('item_' + it.id) : (it._storageKey || (String(it.id).startsWith('custom_') ? it.id : ('custom_' + it.id)));
+          return { it, key, raw: localStorage.getItem(key), isDefault: !!it.isDefault };
+        });
+        for (const s of snap) {
+          if (s.isDefault) { s.it.status = 'cleared'; s.it.qty = 0; saveFridgeItem(s.it); }
+          else localStorage.removeItem(s.key);
+        }
+        renderFridgeHub();
+        try {
+          showUndoToast(msg, () => {
+            for (const s of snap) {
+              if (s.isDefault) { const o = JSON.parse(s.raw || 'null'); if (o) localStorage.setItem(s.key, JSON.stringify(o)); }
+              else if (s.raw != null) localStorage.setItem(s.key, s.raw);
             }
-          }
-          renderFridgeHub();
+            renderFridgeHub();
+            if (typeof renderSmartAlertPanel === 'function') renderSmartAlertPanel();
+          });
+        } catch {}
+      };
+      if ($('fClearConsumedNowBtn')) {
+        $('fClearConsumedNowBtn').onclick = () => clearConsumedItems(consumed.slice(), `🧹 다 먹은 재료 ${consumed.length}건을 비웠어요`);
+      }
+      if ($('fConsumedClearPrevBtn')) {
+        $('fConsumedClearPrevBtn').onclick = () => {
+          const curYm2 = getLocalYm();
+          const prevOnes = consumed.filter(it => String(it.consumedYm || '').slice(0, 7) < curYm2);
+          if (!prevOnes.length) { try { showUndoToast('🗓️ 지난 달 다 먹은 기록이 없어요'); } catch {} return; }
+          clearConsumedItems(prevOnes, `🧹 지난 달 다 먹은 재료 ${prevOnes.length}건을 비웠어요`);
         };
       }
+      $('fridgeConsumedList').querySelectorAll('[data-fconsumed-del]').forEach(b => {
+        b.onclick = () => {
+          const it = consumed.find(x => x.id === b.dataset.fconsumedDel);
+          if (!it) return;
+          clearConsumedItems([it], `🗑️ ${it.name} 다 먹은 기록을 삭제했어요`);
+        };
+      });
       $('fridgeConsumedList').querySelectorAll('[data-frestore]').forEach(b => {
         b.onclick = () => {
           const it = all.find(x => x.id === b.dataset.frestore);
           if (!it) return;
           it.status = 'active';
           if (!it.qty || Number(it.qty) < 1) it.qty = 1;
+          delete it.consumedAt;
           saveFridgeItem(it);
           renderFridgeHub();
         };
@@ -8009,6 +8096,21 @@
       $('fCntWaste').textContent = wasteLogs.length;
       $('fWasteTotalBadge').textContent = `${totalWaste.toLocaleString('ko-KR')}원`;
       $('fridgeWasteSummary').textContent = `이번 달 낭비 ${monthWaste.toLocaleString('ko-KR')}원 · 누적 ${totalWaste.toLocaleString('ko-KR')}원${unpricedCnt > 0 ? ` (가격 미입력 ${unpricedCnt}건 · ✏️로 입력 가능)` : ''}`;
+      // 🧹 비우기 · 자동 정리 토글
+      if ($('fWasteAutoCleanToggle')) {
+        const on = fridgeAutoCleanOn();
+        $('fWasteAutoCleanToggle').checked = on;
+        $('fWasteAutoCleanToggle').onchange = (e) => {
+          setFridgeAutoClean(!!e.target.checked);
+          if (e.target.checked) { try { sessionStorage.removeItem('fridge_autoclean_day'); } catch {} autoCleanOldFridgeLogs(true); }
+          renderFridgeHub();
+        };
+      }
+      if ($('fridgeWasteAutoNote')) {
+        $('fridgeWasteAutoNote').textContent = fridgeAutoCleanOn()
+          ? `🧹 30일 지난 버려진·다 먹은 기록은 자동으로 정리돼요 (이번 달 낭비 합계는 그대로 유지)${fridgeAutoCleanedCount > 0 ? ` · 이번에 ${fridgeAutoCleanedCount}건 정리됨` : ''}.`
+          : '🧹 30일 지난 기록 자동 정리 꺼짐 — 아래 비우기 버튼으로 직접 정리할 수 있어요.';
+      }
       $('fridgeWasteList').style.display = fridgeShowWaste ? 'flex' : 'none';
       $('fWasteArrow').textContent = fridgeShowWaste ? '▲' : '▼';
       if ($('fridgeFoodLedgerBox')) {
@@ -8023,6 +8125,7 @@
           </div>
           <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 8px;" data-fwaste-edit="${esc(w._key)}">✏️</button>
           <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;" data-fwaste-restore="${esc(w._key)}">복구</button>
+          <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 8px;color:var(--red);" data-fwaste-del="${esc(w._key)}" title="이 버린 기록 삭제">🗑️</button>
         </div>
       `).join('');
 
@@ -8072,6 +8175,41 @@
           if (typeof renderSmartAlertPanel === 'function') renderSmartAlertPanel();
         };
       });
+
+      // 🗑️ 개별 삭제 — 6초 안에 ↩️ 실행 취소로 되돌릴 수 있다
+      const deleteWasteLogs = (logs, msg) => {
+        if (!logs.length) return;
+        const snap = logs.map(w => ({ key: w._key, raw: localStorage.getItem(w._key) })).filter(s => s.raw != null);
+        for (const s of snap) localStorage.removeItem(s.key);
+        renderFridgeHub();
+        try {
+          showUndoToast(msg, () => {
+            for (const s of snap) localStorage.setItem(s.key, s.raw);
+            renderFridgeHub();
+            if (typeof renderSmartAlertPanel === 'function') renderSmartAlertPanel();
+          });
+        } catch {}
+      };
+      $('fridgeWasteList').querySelectorAll('[data-fwaste-del]').forEach(b => {
+        b.onclick = () => {
+          const w = wasteLogs.find(x => x._key === b.dataset.fwasteDel);
+          if (!w) return;
+          deleteWasteLogs([w], `🗑️ ${w.name} 버린 기록을 삭제했어요`);
+        };
+      });
+      if ($('fWasteClearPrevBtn')) {
+        $('fWasteClearPrevBtn').onclick = () => {
+          const curYm3 = getLocalYm();
+          const old = wasteLogs.filter(w => !String(w.date || '').startsWith(curYm3));
+          if (!old.length) { try { showUndoToast('🗓️ 지난 달 버린 기록이 없어요'); } catch {} return; }
+          deleteWasteLogs(old, `🧹 지난 달 버린 기록 ${old.length}건을 비웠어요`);
+        };
+      }
+      if ($('fWasteClearAllBtn')) {
+        $('fWasteClearAllBtn').onclick = () => {
+          deleteWasteLogs(wasteLogs.slice(), `🧹 버린 기록 ${wasteLogs.length}건을 모두 비웠어요`);
+        };
+      }
     } else {
       $('fridgeWasteCard').style.display = 'none';
     }
@@ -17033,6 +17171,9 @@
 <script src="notification-ledger.js"></script>
 <script src="spotlight-tour.js"></script>
 <script src="local-notifications-sync.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
 <script src="quick-record.js"></script>
+<script src="voice-input.js"></script>
+<script src="dynamic-icon.js"></script>
 </body>
 </html>
