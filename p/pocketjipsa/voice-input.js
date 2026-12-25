@@ -3,7 +3,10 @@
  * ------------------------------------------------------------
  * · 모든 기록·수정용 텍스트/메모 입력칸(input[type="text"], textarea) 옆에
  *   🎤 마이크 버튼을 자동으로 붙인다. (동적 모달·빠른 기록 팝업 포함 · MutationObserver)
- * · 제외: 초대코드 6자리 · 날짜/시간 · 검색 필터 · 숫자/금액 칸 · 탭/구성원 이름 설정 모달
+ * · 제외: 초대코드 6자리 · 비밀번호 · 검색 필터 · readonly/disabled · 탭/구성원 이름 설정 모달
+ *   → 출생연도 · 생일 · 날짜 · 만기일 · 전화번호 · 종목코드 · 금액 등도 직접 터치/포커스해 활성화한 칸이면 예외 없이 받아 적는다.
+ * · 형식 자동 변환: 출생연도("1964년" → 1964) · 생일 MM-DD("1월 15일"·"0115"·"1-15" → 01-15)
+ *   · 날짜 YYYY-MM-DD/YYYY-MM("2026년 12월 25일"·"12월 25일" → 2026-12-25) · 시간 HH:MM("8시 30분" → 08:30)
  * · 듣기:
  *     1) Android 앱(WebView) → Capacitor 플러그인 PocketVoiceInput
  *        (Android 음성 인식 팝업 RecognizerIntent.ACTION_RECOGNIZE_SPEECH · ko-KR · RECORD_AUDIO)
@@ -14,6 +17,7 @@
  *   → 예: 몸무게 칸(#petWeightKg)에 커서를 둔 채 메모 옆 🎤을 누르면 그 몸무게 칸에 숫자("5.2")가 들어간다.
  * · 숫자 칸(type=number · inputmode=numeric|decimal)에는 말한 내용에서 숫자만 깔끔히 뽑아 넣는다.
  *   ("5.2" · "5점 2" · "오 점 이" → 5.2 / "오만이천원" → 52000)
+ *   아라비아 숫자 + 한글 단위 혼합("200억" → 20000000000 · "2만원" → 20000 · "5만 5천원" → 55000 · "1억 2천만" → 120000000 · "2,000만 원" → 20000000 · "1억 5,000만 원" → 150000000)도 계산한다.
  * · 듣는 동안 대상 칸은 초록 테두리(box-shadow 0 0 0 2.5px #1C6B49)로 반짝 강조하고,
  *   아래 배지에 "🎤 [칸 이름]에 받아 적는 중… (다른 칸을 눌러 바꾸고 말할 수도 있어요)" + 사용법 힌트를 띄운다.
  * · 듣는 동안 다른 입력칸을 누르면 그 칸으로 대상을 바로 바꾼다.
@@ -28,15 +32,16 @@
   var BAR_ID = 'voiceInputBar';
   var SKIP_CONTAINER_SEL = '#hubNameBackdrop, #hubQuickNameBackdrop, #inlineNameBackdrop, #peopleManageBackdrop';
 
-  // 말로 넣기 어색한 칸 — 초대코드 · 검색 · 날짜/시간 · 숫자코드류
-  var EXCLUDE_RE = /초대\s*코드|초대코드|join\s*code|검색|search|YYYY|MM-DD|생일|출생연도|날짜|시간|부과월|청구월|보험\s*기간|보험\s*만기|만기일|자동차검사|증권번호|종목코드|티커|사용량|계좌번호|전화번호|주민번호|비밀번호/i;
+  // 🎤을 막는 칸은 비밀번호 · 초대코드 · 검색창뿐 — 출생연도·생일·날짜·만기일·전화번호·종목코드·금액 등은
+  //   사용자가 직접 터치/포커스해 활성화한 칸이면 예외 없이 받아 적는다 (형식은 formatForField 가 변환).
+  var EXCLUDE_RE = /비밀번호|password|초대\s*코드|초대코드|join\s*code|검색|search/i;
 
   var active = null;       // { target, btn, mode:'native'|'web', rec, cancelled, error, baseValue }
   var lastFocused = null;  // { el, at } — 마지막으로 커서가 들어간 입력칸 (다른 칸의 🎤 가 이 칸에 받아 적는다)
   var scanQueued = false;
   var styleInjected = false;
   var FOCUS_FRESH_MS = 30000;
-  var VI_NAMES = { petWeightKg: '몸무게(kg)', petWeightNote: '몸무게 메모' };
+  var VI_NAMES = { petWeightKg: '몸무게(kg)', petWeightNote: '몸무게 메모', qrText: '빠른 기록' };
 
   /* ---------------- 유틸 ---------------- */
   function toast(msg) {
@@ -70,11 +75,11 @@
       '@keyframes viPulse{0%,100%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 0 rgb(217 56 58 / .35);}50%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 6px rgb(217 56 58 / 0);}}',
       '.vi-target-hl{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;animation:viTargetPulse 1.1s ease-in-out infinite;}',
       '@keyframes viTargetPulse{0%,100%{box-shadow:0 0 0 2.5px #1C6B49 !important;}50%{box-shadow:0 0 0 4.5px rgb(28 107 73 / .4) !important;}}',
-      '#voiceInputBar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12000;display:none;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:9px 10px 9px 14px;border-radius:18px;background:rgb(17 18 20 / .95);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.3;box-shadow:0 10px 30px rgb(0 0 0 / .32);}',
+      '#voiceInputBar{position:fixed;left:14px;right:14px;top:max(12px, env(safe-area-inset-top, 12px));bottom:auto;margin:0 auto;width:auto;max-width:440px;box-sizing:border-box;z-index:12000;display:none;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-radius:18px;background:rgb(17 18 20 / .95);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 10px 30px rgb(0 0 0 / .32);}',
       '#voiceInputBar.vi-show{display:flex;}',
       '#voiceInputBar .vi-bar-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}',
-      '#voiceInputBar .vi-bar-text{min-width:0;line-height:1.35;animation:viBlink 1.2s ease-in-out infinite;}',
-      '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .74);}',
+      '#voiceInputBar .vi-bar-text{min-width:0;line-height:1.35;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;animation:viBlink 1.2s ease-in-out infinite;}',
+      '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .74);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
       '@keyframes viBlink{0%,100%{opacity:1;}50%{opacity:.65;}}',
       '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;height:30px;padding:0 11px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .16);color:#fff;white-space:nowrap;flex:0 0 auto;}',
       '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;}',
@@ -112,7 +117,8 @@
     } catch (e) { return false; }
   }
 
-  /** 다른 칸의 🎤로 받아 적어도 되는 칸인지 (숫자 칸 포함 · 날짜/검색 등 음성 제외 칸은 안 됨) */
+  /** 다른 칸의 🎤로 받아 적어도 되는 칸인지 — 비밀번호 · readonly/disabled · 초대코드 · 검색창만 제외
+   *  (숫자 칸 · 날짜/시간 칸 · 출생연도 · 생일 · 만기일 · 전화번호 · 종목코드 · 금액 등은 모두 허용) */
   function isVoiceableField(el) {
     try {
       if (!el || el.nodeType !== 1) return false;
@@ -120,7 +126,7 @@
       if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
       if (tag === 'INPUT') {
         var type = String(el.getAttribute('type') || 'text').toLowerCase();
-        if (/^(hidden|file|checkbox|radio|button|submit|reset|image|range|color|date|time|datetime-local|month|week)$/.test(type)) return false;
+        if (/^(hidden|file|checkbox|radio|button|submit|reset|image|range|color|password)$/.test(type)) return false;
       }
       if (el.disabled || el.readOnly || el.hidden) return false;
       if (el.closest && el.closest(SKIP_CONTAINER_SEL)) return false;
@@ -143,6 +149,8 @@
    *  · 그런 칸이 없거나 음성 제외 칸(날짜 등)이면 🎤 버튼의 기본 입력칸(el). */
   function resolveTarget(el) {
     try {
+      // 🎯 data-vi-force 칸(빠른 기록 팝업 #qrText 등)은 다른 칸의 마지막 포커스와 상관없이 항상 자기 자신이 대상
+      if (el && el.hasAttribute && el.hasAttribute('data-vi-force')) return el;
       var lf = lastFocused;
       if (!lf || !lf.el || lf.el === el) return el;
       var isActive = (document.activeElement === lf.el);
@@ -157,65 +165,222 @@
   var KO_DIGIT_CH = { '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9 };
   var NATIVE_WORDS = [['아흔', 90], ['여든', 80], ['일흔', 70], ['예순', 60], ['쉰', 50], ['마흔', 40], ['서른', 30], ['스물', 20], ['열', 10], ['아홉', 9], ['여덟', 8], ['일곱', 7], ['여섯', 6], ['다섯', 5], ['넷', 4], ['셋', 3], ['둘', 2], ['하나', 1]];
 
-  function koIntToDigits(str) {
-    var total = 0, section = 0, num = 0, has = false;
+  var NUM_DIGIT_HANGUL = '영공일이삼사오육칠팔구';
+  var NUM_UNIT_HANGUL = '십백천만억조';
+
+  function nativeToArabic(str) {
+    var out = String(str == null ? '' : str);
+    for (var w = 0; w < NATIVE_WORDS.length; w++) {
+      if (out.indexOf(NATIVE_WORDS[w][0]) >= 0) out = out.split(NATIVE_WORDS[w][0]).join(String(NATIVE_WORDS[w][1]));
+    }
+    return out;
+  }
+
+  /** 아라비아 숫자 + 한글 단위(십/백/천/만/억/조) 혼합 문자열을 정수로 바꾼다.
+   *  "200억" → 20000000000 · "2만" → 20000 · "5만5천" → 55000 · "1억 2천만" → 120000000 · "2,000만" → 20000000 */
+  function mixedIntToDigits(str) {
+    var jo = 0, eok = 0, man = 0, section = 0, num = 0, has = false;
     for (var i = 0; i < str.length; i++) {
       var ch = str.charAt(i);
+      if (ch === ',') continue;
       if (ch >= '0' && ch <= '9') { num = num * 10 + Number(ch); has = true; }
       else if (KO_DIGIT_CH[ch] !== undefined) { num = KO_DIGIT_CH[ch]; has = true; }
       else if (ch === '십') { section += (num || 1) * 10; num = 0; has = true; }
       else if (ch === '백') { section += (num || 1) * 100; num = 0; has = true; }
       else if (ch === '천') { section += (num || 1) * 1000; num = 0; has = true; }
-      else if (ch === '만') { section += num; total += (section || 1) * 10000; section = 0; num = 0; has = true; }
-      else if (ch === '억') { section += num; total = (total + section) * 100000000; section = 0; num = 0; has = true; }
+      else if (ch === '만') { man += (section + num) || 1; section = 0; num = 0; has = true; }
+      else if (ch === '억') { eok += (man + section + num) || 1; man = 0; section = 0; num = 0; has = true; }
+      else if (ch === '조') { jo += (eok + man + section + num) || 1; eok = 0; man = 0; section = 0; num = 0; has = true; }
+      else return '';
     }
     if (!has) return '';
-    section += num;
-    return String(total + section);
+    var v = jo * 1e12 + eok * 1e8 + man * 1e4 + section + num;
+    return String(v);
+  }
+
+  /** 아라비아 숫자·한글 수·단위·소수점으로만 이루어진 숫자식인지 */
+  function isNumberExpr(str) {
+    if (!str) return false;
+    var t = String(str);
+    if (t.charAt(0) === '-' || t.charAt(0) === '+') t = t.slice(1);
+    if (!t) return false;
+    var parts = t.split('.');
+    if (parts.length > 2) return false;
+    var allowed = '0123456789,' + NUM_DIGIT_HANGUL + NUM_UNIT_HANGUL;
+    var hasDigit = false;
+    for (var i = 0; i < parts[0].length; i++) {
+      var c = parts[0].charAt(i);
+      if (allowed.indexOf(c) < 0) return false;
+      if (c >= '0' && c <= '9') hasDigit = true;
+      else if (NUM_DIGIT_HANGUL.indexOf(c) >= 0) hasDigit = true;
+    }
+    if (parts.length > 1) {
+      if (!parts[1]) return false;
+      for (var j = 0; j < parts[1].length; j++) {
+        var f = parts[1].charAt(j);
+        if (f >= '0' && f <= '9') { hasDigit = true; continue; }
+        if (KO_DIGIT_CH[f] !== undefined) { hasDigit = true; continue; }
+        return false;
+      }
+    }
+    return hasDigit;
+  }
+
+  function fracDigitsOf(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charAt(i);
+      if (c >= '0' && c <= '9') out += c;
+      else if (KO_DIGIT_CH[c] !== undefined) out += String(KO_DIGIT_CH[c]);
+    }
+    return out;
   }
 
   /** 말한 문장에서 숫자만 깔끔하게 뽑는다. 숫자 칸(몸무게·금액)에 넣을 값.
-   *  "5.2" · "5점 2" · "오 점 이" → "5.2" / "오만이천원" → "52000" */
+   *  "5.2" · "5점 2" · "오 점 이" → "5.2" / "오만이천원" → "52000"
+   *  "200억" → "20000000000" · "2만원" → "20000" · "5만 5천원" → "55000" · "1억 2천만" → "120000000"
+   *  "2,000만 원" → "20000000" · "1억 5,000만 원" → "150000000" */
   function parseSpokenNumber(raw, allowDecimal) {
     var s = String(raw == null ? '' : raw).replace(/\s+/g, '');
     if (!s) return '';
     s = s.replace(/점|쩜/g, '.');
-    // 아라비아 숫자가 있으면 그대로 뽑는다
-    var m = s.match(/-?\d[\d,.]*/);
-    if (m) {
-      var t = m[0].replace(/[.,]+$/, '');
-      if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
-      else t = t.replace(/,/g, '.');
-      t = t.replace(/\.+$/, '');
-      if (!allowDecimal) t = t.split('.')[0];
-      return t;
-    }
-    // 한글 숫자 (오 점 이 · 오만이천원 · 다섯 점 이)
-    var ko = s.replace(/(킬로그램|키로그램|킬로|키로|그램|원|정도|쯤|kg|g)/gi, '');
-    for (var w = 0; w < NATIVE_WORDS.length; w++) {
-      if (ko.indexOf(NATIVE_WORDS[w][0]) >= 0) {
-        ko = ko.split(NATIVE_WORDS[w][0]).join(String(NATIVE_WORDS[w][1]));
+    // 단위·접미사(원·킬로그램 등)를 떼고, 천 단위 쉼표(,)는 혼합 단위 계산 전에 지운다 ("2,000만" → "2000만")
+    var core = s.replace(/(킬로그램|키로그램|킬로그램|킬로|키로|그램|원|정도|쯤|kg|g)/gi, '');
+    core = core.replace(/(\d{1,3}(?:,\d{3})+)/g, function (m) { return m.replace(/,/g, ''); });
+    core = nativeToArabic(core);
+
+    var neg = false;
+    var body = null;
+    if (isNumberExpr(core)) {
+      body = core;
+    } else {
+      // 문장 속 숫자식 — "예방접종 후 5.2" · "이마트 2만원" 같은 경우 숫자식 부분만 찾아낸다
+      var re = /[-+]?[0-9영공일이삼사오육칠팔구십백천만억조]+(?:\.[0-9영공일이삼사오육칠팔구]+)?/g;
+      var m;
+      while ((m = re.exec(core)) !== null) {
+        if (/[0-9영공일이삼사오육칠팔구]/.test(m[0])) { body = m[0]; break; }
       }
     }
-    var parts = ko.split('.');
-    // 숫자·단위(영공일이삼사오육칠팔구십백천만억)로만 이루어졌는지 — "글자만" 같은 말은 숫자가 아니다
-    for (var k = 0; k < ko.length; k++) {
-      var kc = ko.charAt(k);
-      if (kc === '.' || (kc >= '0' && kc <= '9')) continue;
-      if ('영공일이삼사오육칠팔구십백천만억'.indexOf(kc) >= 0) continue;
-      return '';
+    if (!body) return '';
+    if (body.charAt(0) === '-' || body.charAt(0) === '+') {
+      neg = body.charAt(0) === '-';
+      body = body.slice(1);
     }
-    var intStr = koIntToDigits(parts[0]);
+    var parts = body.split('.');
+    var intStr = mixedIntToDigits(parts[0] || '');
     if (!intStr) return '';
+    if (neg && intStr !== '0') intStr = '-' + intStr;
     if (parts.length > 1 && allowDecimal) {
-      var frac = '';
-      var f = parts[1];
-      for (var i = 0; i < f.length; i++) {
-        if (KO_DIGIT_CH[f.charAt(i)] !== undefined) frac += String(KO_DIGIT_CH[f.charAt(i)]);
-      }
+      var frac = fracDigitsOf(parts[1]);
       return frac ? (intStr + '.' + frac.slice(0, 2)) : intStr;
     }
     return intStr;
+  }
+
+  /* ---------------- 칸 형식 자동 변환 (출생연도 · 생일 · 날짜 · 시간) ---------------- */
+  function pad2(n) { var s = String(n); return s.length < 2 ? ('0' + s) : s; }
+
+  function fieldTypeOf(el) { return String(el.getAttribute('type') || 'text').toLowerCase(); }
+
+  /** 칸 문맥으로 어떤 형식인지 판별: date(YYYY-MM-DD) · yearmonth(YYYY-MM) · monthday(MM-DD) · year(YYYY) · time(HH:MM) · null */
+  function fieldFormatKind(el) {
+    var ctx = contextText(el);
+    var type = fieldTypeOf(el);
+    if (type === 'date') return 'date';
+    if (type === 'month') return 'yearmonth';
+    if (type === 'time') return 'time';
+    if (/YYYY\s*[-.\/]?\s*MM\s*[-.\/]?\s*DD/i.test(ctx) || /(19|20)\d{2}[-.\/]\d{1,2}[-.\/]\d{1,2}/.test(ctx)) return 'date';
+    if (/YYYY\s*[-.\/]?\s*MM(?!\s*[-.\/]?\s*DD)/i.test(ctx) || /(19|20)\d{2}[-.\/]\d{1,2}(?!\d)/.test(ctx)) return 'yearmonth';
+    if (/MM\s*[-.\/]?\s*DD/i.test(ctx) || /생일/.test(ctx)) return 'monthday';
+    if (/HH\s*:?\s*MM/i.test(ctx) || /시간/.test(ctx)) return 'time';
+    if (/출생\s*연도|년생|연도|YYYY/i.test(ctx) || /(19|20)\d{2}(?!\d)/.test(ctx)) return 'year';
+    return null;
+  }
+
+  function datePartsFromText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/);
+    if (m) return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) };
+    m = t.match(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+    if (m) return { y: m[1] ? Number(m[1]) : new Date().getFullYear(), mo: Number(m[2]), d: Number(m[3]) };
+    m = t.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (m) return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) };
+    m = t.match(/^(\d{1,2})\s*[.\-\/]\s*(\d{1,2})$/);
+    if (m) return { y: new Date().getFullYear(), mo: Number(m[1]), d: Number(m[2]) };
+    return null;
+  }
+
+  function monthDayFromText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+    if (m) return { mo: Number(m[1]), d: Number(m[2]) };
+    m = t.match(/^(\d{1,2})\s*[.\-\/]\s*(\d{1,2})$/);
+    if (m) return { mo: Number(m[1]), d: Number(m[2]) };
+    m = t.match(/^(\d{2})(\d{2})$/);
+    if (m) return { mo: Number(m[1]), d: Number(m[2]) };
+    return null;
+  }
+
+  function yearFromText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/(\d{4})/);
+    if (m) return m[1];
+    var n = parseSpokenNumber(t.replace(/년/g, ''), false);
+    if (n && /^\d{4}$/.test(n)) return n;
+    return null;
+  }
+
+  function timeFromText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/);
+    if (m) {
+      var h = Number(m[1]);
+      var mi = m[2] ? Number(m[2]) : (m[3] ? 30 : 0);
+      if (h >= 0 && h <= 23 && mi >= 0 && mi <= 59) return pad2(h) + ':' + pad2(mi);
+    }
+    m = t.match(/(\d{1,2})\s*[:시]\s*(\d{1,2})/);
+    if (m) {
+      var h2 = Number(m[1]), mi2 = Number(m[2]);
+      if (h2 >= 0 && h2 <= 23 && mi2 >= 0 && mi2 <= 59) return pad2(h2) + ':' + pad2(mi2);
+    }
+    m = t.match(/^(\d{2})(\d{2})$/);
+    if (m) return m[1] + ':' + m[2];
+    return null;
+  }
+
+  /** 말한 내용을 그 칸의 입력 형식으로 바꾼다. 해당 없으면 null. */
+  function formatForField(el, text) {
+    var kind = fieldFormatKind(el);
+    if (!kind) return null;
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (kind === 'date') {
+      var p = datePartsFromText(t);
+      if (!p || p.mo < 1 || p.mo > 12 || p.d < 1 || p.d > 31) return null;
+      return { value: p.y + '-' + pad2(p.mo) + '-' + pad2(p.d), kind: kind };
+    }
+    if (kind === 'yearmonth') {
+      var p2 = datePartsFromText(t);
+      if (p2 && p2.mo >= 1 && p2.mo <= 12) return { value: p2.y + '-' + pad2(p2.mo), kind: kind };
+      var ym = t.match(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월/);
+      if (ym && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) return { value: (ym[1] ? Number(ym[1]) : new Date().getFullYear()) + '-' + pad2(Number(ym[2])), kind: kind };
+      return null;
+    }
+    if (kind === 'monthday') {
+      var md = monthDayFromText(t);
+      if (!md || md.mo < 1 || md.mo > 12 || md.d < 1 || md.d > 31) return null;
+      return { value: pad2(md.mo) + '-' + pad2(md.d), kind: kind };
+    }
+    if (kind === 'year') {
+      var y = yearFromText(t);
+      if (!y) return null;
+      return { value: y, kind: kind };
+    }
+    if (kind === 'time') {
+      var tm = timeFromText(t);
+      if (!tm) return null;
+      return { value: tm, kind: kind };
+    }
+    return null;
   }
 
   function highlightTarget(el, on) {
@@ -274,7 +439,7 @@
       if (el.disabled || el.readOnly || el.hidden) return false;
       if (tag === 'INPUT') {
         var type = String(el.getAttribute('type') || 'text').toLowerCase();
-        if (type !== 'text') return false;                      // number · search · date · hidden · file 등 제외
+        if (type !== 'text') return false;                      // number · search · date · password · hidden · file 등은 자체 🎤 없음(다른 🎤의 타겟으로는 가능)
         var im = String(el.getAttribute('inputmode') || '').toLowerCase();
         if (im === 'numeric' || im === 'decimal' || im === 'tel') return false;
       }
@@ -513,6 +678,7 @@
     var stop = document.getElementById('viBarStopBtn');
     if (stop) stop.style.display = (mode === 'web') ? '' : 'none';
     updateBar(listeningText(target, ''));
+    setBarHint(target);
     bar.classList.add('vi-show');
     bar.style.display = 'flex';
   }
@@ -520,6 +686,34 @@
   function updateBar(txt) {
     var t = document.getElementById('viBarText');
     if (t) t.textContent = txt;
+  }
+
+  /** 지금 커서가 놓인 칸 성격에 맞는 말하기 예시 (배지 힌트) */
+  function hintForField(el) {
+    try {
+      var kind = el ? fieldFormatKind(el) : null;
+      var ctx = el ? contextText(el) : '';
+      if (kind === 'year') return '예: "1964년" → 1964';
+      if (kind === 'monthday') return '예: "1월 15일" → 01-15';
+      if (kind === 'date') return '예: "2026년 12월 25일" → 2026-12-25';
+      if (kind === 'yearmonth') return '예: "2027년 8월" → 2027-08';
+      if (kind === 'time') return '예: "8시 30분" → 08:30';
+      if (/몸무게|체중|kg/i.test(ctx)) return '예: "5.2kg"';
+      if (el && isNumericField(el)) return '예: "이만원" · "오만 오천원" · "2,000만 원"';
+      return '예: "스타벅스 아아 4,500원" · "계란 1판 냉장고"';
+    } catch (e) { return ''; }
+  }
+
+  function setBarHint(el) {
+    var h = document.getElementById('viBarHint');
+    if (h) h.textContent = hintForField(el);
+  }
+
+  /** 구글 음성 인식 창(RecognizerIntent.EXTRA_PROMPT)에 넣을 말하기 예시 — 배지 힌트의 '예: '를 뗀 문구 */
+  function promptForField(el) {
+    var h = hintForField(el);
+    var p = String(h || '').replace(/^예:\s*/, '').trim();
+    return p || '포켓집사에 말로 입력';
   }
 
   function hideBar() {
@@ -565,6 +759,22 @@
   function applyResult(el, raw) {
     var text = String(raw || '').replace(/\s+/g, ' ').trim();
     if (!text || !el) return;
+
+    // 📅 날짜 · 생일 · 출생연도 · 시간 칸은 말한 내용을 그 칸의 입력 형식으로 바꿔 넣는다
+    var kind = fieldFormatKind(el);
+    if (kind) {
+      var fmt = formatForField(el, text);
+      if (!fmt) {
+        var hint = kind === 'date' ? '날짜(예: 2026년 12월 25일)' : kind === 'monthday' ? '생일(예: 1월 15일)' : kind === 'year' ? '연도 4자리(예: 1964년)' : kind === 'yearmonth' ? '연월(예: 2027년 8월)' : '시간(예: 8시 30분)';
+        toast('🎙️ “' + trimPreview(text) + '” — ' + hint + ' 형식으로 다시 말씀해 주세요');
+        return;
+      }
+      try { el.value = fmt.value; } catch (e) {}
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      toast('🎤 “' + trimPreview(text) + '” → ' + fmt.value + ' 입력했어요');
+      return;
+    }
     // 🔢 숫자 칸(몸무게 · 금액 등)에는 말한 문장에서 숫자만 깔끔하게 뽑아 넣는다
     if (isNumericField(el)) {
       var step = String(el.getAttribute('step') || '');
@@ -671,7 +881,7 @@
     var st = beginActive(el, btn, 'native');
     showBar('native', el);
     var promise;
-    try { promise = native.start({ lang: 'ko-KR', prompt: '포켓집사에 말로 입력' }); }
+    try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el) }); }
     catch (e) { promise = Promise.reject(e); }
     Promise.resolve(promise).then(function (res) {
       if (active !== st) return;    // 그 사이 취소됨
@@ -698,8 +908,8 @@
   }
 
   /* ---------------- 🎤 클릭 ---------------- */
-  function onMicClick(el, btn) {
-    if (active && active.btn === btn) {
+  function onMicClick(el, btn, forceTarget) {
+    if (active && active.btn === btn && btn) {
       // 같은 🎤 를 다시 누르면 중지 (웹: 들은 내용으로 마무리 · 네이티브: 취소)
       if (active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
       else cancelActive();
@@ -707,10 +917,28 @@
     }
     if (active) cancelActive();
     // 지금 커서가 있는(마지막으로 포커스된) 칸이 있으면 그 칸에 받아 적는다 (숫자 칸 포함)
-    var target = resolveTarget(el);
+    var target = forceTarget ? el : resolveTarget(el);
     var native = nativeBridge();
     if (native) { startNative(target, btn, native); return; }
     startWeb(target, btn);
+  }
+
+  /** 지정한 칸을 무조건 대상으로 고정해 음성 입력을 바로 시작한다
+   *  (빠른 기록 팝업 #qrText · 퀵 바 [음성] 모드 — 이전에 포커스가 있던 다른 칸을 따르지 않는다). */
+  function startOn(el) {
+    try {
+      if (!el) return false;
+      if (active) cancelActive();
+      injectStyles();
+      ensureBar();
+      lastFocused = { el: el, at: Date.now() };
+      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+      var native = nativeBridge();
+      var btn = micFor(el);
+      if (native) { startNative(el, btn, native); return true; }
+      startWeb(el, btn);
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ---------------- 시작 ---------------- */
@@ -724,6 +952,7 @@
         active.target = el;
         highlightTarget(el, true);
         updateBar(listeningText(el, ''));
+        setBarHint(el);
       }
     } catch (e) {}
     queueScan();
@@ -744,14 +973,15 @@
   }
 
   window.WooriVoiceInput = {
-    version: '1.1.0',
+    version: '1.2.0',
     scan: scan,
     attachTo: attachTo,
     isEligible: isEligible,
-    startFor: function (el) {
+    startFor: function (el, opts) {
       var btn = micFor(el);
-      if (btn) onMicClick(el, btn);
+      if (btn) onMicClick(el, btn, !!(opts && opts.force));
     },
+    startOn: startOn,
     stop: function () {
       if (active && active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
       else cancelActive();
@@ -767,6 +997,8 @@
     findRowContainer: findRowContainer,
     fieldNameOf: fieldNameOf,
     parseSpokenNumber: parseSpokenNumber,
+    fieldFormatKind: fieldFormatKind,
+    formatForField: formatForField,
     _applyResult: applyResult
   };
 

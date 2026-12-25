@@ -99,6 +99,16 @@
       '.qr-chip.on{border-color:var(--key,#2563eb);background:rgb(37 99 235 / .1);color:var(--key,#2563eb);}',
       '.qr-input{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--line,#d7dce3);border-radius:14px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);padding:13px 14px;font:inherit;font-size:15px;line-height:1.45;resize:none;outline:none;}',
       '.qr-input:focus{box-shadow:0 0 0 2px var(--key,#2563eb);}',
+      /* 2번 AI 자동 모드 — 한 줄 입력칸 대신 큰 사진·영수증 카드 버튼 */
+      '.qr-ai-photo{display:none;flex-direction:column;gap:10px;}',
+      '.qr-ai-photo.show{display:flex;}',
+      '.qr-ai-big{appearance:none;display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;text-align:left;padding:16px 15px;border-radius:18px;border:1.5px solid var(--line,#d7dce3);background:var(--fill,#f1f3f5);color:var(--text,#14181F);font:inherit;cursor:pointer;}',
+      '.qr-ai-big:active{transform:scale(.985);}',
+      '.qr-ai-big.qr-ai-receipt{border-color:rgb(37 99 235 / .35);background:rgb(37 99 235 / .08);}',
+      '.qr-ai-ico{flex:0 0 auto;width:48px;height:48px;border-radius:14px;background:var(--card,#fff);display:inline-flex;align-items:center;justify-content:center;font-size:26px;line-height:1;box-shadow:0 1px 3px rgb(0 0 0 / .08);}',
+      '.qr-ai-txt{display:flex;flex-direction:column;gap:3px;min-width:0;}',
+      '.qr-ai-txt strong{font-size:15.5px;font-weight:800;letter-spacing:-.01em;}',
+      '.qr-ai-txt small{font-size:11.5px;font-weight:600;line-height:1.4;color:var(--quiet,#5B6170);white-space:normal;word-break:keep-all;}',
       '.qr-photo-row{display:flex;align-items:center;gap:10px;}',
       '.qr-photo-prev{width:58px;height:58px;border-radius:14px;border:1px solid var(--line,#d7dce3);background:var(--fill,#f1f3f5);display:inline-flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex:0 0 auto;}',
       '.qr-photo-prev img{width:100%;height:100%;object-fit:cover;display:block;}',
@@ -158,6 +168,10 @@
           '<div style="font-size:12px;font-weight:700;line-height:1.45;color:var(--quiet);" id="qrPhotoNote">사진을 고르면 AI가 영수증·제품·약통을 읽어요.</div>' +
         '</div>' +
         '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="예: 스타벅스 아아 4,500원, 계란 1판 냉장고"></textarea>' +
+        '<div id="qrAiPhotoBox" class="qr-ai-photo" aria-label="AI 자동 사진 입력">' +
+          '<button type="button" class="qr-ai-big qr-ai-receipt" id="qrAiReceiptBtn"><span class="qr-ai-ico">📷</span><span class="qr-ai-txt"><strong>영수증 바로 촬영</strong><small>카메라로 영수증을 찍으면 AI가 항목을 자동으로 읽어요</small></span></button>' +
+          '<button type="button" class="qr-ai-big" id="qrAiPhotoBtn"><span class="qr-ai-ico">🖼️</span><span class="qr-ai-txt"><strong>사진/캡처 불러오기</strong><small>앨범의 영수증·제품·약통 사진을 고르면 AI가 읽어요</small></span></button>' +
+        '</div>' +
         '<div id="qrHint" class="qr-hint"></div>' +
         '<div id="qrBody"></div>' +
         '<div class="qr-actions">' +
@@ -172,8 +186,11 @@
     $('qrChipText').onclick = function () { setMode('text'); try { $('qrText').focus(); } catch (e) {} };
     $('qrChipReceipt').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
     $('qrChipPhoto').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
+    if ($('qrAiReceiptBtn')) $('qrAiReceiptBtn').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
+    if ($('qrAiPhotoBtn')) $('qrAiPhotoBtn').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
     $('qrReceiptFile').onchange = function () { onPickFile(this.files && this.files[0]); };
     $('qrPhotoFile').onchange = function () { onPickFile(this.files && this.files[0]); };
+    $('qrText').setAttribute('data-vi-force', '1');   // 🎤은 항상 이 칸(#qrText)으로 — 다른 칸의 이전 포커스를 따르지 않는다
     $('qrText').addEventListener('input', function () { onTextInput(); });
     $('qrText').addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (QR && QR.state === 'preview') save(); else analyzeNow(); }
@@ -186,6 +203,18 @@
     $('qrChipText').classList.toggle('on', m === 'text');
     $('qrChipPhoto').classList.toggle('on', m === 'photo');
     var rc = $('qrChipReceipt'); if (rc) rc.classList.toggle('on', m === 'photo');
+    applyModeView();
+  }
+
+  /** 2번 AI 자동(photo) 모드: 한 줄 입력칸(#qrText)은 접고 큰 [영수증 촬영]·[사진/캡처] 카드를 보여 준다. */
+  function applyModeView() {
+    try {
+      var ta = $('qrText');
+      var box = $('qrAiPhotoBox');
+      var isPhoto = (mode === 'photo');
+      if (ta) ta.style.display = isPhoto ? 'none' : '';
+      if (box) box.classList.toggle('show', isPhoto);
+    } catch (e) {}
   }
 
   function resetState() {
@@ -196,6 +225,7 @@
     var pv = $('qrPhotoPrev'); if (pv) pv.innerHTML = '🖼️';
     var pn = $('qrPhotoNote'); if (pn) pn.textContent = '사진을 고르면 AI가 영수증·제품·약통을 읽어요.';
     ['qrChipText', 'qrChipPhoto', 'qrChipReceipt'].forEach(function (id) { var el = $(id); if (el) el.classList.toggle('on', id === 'qrChipText'); });
+    applyModeView();
     render();
   }
 
@@ -214,7 +244,9 @@
     if (sessionStart === 'line') {
       setTimeout(function () { try { if ($('qrText') && mode === 'text') $('qrText').focus(); } catch (e) {} }, 60);
     } else if (sessionStart === 'voice') {
-      setTimeout(function () { startVoiceFromNative(0); }, 140);   // 퀵 바 [음성] — 팝업이 뜨자마자 음성 입력 시작
+      // 퀵 바 [음성] — #qrText에 먼저 포커스를 주고, 팝업이 뜨자마자 음성 입력 시작 (대상은 항상 #qrText)
+      try { $('qrText').focus(); } catch (e) {}
+      setTimeout(function () { startVoiceFromNative(0); }, 140);
     }
   }
 
@@ -226,15 +258,23 @@
     return true;
   }
 
-  /** 빠른 기록 팝업의 #qrText 에 붙은 🎤 버튼(WooriVoiceInput)을 바로 눌러 준다. (붙을 때까지 잠깐 재시도) */
+  /** 빠른 기록 팝업의 #qrText 를 대상으로 음성 입력을 바로 시작한다.
+   *  · data-vi-wrap / data-vi-row 여부와 상관없이 startOn(#qrText) 로 확실히 #qrText에 받아 적는다.
+   *  · 붙을 때까지 잠깐 재시도 */
   function startVoiceFromNative(tries) {
     tries = tries || 0;
     try {
       var el = $('qrText');
-      var wrap = el && el.closest ? el.closest('[data-vi-wrap]') : null;
-      if (wrap && window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') {
-        window.WooriVoiceInput.startFor(el);
-        return;
+      if (el && window.WooriVoiceInput) {
+        try { el.focus(); } catch (e) {}
+        if (typeof window.WooriVoiceInput.startOn === 'function') {
+          window.WooriVoiceInput.startOn(el);
+          return;
+        }
+        if (typeof window.WooriVoiceInput.startFor === 'function') {
+          window.WooriVoiceInput.startFor(el, { force: true });
+          return;
+        }
       }
     } catch (e) {}
     if (tries < 12) setTimeout(function () { startVoiceFromNative(tries + 1); }, 150);
