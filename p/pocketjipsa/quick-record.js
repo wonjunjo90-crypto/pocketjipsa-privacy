@@ -513,7 +513,14 @@
           render();
           return;
         }
-        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return a && a.data && a.kind !== 'tax_manual' && a.kind !== 'tax_profile' && a.tab !== 'tax'; });
+        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) {
+          if (!a || !a.data || a.kind === 'tax_manual' || a.kind === 'tax_profile' || a.tab === 'tax') return false;
+          // 🚫 일회성·즉석·단발 소품은 재고(fridge/pantry)로 자동 등록하지 않음 — 가계부 tx만
+          if (a.kind === 'fridge_item' || a.kind === 'pantry_item') {
+            try { var F1 = window.WooriFreeOCR; if (F1 && typeof F1.isOneTimeItem === 'function' && F1.isOneTimeItem((a.data && a.data.name) || a.title || '')) return false; } catch (e1) {}
+          }
+          return true;
+        });
         QR.actions = acts.map(function (a, i) {
           var c2 = JSON.parse(JSON.stringify(a));
           c2._id = 'qract_' + i + '_' + Date.now().toString(36);

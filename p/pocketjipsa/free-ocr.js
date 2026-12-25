@@ -574,6 +574,19 @@
     return 'food';
   }
 
+  /* 🚫 일상 일회성·즉석 소비·단발성 소품 — 가계부 지출(tx)에는 정상 기록하되
+   *    팬트리·냉장고 재고 자동 등록에서는 제외한다 (2026-12-26 원준님 확정).
+   *    1) 시즌·파티·기념일 소품  2) 포장·문구 잡화  3) 즉석 먹거리·외식·배달  4) 일회성·단발 소품·의류·미용
+   *    · 식재료·생수·휴지·세제·물티슈·사료·영양제 같은 반복 소모품은 RECURRING_KEEP_RE 로 항상 정상 등록. */
+  var ONE_TIME_ITEM_RE = /(크리스마스|트리(?!밍)|오너먼트|가랜드|풍선|폭죽|파티|생일초|고깔모자|머리띠|할로윈|꽃다발|케이크|포장지|쇼핑백|리본|편지지|봉투|스티커|엽서|볼펜|아메리카노|라떼|삼각김밥|도시락|붕어빵|떡볶이|김밥|치킨|피자|마라탕|국밥|우비|핫팩|종이컵|젓가락|옷걸이|충전기|폰케이스|슬리퍼|양말|립밤|화장품)/;
+  var RECURRING_KEEP_RE = /(종량제\s*봉투|쓰레기\s*봉투|봉투\s*\d+|생수|휴지|화장지|물티슈|키친타올|세제|섬유유연제|치약|칫솔|샴푸|린스|비누|사료|모래|영양제|비타민|유산균|우유|두유|계란|쌀|라면|김치|반찬)/;
+  function isOneTimeItem(name) {
+    var s = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    if (RECURRING_KEEP_RE.test(s)) return false;
+    return ONE_TIME_ITEM_RE.test(s);
+  }
+
   // 🧠 AI 정밀 분석이 저장한 범용 학습 규칙: 키워드 → target tab / subzone
   //    (예: "비타민D" → med, "삼겹살" → fridge:freezer, "세탁세제" → pantry:laundry, "냉동만두" → fridge:freezer)
   var LEARNED_TAB_RE = /^(fridge|pantry|med|gamja|home|subs|asset|events|car)(?::\s*([a-z_]+))?$/;
@@ -702,6 +715,7 @@
       try { rules = parseRuleObjects(readRulesFromStorage()); } catch (e0) { rules = []; }
     }
     (items || []).forEach(function (it) {
+      if (isOneTimeItem(it.name)) return;   // 일회성·즉석·단발 소품은 재고로 자동 등록하지 않음(가계부 tx만)
       var cls = classifyReceiptItem(it.name, rules);
       var note = '영수증 구매' + (date ? ' · ' + date : '');
       if (cls.target === 'fridge') {
@@ -1062,6 +1076,8 @@
     var textNorm = normKey(combined);
     // 영수증 구매내역 → 냉장고·팬트리 품목 자동 추출 (OCR 본문만 사용)
     var receiptItems = extractReceiptItems(splitLines(rawText));
+    // 🚫 일회성·즉석 소비·단발 소품(크리스마스 소품·포장지·아메리카노·치킨·양말 등)은 재고 자동 등록에서 제외 — 가계부 tx는 그대로 기록
+    receiptItems = (receiptItems || []).filter(function (it) { return !isOneTimeItem(it.name); });
     var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0, other: 0 };
     receiptItems.forEach(function (it) {
       var cl = classifyReceiptItem(it.name, parsedRules);
@@ -1504,6 +1520,7 @@
     buildLearnedTabAction: buildLearnedTabAction,
     classifyReceiptItem: classifyReceiptItem,
     buildReceiptItemActions: buildReceiptItemActions,
+    isOneTimeItem: isOneTimeItem,
     classifyCategory: classifyCategory,
     readRulesFromStorage: readRulesFromStorage,
     buildResult: buildResult,
@@ -1520,6 +1537,7 @@
       extractReceiptItems: extractReceiptItems,
       cleanItemName: cleanItemName,
       classifyReceiptItem: classifyReceiptItem,
+      isOneTimeItem: isOneTimeItem,
       preprocessForOcr: preprocessForOcr,
       otsuThreshold: otsuThreshold,
       needsSecondPass: needsSecondPass,

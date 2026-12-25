@@ -91,6 +91,15 @@
   function isRetiredTaxAction(a) {
     return !!(a && (RETIRED_TAX_KINDS.indexOf(a.kind) >= 0 || a.tab === 'tax'));
   }
+  // 🚫 일상 일회성·즉석 소비·단발성 소품은 가계부 지출(tx)에만 기록하고 냉장고·팬트리 재고에는 자동 추가하지 않는다 (2026-12-26)
+  function isOneTimeStockAction(a) {
+    try {
+      if (!a || (a.kind !== 'fridge_item' && a.kind !== 'pantry_item')) return false;
+      var F = window.WooriFreeOCR;
+      if (F && typeof F.isOneTimeItem === 'function') return !!F.isOneTimeItem((a.data && a.data.name) || a.title || '');
+    } catch (e) {}
+    return false;
+  }
 
   var S = null;
   var els = {};
@@ -1268,7 +1277,7 @@
     S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.ocrText = String((res && res.ocrText) || '');
     S.ocrConfidence = Number(ocrConfidence) || 0;
-    S.actions = attachActionMeta((res && res.actions) || []);
+    S.actions = attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }));
     S.view = (res && res.confidenceLevel === 'high' && S.actions.length) ? 'preview' : 'ocr_low';
     renderModal();
   }
@@ -1745,7 +1754,7 @@
         S.answerMap = keep;
         S.view = 'questions';
       } else {
-        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a); });
+        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a) && !isOneTimeStockAction(a); });
         S.actions = acts.map(function (a, i) {
           var c = normalizePetLogFields(clone(a));
           c._id = 'act_' + i + '_' + base36();
@@ -3759,7 +3768,8 @@
       buildRulesToLearn: buildRulesToLearn,
       buildContext: buildContext,
       convertActionTab: convertActionTab,
-      readRulesForPrompt: readRulesForPrompt
+      readRulesForPrompt: readRulesForPrompt,
+      isOneTimeStockAction: isOneTimeStockAction
     }
   };
 })();

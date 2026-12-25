@@ -4,8 +4,11 @@
  * · 스토어판(EDITION === 'store' 또는 ADS_ENABLED === true)에서만 렌더링한다.
  *   전용판(personal · 광고 OFF)에서는 아무것도 하지 않는다.
  * · 배치: 생활·소모품·차량·영양제·반려동물 탭(📦 팬트리·창고 · 🚗 차량 · 💊 약·영양제 · 🐱 애완동물)
- *   하단의 작은 추천 카드 1개. 탭을 옮겨 다녀도 PartnersCoupang.G 인스턴스는
- *   페이지당 1개만 만들고, 공용 컨테이너를 활성 탭일 때만 보여준다.
+ *   상단 요약 카드(.hub-hero) 바로 아래의 작은 추천 카드 1개 — 탭을 누르자마자
+ *   스크롤 없이 첫 화면에 바로 보이고, 아래로 스크롤하면 배너가 위로 올라가며 목록이 이어진다.
+ *   탭을 옮겨 다녀도 PartnersCoupang.G 인스턴스는 페이지당 1개만 만들고, 카드 DOM 을
+ *   원자적 이동(Element.moveBefore — iframe 재로드 없음, 미지원 WebView 는 insertBefore 폴백)으로
+ *   활성 탭의 요약 카드 바로 아래로 옮기며 활성 탭일 때만 보여준다.
  * · 공정위 필수 안내 문구를 배너 바로 아래에 작고 흐린 글씨로 항상 함께 표시한다.
  * · 340×100 배너가 360~390px 모바일 화면에서도 가로 넘침 없이 중앙 정렬되도록
  *   max-width:100%; overflow:hidden 으로 감싼다.
@@ -27,6 +30,7 @@
   };
   var DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
   var TARGET_HUBS = ['pantry', 'car', 'med', 'gamja'];
+  var HUB_VIEW_IDS = { pantry: 'hubPantry', car: 'hubCar', med: 'hubMed', gamja: 'hubGamja' };
   var CARD_ID = 'coupangPartnerCard';
   var SLOT_ID = 'coupangPartnerSlot';
   var STYLE_ID = 'coupangPartnerStyle';
@@ -117,17 +121,30 @@
     return card;
   }
 
+  /** 카드 1개를 만들거나 기존 카드를 돌려준다 (DOM 부착은 placeCard 가 한다). */
   function ensureCard() {
     var existing = document.getElementById(CARD_ID);
     if (existing) return existing;
-    var wrap = document.querySelector('.wrap');
-    if (!wrap) return null;
-    var card = buildCard();
-    // 마지막 허브 뷰(hubAsset) 바로 뒤, .wrap 안에 1개만 둔다.
-    // 활성 탭이 대상 탭일 때만 CSS 로 보이므로 다른 탭에서는 보이지 않는다.
-    var anchor = document.getElementById('hubAsset');
-    if (anchor && anchor.parentNode === wrap) wrap.insertBefore(card, anchor.nextSibling);
-    else wrap.appendChild(card);
+    return buildCard();
+  }
+
+  /** 카드를 활성 대상 탭의 상단 요약 카드(.hub-hero) 바로 아래로 옮긴다.
+   *  · Element.moveBefore(지원: Chrome 133+ WebView)는 iframe 을 재로드하지 않고 원자적으로 옮긴다.
+   *  · 미지원 WebView 에서는 insertBefore 폴백(시각 배치는 동일). */
+  function placeCard(hub) {
+    var view = document.getElementById(HUB_VIEW_IDS[hub] || '');
+    if (!view) return null;
+    var card = ensureCard();
+    if (!card) return null;
+    var hero = view.querySelector('.hub-hero');
+    if (card.parentNode === view && (!hero || card.previousElementSibling === hero)) return card;
+    var before = hero ? hero.nextSibling : view.firstChild;
+    try {
+      if (typeof view.moveBefore === 'function') view.moveBefore(card, before || null);
+      else view.insertBefore(card, before || null);
+    } catch (e) {
+      try { view.insertBefore(card, before || null); } catch (e2) { return null; }
+    }
     return card;
   }
 
@@ -234,7 +251,7 @@
 
   function start() {
     if (state === 'loading' || state === 'ready') { setShown(true); return; }
-    var card = ensureCard();
+    var card = placeCard(activeHub());
     if (!card) return;
     state = 'loading';
     gInstance = null;
@@ -272,7 +289,7 @@
     if (!isStoreEdition()) { setShown(false); return; }
     var hub = activeHub();
     if (!isTargetHub(hub)) { setShown(false); return; }
-    var card = ensureCard();
+    var card = placeCard(hub);
     if (!card) return;
     if (state === 'ready' || state === 'loading') {
       setShown(true);
@@ -315,6 +332,7 @@
     targets: TARGET_HUBS.slice(),
     cardId: CARD_ID,
     slotId: SLOT_ID,
+    hubViewIds: HUB_VIEW_IDS,
     isStoreEdition: isStoreEdition,
     activeHub: activeHub,
     state: function () { return state; },

@@ -19,13 +19,19 @@
   var REFRESH_MS = 12 * 3600 * 1000;           // 12시간마다 갱신
   var CACHE_TTL_MS = 7 * 24 * 3600 * 1000;     // 7일 지난 캐시는 안전하게 비움
 
-  // 🏬 종합몰·결제대행 — 업종이 하나로 정해지지 않아 카테고리 공유 제외
-  var MULTI_PURPOSE_RE = /쿠팡(?!이츠)|네이버(?!페이\+?$)|카카오페이|토스(?:페이|뱅크)?|이마트|롯데마트|홈플러스|G마켓|지마켓|옥션|11번가|십일번가|SSG|에스에스지|다이소|올리브영|위메프|티몬|알리익스프레스|테무|코스트코|하나로마트|농협하나로|GS25|CU|세븐일레븐|이마트24|미니스톱/;
+  // 🏬 종합몰·결제대행·배달 플랫폼 — 업종이 하나로 정해지지 않아 카테고리 공유 제외
+  var MULTI_PURPOSE_RE = /쿠팡(?!이츠)|네이버(?!페이\+?$)|카카오(?!이츠)|토스(?:페이|뱅크)?|이마트|롯데마트|홈플러스|G마켓|지마켓|옥션|11번가|십일번가|SSG|에스에스지|다이소|올리브영|위메프|티몬|알리익스프레스|테무|코스트코|하나로마트|농협하나로|GS25|CU|세븐일레븐|이마트24|미니스톱|컬리|오늘의집|무신사|지그재그|에이블리|브랜디|패션플러스|하프클럽|아이디어스|배달의민족|배민|요기요|배달특급|땡겨요|먹깨비/;
   // 개인정보 가능성 — 숫자·전화번호·계좌번호·이메일·URL·카드/승인 같은 거래 용어
   var DIGIT_RE = /[0-9０-９]/;
-  var EMAIL_URL_RE = /(@|https?:|www\.|\.com|\.kr|\.net)/i;
+  // 한글로 적은 전화번호·계좌번호 (예: 공일공 일이삼사 오육칠팔) — 숫자 음절이 4개 이상 연달하면 차단
+  var SPELLED_NUM_RE = /(?:공|영|일|이|삼|사|오|육|칠|팔|구)[\s.-]*(?:공|영|일|이|삼|사|오|육|칠|팔|구)[\s.-]*(?:공|영|일|이|삼|사|오|육|칠|팔|구)[\s.-]*(?:공|영|일|이|삼|사|오|육|칠|팔|구)/;
+  var EMAIL_URL_RE = /(@|https?:|www\.|\.(?:com|kr|net|ly|me|io|co|gg|to|tv|app|xyz|shop|store|link|site|online|top|info|biz|cc|jp|cn|us|uk|de|ru)|\/)/i;
   var TRANSACTION_WORD_RE = /(승인|결제|취소|잔액|입금|출금|이체|카드|페이|계좌|송금|충전|사용|합계|할인|포인트|적립|캐시백|보험료|관리비|월세|공과금|요금|납부|자동이체)/;
+  // 공과금·금융·통신 기관/상품 이름 — 개인의 납부·보험·예금 상황이 드러날 수 있어 제외 (예: 한국전력 · 국민건강보험 · 삼성화재 · 신한은행 · SKT)
+  var UTILITY_FIN_RE = /(전력|전기|가스|수도|상수도|하수도|통신|휴대폰|인터넷|케이티|유플러스|은행|증권|캐피탈|저축은행|새마을금고|금고|신협|우체국|농협|축협|수협|보험|화재|해상|생명|연금|건강보험|국민건강|국세|지방세|재산세|자동차세|과태료|범칙금|벌금|학자금|등록금|대출|이자|원리금|할부|청구서|영수증)/;
   var BAD_NAME_RE = /(원준|은희|은히)/;         // 가족 이름(개인정보)이 상호에 섞인 경우 제외
+  // 사람 이름 가능성 — '○○님·○○씨·○○고객·○○회원' 같은 호칭이 붙은 짧은 이름 제외 (예: 홍길동님)
+  var PERSON_TITLE_RE = /^[가-힣]{2,4}\s*(?:님|씨|고객|회원|님께|님에게)$/;
   // 허용 문자: 한글·영문·공백·가운데점·괄호(주) 정도만
   var ALLOWED_RE = /^[가-힣A-Za-z()주㈜\s·&.\-]+$/;
   var SUFFIX_TRIM_RE = /\s*(?:본점|지점|점)$/;
@@ -46,14 +52,17 @@
     if (!k) return '';
     if (k.length < 2 || k.length > 24) return '';
     if (DIGIT_RE.test(k)) return '';                    // 숫자·전화번호·계좌·사업자번호 등 차단
+    if (SPELLED_NUM_RE.test(k)) return '';              // 한글 전화번호·계좌번호 차단
     if (EMAIL_URL_RE.test(k)) return '';
     if (!ALLOWED_RE.test(k)) return '';
-    if (MULTI_PURPOSE_RE.test(k)) return '';            // 종합몰·결제대행·편의점 제외
+    if (MULTI_PURPOSE_RE.test(k)) return '';            // 종합몰·결제대행·배달 플랫폼·편의점 제외
     if (TRANSACTION_WORD_RE.test(k)) return '';         // 거래·공과금 용어(개인 금융정보 맥락) 제외
+    if (UTILITY_FIN_RE.test(k)) return '';              // 공과금·금융·통신 기관/상품 이름 제외
     if (BAD_NAME_RE.test(k)) return '';
-    // 짧은 한글 이름(사람 이름 가능성: 1~3자) 제외 — 4자 이상 단일 업종 상호·브랜드는 허용
+    if (PERSON_TITLE_RE.test(k)) return '';             // '○○님' 같은 사람 이름 호칭 제외
+    // 짧은 한글 이름(사람 이름 가능성: 1~3자) 제외 — 띄어쓰기가 있어도 제외 (예: 김 철수)
     var hangul = (k.match(/[가-힣]/g) || []).length;
-    if (hangul > 0 && hangul <= 3 && k.indexOf(' ') < 0) return '';
+    if (hangul > 0 && hangul <= 3) return '';
     if (hangul === 0 && k.length < 4) return '';
     if (/^(.)\1{2,}$/.test(k.replace(/\s/g, ''))) return '';
     return k;
@@ -197,7 +206,7 @@
     contribute: contribute,
     refresh: refresh,
     flushQueue: flushQueue,
-    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY },
+    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY, LAST_PULL_KEY: LAST_PULL_KEY },
     _multiPurposeRe: MULTI_PURPOSE_RE
   };
 

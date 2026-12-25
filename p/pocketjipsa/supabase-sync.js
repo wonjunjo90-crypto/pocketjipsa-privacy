@@ -65,7 +65,13 @@
     // 🔦 스포트라이트 투어 완료 여부·자격 플래그는 기기별 1회 안내 상태라 동기화하지 않는다.
     pocketjipsa_spotlight_tour_done_v1: 1,
     pocketjipsa_tab_tour_done_v1: 1,
-    pocketjipsa_tab_tour_eligible: 1
+    pocketjipsa_tab_tour_eligible: 1,
+    // 🤝 익명 가게 카테고리 사전의 동의(Opt-in) 여부·캐시·대기열·갱신 시각은 '이 기기'의 선택·기기별 상태다.
+    //    가구 동기화로 다른 구성원 기기에 동의가 번지거나(동의하지 않은 기기에서 전송) 가구 내역이 섞이면 안 된다.
+    community_dict_optin: 1,
+    community_dict_cache: 1,
+    community_dict_queue: 1,
+    community_dict_last_pull: 1
   };
 
   function lsGet(k) { try { return rawGet.call(LS, k); } catch (e) { return null; } }
