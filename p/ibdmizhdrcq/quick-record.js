@@ -1,9 +1,12 @@
 /* ============================================================
- * 포켓집사 — ⚡ AI 빠른 기록 팝업 + 📌 상단 알림 퀵 바 (전용판)
+ * 포켓집사 — ⚡ AI 빠른 기록 팝업 + 📌 상단 알림 1줄 퀵 바
  * ------------------------------------------------------------
- * · 갤럭시 상단 알림창의 고정 퀵 바(🏠 홈 · 🤖 AI 자동기입 · ✏️ + 지출)에서
- *   [🤖 AI 자동기입]을 누르면 앱 메인을 열지 않고 이 작은 빠른 기록 팝업이 열린다.
- *   (Android: QuickRecordActivity 가 index.html 을 투명 테마로 띄우고 openFromNative() 호출)
+ * · 갤럭시 상단 알림창의 고정 1줄 퀵 바([✏ 한줄] · [📷 AI 자동] · [🎤 음성 | ＋ + 지출])에서
+ *   알약을 누르면 앱 메인을 열지 않고 이 작은 빠른 기록 팝업이 열린다.
+ *   (Android: QuickRecordActivity 가 index.html 을 투명 테마로 띄우고 openFromNative('line'|'ai'|'voice') 호출)
+ *   - 한줄    : 한 줄 입력칸에 포커스
+ *   - AI 자동 : 사진·영수증 AI 자동 모드 (영수증 촬영 · 사진/캡처 강조)
+ *   - 음성    : 팝업이 뜨자마자 🎤 음성 입력 바로 시작
  * · 0원/AI 하이브리드
  *   - "스타벅스 아아 4,500원" 같은 단순 가계부 한 줄 → 기존 0원 로컬 파서(WooriFreeOCR)로 무료 인식(API 0회)
  *   - 사진 · 여러 항목이 섞인 복합 문장(냉장고+약+가계부 등) → Edge Function ai-assistant 호출
@@ -22,6 +25,7 @@
   var debounceTimer = null;
   var pollTimer = null;
   var nativeOpening = false;
+  var sessionStart = 'line';   // 이번 팝업을 연 퀵 바 알약: 'line'(한줄) | 'ai'(AI 자동) | 'voice'(음성)
 
   function $(id) { return document.getElementById(id); }
   function esc(v) {
@@ -181,6 +185,7 @@
     mode = m;
     $('qrChipText').classList.toggle('on', m === 'text');
     $('qrChipPhoto').classList.toggle('on', m === 'photo');
+    var rc = $('qrChipReceipt'); if (rc) rc.classList.toggle('on', m === 'photo');
   }
 
   function resetState() {
@@ -190,7 +195,7 @@
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
     var pv = $('qrPhotoPrev'); if (pv) pv.innerHTML = '🖼️';
     var pn = $('qrPhotoNote'); if (pn) pn.textContent = '사진을 고르면 AI가 영수증·제품·약통을 읽어요.';
-    ['qrChipText', 'qrChipPhoto'].forEach(function (id) { var el = $(id); if (el) el.classList.toggle('on', id === 'qrChipText'); });
+    ['qrChipText', 'qrChipPhoto', 'qrChipReceipt'].forEach(function (id) { var el = $(id); if (el) el.classList.toggle('on', id === 'qrChipText'); });
     render();
   }
 
@@ -203,14 +208,36 @@
     ov.classList.add('open');
     document.documentElement.classList.toggle('qr-native', !!opts.native);
     nativeOpening = !!opts.native;
-    setMode('text');
+    sessionStart = (opts.start === 'ai' || opts.start === 'voice') ? opts.start : 'line';
+    setMode(sessionStart === 'ai' ? 'photo' : 'text');
     render();
-    setTimeout(function () { try { if ($('qrText') && mode === 'text') $('qrText').focus(); } catch (e) {} }, 60);
+    if (sessionStart === 'line') {
+      setTimeout(function () { try { if ($('qrText') && mode === 'text') $('qrText').focus(); } catch (e) {} }, 60);
+    } else if (sessionStart === 'voice') {
+      setTimeout(function () { startVoiceFromNative(0); }, 140);   // 퀵 바 [음성] — 팝업이 뜨자마자 음성 입력 시작
+    }
   }
 
-  function openFromNative() {
-    open({ native: true });
+  /** 상단 알림 1줄 퀵 바 알약 → openFromNative('line' | 'ai' | 'voice') */
+  function openFromNative(start) {
+    var s = (typeof start === 'string' && start) ? start : ((start && start.start) || 'line');
+    if (s !== 'ai' && s !== 'voice') s = 'line';
+    open({ native: true, start: s });
     return true;
+  }
+
+  /** 빠른 기록 팝업의 #qrText 에 붙은 🎤 버튼(WooriVoiceInput)을 바로 눌러 준다. (붙을 때까지 잠깐 재시도) */
+  function startVoiceFromNative(tries) {
+    tries = tries || 0;
+    try {
+      var el = $('qrText');
+      var wrap = el && el.closest ? el.closest('[data-vi-wrap]') : null;
+      if (wrap && window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') {
+        window.WooriVoiceInput.startFor(el);
+        return;
+      }
+    } catch (e) {}
+    if (tries < 12) setTimeout(function () { startVoiceFromNative(tries + 1); }, 150);
   }
 
   function close() {
@@ -222,6 +249,7 @@
     } else {
       document.documentElement.classList.remove('qr-native');
     }
+    sessionStart = 'line';
     try { if (QR) { QR.state = 'idle'; } } catch (e) {}
   }
 
@@ -582,7 +610,9 @@
       html = '<div class="qr-ok" id="qrSaved">✅ ' + esc(String((QR.saved && QR.saved.length) || 0)) + '개 항목을 포켓집사에 기록했어요.</div>' +
         '<div class="qr-lines">' + (QR.saved || []).map(function (s) { return '<div class="qr-line"><span class="qr-ico">✅</span><span>' + esc(s) + '</span></div>'; }).join('') + '</div>';
     } else if (QR.state === 'idle') {
-      hint.textContent = '💬 "스타벅스 아아 4,500원" 같은 한 줄은 0원으로 바로 인식 · 사진·복합 문장(냉장고+약+가계부)은 AI로 인식해요.';
+      hint.textContent = (sessionStart === 'ai')
+        ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 AI가 자동으로 읽어요. 한 줄로 적어도 AI가 정리해요.'
+        : '💬 "스타벅스 아아 4,500원" 같은 한 줄은 0원으로 바로 인식 · 사진·복합 문장(냉장고+약+가계부)은 AI로 인식해요.';
     }
     body.innerHTML = html;
     // 버튼 상태

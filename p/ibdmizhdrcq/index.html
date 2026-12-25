@@ -2500,8 +2500,10 @@
           <h2 class="section-title">지출 내역</h2>
           <span class="section-meta" id="txCountMeta">0건</span>
         </div>
-        <div class="chips" id="filterChips"></div>
-        <div class="chips" id="methodChips"></div>
+        <div class="ledger-filter-sticky" id="ledgerFilterSticky">
+          <div class="chips" id="filterChips"></div>
+          <div class="chips" id="methodChips"></div>
+        </div>
         <div class="tx-groups" id="txGroups"></div>
       </div>
     </div>
@@ -4029,6 +4031,144 @@
   #monthlyAdviceBackdrop .ma-summary { margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--text); background: var(--card); border-radius: 10px; padding: 9px 10px; }
   #monthlyAdviceGateBackdrop .sheet-title { line-height: 1.4; }
 </style>
+
+<style id="accordionStyle">
+  /* ==================================================================
+     🪗 2026-12-25 — 6곳 접기·펼치기 아코디언 개편
+     · 기본은 1~2줄 요약, 탭하면 상세(메모·버튼)가 아래로 펼쳐진다.
+     ================================================================== */
+  .acc-head {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: transparent; border: 0; padding: 0; margin: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    min-height: 30px;
+  }
+  .acc-head:active { opacity: .86; }
+  .acc-chev { flex: 0 0 auto; width: 14px; text-align: center; font-size: 11px; color: var(--quiet); }
+  .acc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .acc-title { font-size: 14.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-sub { font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-date { flex: 0 0 auto; font-size: 11.5px; color: var(--quiet); font-weight: 700; white-space: nowrap; }
+  .acc-val { flex: 0 0 auto; font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  .acc-pct { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .acc-badge { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--fill); white-space: nowrap; }
+  .acc-body {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .acc-item:not(.open) > .acc-body { display: none; }
+  .acc-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; font-size: 11.5px; line-height: 1.45; }
+  .acc-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; min-width: 0; }
+  .acc-kv > div > span:first-child { color: var(--quiet); flex: 0 0 auto; white-space: nowrap; }
+  .acc-kv > div > span:last-child, .acc-kv > div > b { font-weight: 700; color: var(--text); text-align: right; word-break: break-all; }
+  .acc-kv > div:not(.acc-kv-full) > b, .acc-kv > div:not(.acc-kv-full) > span:last-child { white-space: nowrap; }
+  .acc-kv .acc-kv-full { grid-column: 1 / -1; }
+  .acc-note { font-size: 12px; color: var(--quiet); line-height: 1.5; word-break: break-all; }
+  .acc-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .acc-btn {
+    appearance: none; border: 1px solid var(--line); background: #FFFFFF; color: var(--text);
+    border-radius: 10px; height: 32px; padding: 0 11px;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .acc-btn:active { transform: scale(.97); }
+  .acc-btn.accent { background: rgb(24 134 75 / .14); color: var(--green); border-color: transparent; }
+  .acc-btn.danger { background: rgb(217 56 58 / .10); color: var(--red); border-color: transparent; }
+
+  /* 📒 가계부 상단 필터 — 스크롤해도 상태표시줄과 겹치지 않게 sticky + 불투명 배경 */
+  :root { --ledger-sticky-top: max(calc(env(safe-area-inset-top, 0px) + 8px), 30px); }
+  .ledger-filter-sticky {
+    position: sticky;
+    top: var(--ledger-sticky-top);
+    z-index: 30;
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 8px 10px 4px;
+    margin: 0 -2px 10px;
+    box-shadow: 0 6px 16px rgb(30 70 55 / .10);
+  }
+  /* 필터가 상단에 붙었을 때: 상태표시줄 영역까지 파스텔 배경으로 덮어 지나가는 글자와 겹치지 않게 */
+  .ledger-filter-sticky.stuck::before {
+    content: '';
+    position: absolute;
+    left: -30px; right: -30px;
+    top: calc(-1 * var(--ledger-sticky-top));
+    height: var(--ledger-sticky-top);
+    background: linear-gradient(180deg, #E6F4ED 0%, #EDF7F2 100%);
+    border-radius: 0 0 10px 10px;
+    pointer-events: none;
+  }
+  .ledger-filter-sticky .chips { margin-bottom: 4px; padding-bottom: 2px; }
+
+  /* 📒 가계부 날짜별 흰 카드 + 항목 2줄 요약 */
+  .tx-groups { gap: 10px; }
+  .tx-date-card {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 8px 14px 6px;
+    box-shadow: 0 3px 10px rgb(30 70 55 / .06);
+  }
+  .tx-date-card.collapsed { padding-bottom: 8px; }
+  .tx-date-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: transparent; border: 0; padding: 4px 0 6px; margin: 0;
+    font: inherit; color: var(--quiet); font-size: 12px; font-weight: 700;
+    cursor: pointer; text-align: left;
+  }
+  .tx-date-head .tx-date-sum { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-num); }
+  .tx-date-head .tx-date-chev { font-size: 11px; width: 12px; text-align: center; }
+  .tx-item { border-top: 1px solid rgb(22 36 30 / .07); }
+  .tx-item:not(.open) > .tx-item-detail { display: none; }
+  .tx-item-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: transparent; border: 0; padding: 9px 0; margin: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .tx-item.open .tx-item-head { padding-bottom: 4px; }
+  .tx-item-head .tx-left { min-width: 0; flex: 1; }
+  .tx-item-detail {
+    margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--fill);
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 12px; color: var(--quiet); line-height: 1.5;
+  }
+  .tx-item-detail .tx-detail-line { word-break: break-all; }
+  .tx-item-detail .tx-detail-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+  /* 🧊 냉장 · 📦 팬트리 카드 아코디언 */
+  #fridgeList .f-card.acc-item, #pantryList .f-card.acc-item { padding: 10px 12px; gap: 0; }
+  #fridgeList .f-card.acc-item.open, #pantryList .f-card.acc-item.open { gap: 6px; }
+  #fridgeList .f-card .f-card-top.acc-head, #pantryList .f-card .acc-head { align-items: center; }
+  #fridgeList .f-card .f-card-top.acc-head .f-top { flex: 1 1 auto; min-width: 0; }
+  .f-acc-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .f-acc-line .f-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f-acc-qty { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--accent); }
+  .f-acc-warn { flex: 0 0 auto; font-size: 11px; font-weight: 800; color: var(--red); }
+  #fridgeList .f-card .f-badge, #pantryList .f-card .f-badge { flex: 0 0 auto; }
+
+  /* 💼 자산·주식 · 🚗 차량 · 🏠 필터 · 🎊 경조사 공통 행 아코디언 */
+  .hub-row.acc-item { display: block; padding: 11px 13px; }
+  .hub-row.acc-item > .acc-head { width: 100%; }
+
+  /* 🛡️ 보험 사람별 그룹 */
+  .ins-group { margin-bottom: 10px; }
+  .ins-group-head {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    background: rgb(255 255 255 / .72); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; font: inherit; color: var(--text); cursor: pointer; text-align: left;
+  }
+  .ins-group-owner { font-size: 13.5px; font-weight: 800; flex: 1 1 auto; min-width: 0; }
+  .ins-group-meta { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .ins-group-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .ins-group.closed .ins-group-body { display: none; }
+  .ins-card.hub-card { padding: 12px 14px; }
+  .ins-card .ins-prem { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+  .ins-card .ins-prem strong { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .ins-card .ins-prem span { font-size: 10.5px; color: var(--quiet); }
+  .ins-cov-list { display: flex; flex-direction: column; gap: 4px; }
+  .ins-cov-list div { font-size: 12px; line-height: 1.45; color: var(--text); }
+</style>
 <!-- 📊 매월 1일 지난달 소비 결산 · 이번 달 맞춤 예산 제안 (첫 달 바로 / 둘째 달부터 게이트) -->
 <div class="sheet-backdrop" id="monthlyAdviceGateBackdrop" role="dialog" aria-modal="true" aria-labelledby="monthlyAdviceGateTitle" style="z-index:600;">
   <div class="sheet" style="max-width:440px;">
@@ -4475,6 +4615,10 @@
   let selectedTransferApply = true;
   let pendingTransferFrom = '';
   let pendingTransferTo = '';
+  // 🪗 2026-12-25 — 6곳 접기·펼치기 아코디언: 펼쳐 둔 항목 키(메모리) · 접어 둔 날짜/보험 그룹
+  const accOpen = new Set();
+  const ledgerCollapsedDates = new Set();
+  const insClosedGroups = new Set();
   try { renderWhoSeg(); } catch (e) {}
 
     const $ = (id) => document.getElementById(id);
@@ -6302,102 +6446,165 @@
     }
     const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
     for (const d of dates) {
-      const group = document.createElement('div');
-      const daySum = byDate[d].filter(t => txType(t) !== '이체').reduce((s, t) => s + t.amount, 0);
-      const dayTransferCount = byDate[d].filter(t => txType(t) === '이체').length;
+      const items = byDate[d];
+      const daySum = items.filter(t => txType(t) !== '이체').reduce((s, t) => s + t.amount, 0);
+      const dayTransferCount = items.filter(t => txType(t) === '이체').length;
+      const dateCollapsed = ledgerCollapsedDates.has(d);
 
-      const head = document.createElement('div');
+      const card = document.createElement('div');
+      card.className = 'tx-date-card' + (dateCollapsed ? ' collapsed' : '');
+      card.dataset.txDate = d;
+
+      const head = document.createElement('button');
+      head.type = 'button';
       head.className = 'tx-date-head';
+      head.dataset.txDateToggle = d;
+      head.setAttribute('aria-expanded', String(!dateCollapsed));
       const dLeft = document.createElement('span');
       dLeft.textContent = formatDay(d);
       const dRight = document.createElement('span');
-      dRight.textContent = dayTransferCount > 0
+      dRight.className = 'tx-date-sum';
+      const sumTxt = document.createElement('span');
+      sumTxt.textContent = dayTransferCount > 0
         ? `${daySum > 0 ? fmt(daySum) + '원 · ' : ''}🔄 이체 ${dayTransferCount}건`
         : `${fmt(daySum)}원`;
+      const dChev = document.createElement('span');
+      dChev.className = 'tx-date-chev';
+      dChev.textContent = dateCollapsed ? '▸' : '▾';
+      dRight.append(sumTxt, dChev);
       head.append(dLeft, dRight);
-      group.appendChild(head);
+      head.onclick = () => {
+        if (ledgerCollapsedDates.has(d)) ledgerCollapsedDates.delete(d);
+        else ledgerCollapsedDates.add(d);
+        render();
+      };
+      card.appendChild(head);
 
-      for (const t of byDate[d]) {
-        const row = document.createElement('div');
-        row.className = 'tx-row';
-        row.onclick = () => openSheet(t);
+      if (!dateCollapsed) {
+        for (const t of items) {
+          const tp = txType(t);
+          const accKey = 'tx:' + t.id;
+          const isOpen = accOpen.has(accKey);
+          const item = document.createElement('div');
+          item.className = 'tx-item acc-item' + (isOpen ? ' open' : '');
+          item.dataset.txId = t.id;
 
-        const left = document.createElement('div');
-        left.className = 'tx-left';
+          const itemHead = document.createElement('button');
+          itemHead.type = 'button';
+          itemHead.className = 'tx-item-head acc-head';
+          itemHead.dataset.accHead = accKey;
+          itemHead.setAttribute('aria-expanded', String(isOpen));
 
-        const tp = txType(t);
-        const title = document.createElement('div');
-        title.className = 'tx-title';
-        const sub = document.createElement('div');
-        sub.className = 'tx-sub';
-        if (tp === '이체') {
-          const badge = document.createElement('span');
-          badge.className = 'tx-transfer-badge';
-          badge.textContent = '🔄 이체';
-          title.append(badge, document.createTextNode(' ' + (t.title || '이체')));
-          const m = txTransferMeta(t) || {};
-          const dirSpan = document.createElement('span');
-          dirSpan.className = 'tx-transfer-dir';
-          dirSpan.textContent = m.direction || '내 통장 이동';
-          sub.appendChild(dirSpan);
-          if (m.fromLabel || m.toLabel) {
-            const accSpan = document.createElement('span');
-            accSpan.className = 'tx-transfer-acc';
-            accSpan.textContent = (m.fromLabel || '출금') + ' → ' + (m.toLabel || '입금');
-            sub.appendChild(accSpan);
+          const left = document.createElement('div');
+          left.className = 'tx-left';
+
+          const title = document.createElement('div');
+          title.className = 'tx-title';
+          const sub = document.createElement('div');
+          sub.className = 'tx-sub';
+
+          let detailText = '';
+          if (tp === '이체') {
+            const badge = document.createElement('span');
+            badge.className = 'tx-transfer-badge';
+            badge.textContent = '🔄 이체';
+            title.append(badge, document.createTextNode(' ' + (t.title || '이체')));
+            const m = txTransferMeta(t) || {};
+            const dirSpan = document.createElement('span');
+            dirSpan.className = 'tx-transfer-dir';
+            dirSpan.textContent = m.direction || '내 통장 이동';
+            sub.appendChild(dirSpan);
+            if (m.fromLabel || m.toLabel) {
+              const accSpan = document.createElement('span');
+              accSpan.className = 'tx-transfer-acc';
+              accSpan.textContent = '· ' + (m.fromLabel || '출금') + ' → ' + (m.toLabel || '입금');
+              sub.appendChild(accSpan);
+            }
+            detailText = txDetailText(t, '');
+          } else {
+            title.textContent = t.title || '지출';
+            const whoSpan = document.createElement('span');
+            whoSpan.className = 'who-tag';
+            const wDot = document.createElement('span');
+            wDot.className = 'dot';
+            wDot.style.background = personColor(t.who);
+            const wTxt = document.createElement('span');
+            wTxt.textContent = t.who || P_A;
+            whoSpan.append(wDot, wTxt);
+
+            const catSpan = document.createElement('span');
+            catSpan.textContent = '· ' + (txFixed(t) ? `${t.category || '기타'} (고정)` : (t.category || '기타'));
+
+            const methodSpan = document.createElement('span');
+            methodSpan.textContent = `· ${txMethod(t)}`;
+
+            sub.append(whoSpan, catSpan, methodSpan);
+            detailText = txDetailText(t, txMethod(t));
           }
-          if (t.note) {
-            const noteSpan = document.createElement('span');
-            noteSpan.textContent = '· ' + t.note;
-            sub.appendChild(noteSpan);
+
+          left.append(title, sub);
+
+          const amt = document.createElement('div');
+          amt.className = 'tx-amt';
+          if (tp === '이체') {
+            amt.textContent = `${fmt(t.amount)}원`;
+            amt.style.color = 'var(--quiet)';
+          } else if (tp === '수입') {
+            amt.textContent = `+${fmt(t.amount)}원`;
+            amt.style.color = 'var(--green)';
+          } else if (tp === '저축·투자') {
+            amt.textContent = `${fmt(t.amount)}원`;
+            amt.style.color = 'var(--p1)';
+          } else {
+            amt.textContent = `${fmt(t.amount)}원`;
           }
-        } else {
-          title.textContent = t.title || '지출';
-          const whoSpan = document.createElement('span');
-          whoSpan.className = 'who-tag';
-          const wDot = document.createElement('span');
-          wDot.className = 'dot';
-          wDot.style.background = personColor(t.who);
-          const wTxt = document.createElement('span');
-          wTxt.textContent = t.who || P_A;
-          whoSpan.append(wDot, wTxt);
 
-          const catSpan = document.createElement('span');
-          catSpan.textContent = txFixed(t) ? `${t.category || '기타'} (고정)` : (t.category || '기타');
+          const itemChev = document.createElement('span');
+          itemChev.className = 'acc-chev';
+          itemChev.textContent = isOpen ? '▾' : '▸';
 
-          const methodSpan = document.createElement('span');
-          methodSpan.textContent = `· ${txMethod(t)}`;
+          itemHead.append(left, amt, itemChev);
+          item.appendChild(itemHead);
 
-          sub.append(whoSpan, catSpan, methodSpan);
-          if (t.note) {
-            const noteSpan = document.createElement('span');
-            noteSpan.textContent = `· ${t.note}`;
-            sub.appendChild(noteSpan);
+          const detail = document.createElement('div');
+          detail.className = 'tx-item-detail';
+          if (detailText) {
+            const line = document.createElement('div');
+            line.className = 'tx-detail-line';
+            line.textContent = detailText;
+            detail.appendChild(line);
           }
+          const actions = document.createElement('div');
+          actions.className = 'tx-detail-actions';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'acc-btn';
+          editBtn.dataset.txEdit = t.id;
+          editBtn.textContent = '✏️ 수정';
+          editBtn.onclick = (e) => { e.stopPropagation(); openSheet(t); };
+          actions.appendChild(editBtn);
+          detail.appendChild(actions);
+          item.appendChild(detail);
+
+          card.appendChild(item);
         }
-
-        left.append(title, sub);
-
-        const amt = document.createElement('div');
-        amt.className = 'tx-amt';
-        if (tp === '이체') {
-          amt.textContent = `${fmt(t.amount)}원`;
-          amt.style.color = 'var(--quiet)';
-        } else if (tp === '수입') {
-          amt.textContent = `+${fmt(t.amount)}원`;
-          amt.style.color = 'var(--green)';
-        } else if (tp === '저축·투자') {
-          amt.textContent = `${fmt(t.amount)}원`;
-          amt.style.color = 'var(--p1)';
-        } else {
-          amt.textContent = `${fmt(t.amount)}원`;
-        }
-
-        row.append(left, amt);
-        group.appendChild(row);
       }
-      groupsEl.appendChild(group);
+      groupsEl.appendChild(card);
     }
+  }
+
+  // 메모·카드 세부명·시간에서 초(:SS)를 제거하고, 결제수단과 똑같은 세부명은 한 번만 보여 준다.
+  function txDetailText(t, method) {
+    let note = String((t && t.note) || '').trim();
+    if (note && method) {
+      const parts = note.split(/\s*·\s*/);
+      if (parts.length && parts[0].trim() === String(method).trim()) parts.shift();
+      note = parts.join(' · ');
+    }
+    note = note.replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1');
+    const own = (t && t.time && !/\d{1,2}:\d{2}/.test(note)) ? String(t.time).replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1') : '';
+    if (own) note = note ? `${note} · ${own}` : own;
+    return note;
   }
 
   function formatDay(iso) {
@@ -8112,37 +8319,29 @@
       }
     }
 
+    // 보관 구역(칸)별로 묶는다 — 만료·임박(3일 이내)은 맨 위 🔥 묶음으로 따로 모은다.
     if (!window.fridgeOpenGroups) window.fridgeOpenGroups = { urgent: true };
     const isSearching = !!(fridgeSearch && fridgeSearch.trim());
-
-    function classifyFridgeGroup(it, d) {
-      if (d.days <= 3 && it.expiry) return 'urgent';
-      if (it.zone === 'storage') return 'storage';
-      if (!it.expiry && it.kind !== 'no_exp') return 'check';
-      if (it.zone === 'freezer') return 'freezer';
-      if (it.zone === 'pantry') return 'pantry';
-      const nm = (it.name || '') + ' ' + (it.note || '');
-      if (/우유|치즈|요거트|요구르트|생크림|버터|음료|주스|콜라|사이다|맥주|소주|물|김치|반찬|단무지|피클|절임/.test(nm)) return 'dairy_side';
-      if (/고기|소고기|돼지|삼겹|목살|닭|오리|계란|달걀|어묵|햄|소시지|베이컨|참치|생선|새우|오징어/.test(nm)) return 'protein';
-      return 'fresh';
-    }
-
-    const groupDefs = [
-      { key: 'urgent', title: '🔥 만료 · 임박 (3일 이내)' },
-      { key: 'fresh', title: '🥬 채소 · 과일 · 신선' },
-      { key: 'protein', title: '🥩 육류 · 계란 · 반찬단백질' },
-      { key: 'dairy_side', title: '🥛 유제품 · 음료 · 김치/반찬' },
-      { key: 'freezer', title: '🧊 냉동 식품' },
-      { key: 'pantry', title: '🥫 소스 · 양념 · 실온' },
-      { key: 'storage', title: '📦 팬트리 · 창고 용품' },
-      { key: 'check', title: '❓ 기한 확인 필요' }
-    ];
-
     const grouped = {};
-    groupDefs.forEach(g => grouped[g.key] = []);
+    const groupDefs = [];
     filtered.forEach(it => {
       const d = getFridgeDday(it);
-      grouped[classifyFridgeGroup(it, d)].push({ it, d });
+      const k = (d.days <= 3 && it.expiry) ? 'urgent' : ('slot:' + fridgeSlotOfItem(it, fzSlots));
+      (grouped[k] ||= []).push({ it, d });
+    });
+    if (grouped.urgent && grouped.urgent.length) {
+      groupDefs.push({ key: 'urgent', title: '🔥 만료 · 임박 (3일 이내)' });
+    }
+    const slotOrder = Array.isArray(fzSlots) ? fzSlots.slice() : [];
+    Object.keys(grouped).forEach(k => {
+      if (k.startsWith('slot:')) {
+        const sl = k.slice(5);
+        if (slotOrder.indexOf(sl) < 0) slotOrder.push(sl);
+      }
+    });
+    slotOrder.forEach(sl => {
+      const k = 'slot:' + sl;
+      if (grouped[k] && grouped[k].length) groupDefs.push({ key: k, title: `📍 ${esc(fridgeSlotLabel(sl))}` });
     });
 
     const listEl = $('fridgeList');
@@ -8154,7 +8353,7 @@
       const activeGroups = groupDefs.filter(g => grouped[g.key].length > 0);
       const allOpen = activeGroups.every(g => !!window.fridgeOpenGroups[g.key]);
       const toggleBar = `<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;">
-        <span style="font-size:12px;color:var(--quiet);">총 <strong style="color:var(--ink);">${filtered.length}개</strong> 재료 · 묶음을 누르면 펼쳐져요</span>
+        <span style="font-size:12px;color:var(--quiet);">총 <strong style="color:var(--ink);">${filtered.length}개</strong> 재료 · 구역을 누르면 접고 펼쳐요</span>
         <button type="button" id="fridgeToggleAllBtn" class="ghost-btn" style="padding:4px 9px;font-size:11.5px;">${allOpen ? '모두 접기' : '모두 펼치기'}</button>
       </div>`;
       listEl.innerHTML = toggleBar + activeGroups.map(g => {
@@ -8167,27 +8366,34 @@
           const lowInfo = getFridgeLowInfo(it);
           const lowMuted = lowInfo ? isFridgeRestockMuted(it) : false;
           const cardCls = (d.cls === 'urgent' || (lowInfo && lowInfo.zero && !lowMuted)) ? 'is-urgent' : ((d.cls === 'warn' || (lowInfo && !lowMuted)) ? 'is-warn' : (d.cls === 'check' ? 'is-check' : ''));
+          const accKey = 'fridge:' + it.id;
+          const itemOpen = accOpen.has(accKey);
+          const qty = getFridgeQty(it);
           return `
-            <div class="f-card ${cardCls}">
-              <div class="f-card-top">
+            <div class="f-card acc-item ${cardCls}${itemOpen ? ' open' : ''}">
+              <button type="button" class="f-card-top acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
                 ${fridgeThumbHtml(it)}
-                <div class="f-top">
-                  <div>
-                    <div class="f-name">${esc(it.name)}</div>
-                    <span class="f-zone f-loc-badge">📍 ${esc(fridgeSlotLabel(fridgeSlotOfItem(it, fzSlots)))}</span>${getFridgeQty(it) > 1 ? ` <span class="f-zone" style="color:var(--accent);font-weight:800;">${getFridgeQty(it)}개</span>` : ''}${lowInfo ? ` <span class="f-zone" style="color:${lowMuted ? 'var(--quiet)' : 'var(--red)'};font-weight:800;">${lowMuted ? '🔕 재고 알림 끔' : (lowInfo.zero ? '🚨 재고 0개' : '🚨 재고 부족')}</span>` : ''}
-                  </div>
-                  <span class="f-badge ${d.cls}">${d.label}</span>
+                <span class="f-top">
+                  <span class="f-acc-line">
+                    <span class="f-name">${esc(it.name)}</span>
+                    ${qty > 1 ? `<span class="f-acc-qty">${qty}개</span>` : ''}
+                    ${lowInfo ? `<span class="f-acc-warn">${lowMuted ? '🔕' : (lowInfo.zero ? '🚨 재고 0개' : '🚨 재고 부족')}</span>` : ''}
+                  </span>
+                </span>
+                <span class="f-badge ${d.cls}">${d.label}</span>
+                <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+              </button>
+              <div class="acc-body">
+                <div class="f-meta">📍 ${esc(fridgeSlotLabel(fridgeSlotOfItem(it, fzSlots)))}${it.expiry ? ` · 기한 ${it.expiry}` : ' · 기한 미지정'}${it.note ? ' · ' + esc(it.note) : ''}</div>
+                <div class="f-actions" style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn-soft accent" style="flex:1;min-width:110px;" data-fconsume="${it.id}">${qty > 1 ? `-${1} ${it.zone === 'storage' ? '사용' : '먹음'} (${qty}→${qty - 1})` : (it.zone === 'storage' ? '✓ 다 씀' : '✓ 먹음 처리')}</button>
+                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:#d97706;" data-fdiscard-half="${it.id}">½ 버림</button>
+                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:var(--red);" data-fdiscard="${it.id}">${qty > 1 ? '-1 버림' : '🗑️ 버림'}</button>
+                  ${it.photo ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fphoto-toggle="${it.id}" title="사진 ↔ 아이콘 전환" aria-label="${esc(it.name)} 사진 아이콘 전환">${it.photoShow === 'icon' ? '🔣 아이콘' : '🖼️ 사진'}</button>` : ''}
+                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fedit="${it.id}">✏️</button>
+                  ${(lowInfo && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-weight:800;" data-flowest="${esc(it.name)}">🛒 최저가</button>
+                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-size:11px;color:var(--quiet);" data-fmute="${esc(fridgeStorageKeyOf(it))}">다시 안 삼 · 알림 끄기</button>` : ''}
                 </div>
-              </div>
-              <div class="f-meta">${it.expiry ? `기한 ${it.expiry}` : '기한 미지정'}${it.note ? ' · ' + esc(it.note) : ''}</div>
-              <div class="f-actions" style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn-soft accent" style="flex:1;min-width:110px;" data-fconsume="${it.id}">${getFridgeQty(it) > 1 ? `-${1} ${it.zone === 'storage' ? '사용' : '먹음'} (${getFridgeQty(it)}→${getFridgeQty(it) - 1})` : (it.zone === 'storage' ? '✓ 다 씀' : '✓ 먹음 처리')}</button>
-                <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:#d97706;" data-fdiscard-half="${it.id}">½ 버림</button>
-                <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:var(--red);" data-fdiscard="${it.id}">${getFridgeQty(it) > 1 ? '-1 버림' : '🗑️ 버림'}</button>
-                ${it.photo ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fphoto-toggle="${it.id}" title="사진 ↔ 아이콘 전환" aria-label="${esc(it.name)} 사진 아이콘 전환">${it.photoShow === 'icon' ? '🔣 아이콘' : '🖼️ 사진'}</button>` : ''}
-                <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fedit="${it.id}">✏️</button>
-                ${(lowInfo && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-weight:800;" data-flowest="${esc(it.name)}">🛒 최저가</button>
-                <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-size:11px;color:var(--quiet);" data-fmute="${esc(fridgeStorageKeyOf(it))}">다시 안 삼 · 알림 끄기</button>` : ''}
               </div>
             </div>
           `;
@@ -8833,22 +9039,26 @@
         const lowMuted = isLow ? isPantryRestockMuted(it) : false;
         const badgeCls = lowMuted ? 'frozen' : (q === 0 ? 'urgent' : (isLow ? 'warn' : 'ok'));
         const badgeLbl = lowMuted ? `${q}개 · 🔕 알림 끔` : (q === 0 ? '0개 · 품절' : (isLow ? `${q}개 · 부족` : `${q}개 여유`));
+        const accKey = 'pantry:' + it.id;
+        const itemOpen = accOpen.has(accKey);
         return `
-          <div class="f-card ${(isLow && !lowMuted) ? (q === 0 ? 'is-urgent' : 'is-warn') : ''}">
-            <div class="f-top">
-              <div>
-                <div class="f-name">${esc(it.name)}</div>
-                <span class="f-zone">${(PANTRY_CATS[it.cat] || PANTRY_CATS.etc).label}</span>${it.loc ? ` <span class="f-zone">📍 ${esc(it.loc)}</span>` : ''}
-              </div>
+          <div class="f-card acc-item ${(isLow && !lowMuted) ? (q === 0 ? 'is-urgent' : 'is-warn') : ''}${itemOpen ? ' open' : ''}">
+            <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+              <span class="f-acc-line" style="flex:1 1 auto;">
+                <span class="f-name">${esc(it.name)}</span>
+              </span>
               <span class="f-badge ${badgeCls}">${badgeLbl}</span>
-            </div>
-            <div class="f-meta">기준 ${mq}개 이하 알림${it.note ? ' · ' + esc(it.note) : ''}</div>
-            <div class="f-actions" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pdec="${it.id}">-1</button>
-              <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pinc="${it.id}">+1</button>
-              ${isLow ? (lowMuted ? `<span style="flex:1;font-size:11px;color:var(--quiet);font-weight:700;">🔕 재고 알림 끔</span>` : `<button type="button" class="btn-soft" style="flex:0 0 auto;font-size:11.5px;font-weight:800;padding:0 8px;" data-plowest="${esc(it.name)}">🛒 최저가</button><button type="button" class="btn-soft accent" style="flex:1;font-size:11.5px;" data-pshop="${it.id}">🛒 장보기</button>`) : `<span style="flex:1;"></span>`}
-              <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 10px;" data-pedit="${it.id}">✏️</button>
-              ${(isLow && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:1 1 100%;font-size:11px;color:var(--quiet);" data-pmute="${it.id}">다시 안 삼 · 알림 끄기</button>` : ''}
+              <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+            </button>
+            <div class="acc-body">
+              <div class="f-meta">${(PANTRY_CATS[it.cat] || PANTRY_CATS.etc).label}${it.loc ? ` · 📍 ${esc(it.loc)}` : ''} · 기준 ${mq}개 이하 알림${it.note ? ` · ${esc(it.note)}` : ''}</div>
+              <div class="f-actions" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pdec="${it.id}">-1</button>
+                <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pinc="${it.id}">+1</button>
+                ${isLow ? (lowMuted ? `<span style="flex:1;font-size:11px;color:var(--quiet);font-weight:700;">🔕 재고 알림 끔</span>` : `<button type="button" class="btn-soft" style="flex:0 0 auto;font-size:11.5px;font-weight:800;padding:0 8px;" data-plowest="${esc(it.name)}">🛒 최저가</button><button type="button" class="btn-soft accent" style="flex:1;font-size:11.5px;" data-pshop="${it.id}">🛒 장보기</button>`) : `<span style="flex:1;"></span>`}
+                <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 10px;" data-pedit="${it.id}">✏️</button>
+                ${(isLow && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:1 1 100%;font-size:11px;color:var(--quiet);" data-pmute="${it.id}">다시 안 삼 · 알림 끄기</button>` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -10638,17 +10848,34 @@
     $('evRecvTotal').textContent = `${recv.toLocaleString('ko-KR')}원`;
     $('evGiftCount').textContent = `${gifts.length}건`;
 
-    $('evGiftList').innerHTML = gifts.length ? gifts.map(g => `
-      <div class="hub-row">
-        <div class="hub-row-main">
-          <div class="hub-row-title">${g.dir === 'sent' ? '↗ 보냄' : '↙ 받음'} · ${esc(g.name)}</div>
-          <div class="hub-row-sub">${g.date || ''}</div>
+    $('evGiftList').innerHTML = gifts.length ? gifts.map(g => {
+      const accKey = 'evgift:' + g.id;
+      const itemOpen = accOpen.has(accKey);
+      const amtColor = g.dir === 'sent' ? 'var(--red)' : 'var(--green)';
+      return `
+      <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+        <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+          <span class="acc-date">${esc(g.date || '')}</span>
+          <span class="acc-name">${esc(g.name)}</span>
+          <span class="acc-val" style="color:${amtColor};">${Number(g.amount || 0).toLocaleString('ko-KR')}원</span>
+          <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+        </button>
+        <div class="acc-body">
+          <div class="acc-kv">
+            <div><span>구분</span><b>${g.dir === 'sent' ? '↗ 보냄' : '↙ 받음'}</b></div>
+            <div><span>금액</span><b style="color:${amtColor};">${Number(g.amount || 0).toLocaleString('ko-KR')}원</b></div>
+            <div><span>날짜</span><b>${esc(g.date || '-')}</b></div>
+            <div><span>가계부 연동</span><b>${g.linkedTxId ? '📒 자동 기록됨' : '연동 없음'}</b></div>
+            ${g.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(g.note)}</span></div>` : ''}
+          </div>
+          <div class="acc-actions">
+            <button type="button" class="acc-btn" data-evgift-edit="${esc(g.id)}">✏️ 수정</button>
+            <button type="button" class="acc-btn danger" data-evgift-del="${g.id}">🗑️</button>
+          </div>
         </div>
-        <strong style="color:${g.dir === 'sent' ? 'var(--red)' : 'var(--green)'};">${g.amount.toLocaleString('ko-KR')}원</strong>
-        <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-evgift-edit="${esc(g.id)}">✏️</button>
-        <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-evgift-del="${g.id}">🗑️</button>
       </div>
-    `).join('') : '<div style="font-size:13px;color:var(--quiet);">주고받은 축의금·조의금·선물 기록을 남겨 보세요.</div>';
+    `;
+    }).join('') : '<div style="font-size:13px;color:var(--quiet);">주고받은 축의금·조의금·선물 기록을 남겨 보세요.</div>';
     $('evGiftList').querySelectorAll('[data-evgift-del]').forEach(b => {
       b.onclick = () => { localStorage.removeItem(b.dataset.evgiftDel); renderEventsHub(); };
     });
@@ -10660,16 +10887,29 @@
         try { cals.push(JSON.parse(localStorage.getItem(k))); } catch {}
       }
     }
-    $('evCalList').innerHTML = cals.length ? cals.map(c => `
-      <div class="hub-row">
-        <div class="hub-row-main">
-          <div class="hub-row-title">${esc(c.title)}</div>
-          <div class="hub-row-sub">${esc(c.date)}</div>
+    $('evCalList').innerHTML = cals.length ? cals.map(c => {
+      const accKey = 'evcal:' + c.id;
+      const itemOpen = accOpen.has(accKey);
+      return `
+      <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+        <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+          <span class="acc-date">${esc(c.date || '')}</span>
+          <span class="acc-name">${esc(c.title)}</span>
+          <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+        </button>
+        <div class="acc-body">
+          <div class="acc-kv">
+            <div><span>일정</span><b>${esc(c.title)}</b></div>
+            <div><span>날짜 / 주기</span><b>${esc(c.date || '-')}</b></div>
+          </div>
+          <div class="acc-actions">
+            <button type="button" class="acc-btn" data-evcal-edit="${esc(c.id)}">✏️ 수정</button>
+            <button type="button" class="acc-btn danger" data-evcal-del="${c.id}">🗑️</button>
+          </div>
         </div>
-        <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-evcal-edit="${esc(c.id)}">✏️</button>
-        <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-evcal-del="${c.id}">🗑️</button>
       </div>
-    `).join('') : '<div style="font-size:13px;color:var(--quiet);">가족 생신이나 모임 회비 날짜를 적어 두세요.</div>';
+    `;
+    }).join('') : '<div style="font-size:13px;color:var(--quiet);">가족 생신이나 모임 회비 날짜를 적어 두세요.</div>';
     $('evCalList').querySelectorAll('[data-evcal-del]').forEach(b => {
       b.onclick = () => { localStorage.removeItem(b.dataset.evcalDel); renderEventsHub(); };
     });
@@ -11405,17 +11645,28 @@
     try {
       const a = JSON.parse(localStorage.getItem('car_policy_auto') || 'null');
       if (a) {
+        const accKey = 'carins:auto';
+        const itemOpen = accOpen.has(accKey);
         polHtml.push(`
-          <div class="hub-row" style="align-items:flex-start;">
-            <div class="hub-row-main">
-              <div class="hub-row-title">🚗 ${esc(a.title)}</div>
-              <div class="hub-row-sub">기간 ${esc(a.period)} · ${esc(a.drivers)}</div>
-              <div class="hub-row-sub">증권 ${esc(a.policyNo)} · ${esc(a.coverages)}</div>
-              <div class="hub-row-sub">주행거리 특약 기준 ${Number(a.baseOdo).toLocaleString('ko-KR')}km (1.5만km 이하 환급)</div>
+          <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+            <button type="button" class="acc-head" data-acc-head="${accKey}" aria-expanded="${itemOpen}">
+              <span class="acc-name">🚗 ${esc(a.title)}</span>
+              <span class="acc-val">${Number(a.premium).toLocaleString('ko-KR')}원</span>
+              <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+            </button>
+            <div class="acc-body">
+              <div class="acc-kv">
+                <div><span>보험 기간</span><b>${esc(a.period)}</b></div>
+                <div><span>운전자</span><b>${esc(a.drivers)}</b></div>
+                <div class="acc-kv-full"><span>증권번호</span><span>${esc(a.policyNo)}</span></div>
+                <div class="acc-kv-full"><span>보장</span><span>${esc(a.coverages)}</span></div>
+                <div class="acc-kv-full"><span>주행거리 특약</span><span>기준 ${Number(a.baseOdo).toLocaleString('ko-KR')}km (1.5만km 이하 환급)</span></div>
+              </div>
+              <div class="acc-actions">
+                <button type="button" class="acc-btn" data-carins-edit="auto">✏️ 수정</button>
+                <button type="button" class="acc-btn danger" data-carins-del="auto">🗑️</button>
+              </div>
             </div>
-            <strong>${Number(a.premium).toLocaleString('ko-KR')}원</strong>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-carins-edit="auto">✏️</button>
-            <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-carins-del="auto">🗑️</button>
           </div>
         `);
       }
@@ -11423,16 +11674,27 @@
     try {
       const d = JSON.parse(localStorage.getItem('car_policy_driver') || 'null');
       if (d) {
+        const accKey = 'carins:driver';
+        const itemOpen = accOpen.has(accKey);
         polHtml.push(`
-          <div class="hub-row" style="align-items:flex-start;">
-            <div class="hub-row-main">
-              <div class="hub-row-title">🪪 ${esc(d.title)}</div>
-              <div class="hub-row-sub">기간 ${esc(d.period)} · 피보험자 ${esc(d.insured)}</div>
-              <div class="hub-row-sub">증권 ${esc(d.policyNo)} · ${esc(d.coverages)}</div>
+          <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+            <button type="button" class="acc-head" data-acc-head="${accKey}" aria-expanded="${itemOpen}">
+              <span class="acc-name">🪪 ${esc(d.title)}</span>
+              <span class="acc-val">월 ${Number(d.premium).toLocaleString('ko-KR')}원</span>
+              <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+            </button>
+            <div class="acc-body">
+              <div class="acc-kv">
+                <div><span>보험 기간</span><b>${esc(d.period)}</b></div>
+                <div><span>피보험자</span><b>${esc(d.insured)}</b></div>
+                <div class="acc-kv-full"><span>증권번호</span><span>${esc(d.policyNo)}</span></div>
+                <div class="acc-kv-full"><span>보장</span><span>${esc(d.coverages)}</span></div>
+              </div>
+              <div class="acc-actions">
+                <button type="button" class="acc-btn" data-carins-edit="driver">✏️ 수정</button>
+                <button type="button" class="acc-btn danger" data-carins-del="driver">🗑️</button>
+              </div>
             </div>
-            <strong>월 ${Number(d.premium).toLocaleString('ko-KR')}원</strong>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-carins-edit="driver">✏️</button>
-            <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-carins-del="driver">🗑️</button>
           </div>
         `);
       }
@@ -11470,24 +11732,39 @@
 
     $('carPartList').innerHTML = parts.map(p => {
       let statusTxt = `권장 ${Number(p.cycleKm || 0).toLocaleString('ko-KR')}km`;
+      let shortTxt = statusTxt;
       let urgent = false;
       if (p.lastOdo > 0 && odo > 0 && p.cycleKm > 0) {
         const used = odo - p.lastOdo;
         const left = p.cycleKm - used;
         urgent = left <= 1000;
         statusTxt = left >= 0 ? `남은 ${left.toLocaleString('ko-KR')}km (마지막 ${p.lastOdo.toLocaleString('ko-KR')}km)` : `${Math.abs(left).toLocaleString('ko-KR')}km 초과!`;
+        shortTxt = left >= 0 ? `남은 ${left.toLocaleString('ko-KR')}km` : `${Math.abs(left).toLocaleString('ko-KR')}km 초과!`;
       } else if (p.lastDate) {
         statusTxt = `최근 ${p.lastDate} (${p.lastOdo ? p.lastOdo.toLocaleString('ko-KR') + 'km' : 'km 미입력'})`;
+        shortTxt = `최근 ${p.lastDate}`;
       }
+      const accKey = 'cpart:' + p.id;
+      const itemOpen = accOpen.has(accKey);
       return `
-        <div class="hub-row">
-          <div class="hub-row-main">
-            <div class="hub-row-title">${esc(p.name)}</div>
-            <div class="hub-row-sub" style="color:${urgent ? 'var(--red)' : 'var(--quiet)'};">${statusTxt}</div>
+        <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+          <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+            <span class="acc-name">${esc(p.name)}</span>
+            <span class="acc-sub" style="flex:0 0 auto;max-width:58%;color:${urgent ? 'var(--red)' : 'var(--quiet)'};font-weight:700;">${shortTxt}</span>
+            <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+          </button>
+          <div class="acc-body">
+            <div class="acc-kv">
+              <div><span>권장 주기</span><b>${Number(p.cycleKm || 0).toLocaleString('ko-KR')}km${p.cycleMonths ? ` · ${Number(p.cycleMonths)}개월` : ''}</b></div>
+              <div><span>최근 교체</span><b>${p.lastDate ? esc(p.lastDate) : '기록 없음'}</b></div>
+              <div class="acc-kv-full"><span>주행거리 기준</span><span style="color:${urgent ? 'var(--red)' : 'var(--quiet)'};font-weight:700;">${statusTxt}</span></div>
+            </div>
+            <div class="acc-actions">
+              <button type="button" class="acc-btn accent" data-cpart-done="${p.id}">오늘 교체</button>
+              <button type="button" class="acc-btn" data-cpart-edit="${esc(p.id)}">✏️ 수정</button>
+              ${!p.isDefault ? `<button type="button" class="acc-btn danger" data-cpart-del="${p.id}">🗑️</button>` : ''}
+            </div>
           </div>
-          <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:32px;font-size:11px;" data-cpart-done="${p.id}">오늘 교체</button>
-          <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;font-size:11px;padding:0 8px;" data-cpart-edit="${esc(p.id)}">✏️</button>
-          ${!p.isDefault ? `<button type="button" class="btn-soft danger" style="flex:0 0 auto;height:32px;font-size:11px;" data-cpart-del="${p.id}">🗑️</button>` : ''}
         </div>
       `;
     }).join('');
@@ -11559,17 +11836,42 @@
     const combinedLogs = [...logs.map(l => ({ ...l, isTx: false })), ...ledgerCarTxs]
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
     $('carLogCount').textContent = `${combinedLogs.length}건`;
-    $('carLogList').innerHTML = combinedLogs.length ? combinedLogs.map(l => `
-      <div class="hub-row">
-        <div class="hub-row-main">
-          <div class="hub-row-title">${esc(l.title)}</div>
-          <div class="hub-row-sub">${l.date}${l.odo ? ' · ' + Number(l.odo).toLocaleString('ko-KR') + 'km' : ''}</div>
+    $('carLogList').innerHTML = combinedLogs.length ? combinedLogs.map(l => {
+      const accKey = 'carlog:' + l.id;
+      const itemOpen = accOpen.has(accKey);
+      const bareTitle = String(l.title || '').replace(/^\[가계부\]\s*/, '');
+      return `
+      <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+        <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+          <span class="acc-date">${esc(l.date || '')}</span>
+          <span class="acc-name">${esc(bareTitle)}</span>
+          ${l.cost > 0 ? `<span class="acc-val">${Number(l.cost).toLocaleString('ko-KR')}원</span>` : ''}
+          <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+        </button>
+        <div class="acc-body">
+          <div class="acc-kv">
+            <div><span>날짜</span><b>${esc(l.date || '-')}</b></div>
+            <div><span>금액</span><b>${l.cost > 0 ? Number(l.cost).toLocaleString('ko-KR') + '원' : '금액 없음'}</b></div>
+            <div><span>주행거리</span><b>${l.odo ? Number(l.odo).toLocaleString('ko-KR') + 'km' : '미입력'}</b></div>
+            <div><span>기록 출처</span><b>${l.isTx ? '📒 가계부 연동' : '🚗 차량 관리'}</b></div>
+            ${l.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(l.note)}</span></div>` : ''}
+          </div>
+          <div class="acc-actions">
+            ${l.isTx
+              ? `<button type="button" class="acc-btn" data-carlog-txopen="${esc(l.id)}">📒 가계부에서 보기</button>`
+              : `<button type="button" class="acc-btn" data-carlog-edit="${esc(l.id)}">✏️ 수정</button>
+                 <button type="button" class="acc-btn danger" data-carlog-del="${l.id}">🗑️</button>`}
+          </div>
         </div>
-        ${l.cost > 0 ? `<strong>${Number(l.cost).toLocaleString('ko-KR')}원</strong>` : ''}
-        ${l.isTx ? '' : `<button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-carlog-edit="${esc(l.id)}">✏️</button>
-        <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-carlog-del="${l.id}">🗑️</button>`}
       </div>
-    `).join('') : '<div style="font-size:13px;color:var(--quiet);">주유·엔진오일·세차 내역을 남기면 가계부에도 자동으로 기록돼요.</div>';
+    `;
+    }).join('') : '<div style="font-size:13px;color:var(--quiet);">주유·엔진오일·세차 내역을 남기면 가계부에도 자동으로 기록돼요.</div>';
+    $('carLogList').querySelectorAll('[data-carlog-txopen]').forEach(b => {
+      b.onclick = () => {
+        const tx = loadAllTx().find(t => t.id === b.dataset.carlogTxopen);
+        if (tx) openSheet(tx);
+      };
+    });
     $('carLogList').querySelectorAll('[data-carlog-del]').forEach(b => {
       b.onclick = () => {
         try {
@@ -12480,47 +12782,49 @@
       const badge = dday < 0 ? `교체+${Math.abs(dday)}일` : (dday === 0 ? '오늘 교체' : `D-${dday}`);
       const badgeColor = dday <= 0 ? 'var(--red)' : (dday <= 7 ? '#d97706' : 'var(--green)');
       const intervalTxt = lastInterval !== null
-        ? ` · 실측 ${lastInterval}일 만${intervals.length > 1 ? ` (평균 ${avgInterval}일)` : ''}`
-        : '';
-      const isHistOpen = openFilterHistKey === f._key;
+        ? `${lastInterval}일 만${intervals.length > 1 ? ` (평균 ${avgInterval}일)` : ''}`
+        : '-';
+      const accKey = 'flt:' + f._key;
+      const itemOpen = accOpen.has(accKey);
+      const histHtml = [...hist].reverse().map((dt, idx) => {
+        const origIdx = hist.length - 1 - idx;
+        const iv = origIdx > 0 ? Math.round((new Date(hist[origIdx] + 'T00:00:00') - new Date(hist[origIdx - 1] + 'T00:00:00')) / 86400000) : null;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:2px 0;">
+          <span>${dt}${iv !== null ? ` <strong style="color:var(--accent);">(${iv}일 만에 교체)</strong>` : ' (최초 기록)'}</span>
+          <button type="button" class="acc-btn" style="height:24px;padding:0 7px;font-size:10.5px;" data-hflt-hdel="${esc(f._key)}" data-hflt-hdt="${dt}">삭제</button>
+        </div>`;
+      }).join('');
 
       return `
-        <div class="hub-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <div class="hub-row-main">
-              <div class="hub-row-title">${esc(f.name)} <span style="font-size:11.5px;font-weight:800;color:${badgeColor};margin-left:4px;">${badge}</span></div>
-              <div class="hub-row-sub">최근 ${esc(effectiveLast || '-')} · 목표 ${Number(f.cycleDays || 60)}일 · 예정 ${nextIso}${intervalTxt}</div>
+        <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+          <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+            <span class="acc-date">${esc(effectiveLast || '-')}</span>
+            <span class="acc-name">${esc(f.name)}</span>
+            <span class="acc-badge" style="color:${badgeColor};">${badge}</span>
+            <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+          </button>
+          <div class="acc-body">
+            <div class="acc-kv">
+              <div><span>목표 주기</span><b>${Number(f.cycleDays || 60)}일</b></div>
+              <div><span>다음 교체 예정</span><b>${nextIso}</b></div>
+              <div><span>실제 간격</span><b>${intervalTxt}</b></div>
+              <div><span>교체 이력</span><b>${hist.length}건</b></div>
+              ${f.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(f.note)}</span></div>` : ''}
             </div>
-            <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:30px;padding:0 8px;font-size:11.5px;" data-hflt-log="${esc(f._key)}">+ 교체</button>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;padding:0 8px;" data-hflt-edit="${esc(f._key)}">✏️</button>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;padding:0 8px;color:var(--red);" data-hflt-del="${esc(f._key)}">🗑️</button>
+            <div class="acc-actions">
+              <button type="button" class="acc-btn accent" data-hflt-log="${esc(f._key)}">+ 교체</button>
+              <button type="button" class="acc-btn" data-hflt-edit="${esc(f._key)}">✏️ 수정</button>
+              <button type="button" class="acc-btn danger" data-hflt-del="${esc(f._key)}">🗑️</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#FFFFFF;border:1px solid var(--line);">
+              <div style="font-size:11px;font-weight:800;color:var(--quiet);">🕒 교체 이력</div>
+              ${hist.length ? histHtml : '<div style="font-size:11.5px;color:var(--quiet);">아직 교체 기록이 없어요.</div>'}
+            </div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--quiet);">
-            <span>${f.note ? esc(f.note) : ''}</span>
-            <button type="button" class="ghost-btn" style="padding:2px 7px;font-size:11px;" data-hflt-hist-tog="${esc(f._key)}">이력 ${hist.length}건 ${isHistOpen ? '▴' : '▾'}</button>
-          </div>
-          ${isHistOpen ? `<div style="display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--line);">
-            ${[...hist].reverse().map((dt, idx) => {
-              const origIdx = hist.length - 1 - idx;
-              const iv = origIdx > 0 ? Math.round((new Date(hist[origIdx]+'T00:00:00') - new Date(hist[origIdx-1]+'T00:00:00'))/86400000) : null;
-              return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
-                <span>${dt}${iv !== null ? ` <strong style="color:var(--accent);">(${iv}일 만에 교체)</strong>` : ' (최초 기록)'}</span>
-                <span style="display:flex;gap:4px;">
-                  <button type="button" class="ghost-btn" style="padding:1px 6px;font-size:11px;" data-hflt-hdel="${esc(f._key)}" data-hflt-hdt="${dt}">삭제</button>
-                </span>
-              </div>`;
-            }).join('')}
-          </div>` : ''}
         </div>
       `;
     }).join('');
 
-    listEl.querySelectorAll('[data-hflt-hist-tog]').forEach(b => {
-      b.onclick = () => {
-        openFilterHistKey = openFilterHistKey === b.dataset.hfltHistTog ? null : b.dataset.hfltHistTog;
-        renderHomeFilters();
-      };
-    });
     listEl.querySelectorAll('[data-hflt-hdel]').forEach(b => {
       b.onclick = () => {
         const f = filters.find(x => x._key === b.dataset.hfltHdel);
@@ -13483,6 +13787,7 @@
     return s.group || '연금 계좌';
   }
   var assetOpenGroups = new Set();
+  var assetClosedGroups = new Set();
 
   function renderAssetHub() {
     if (isAssetLocked()) {
@@ -13552,22 +13857,40 @@
         const gCost = items.reduce((a, x) => a + x.costKrw, 0);
         const gPnl = gVal - gCost;
         const gPct = gCost > 0 ? (gPnl / gCost * 100) : 0;
-        const isOpen = assetOpenGroups.has('stk:' + grpName) || assetOpenGroups.has(grpName);
-        const rowsHtml = items.sort((a, b) => b.valKrw - a.valKrw).map(({ s, symKey, q, currency, qty, curPrice, valKrw, pnlKrw, pct, itemAnnDivKrw }) => {
+        const isOpen = !assetClosedGroups.has('stk:' + grpName);
+        const rowsHtml = items.sort((a, b) => b.valKrw - a.valKrw).map(({ s, symKey, q, currency, qty, curPrice, valKrw, costKrw, pnlKrw, pct, itemAnnDivKrw }) => {
           const dispName = s.name || (q && q.name) || symKey;
           const priceText = currency === 'USD' ? `$${curPrice.toLocaleString('en-US', {maximumFractionDigits:2})}` : `${Math.round(curPrice).toLocaleString('ko-KR')}원`;
           const pnlColor = pnlKrw >= 0 ? 'var(--red)' : 'var(--p1)';
+          const accKey = 'stk:' + s.id;
+          const itemOpen = accOpen.has(accKey);
+          const avgKrwPer = qty > 0 ? Math.round(costKrw / qty) : 0;
+          const avgText = currency === 'USD'
+            ? `$${Number(s.avgPrice || 0).toLocaleString('en-US', {maximumFractionDigits:2})} · ${avgKrwPer.toLocaleString('ko-KR')}원`
+            : `${avgKrwPer.toLocaleString('ko-KR')}원`;
+          const divPerShareKrw = qty > 0 ? Math.round(itemAnnDivKrw / qty) : 0;
           return `
-            <div class="hub-row" data-edit-stk="${esc(s.id)}" style="cursor:pointer;">
-              <div class="hub-row-main">
-                <div class="hub-row-title">${esc(dispName)} <span style="font-size:11px;color:var(--quiet);font-weight:600;">${esc(symKey)} · ${qty}주</span></div>
-                <div class="hub-row-sub">현재가 ${priceText} · 연 예상배당 ${itemAnnDivKrw.toLocaleString('ko-KR')}원</div>
+            <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+              <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+                <span class="acc-name">${esc(dispName)}</span>
+                <span class="acc-val">${valKrw.toLocaleString('ko-KR')}원</span>
+                <span class="acc-pct" style="color:${pnlColor};">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>
+                <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+              </button>
+              <div class="acc-body">
+                <div class="acc-kv">
+                  <div><span>종목코드</span><b>${esc(symKey)}</b></div>
+                  <div><span>보유 수량</span><b>${qty.toLocaleString('ko-KR')}주</b></div>
+                  <div><span>매수평단</span><b>${avgText}</b></div>
+                  <div><span>현재가</span><b>${priceText}</b></div>
+                  <div><span>평가손익</span><b style="color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원</b></div>
+                  <div class="acc-kv-full"><span>연 예상배당</span><span>${itemAnnDivKrw.toLocaleString('ko-KR')}원${divPerShareKrw > 0 ? ` (주당 ${divPerShareKrw.toLocaleString('ko-KR')}원)` : ''}</span></div>
+                  ${s.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(s.note)}</span></div>` : ''}
+                </div>
+                <div class="acc-actions">
+                  <button type="button" class="acc-btn" data-edit-stk="${esc(s.id)}">✏️ 수정</button>
+                </div>
               </div>
-              <div style="text-align:right;flex:0 0 auto;">
-                <strong style="display:block;font-size:13.5px;">${valKrw.toLocaleString('ko-KR')}원</strong>
-                <span style="font-size:11.5px;font-weight:700;color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원 (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
-              </div>
-              <span style="font-size:11.5px;border:1px solid var(--line);background:var(--fill);border-radius:8px;padding:4px 6px;">✏️</span>
             </div>
           `;
         }).join('');
@@ -13591,12 +13914,7 @@
         el.onclick = (e) => {
           if (e.target.closest('button')) return;
           const g = 'stk:' + el.dataset.toggleStkgrp;
-          if (assetOpenGroups.has(g) || assetOpenGroups.has(el.dataset.toggleStkgrp)) {
-            assetOpenGroups.delete(g);
-            assetOpenGroups.delete(el.dataset.toggleStkgrp);
-          } else {
-            assetOpenGroups.add(g);
-          }
+          if (assetClosedGroups.has(g)) assetClosedGroups.delete(g); else assetClosedGroups.add(g);
           renderAssetHub();
         };
       });
@@ -13653,7 +13971,8 @@
             ]},
             { key: 'qty', label: '보유 수량', type: 'number', value: s.qty || 0 },
             { key: 'avgPrice', label: '평균 매수가 (원 또는 달러)', type: 'number', value: s.avgPrice || 0 },
-            { key: 'manualAnnualDiv', label: '주당 연 배당금 (비워두면 최근 1년 자동)', type: 'number', value: s.manualAnnualDiv ?? '' }
+            { key: 'manualAnnualDiv', label: '주당 연 배당금 (비워두면 최근 1년 자동)', type: 'number', value: s.manualAnnualDiv ?? '' },
+            { key: 'note', label: '메모 (선택)', value: s.note || '' }
           ], (v) => {
             const sym = (v.symbol || '').trim().toUpperCase();
             if (!sym) return focusHubEditField('symbol', '종목코드를 입력해 주세요');
@@ -13666,7 +13985,8 @@
               currency: v.currency === 'AUTO' ? '' : v.currency,
               qty: Math.max(0, Number(v.qty || 0)),
               avgPrice: Math.max(0, Number(v.avgPrice || 0)),
-              manualAnnualDiv: v.manualAnnualDiv === '' ? '' : Math.max(0, Number(v.manualAnnualDiv || 0))
+              manualAnnualDiv: v.manualAnnualDiv === '' ? '' : Math.max(0, Number(v.manualAnnualDiv || 0)),
+              note: (v.note || '').trim()
             }));
             assetOpenGroups.add('stk:' + grp);
             renderAssetHub();
@@ -13867,21 +14187,35 @@
         const gCost = items.reduce((a, x) => a + x.cost, 0);
         const gPnl = gVal - gCost;
         const gPct = gCost > 0 ? (gPnl / gCost * 100) : 0;
-        const isOpen = assetOpenGroups.has('pen:' + grpName) || assetOpenGroups.has(grpName);
+        const isOpen = !assetClosedGroups.has('pen:' + grpName);
         const rowsHtml = items.sort((a, b) => b.val - a.val).map(({ s, symKey, q, qty, avg, curPrice, val, cost, pnl, pct }) => {
           const dispName = s.name || (q && q.name) || symKey;
           const pnlColor = pnl >= 0 ? 'var(--red)' : 'var(--p1)';
+          const accKey = 'penstk:' + s.id;
+          const itemOpen = accOpen.has(accKey);
+          const annDiv = Math.round(Number((q && q.annual_div) || s.manualAnnualDiv || 0) * qty);
           return `
-            <div class="hub-row" data-edit-penstk="${esc(s.id)}" style="cursor:pointer;">
-              <div class="hub-row-main">
-                <div class="hub-row-title">${esc(dispName)} <span style="font-size:11px;color:var(--quiet);font-weight:600;">${esc(symKey)} · ${qty.toLocaleString('ko-KR')}주</span></div>
-                <div class="hub-row-sub">평단 ${Math.round(avg).toLocaleString('ko-KR')}원 · 현재가 ${Math.round(curPrice).toLocaleString('ko-KR')}원</div>
+            <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+              <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+                <span class="acc-name">${esc(dispName)}</span>
+                <span class="acc-val">${val.toLocaleString('ko-KR')}원</span>
+                <span class="acc-pct" style="color:${pnlColor};">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>
+                <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+              </button>
+              <div class="acc-body">
+                <div class="acc-kv">
+                  <div><span>종목코드</span><b>${esc(symKey)}</b></div>
+                  <div><span>보유 수량</span><b>${qty.toLocaleString('ko-KR')}주</b></div>
+                  <div><span>매수평단</span><b>${Math.round(avg).toLocaleString('ko-KR')}원</b></div>
+                  <div><span>현재가</span><b>${Math.round(curPrice).toLocaleString('ko-KR')}원</b></div>
+                  <div><span>평가손익</span><b style="color:${pnlColor};">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('ko-KR')}원</b></div>
+                  <div><span>연 예상배당</span><b>${annDiv.toLocaleString('ko-KR')}원</b></div>
+                  ${s.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(s.note)}</span></div>` : ''}
+                </div>
+                <div class="acc-actions">
+                  <button type="button" class="acc-btn" data-edit-penstk="${esc(s.id)}">✏️ 수정</button>
+                </div>
               </div>
-              <div style="text-align:right;flex:0 0 auto;">
-                <strong style="display:block;font-size:13px;">${val.toLocaleString('ko-KR')}원</strong>
-                <span style="font-size:11px;font-weight:700;color:${pnlColor};">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('ko-KR')}원 (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>
-              </div>
-              <span style="font-size:11.5px;border:1px solid var(--line);background:var(--fill);border-radius:8px;padding:4px 6px;">✏️</span>
             </div>
           `;
         }).join('');
@@ -13905,12 +14239,7 @@
         el.onclick = (e) => {
           if (e.target.closest('button')) return;
           const g = 'pen:' + el.dataset.togglePengrp;
-          if (assetOpenGroups.has(g) || assetOpenGroups.has(el.dataset.togglePengrp)) {
-            assetOpenGroups.delete(g);
-            assetOpenGroups.delete(el.dataset.togglePengrp);
-          } else {
-            assetOpenGroups.add(g);
-          }
+          if (assetClosedGroups.has(g)) assetClosedGroups.delete(g); else assetClosedGroups.add(g);
           renderAssetHub();
         };
       });
@@ -13961,12 +14290,13 @@
             { key: 'symbol', label: '종목코드 (예: 494300)', value: s.symbol || '' },
             { key: 'name', label: '종목명', value: s.name || '' },
             { key: 'qty', label: '보유 수량', type: 'number', value: s.qty || 0 },
-            { key: 'avgKrw', label: '평균 매수가 (원)', type: 'number', value: s.avgKrw || 0 }
+            { key: 'avgKrw', label: '평균 매수가 (원)', type: 'number', value: s.avgKrw || 0 },
+            { key: 'note', label: '메모 (선택)', value: s.note || '' }
           ], (v) => {
             const sym = (v.symbol || '').trim().toUpperCase();
             if (!sym) return focusHubEditField('symbol', '종목코드를 입력해 주세요');
             const grp = (v.group || '').trim() || '연금 계좌';
-            localStorage.setItem(s.id, JSON.stringify({ ...s, group: grp, symbol: sym, name: (v.name || '').trim(), qty: Math.max(0, Number(v.qty || 0)), avgKrw: Math.max(0, Number(v.avgKrw || 0)) }));
+            localStorage.setItem(s.id, JSON.stringify({ ...s, group: grp, symbol: sym, name: (v.name || '').trim(), qty: Math.max(0, Number(v.qty || 0)), avgKrw: Math.max(0, Number(v.avgKrw || 0)), note: (v.note || '').trim() }));
             assetOpenGroups.add('pen:' + grp);
             renderAssetHub();
             fetchLiveQuotes(false);
@@ -14055,21 +14385,33 @@
           const gCost = items.reduce((a, x) => a + x.costKrw, 0);
           const gPnl = gVal - gCost;
           const gPct = gCost > 0 ? (gPnl / gCost * 100) : 0;
-          const isOpen = assetOpenGroups.has('coin:' + grpName) || assetOpenGroups.has(grpName);
-          const rowsHtml = items.sort((a, b) => b.valKrw - a.valKrw).map(({ c, rawSym, q, qty, curKrw, valKrw, pnlKrw, pct }) => {
+          const isOpen = !assetClosedGroups.has('coin:' + grpName);
+          const rowsHtml = items.sort((a, b) => b.valKrw - a.valKrw).map(({ c, rawSym, q, qty, avgKrw, curKrw, valKrw, pnlKrw, pct }) => {
             const dispName = c.name || (q && q.name) || rawSym;
             const pnlColor = pnlKrw >= 0 ? 'var(--red)' : 'var(--p1)';
+            const accKey = 'coin:' + c.id;
+            const itemOpen = accOpen.has(accKey);
             return `
-              <div class="hub-row" data-edit-coin="${esc(c.id)}" style="cursor:pointer;">
-                <div class="hub-row-main">
-                  <div class="hub-row-title">${esc(dispName)} <span style="font-size:11px;color:var(--quiet);font-weight:600;">${esc(rawSym)} · ${qty.toLocaleString('ko-KR', {maximumFractionDigits:6})}개</span></div>
-                  <div class="hub-row-sub">현재가 ${curKrw.toLocaleString('ko-KR')}원</div>
+              <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
+                <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${itemOpen}">
+                  <span class="acc-name">${esc(dispName)}</span>
+                  <span class="acc-val">${valKrw.toLocaleString('ko-KR')}원</span>
+                  <span class="acc-pct" style="color:${pnlColor};">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>
+                  <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
+                </button>
+                <div class="acc-body">
+                  <div class="acc-kv">
+                    <div><span>심볼</span><b>${esc(rawSym)}</b></div>
+                    <div><span>보유 수량</span><b>${qty.toLocaleString('ko-KR', {maximumFractionDigits:6})}개</b></div>
+                    <div><span>매수평단</span><b>${avgKrw.toLocaleString('ko-KR')}원</b></div>
+                    <div><span>현재가</span><b>${curKrw.toLocaleString('ko-KR')}원</b></div>
+                    <div><span>평가손익</span><b style="color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원</b></div>
+                    <div><span>거래소</span><b>${esc(c.exchange || '거래소')}</b></div>
+                  </div>
+                  <div class="acc-actions">
+                    <button type="button" class="acc-btn" data-edit-coin="${esc(c.id)}">✏️ 수정</button>
+                  </div>
                 </div>
-                <div style="text-align:right;flex:0 0 auto;">
-                  <strong style="display:block;font-size:13.5px;">${valKrw.toLocaleString('ko-KR')}원</strong>
-                  <span style="font-size:11.5px;font-weight:700;color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원 (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
-                </div>
-                <span style="font-size:11.5px;border:1px solid var(--line);background:var(--fill);border-radius:8px;padding:4px 6px;">✏️</span>
               </div>
             `;
           }).join('');
@@ -14093,12 +14435,7 @@
           el.onclick = (e) => {
             if (e.target.closest('button')) return;
             const g = 'coin:' + el.dataset.toggleCoingrp;
-            if (assetOpenGroups.has(g) || assetOpenGroups.has(el.dataset.toggleCoingrp)) {
-              assetOpenGroups.delete(g);
-              assetOpenGroups.delete(el.dataset.toggleCoingrp);
-            } else {
-              assetOpenGroups.add(g);
-            }
+            if (assetClosedGroups.has(g)) assetClosedGroups.delete(g); else assetClosedGroups.add(g);
             renderAssetHub();
           };
         });
@@ -15060,68 +15397,80 @@
       return;
     }
 
-    const renderOneInsCard = (p) => {
-      const isOpen = insOpenCards.has(p.id);
-      const ownerBadge = p.owner === '공통' || !p.owner ? '🏠 공통' : (p.owner === P_B && P_B !== P_A ? '👩 ' + p.owner : (p.owner === P_A ? '👨 ' + p.owner : '👤 ' + p.owner));
-      const premTxt = p.premium ? `${fmt(p.premium)}원` : '별도(연납)';
+    const insOwnerBadge = (p) => p.owner === '공통' || !p.owner
+      ? '🏠 공통'
+      : (p.owner === P_B && P_B !== P_A ? '👩 ' + p.owner : (p.owner === P_A ? '👨 ' + p.owner : '👤 ' + p.owner));
+    const insOwnerIcon = (o) => o === '반려동물' || o === '감자' ? '🐾' : (o === P_A ? '👨' : (o === P_B && P_B !== P_A ? '👩' : (o === '공통' ? '🏠' : '👤')));
+
+    const renderOneInsCard = (p, opts = {}) => {
+      const accKey = 'ins:' + p.id;
+      const isOpen = accOpen.has(accKey);
+      const premLabel = p.premium
+        ? `${p.cycle === '연납' ? '연' : '월'} ${fmt(p.premium)}원`
+        : (p.cycle === '연납' ? '연납' : '별도');
       const covHtml = Array.isArray(p.coverages) && p.coverages.length
-        ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;">
-            <div style="font-size:11.5px;font-weight:800;color:var(--text);">📋 주요 보장 내역</div>
-            ${p.coverages.map(c => `<div style="font-size:12px;color:var(--text);line-height:1.45;">• ${esc(c)}</div>`).join('')}
+        ? `<div class="ins-cov-list">
+            <div style="font-size:11.5px;font-weight:800;color:var(--text);">📋 주요 보장 · 특약</div>
+            ${p.coverages.map(c => `<div>• ${esc(c)}</div>`).join('')}
           </div>`
         : '';
-      return `<div class="hub-card" style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div class="ins-toggle" data-ins-id="${esc(p.id)}" style="flex:1;min-width:0;cursor:pointer;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--bg);border:1px solid var(--line);">${ownerBadge}</span>
-              <span style="font-size:11.5px;font-weight:700;color:var(--muted);">${esc(p.company || '')}</span>
-              ${p.renewDate ? `<span style="font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#fef3c7;color:#92400e;">갱신/만기 ${esc(p.renewDate)}</span>` : ''}
-            </div>
-            <div style="font-size:14.5px;font-weight:800;line-height:1.35;">${esc(p.name)}</div>
-            ${p.summary ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;">${esc(p.summary)}</div>` : ''}
+      const metaParts = [];
+      if (p.policyNo) metaParts.push(`계약번호 ${esc(p.policyNo)}`);
+      if (p.payInfo) metaParts.push(esc(p.payInfo));
+      const headLine = `${p.company ? esc(p.company) + ' · ' : ''}${esc(p.name)}`;
+      return `<div class="hub-card acc-item ins-card${isOpen ? ' open' : ''}">
+        <button type="button" class="acc-head" data-acc-head="${esc(accKey)}" aria-expanded="${isOpen}">
+          ${opts.showOwner ? `<span class="acc-badge">${insOwnerBadge(p)}</span>` : ''}
+          <span class="acc-name">${headLine}</span>
+          <span class="ins-prem"><strong>${premLabel}</strong></span>
+          <span class="acc-chev">${isOpen ? '▾' : '▸'}</span>
+        </button>
+        <div class="acc-body">
+          ${p.summary ? `<div class="acc-note" style="color:var(--text);font-weight:700;">${esc(p.summary)}</div>` : ''}
+          <div class="acc-kv">
+            ${p.renewDate ? `<div><span>갱신/만기</span><b style="color:#92400e;">${esc(p.renewDate)}</b></div>` : ''}
+            <div><span>납입주기</span><b>${esc(p.cycle || '월납')}</b></div>
+            ${p.startDate ? `<div><span>계약일</span><b>${esc(p.startDate)}</b></div>` : ''}
+            ${p.endDate ? `<div><span>최종 만기</span><b>${esc(p.endDate)}</b></div>` : ''}
+            ${metaParts.length ? `<div class="acc-kv-full"><span>증권 정보</span><span>${metaParts.join(' · ')}</span></div>` : ''}
+            ${p.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(p.note)}</span></div>` : ''}
           </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:15px;font-weight:900;color:var(--text);">${premTxt}</div>
-            <div style="font-size:11px;color:var(--muted);">${esc(p.cycle || '월납')}</div>
-            <button type="button" class="edit-ins-btn" data-ins-id="${esc(p.id)}" style="margin-top:4px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 7px;font-size:11.5px;cursor:pointer;">✏️</button>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:var(--muted);cursor:pointer;" class="ins-toggle" data-ins-id="${esc(p.id)}">
-          <span>${p.policyNo ? `계약번호 ${esc(p.policyNo)}` : ''}${p.payInfo ? ` · ${esc(p.payInfo)}` : ''}</span>
-          <span style="font-weight:700;color:#0f766e;">${isOpen ? '접기 ▲' : '보장 펼치기 ▼'}</span>
-        </div>
-        ${isOpen ? `
           ${covHtml}
-          <div style="margin-top:8px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;">
-            ${p.startDate ? `<span>계약일 ${esc(p.startDate)}</span>` : ''}
-            ${p.endDate ? `<span>만기 ${esc(p.endDate)}</span>` : ''}
-            ${p.note ? `<span>· ${esc(p.note)}</span>` : ''}
+          <div class="acc-actions">
+            <button type="button" class="acc-btn edit-ins-btn" data-ins-id="${esc(p.id)}">✏️ 수정</button>
           </div>
-        ` : ''}
+        </div>
       </div>`;
     };
+
     if (insOwnerFilter === 'all') {
-      const monthlyCards = filtered.filter(x => x.cycle !== '연납');
-      const annualCards = filtered.filter(x => x.cycle === '연납');
-      listEl.innerHTML = monthlyCards.map(renderOneInsCard).join('') + (annualCards.length
-        ? `<div style="margin:14px 2px 8px;font-size:12.5px;font-weight:800;color:var(--muted);display:flex;justify-content:space-between;align-items:center;">
-            <span>🚗 연납 · 자동차보험 (별도 분류)</span>
-            <span style="color:#0f766e;">27.01~ 월 ${fmt(getCarInsMonthly())}원 적립</span>
-          </div>` + annualCards.map(renderOneInsCard).join('')
-        : '');
+      // 피보험자(원준 / 은희 / 반려동물 등)별 묶음 — 묶음 머리를 누르면 접고 펼친다.
+      const order = owners.slice();
+      filtered.forEach(p => { const o = p.owner || '공통'; if (order.indexOf(o) < 0) order.push(o); });
+      const groups = order.map(o => ({ owner: o, items: filtered.filter(p => (p.owner || '공통') === o) })).filter(g => g.items.length > 0);
+      listEl.innerHTML = groups.map(g => {
+        const gMonthly = g.items.reduce((s, x) => s + monthly(x), 0);
+        const closed = insClosedGroups.has(g.owner);
+        return `<div class="ins-group${closed ? ' closed' : ''}" data-ins-group="${esc(g.owner)}">
+          <button type="button" class="ins-group-head" data-ins-group-toggle="${esc(g.owner)}" aria-expanded="${!closed}">
+            <span class="ins-group-owner">${insOwnerIcon(g.owner)} ${esc(g.owner)}</span>
+            <span class="ins-group-meta">${g.items.length}건 · 월 ${fmt(gMonthly)}원</span>
+            <span class="acc-chev">${closed ? '▸' : '▾'}</span>
+          </button>
+          ${closed ? '' : `<div class="ins-group-body">${g.items.map(p => renderOneInsCard(p)).join('')}</div>`}
+        </div>`;
+      }).join('');
+      listEl.querySelectorAll('[data-ins-group-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          const o = btn.dataset.insGroupToggle;
+          if (insClosedGroups.has(o)) insClosedGroups.delete(o); else insClosedGroups.add(o);
+          renderInsHub();
+        };
+      });
     } else {
-      listEl.innerHTML = filtered.map(renderOneInsCard).join('');
+      listEl.innerHTML = filtered.map(p => renderOneInsCard(p, { showOwner: true })).join('');
     }
 
-    listEl.querySelectorAll('.ins-toggle').forEach(el => {
-      el.onclick = () => {
-        const id = el.dataset.insId;
-        if (insOpenCards.has(id)) insOpenCards.delete(id);
-        else insOpenCards.add(id);
-        renderInsHub();
-      };
-    });
     listEl.querySelectorAll('.edit-ins-btn').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -17848,6 +18197,37 @@
       try { pocketBackShowToast('이 버튼은 피클 채팅에서 사용할 수 있어요'); } catch (e) {}
     }
   }, true);
+
+  // 🪗 2026-12-25 — 접기·펼치기 아코디언 공통 토글 (헤더 버튼을 누르면 항목이 펼쳐지고 accOpen 에 기억된다)
+  document.addEventListener('click', (ev) => {
+    const t = ev.target;
+    const head = t && t.closest ? t.closest('[data-acc-head]') : null;
+    if (!head) return;
+    const item = head.closest ? head.closest('.acc-item') : null;
+    if (!item) return;
+    if (ev.target.closest && ev.target.closest('a, input, select')) return;
+    const isOpen = item.classList.toggle('open');
+    head.setAttribute('aria-expanded', String(isOpen));
+    const chev = head.querySelector('.acc-chev');
+    if (chev) chev.textContent = isOpen ? '▾' : '▸';
+    const key = head.dataset.accHead;
+    if (key) { if (isOpen) accOpen.add(key); else accOpen.delete(key); }
+  });
+
+  // 📒 가계부 상단 필터가 화면 위에 붙었는지 감지 → .stuck (상태표시줄 영역 가림 밴드 표시)
+  (function initLedgerStickyWatch() {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = document.getElementById('ledgerFilterSticky');
+      if (!el) return;
+      const topPx = parseFloat(getComputedStyle(el).top) || 30;
+      el.classList.toggle('stuck', el.getBoundingClientRect().top <= topPx + 1);
+    };
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+    window.addEventListener('resize', check);
+    document.addEventListener('click', () => setTimeout(check, 60));
+  })();
 
   // AI 입력 모듈이 앱의 렌더링 함수와 현재 데이터를 사용할 수 있도록 공개한다.
   window.WooriAIApp = {
