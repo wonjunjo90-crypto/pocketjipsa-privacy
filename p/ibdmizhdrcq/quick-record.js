@@ -160,6 +160,7 @@
           '<button type="button" class="qr-chip" id="qrChipReceipt">📷 영수증 촬영</button>' +
           '<button type="button" class="qr-chip" id="qrChipPhoto">🖼️ 사진/캡처</button>' +
           '<button type="button" class="qr-chip on" id="qrChipText">💬 한 줄 입력</button>' +
+          '<button type="button" class="qr-chip qr-chip-voice" id="qrChipVoiceAuto" title="말로 자동 기록 — 0원 로컬 파서 → 미이해 시 AI 자동">🎙️✨ 말로 자동 기록</button>' +
         '</div>' +
         '<input type="file" id="qrReceiptFile" accept="image/*" capture="environment" hidden>' +
         '<input type="file" id="qrPhotoFile" accept="image/*" hidden>' +
@@ -184,6 +185,15 @@
     $('quickRecordClose').onclick = close;
     $('qrCancelBtn').onclick = close;
     $('qrChipText').onclick = function () { setMode('text'); try { $('qrText').focus(); } catch (e) {} };
+    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 파서 → 미이해 시 AI 자동으로 처리
+    if ($('qrChipVoiceAuto')) $('qrChipVoiceAuto').onclick = function () {
+      setMode('text');
+      try { var elv = $('qrText'); if (elv) elv.focus(); } catch (ev) {}
+      try {
+        if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn($('qrText'));
+        else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor($('qrText'), { force: true });
+      } catch (e2) {}
+    };
     $('qrChipReceipt').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
     $('qrChipPhoto').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
     if ($('qrAiReceiptBtn')) $('qrAiReceiptBtn').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
@@ -218,7 +228,7 @@
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null };
+    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -304,6 +314,7 @@
     QR.text = String($('qrText').value || '');
     QR.image = null; QR.thumb = '';
     QR.questions = []; QR.answers = []; QR.previous = null;
+    QR.ruleCommands = null; QR.recordText = ''; QR.ruleResults = null;
     if (debounceTimer) clearTimeout(debounceTimer);
     var txt = QR.text.trim();
     if (!txt) { seq++; QR.state = 'idle'; QR.actions = []; QR.source = ''; QR.error = ''; render(); return; }
@@ -313,15 +324,86 @@
     debounceTimer = setTimeout(function () { analyzeNow(); }, 550);
   }
 
+  /** 🗣️ 학습 규칙 명령 해석 — WooriAILearningRules.interpretCommand 에 위임 */
+  function parseRuleCommand(txt) {
+    try {
+      var L = window.WooriAILearningRules;
+      if (L && typeof L.interpretCommand === 'function') return L.interpretCommand(txt, ruleCtx());
+    } catch (e) {}
+    return null;
+  }
+  function ruleCtx() {
+    try {
+      if (window.WooriAIApp) return { categories: window.WooriAIApp.categories || [], methods: window.WooriAIApp.methods || [] };
+    } catch (e) {}
+    return {};
+  }
+  function applyRuleCommandsNow(commands) {
+    var L = window.WooriAILearningRules;
+    if (!L || typeof L.applyCommands !== 'function') return [];
+    var applied = L.applyCommands(commands, ruleCtx());
+    return (L.describeResults ? L.describeResults(applied) : []) || [];
+  }
+  function ruleCommandPreviewLines(commands) {
+    var out = [];
+    (commands || []).forEach(function (c) {
+      if (!c) return;
+      if (c.action === 'delete') { out.push('🧠 학습 규칙 지움: ' + c.keyword); return; }
+      var res = c.field === 'fixed' ? (c.result === '1' ? '고정비' : '변동비') : (c.field === 'no_stock' ? '재고에 넣지 않음' : String(c.result || ''));
+      if (c.field === 'tab') { res = ({ 'fridge:freezer': '🧊 냉동', 'fridge:fridge': '🧊 냉장', 'pantry': '📦 팬트리', 'med': '💊 약·영양제', 'subs': '🔁 구독·고정비', 'gamja': '🐾 반려동물', 'car': '🚗 차량' })[c.result] || c.result; }
+      out.push('🧠 ' + c.keyword + ' → ' + res);
+    });
+    return out;
+  }
+
   function analyzeNow() {
     if (!QR) return;
     QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
     var txt = QR.text.trim();
     if (!QR.image && !txt) { QR.state = 'idle'; render(); return; }
     if (QR.image) { analyzeByAi(false); return; }
+    // 🗣️ 1차: 말·글로 학습 규칙 명령(기억해/지워/넣지 마) — 기록 문장과 섞여 있으면 명령만 떼어낸다
+    var cmd = parseRuleCommand(txt);
+    if (cmd && cmd.hasCommand) {
+      var residual = String(cmd.residualText || '').trim();
+      if (!residual) {
+        // 순수 명령 — 바로 WooriAILearningRules 에 추가·수정·삭제하고 피드백 카드
+        seq++;
+        var lines = applyRuleCommandsNow(cmd.commands);
+        QR.state = 'rule_saved';
+        QR.source = 'rule';
+        QR.ruleResults = lines;
+        QR.actions = []; QR.error = ''; QR.questions = [];
+        QR.ruleCommands = null; QR.recordText = '';
+        render();
+        reloadApp();
+        if (lines.length) toast(lines[0]);
+        return;
+      }
+      // 기록 + 명령 혼합 — 명령은 저장 버튼을 누를 때 함께 반영, 남은 문장은 기록 파서로
+      QR.ruleCommands = cmd.commands;
+      QR.recordText = residual;
+      analyzeRecordText(residual);
+      return;
+    }
+    QR.ruleCommands = null; QR.recordText = txt;
+    analyzeRecordText(txt);
+  }
+
+  /** 0원 로컬 파서 → (전용판) 이해 못 하거나 복합 문장이면 자동 AI 전환 */
+  function analyzeRecordText(txt) {
     if (!isComplexText(txt)) {
       var local = localParse(txt);
-      if (local && local.actions && local.actions.length) {
+      if (local && local.cancel) {
+        seq++;
+        QR.state = 'cancel';
+        QR.source = 'free';
+        QR.summary = local.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.';
+        QR.actions = []; QR.error = ''; QR.questions = [];
+        render();
+        return;
+      }
+      if (local && local.actions && local.actions.length && local.confident) {
         seq++;
         QR.state = 'preview';
         QR.source = 'free';
@@ -332,6 +414,8 @@
         render();
         return;
       }
+      // 🎙️✨ 전용판: 로컬 파서가 이해하지 못하거나 확신이 낮으면 자동으로 AI(Gemini)로 넘어간다 (한도 없음)
+      if (isPersonal()) { analyzeByAi(false); return; }
       QR.state = 'local_fail';
       QR.source = '';
       QR.actions = [];
@@ -360,11 +444,15 @@
       var ctx = (window.WooriAssistant && window.WooriAssistant._internals && window.WooriAssistant._internals.buildContext)
         ? window.WooriAssistant._internals.buildContext() : { today: todayIso() };
       var res = window.WooriFreeOCR.buildResult('', txt, ctx, { ocrConfidence: null });
+      // 🚫 승인취소·환불·-금액 문구 → 새 지출로 기록하지 않고 취소 안내
+      if (res && res.cancel) return { actions: [], cancel: true, summary: res.summary || '' };
       var acts = (res && Array.isArray(res.actions)) ? res.actions.filter(function (a) { return a && (a.kind === 'tx' || a.kind === 'wallet_use'); }) : [];
       if (!acts.length) return null;
       var p = res.parsed || {};
       if (!(p.amount > 0)) return null;
-      return { actions: acts, summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
+      // 확신도: 금액·가맹점이 있고 카테고리가 규칙/사전에 매칭됐거나 신뢰도가 높으면 0원 확정
+      var confident = res.confidenceLevel === 'high' || p.categoryByRule === true || (Array.isArray(p.keywords) && p.keywords.length > 0);
+      return { actions: acts, confident: confident, confidenceLevel: res.confidenceLevel || '', summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
     } catch (e) { return null; }
   }
 
@@ -473,8 +561,9 @@
     if (key) { headers.apikey = key; headers.Authorization = 'Bearer ' + key; }
     if (isPersonal()) { headers['x-personal-key'] = personalKey(); headers['x-personal-edition'] = '1'; }
     var internals = (window.WooriAssistant && window.WooriAssistant._internals) || {};
+    var noteForAi = (QR.recordText != null && QR.recordText !== '') ? QR.recordText : String(($('qrText') && $('qrText').value) || QR.text || '').trim();
     var payload = {
-      note: String(($('qrText') && $('qrText').value) || QR.text || '').trim(),
+      note: String(noteForAi || '').trim(),
       deviceId: realDeviceId(),
       rules: typeof internals.readRulesForPrompt === 'function' ? internals.readRulesForPrompt() : [],
       context: typeof internals.buildContext === 'function' ? internals.buildContext() : {},
@@ -513,7 +602,14 @@
           render();
           return;
         }
-        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return a && a.data && a.kind !== 'tax_manual' && a.kind !== 'tax_profile' && a.tab !== 'tax'; });
+        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) {
+          if (!a || !a.data || a.kind === 'tax_manual' || a.kind === 'tax_profile' || a.tab === 'tax') return false;
+          // 🚫 일회성·즉석·단발 소품은 재고(fridge/pantry)로 자동 등록하지 않음 — 가계부 tx만
+          if (a.kind === 'fridge_item' || a.kind === 'pantry_item') {
+            try { var F1 = window.WooriFreeOCR; if (F1 && typeof F1.isOneTimeItem === 'function' && F1.isOneTimeItem((a.data && a.data.name) || a.title || '')) return false; } catch (e1) {}
+          }
+          return true;
+        });
         QR.actions = acts.map(function (a, i) {
           var c2 = JSON.parse(JSON.stringify(a));
           c2._id = 'qract_' + i + '_' + Date.now().toString(36);
@@ -617,13 +713,32 @@
       var badge = QR.source === 'free'
         ? '<span class="qr-badge free" id="qrSourceBadge">⚡ 0원 로컬 인식 · AI 호출 0회</span>'
         : '<span class="qr-badge" id="qrSourceBadge">✨ AI 인식</span>';
+      var rulePendingHtml = '';
+      if (QR.ruleCommands && QR.ruleCommands.length) {
+        rulePendingHtml = ruleCommandPreviewLines(QR.ruleCommands).map(function (t) {
+          return '<div class="qr-line qr-rule-line"><span class="qr-ico" aria-hidden="true">🧠</span><span>' + esc(t) + '</span></div>';
+        }).join('');
+      }
       html = '<div class="qr-result" id="qrResult">' +
         '<div class="qr-result-head"><span>인식 결과 (저장 전 확인)</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a) {
           var ln = actionLine(a);
           return '<div class="qr-line"><span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span>' + esc(ln.text) + '</span></div>';
-        }).join('') + '</div>' +
+        }).join('') + rulePendingHtml + '</div>' +
         '<div class="qr-hint">' + (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.') + '</div>' +
+      '</div>';
+    } else if (QR.state === 'rule_saved') {
+      html = '<div class="qr-result" id="qrRuleSaved">' +
+        '<div class="qr-result-head"><span>🧠 학습 규칙 반영</span><span class="qr-badge free">말·글로 명령</span></div>' +
+        '<div class="qr-lines">' + (QR.ruleResults || []).map(function (s) {
+          return '<div class="qr-line"><span class="qr-ico" aria-hidden="true">🧠</span><span>' + esc(s) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="qr-hint">앞으로 이 가게·품목은 기억한 대로 AI 없이 0원으로 분류·기록해요.</div>' +
+      '</div>';
+    } else if (QR.state === 'cancel') {
+      html = '<div class="qr-result" id="qrCancelCard">' +
+        '<div class="qr-result-head"><span>↩️ 취소·환불 안내</span><span class="qr-badge free">기록 안 함</span></div>' +
+        '<div class="qr-hint" id="qrCancelHint">' + esc(QR.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') + '</div>' +
       '</div>';
     } else if (QR.state === 'questions' && QR.questions.length) {
       var q = QR.questions[0];
@@ -704,12 +819,20 @@
           if (learnedRules && learnedRules.length && typeof internals.persistRules === 'function') internals.persistRules(learnedRules);
         }
       } catch (eRule) {}
+      // 🗣️ 기록 문장과 섞인 학습 규칙 명령도 저장과 함께 반영한다
+      var ruleAppliedLines = [];
+      if (QR.ruleCommands && QR.ruleCommands.length) {
+        try { ruleAppliedLines = applyRuleCommandsNow(QR.ruleCommands) || []; } catch (eRc) { ruleAppliedLines = []; }
+        ruleAppliedLines.forEach(function (x) { saved.push(x); });
+        QR.ruleCommands = null;
+      }
       QR.saved = saved;
       QR.state = 'saved';
       QR.actions = [];
       render();
       reloadApp();
-      toast('✅ ' + saved.length + '개 항목을 기록했어요');
+      if (ruleAppliedLines.length) toast(ruleAppliedLines[0]);
+      else toast('✅ ' + saved.length + '개 항목을 기록했어요');
     } catch (err) {
       QR.state = 'error';
       QR.error = '저장에 실패했어요: ' + String((err && err.message) || err);

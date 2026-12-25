@@ -65,7 +65,13 @@
     // 🔦 스포트라이트 투어 완료 여부·자격 플래그는 기기별 1회 안내 상태라 동기화하지 않는다.
     pocketjipsa_spotlight_tour_done_v1: 1,
     pocketjipsa_tab_tour_done_v1: 1,
-    pocketjipsa_tab_tour_eligible: 1
+    pocketjipsa_tab_tour_eligible: 1,
+    // 🤝 익명 가게 카테고리 사전의 동의(Opt-in) 여부·캐시·대기열·갱신 시각은 '이 기기'의 선택·기기별 상태다.
+    //    가구 동기화로 다른 구성원 기기에 동의가 번지거나(동의하지 않은 기기에서 전송) 가구 내역이 섞이면 안 된다.
+    community_dict_optin: 1,
+    community_dict_cache: 1,
+    community_dict_queue: 1,
+    community_dict_last_pull: 1
   };
 
   function lsGet(k) { try { return rawGet.call(LS, k); } catch (e) { return null; } }
@@ -283,10 +289,13 @@
     pullTimer = setTimeout(function () { pullTimer = null; pull(); }, delay == null ? 300 : delay);
   }
 
-  function pull() {
+  function pull(opts) {
     if (!isReady() || pulling || !nativeFetch) return Promise.resolve(false);
+    const manual = !!(opts && opts.manual);
     pulling = true;
-    setStatus('syncing');
+    // 🔄 배경 4초 pull 은 이미 연결(ok) 상태면 '동기화 중…'으로 깜빡이지 않고 🟢 연결됨을 유지한다.
+    //    실제로 올릴 변경이 있을 때(pushDirty) · 수동 동기화(manual) · 초기 연결(ok 전)에만 syncing 표시.
+    if (manual || status !== 'ok') setStatus('syncing');
     return sbFetch('/rest/v1/household_kv?select=k,v,updated_at', {
       headers: { 'x-household-id': hid }
     }).then(function (res) {
@@ -295,7 +304,7 @@
     }).then(function (rows) {
       if (!rows || !rows.length) {
         lsSet(LAST_PULL_KEY, msToIso(Date.now()));
-        setStatus('ok');
+        if (!pushing) setStatus('ok');
         return true;
       }
       var changed = false;
@@ -325,12 +334,12 @@
       saveMeta();
       saveDirty();
       lsSet(LAST_PULL_KEY, msToIso(Date.now()));
-      setStatus('ok');
+      if (!pushing) setStatus('ok');
       if (changed) scheduleReload(false);
       return true;
     }).catch(function (err) {
       lastError = String((err && err.message) || err || 'pull failed');
-      setStatus('error');
+      if (!pushing) setStatus('error');
       return false;
     }).then(function (ok) {
       pulling = false;
@@ -1086,7 +1095,7 @@
       var btn = document.getElementById('houseSyncNowBtn');
       if (btn) { btn.disabled = true; btn.textContent = '동기화 중…'; }
       (Object.keys(dirty).length ? pushDirty() : Promise.resolve(true)).then(function () {
-        return pull();
+        return pull({ manual: true });
       }).then(function (ok) {
         if (btn) { btn.disabled = false; btn.textContent = '🔄 지금 동기화'; }
         refreshJoinedTexts();

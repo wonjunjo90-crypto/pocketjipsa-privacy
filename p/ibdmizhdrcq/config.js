@@ -6,6 +6,7 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhlZnFwZG5qZWNoeHVkcXlidWJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NzA3ODIsImV4cCI6MjExMzM0Njc4Mn0.q-wdNjOwQjgpoVWYJRqNK0MEf324z9-xB9KknPkFwRY",
   QUOTES_FUNCTION_URL: "https://xefqpdnjechxudqybubt.supabase.co/functions/v1/quotes",
   AI_FUNCTION_URL: "https://xefqpdnjechxudqybubt.supabase.co/functions/v1/ai-assistant",
+  COMMUNITY_DICT_FUNCTION_URL: "https://xefqpdnjechxudqybubt.supabase.co/functions/v1/community-dict",
   SYNC_POLL_MS: 4000,
 
   // ============================================================

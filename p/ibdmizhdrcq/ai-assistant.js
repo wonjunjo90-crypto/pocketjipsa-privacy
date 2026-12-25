@@ -80,9 +80,9 @@
     recordTx: '가계부 함께 기록'
   };
   var CATEGORY_OPTIONS = [
-    '식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유',
-    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원',
-    '배달·외식', '구독·OTT', '통신비', '취미·레저', '운동·헬스', '미용·관리', '교육·자기계발', '육아·가족', '여행·숙박', '세금·금융', '업무·부업', '기타',
+    '식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족',
+    '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발',
+    '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타',
     '급여', '부수입·기타수입', '적금·청약', '청년미래적금', '청약', '투자·ISA', '이체'
   ];
   var METHOD_OPTIONS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
@@ -90,6 +90,15 @@
   var RETIRED_TAX_KINDS = ['tax_manual', 'tax_profile'];
   function isRetiredTaxAction(a) {
     return !!(a && (RETIRED_TAX_KINDS.indexOf(a.kind) >= 0 || a.tab === 'tax'));
+  }
+  // 🚫 일상 일회성·즉석 소비·단발성 소품은 가계부 지출(tx)에만 기록하고 냉장고·팬트리 재고에는 자동 추가하지 않는다 (2026-12-26)
+  function isOneTimeStockAction(a) {
+    try {
+      if (!a || (a.kind !== 'fridge_item' && a.kind !== 'pantry_item')) return false;
+      var F = window.WooriFreeOCR;
+      if (F && typeof F.isOneTimeItem === 'function') return !!F.isOneTimeItem((a.data && a.data.name) || a.title || '');
+    } catch (e) {}
+    return false;
   }
 
   var S = null;
@@ -119,7 +128,8 @@
       result: null, questions: [], answerMap: {}, answerLog: [],
       actions: [], viewHistory: [], applied: null, busy: false,
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
-      needCredits: 0, lastAdReward: null, serverUsage: null, progress: null
+      needCredits: 0, lastAdReward: null, serverUsage: null, progress: null,
+      ruleCommands: null, aiRuleCommands: null, ruleResults: null
     };
   }
 
@@ -810,6 +820,7 @@
     S.view = 'input'; S.image = null; S.images = []; S.note = keepNote; S.error = ''; S.notice = '';
     S.result = null; S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.actions = []; S.applied = null;
+    S.ruleCommands = null; S.aiRuleCommands = null; S.ruleResults = null;
     S.ocrText = ''; S.ocrConfidence = 0; S.ocrProgress = 0;
     renderModal();
   }
@@ -823,8 +834,108 @@
     else if (S.view === 'ocr_low') { els.aiBody.innerHTML = htmlOcrLow(); bindOcrLow(); }
     else if (S.view === 'questions') { els.aiBody.innerHTML = htmlQuestions(); bindQuestions(); }
     else if (S.view === 'preview') { els.aiBody.innerHTML = htmlPreview(); bindPreview(); }
+    else if (S.view === 'rule_done') { els.aiBody.innerHTML = htmlRuleDone(); bindRuleDone(); }
     else if (S.view === 'success') { els.aiBody.innerHTML = htmlSuccess(); bindSuccess(); }
     else { els.aiBody.innerHTML = htmlInput(); bindInput(); }
+  }
+
+  /* ------------------------------------------------------------------
+   * 🗣️ 0원 로컬 파서 → 미이해/복합이면 자동 AI 전환 (전용판 텍스트 입력)
+   *    · "앞으로 보람주유소는 차량·유지 변동비로 기억해 줘" 같은 학습 규칙 명령은
+   *      WooriAILearningRules 에 직접 추가·수정·삭제하고 피드백 화면을 보여 준다.
+   *    · 기록+명령이 섞이면 명령은 저장 버튼을 누를 때 함께 반영한다.
+   * ------------------------------------------------------------------ */
+  function aiRuleCtx() { return { categories: allCategoryOptions(), methods: METHOD_OPTIONS.slice() }; }
+  function normalizeAiRuleCommands(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.forEach(function (rc) {
+      if (!rc || typeof rc !== 'object') return;
+      var keyword = String(rc.keyword || '').trim();
+      if (!keyword) return;
+      var action = /delete|삭제|지워|없애|remove/i.test(String(rc.action || '')) ? 'delete' : 'upsert';
+      if (action === 'delete') { out.push({ action: 'delete', field: '', keyword: keyword, result: '' }); return; }
+      var field = String(rc.field || '').trim();
+      var result = String(rc.result == null ? '' : rc.result).trim();
+      if (!field || !result) return;
+      out.push({ action: 'upsert', field: field, keyword: keyword, result: result });
+    });
+    return out.length ? out : null;
+  }
+  function ruleCmdLabel(c) {
+    if (!c) return '';
+    if (c.action === 'delete') return '🧠 학습 규칙 지움: ' + c.keyword;
+    var res = c.field === 'fixed' ? (c.result === '1' ? '고정비' : '변동비') : (c.field === 'no_stock' ? '재고에 넣지 않음' : String(c.result || ''));
+    if (c.field === 'tab') res = ({ 'fridge:freezer': '🧊 냉동', 'fridge:fridge': '🧊 냉장', 'pantry': '📦 팬트리', 'med': '💊 약·영양제', 'subs': '🔁 구독·고정비', 'gamja': '🐾 반려동물', 'car': '🚗 차량' })[c.result] || c.result;
+    return '🧠 ' + c.keyword + ' → ' + res;
+  }
+
+  function isLocalConfident(res) {
+    if (!res || res.cancel) return false;
+    var p = res.parsed || {};
+    if (!(p.amount > 0) || !p.merchant) return false;
+    if (!Array.isArray(res.actions) || !res.actions.length) return false;
+    return res.confidenceLevel === 'high' || p.categoryByRule === true || (Array.isArray(p.keywords) && p.keywords.length > 0);
+  }
+
+  function preAnalyzePersonalText(txt) {
+    var L = window.WooriAILearningRules;
+    var cmd = (L && typeof L.interpretCommand === 'function') ? L.interpretCommand(txt, aiRuleCtx()) : null;
+    var recordText = String(txt || '').trim();
+    if (cmd && cmd.hasCommand) {
+      var residual = String(cmd.residualText || '').trim();
+      if (!residual) {
+        var applied = L.applyCommands(cmd.commands, aiRuleCtx());
+        S.ruleResults = L.describeResults(applied);
+        S.ruleCommands = null; S.aiRuleCommands = null;
+        S.view = 'rule_done';
+        renderModal();
+        try { if (window.WooriAIApp && window.WooriAIApp.reloadAll) window.WooriAIApp.reloadAll(); } catch (e) {}
+        try { if (window.HouseSync && typeof window.HouseSync.push === 'function') window.HouseSync.push(); } catch (e2) {}
+        return { done: true };
+      }
+      S.ruleCommands = cmd.commands;
+      recordText = residual;
+      S.note = recordText;
+      try { var ta = $('aiNoteInput'); if (ta) ta.value = recordText; } catch (e3) {}
+    } else {
+      S.ruleCommands = null;
+    }
+    // 복합 문장(여러 항목·다른 탭 품목·이체 등)은 바로 AI로 — 0원 로컬은 단순 한 줄만
+    try {
+      if (window.WooriQuickRecord && typeof window.WooriQuickRecord.isComplexText === 'function' && window.WooriQuickRecord.isComplexText(recordText)) return { done: false };
+    } catch (eCx) {}
+    // 1차: 0원 로컬 파서 (무료 OCR 규칙 엔진)
+    var F = window.WooriFreeOCR;
+    if (!F || typeof F.buildResult !== 'function') return { done: false };
+    var res = null;
+    try { res = F.buildResult('', recordText, buildContext(), { ocrConfidence: null }); } catch (e4) { res = null; }
+    if (!res) return { done: false };
+    if (res.cancel) {
+      S.result = res; S.ocrText = ''; S.ocrConfidence = 0; S.actions = []; S.questions = [];
+      S.view = 'ocr_low';
+      renderModal();
+      return { done: true };
+    }
+    if (isLocalConfident(res)) {
+      finishOcrResult(res, 0);
+      if (S.actions.length) { S.view = 'preview'; renderModal(); }   // ⚡ 0원 로컬 결과 미리보기로 즉시
+      return { done: true };
+    }
+    // 2차: 확신이 낮거나 복합 문장 → 이대로 AI로 자동 전환 (아래 analyzeInput 이 AI 호출)
+    return { done: false };
+  }
+
+  function htmlRuleDone() {
+    return '<div class="ai-step">🧠 학습 규칙 반영</div>' +
+      '<div class="ai-card"><div class="ai-card-title"><strong>🗣️ 말·글로 지시한 규칙을 기억했어요</strong></div>' +
+      '<div class="ai-rule-list">' + (S.ruleResults || []).map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div></div>' +
+      '<div class="ai-lead">앞으로 이 가게·품목은 기억한 대로 AI 없이 0원으로 분류·기록해요.</div>' +
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiRuleDoneBackBtn" style="height:42px;font-size:13.5px;">다른 내용 입력</button><button type="button" class="btn-primary ai-grow" id="aiRuleDoneCloseBtn" style="height:42px;font-size:13.5px;">닫기</button></div>';
+  }
+  function bindRuleDone() {
+    var back = $('aiRuleDoneBackBtn'); if (back) back.addEventListener('click', resetToInput);
+    var close = $('aiRuleDoneCloseBtn'); if (close) close.addEventListener('click', closeAssistant);
   }
 
   function htmlError() {
@@ -910,6 +1021,7 @@
       photoTrayHtml() +
       (sumTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(sumTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)') + '</div>' : '') +
       '<div class="ai-field"><span>한 줄 메모 (선택)</span><textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 이마트 영수증이야. 내 카드로 결제했어 / 아내에게 50만원 이체했어 / 우유는 냉장 보관" maxlength="2000">' + esc(S.note) + '</textarea></div>' +
+      (isPersonal() ? '<button type="button" class="btn-soft accent" id="aiVoiceAutoBtn" title="🎙️✨ 말로 자동 기록 — 0원 로컬 → 미이해 시 AI 자동" style="height:40px;font-size:13px;">🎙️✨ 말로 자동 기록</button>' : '') +
       '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요. 카톡·문자 붙여넣기에서도 똑같이 이체로 잡혀요.</div>' +
       '<div class="ai-lead">⚡ 무료 OCR은 사진을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI(Gemini/OpenAI)로 보내요. 저장 전에 탭·항목·카테고리·금액을 직접 고칠 수 있고, 마지막에 <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
       '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;">닫기</button><button type="button" class="btn-primary ai-grow" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>' + (pdf ? '📄 PDF → ✨ AI 정밀 분석' : '⚡ 무료 OCR (0원)') + '</button></div>' +
@@ -1088,6 +1200,16 @@
     var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { if (hasPdf()) { analyzeInput(false); return; } runFreeOcr(); });
     var adBtn = $('aiWatchAdBtn'); if (adBtn) adBtn.addEventListener('click', function () { watchRewardedAdForCredit(); });
     var rb = $('aiInputRulesBtn'); if (rb) rb.addEventListener('click', openRules);
+    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 → 미이해 시 AI 자동
+    var va = $('aiVoiceAutoBtn');
+    if (va) va.addEventListener('click', function () {
+      try {
+        var el = $('aiNoteInput');
+        if (el) el.focus();
+        if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn(el);
+        else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor(el, { force: true });
+      } catch (e) {}
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -1268,7 +1390,7 @@
     S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.ocrText = String((res && res.ocrText) || '');
     S.ocrConfidence = Number(ocrConfidence) || 0;
-    S.actions = attachActionMeta((res && res.actions) || []);
+    S.actions = attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }));
     S.view = (res && res.confidenceLevel === 'high' && S.actions.length) ? 'preview' : 'ocr_low';
     renderModal();
   }
@@ -1287,6 +1409,16 @@
 
   function htmlOcrLow() {
     var res = S.result || {};
+    if (res.cancel) {
+      return '' +
+        '<div class="ai-step">↩️ 취소·환불 안내</div>' +
+        '<div class="ai-summary">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="ai-badge ocr">⚡ 무료 OCR (0원)</span><span class="ai-badge warn">기록 안 함</span></div>' +
+          esc(res.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') +
+        '</div>' +
+        '<div class="ai-lead">취소·환불된 결제는 새 지출로 자동 등록하지 않아요.</div>' +
+        '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button></div>';
+    }
     var p = res.parsed || {};
     var bits = [];
     if (p.amount > 0) bits.push('금액 ' + Number(p.amount).toLocaleString('ko-KR') + '원');
@@ -1569,6 +1701,14 @@
   }
 
   function analyzeInput(isFollowup) {
+    // 🗣️ 전용판 텍스트 입력: 1차 0원 로컬 파서(학습 규칙 명령 포함) → 미이해/복합이면 아래 AI 호출로 자동 전환
+    if (!isFollowup && isPersonal() && !imagesOf().length) {
+      var pTxt = String(S.note || '').trim();
+      if (pTxt) {
+        var pre = preAnalyzePersonalText(pTxt);
+        if (pre && pre.done) return;
+      }
+    }
     var url = aiEndpoint();
     if (!/^https?:\/\//i.test(url)) {
       S.error = 'AI 기능 주소(AI_FUNCTION_URL)가 설정되지 않았어요. www/config.js 를 확인해 주세요.';
@@ -1736,6 +1876,8 @@
       d.source = 'ai';
       S.result = d;
       S.serverUsage = d.usage || null;
+      // 🗣️ AI가 인식한 학습 규칙 명령(rule_commands) → 저장 시 WooriAILearningRules 에 직접 반영
+      S.aiRuleCommands = normalizeAiRuleCommands(d.rule_commands);
       S.questions = Array.isArray(d.questions) ? d.questions : [];
       if (S.questions.length > 0) {
         var keep = {};
@@ -1745,7 +1887,7 @@
         S.answerMap = keep;
         S.view = 'questions';
       } else {
-        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a); });
+        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a) && !isOneTimeStockAction(a); });
         S.actions = acts.map(function (a, i) {
           var c = normalizePetLogFields(clone(a));
           c._id = 'act_' + i + '_' + base36();
@@ -2202,6 +2344,9 @@
       dupHtml +
       (isOcr ? '<details class="ai-ocr-details"><summary>🧾 무료 OCR이 읽어낸 글자 보기 (API 호출 0원)</summary><div class="ai-ocr-box">' + esc(res.ocrText || '(메모만 입력됨)') + '</div></details>' : '') +
       (isOcr ? '<button type="button" class="btn-soft" id="aiPreviewAiBtn" style="height:34px;font-size:12px;">✨ 이 사진·메모를 AI 정밀 분석으로 더 확인하기</button>' : '') +
+      (S.ruleCommands && S.ruleCommands.length ? '<div class="ai-card"><div class="ai-card-title"><strong>🧠 함께 기억할 학습 규칙</strong><span class="ai-badge">' + S.ruleCommands.length + '개</span></div><div class="ai-rule-list">' +
+        S.ruleCommands.map(function (c) { return '<div>' + esc(ruleCmdLabel(c)) + '</div>'; }).join('') +
+        '</div><div class="ai-lead">[확인 및 저장]을 누르면 위 규칙도 함께 저장되어 다음부터는 AI 없이 0원으로 적용돼요.</div></div>' : '') +
       (acts.length ? '<div class="ai-lead"><b>' + acts.length + '개 항목</b>이 아래 탭에 반영돼요. 탭·분류·금액을 직접 고친 뒤 저장하세요.</div>' +
         acts.map(htmlActionCard).join('') :
         '<div class="ai-card"><div class="ai-lead">저장할 항목이 없어요. 사진이나 메모를 더 구체적으로 적어 다시 분석해 주세요. 아래에서 직접 추가할 수도 있어요.</div></div>') +
@@ -2367,6 +2512,13 @@
     } catch (e) {}
     return list.indexOf(s) >= 0;
   }
+  // 🛒 종합 쇼핑몰·결제대행·대형마트는 품목마다 카테고리가 달라져 상호명만으로 카테고리를 고정 학습하지 않는다.
+  //    (단일 업종 가게 예: 교촌치킨·보람주유소·스타벅스 는 카테고리 학습 허용)
+  function isMultiPurposeMerchant(name) {
+    var s = String(name || '').trim();
+    if (!s) return false;
+    return /(쿠팡(?!이츠)|네이버|카카오페이|토스|이마트|롯데마트|홈플러스|G마켓|지마켓|옥션|11번가|십일번가|SSG|에스에스지|다이소|올리브영|위메프|티몬|알리익스프레스|테무|코스트코|하나로마트|농협하나로)/i.test(s);
+  }
   // 💳 원문·메모에서 카드·페이·뱅크 키워드 찾기 (예: 삼성카드 · 카카오페이 · 토스뱅크)
   function extractPaymentKeywords(text) {
     var out = [];
@@ -2405,6 +2557,15 @@
       resultObj.rules.forEach(function (r) { add({ slug: r.slug, title: r.title, value: r.value, source: 'ai' }); });
     }
     answerList.forEach(function (a) {
+      // 🚫 질문 답변이라도 결제자(who/payer)·상호명 기준 결제수단(method)은 영구 학습 규칙(ai_rule_*)으로 저장하지 않는다.
+      //    (같은 가게·사람이 매번 같은 결제자가 되지 않으므로 ‘누가 결제했나’는 그때그때 확인)
+      //    보험료 납부일·고정비 카테고리·보관칸 같은 명시적 규칙은 그대로 저장한다.
+      var _qid = String(a.questionId || '').toLowerCase();
+      var _qfield = String(a.field || '').toLowerCase();
+      var _qtext = String(a.question || '');
+      if (_qfield === 'who' || _qfield === 'method' || _qfield === 'payer') return;
+      if (/(payer|^who$|^method$|_who|_method|who_|method_)/.test(_qid)) return;
+      if (/(\uacb0\uc81c\uc790|\ub204\uad6c \uc774\ub984|\ub204\uac00 (?:\uc0b4|\uacb0\uc81c|\uc4f4)|\uacb0\uc81c\ubc29\uc2dd|\uacb0\uc81c\ubc29\uc2dd|\uacb0\uc81c \ubc29\uc2dd|\uc5b4\ub5a4 (?:\uce74\ub4dc|\ud398\uc774)|\uacb0\uc81c\uc218\ub2e8)/.test(_qtext)) return;
       var slug = '답변_' + sanitizeSlug(a.questionId) + (a.item ? '_' + sanitizeSlug(a.item, 'item') : '');
       add({
         slug: slug,
@@ -2419,6 +2580,7 @@
       var d = action.data || {};
       var entity = String(d.title || '').trim();
       if (!entity || entity.length < 2) return;
+      if (isMultiPurposeMerchant(entity)) return;   // 종합몰·결제대행은 상호명 카테고리 고정 학습 안 함
       // 가게→카테고리만 자동 학습한다. 결제수단·결제자는 구매마다 달라질 수 있어 사용자가 고칠 때 기존 수정 학습 루프에서 배운다.
       ['category'].forEach(function (field) {
         if (!(field in d)) return;
@@ -2448,8 +2610,10 @@
       var entity = String(d0.title || action.title || '').trim();
       if (!entity || entity.length < 2 || entity.length > 40) return;
       var learnedFields = [];
-      if (d0.category && isValidLearnCategory(d0.category)) learnedFields.push(['category', String(d0.category).trim()]);
-      if (d0.method && isValidLearnMethod(d0.method)) learnedFields.push(['method', String(d0.method).trim()]);
+      // 🏪 가게 상호(entity)로는 카테고리만 학습한다. 결제자(who)·결제수단(method)·고정비(fixed)는 상호로 고정하지 않는다.
+      //    (결제수단 학습은 아래 extractPaymentKeywords 의 카드·페이 키워드 규칙으로만 누적)
+      //    단, 종합 쇼핑몰·결제대행은 품목마다 달라 카테고리도 상호명으로 고정하지 않는다.
+      if (!isMultiPurposeMerchant(entity) && d0.category && isValidLearnCategory(d0.category)) learnedFields.push(['category', String(d0.category).trim()]);
       learnedFields.forEach(function (fv) {
         var field = fv[0], res = fv[1];
         if (hasUserRuleFor(field, entity)) return;   // 사용자가 직접 지정한 우선 규칙은 덮어쓰지 않음
@@ -2553,6 +2717,10 @@
         });
       }
       Object.keys(LEARNABLE_FIELDS).forEach(function (field) {
+        // 🏪 가게 상호(entity)를 키로 결제자(who)·결제수단(method)·고정비(fixed)를 고정 학습하지 않는다 (상호는 카테고리·탭 등만)
+        if (field === 'who' || field === 'method' || field === 'fixed') return;
+        // 🛒 종합 쇼핑몰·결제대행은 카테고리도 상호명으로 고정 학습하지 않는다
+        if (field === 'category' && isMultiPurposeMerchant(entity)) return;
         if (!(field in od) && !(field in d)) return;
         var ov = od[field], nv = d[field];
         var os = typeof ov === 'boolean' ? (ov ? '1' : '0') : String(ov == null ? '' : ov);
@@ -2590,6 +2758,12 @@
       if (r.petKind) obj.petKind = String(r.petKind);
       LS.setItem(RULE_PREFIX + slug, JSON.stringify(obj));
       saved.push(obj);
+      // 🤝 선택 동의 시에만: 단일 업종 가게명 → 카테고리 짝을 익명 공유 (함수 내부에서 동의·필터 검사)
+      try {
+        if (obj.field === 'category' && obj.keyword && obj.result && window.WooriCommunityDict && typeof window.WooriCommunityDict.contribute === 'function') {
+          window.WooriCommunityDict.contribute(obj.keyword, obj.result);
+        }
+      } catch (eCd) {}
     });
     return saved;
   }
@@ -3270,13 +3444,23 @@
         done++;
       }
       var savedRules = persistRules(rules);
+      // 🗣️ 말·글로 지시한 학습 규칙 명령 반영 (로컬 명령 + AI가 인식한 rule_commands)
+      var ruleCmdOut = [];
+      try {
+        var allCmds = (S.ruleCommands || []).concat(S.aiRuleCommands || []);
+        if (allCmds.length && window.WooriAILearningRules && typeof window.WooriAILearningRules.applyCommands === 'function') {
+          var apCmd = window.WooriAILearningRules.applyCommands(allCmds, aiRuleCtx());
+          ruleCmdOut = window.WooriAILearningRules.describeResults(apCmd) || [];
+        }
+      } catch (eCmd) {}
       var firstTx = S.actions.find(function (x) { return x.kind === 'tx' && x.data && x.data.date; });
       try {
         if (window.WooriAIApp && window.WooriAIApp.reloadAll) window.WooriAIApp.reloadAll();
         if (firstTx && window.WooriAIApp && window.WooriAIApp.focusDate) window.WooriAIApp.focusDate(firstTx.data.date);
       } catch (e1) {}
       try { if (window.HouseSync && typeof window.HouseSync.push === 'function') window.HouseSync.push(); } catch (e2) {}
-      S.applied = { items: applied, rules: savedRules, firstTab: applied.length ? applied[0].tab : 'ledger' };
+      S.applied = { items: applied, rules: savedRules, ruleCommands: ruleCmdOut, firstTab: applied.length ? applied[0].tab : 'ledger' };
+      S.ruleCommands = null; S.aiRuleCommands = null;
       S.view = 'success'; S.error = '';
       renderModal();
     } catch (err) {
@@ -3296,6 +3480,9 @@
       '<div class="ai-success-list">' + ap.items.map(function (it) {
         return '<div>' + esc(TAB_LABELS[it.tab] || it.tab) + ' · <b>' + esc(it.title) + '</b>' + (it.result === 'update' ? ' <span style="color:var(--quiet);">(기존 항목에 합침)</span>' : '') + '</div>';
       }).join('') + '</div>' +
+      (ap.ruleCommands && ap.ruleCommands.length ? '<div class="ai-card"><div class="ai-card-title"><strong>🗣️ 말·글로 지시한 학습 규칙</strong></div><div class="ai-rule-list">' +
+        ap.ruleCommands.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') +
+        '</div></div>' : '') +
       (ap.rules && ap.rules.length ? '<div class="ai-card"><div class="ai-card-title"><strong>🧠 새로 배운 우리집 규칙 ' + ap.rules.length + '개</strong></div><div class="ai-rule-list">' +
         ap.rules.map(function (r) { return '<div><b>' + esc(r.title || r.slug) + '</b> — ' + esc(r.value) + '</div>'; }).join('') +
         '</div></div>' : '') +
@@ -3730,7 +3917,8 @@
       buildRulesToLearn: buildRulesToLearn,
       buildContext: buildContext,
       convertActionTab: convertActionTab,
-      readRulesForPrompt: readRulesForPrompt
+      readRulesForPrompt: readRulesForPrompt,
+      isOneTimeStockAction: isOneTimeStockAction
     }
   };
 })();

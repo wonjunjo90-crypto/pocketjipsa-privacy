@@ -20,35 +20,38 @@
   var CATEGORY_KEYWORDS = [
     ['카페·간식', ['스타벅스', '투썸플레이스', '투썸', '이디야', '메가커피', '컴포즈커피', '컴포즈', '빽다방', '커피빈', '폴바셋', '할리스', '탐앤탐스', '매머드', '파스쿠찌', '엔제리너스', '더벤티', '공차', '커피', '카페', '베이커리', '파리바게뜨', '뚜레쥬르', '던킨', '크리스피', '도넛', '아이스크림', '배스킨', '베라', '와플', '케이크', '디저트', '빙수', '주스', '스무디', '텐퍼센트', '샐러디', '와카페', '요거트', '젤라또', '마카롱', '붕어빵', '호떡', '빵']],
     ['배달·외식', ['배달의민족', '배달', '배민', '요기요', '쿠팡이츠', '외식', '치킨', '치맥', '닭강정', '찜닭', '족발', '보쌈', '떡볶이', '피자', '맥도날드', '롯데리아', '버거킹', '맘스터치', '서브웨이', '토스트']],
-    ['구독·OTT', ['넷플릭스', '유튜브 프리미엄', '유튜브프리미엄', '유튜브', '티빙', '디즈니+', '디즈니', '왓챠', '웨이브', '멜론', '지니뮤직', '쿠팡플레이', '쿠팡와우', '와우 멤버십', '배민클럽', '네이버플러스 멤버십', '네이버플러스', '네이버 멤버십', '멤버십', 'OTT', '스트리밍', '스포티파이', '애플뮤직', '애플TV', '애플티비', '프라임비디오', '게임패스', '정기구독', '앱 구독', '구독']],
-    ['통신비', ['통신비', '통신', '휴대폰 요금', '핸드폰 요금', '휴대폰', '핸드폰', '요금제', '알뜰폰', 'SKT', 'SK텔레콤', 'KT', 'LGU+', 'LG유플러스', 'LG U+', '유플러스', '인터넷', '와이파이', '브로드밴드', '통신요금', '5G']],
+    ['주거·월세', ['월세', '전세', '전세대출', '전세대출이자', '집세', '임대료', '주거비', '주택임대', '아파트월세', '오피스텔월세', '원룸월세']],
+    ['공과금·관리비', ['아파트관리비', '관리비', '전기요금', '전기', '도시가스', '가스요금', '가스', '수도요금', '수도', '상수도', '하수도', '난방비', '한국전력', '한전', '지역난방', '가전구독', '가전 렌탈', '가전렌탈', 'LG전자', '코웨이', 'SK매직', '청호나이스', '쿠쿠', '정수기', '렌탈', '건조기', '청소기', '공기청정기', '비데', '안마의자', '한국가스공사', '가스공사', '지역난방공사', '한국수자원공사', '상하수도', '수도요금', '전기세', '가스비', '아파트 관리비', '아파트관리비', '관리비용', '입주민', '전기요금 납부']],
+    ['구독·OTT', ['넷플릭스', '유튜브 프리미엄', '유튜브프리미엄', '유튜브', '티빙', '디즈니+', '디즈니', '왓챠', '웨이브', '멜론', '지니뮤직', '쿠팡플레이', '쿠팡와우', '와우 멤버십', '배민클럽', '네이버플러스 멤버십', '네이버플러스', '네이버 멤버십', '멤버십', 'OTT', '스트리밍', '스포티파이', '애플뮤직', '애플TV', '애플티비', '프라임비디오', '게임패스', '정기구독', '앱 구독', '구독', '네이버멤버십', '네이버+', '쿠팡와우멤버십', '디즈니플러스', '밀리의서재', '윌라', '애플원', '유튜브뮤직', '왓챠플레이']],
+    ['통신비', ['통신비', '통신', '휴대폰 요금', '핸드폰 요금', '휴대폰', '핸드폰', '요금제', '알뜰폰', 'SKT', 'SK텔레콤', 'KT', 'LGU+', 'LG유플러스', 'LG U+', '유플러스', '인터넷', '와이파이', '브로드밴드', '통신요금', '5G', 'SK브로드밴드', 'LG헬로비전', '헬로비전', '인터넷요금', 'TV요금', '셋톱박스', '결합상품', '휴대폰요금', '알뜰폰요금', 'SKT통신', 'KT통신']],
+    ['대중교통·택시', ['버스', '시내버스', '고속버스', '지하철', '택시', '카카오T', '카카오택시', '우버', 'KTX', 'SRT', '코레일', '기차', '공항', '터미널', '티머니', '교통카드']],
+    ['차량·유지', ['주유소', '주유', 'GS칼텍스', '지에스칼텍스', 'SK에너지', '에쓰오일', 'S-OIL', '현대오일뱅크', '오일뱅크', '알뜰주유', '셀프주유', '주차장', '주차', '하이패스', '통행료', '고속도로', '충전소', '전기차', '세차', '세차장', '정비', '카센터', '타이어', '엔진오일', '오일교환', '톨게이트', '자동차검사', '블루핸즈', '스피드메이트']],
+    ['보험', ['삼성생명', '한화손해보험', '한화생명', '신한라이프', '신한생명', 'DB손해보험', 'DB생명', '현대해상', 'KB손해보험', 'KB생명', '메리츠화재', '교보생명', '미래에셋생명', '농협생명', 'NH농협생명', '농협손해보험', '롯데손해보험', '흥국화재', '캐롯손해보험', '보험료', '보험', '실손', '실비', '건강보험', '국민건강보험', '자동차보험', '운전자보험', '암보험', '종신보험', '연금보험', '변액보험', '치아보험', '펫보험', '삼성화재', 'KB손보', 'DB손보', '한화손보', '롯데손보', '신한EZ손해보험', '하나손해보험', '교보라이프플래닛', 'NH손해보험', '메리츠화재해상보험']],
     ['취미·레저', ['캠핑장', '캠핑', '낚시', '낚싯대', '골프장', '골프', '등산', '등산용품', '취미', '공방', '원데이클래스', '레저', '서핑', '스노클링', '카메라', '사진관', '보드게임', '프라모델', '악기', '미술용품', '볼링', '당구', '테니스', '배드민턴', '클라이밍']],
     ['운동·헬스', ['헬스장', '헬스클럽', '헬스', '필라테스', '요가', '수영장', '수영', '퍼스널트레이닝', 'PT', '크로스핏', '스피닝', '스포츠센터', '운동']],
     ['미용·관리', ['미용실', '미용', '헤어샵', '헤어', '이발', '네일샵', '네일', '피부과', '피부관리', '화장품', '속눈썹', '왁싱', '마사지']],
     ['교육·자기계발', ['학원', '온라인 강의', '인강', '강의', '교보문고', '영풍문고', '알라딘', '예스24', '도서', '서점', '책', '시험', '자격증', '응시료', '등록금', '과외', '학습', '문제집', '교육']],
     ['육아·가족', ['기저귀', '분유', '어린이집', '유치원', '장난감', '키즈카페', '아동복', '유아', '육아', '베이비', '아기', '출산', '산후조리', '완구', '키즈']],
-    ['여행·숙박', ['여행', '숙박', '호텔', '펜션', '리조트', '모텔', '게스트하우스', '항공권', '항공', '비행기', '대한항공', '아시아나', '제주항공', '진에어', 'KTX', 'SRT', '코레일', '공항']],
+    ['여행·숙박', ['여행', '숙박', '호텔', '펜션', '리조트', '모텔', '게스트하우스', '항공권', '항공', '비행기', '대한항공', '아시아나', '제주항공', '진에어']],
     ['세금·금융', ['자동차세', '재산세', '주민세', '종합소득세', '소득세', '부가가치세', '취득세', '등록면허세', '지방세', '국세', '세금', '홈택스', '위택스', '카드연회비', '연회비', '대출이자', '이자', '수수료', '송금수수료', '은행수수료', '인지세', '법무사', '등기비']],
     ['업무·부업', ['사무용품', '업무경비', '업무', '부업', '사업', '사업자', '프린터', '복사용지', '토너', '잉크', '명함', '법인', '세무사', '회계사', '노무사', '창업']],
     ['식비', ['식당', '분식', '김밥', '국밥', '백반', '한식', '중식', '중화', '일식', '라멘', '초밥', '스시', '고기', '갈비', '삼겹', '뷔페', '푸드코트', '순대', '칼국수', '냉면', '국수', '마라탕', '삼계탕', '해장국', '술집', '호프', '포차', '곰탕', '설렁탕', '육회', '수산시장', '정육식당', '아웃백', '빕스', '반점', '만두', '돈까스', '카레', '덮밥', '비빔밥', '레스토랑', '다이닝', '키친', '주점', '이자카야', '선술집']],
     ['생활·마트', ['이마트', '홈플러스', '롯데마트', '코스트코', '하나로마트', '농협하나로', '마트', '다이소', '올리브영', '편의점', 'GS25', '지에스25', 'CU', '씨유', '세븐일레븐', '이마트24', '미니스톱', '생활용품', '세제', '휴지', '화장지', '청소', '정육', '과일', '채소', '야채', '수산', '마켓', '슈퍼마켓', '슈퍼', '청과', '축산', '농산', '식자재', '반찬', '김치', '쌀', '잡곡', '생필품']],
-    ['교통·주유', ['주유소', '주유', 'GS칼텍스', '지에스칼텍스', 'SK에너지', '에쓰오일', 'S-OIL', '현대오일뱅크', '오일뱅크', '알뜰주유', '셀프주유', '주차장', '주차', '택시', '카카오T', '카카오택시', '우버', '버스', '지하철', '하이패스', '통행료', '터미널', '고속도로', '충전소', '전기차']],
     ['의료·건강', ['약국', '병원', '의원', '치과', '한의원', '한의', '안과', '내과', '소아과', '이비인후과', '정형외과', '건강원', '영양제', '보약', '한약', '물리치료', '재활', '검진', '클리닉', '응급실', '산부인과', '비뇨기과', '정신건강', '치료']],
     ['여가·문화', ['영화', 'CGV', '씨지브이', '메가박스', '롯데시네마', '노래방', 'PC방', '피시방', '게임', '공연', '예술', '박물관', '미술관', '놀이공원', '에버랜드', '롯데월드', '스파', '사우나', '찜질방', '방탈출', '만화카페', '전시']],
     ['쇼핑', ['무신사', '지그재그', '29CM', '쿠팡', '네이버쇼핑', '의류', '신발', '패션', '향수', '이케아', '가구', '가전', '잡화', '액세서리', '가방', '시계', '안경', '문구', '온라인쇼핑', '백화점', '아울렛', '면세점', '홈쇼핑', '패브릭', '침구', '인테리어']],
     ['반려동물', ['동물병원', '애견', '반려', '펫프렌즈', '펫샵', '사료', '캣', '고양이', '강아지', '동물약국', '애견미용', '어질리티']],
-    ['고정비', ['가전구독', '가전 렌탈', 'LG전자', '코웨이', 'SK매직', '청호나이스', '쿠쿠', '관리비', '한국전력', '한전', '도시가스', '가스', '수도', '상수도', '보험료', '정수기', '렌탈', '건조기', '청소기', '공기청정기', '비데', '안마의자', '전기']],
     ['경조사·선물', ['꽃집', '플라워', '화환', '선물', '답례품', '조화', '축의금', '조의금', '부의금', '돌잔치', '백일']],
     ['모임·회비', ['모임', '회비', '동호회', '친목', '동창회']],
     ['기부·후원', ['기부', '후원', '구세군', '유니세프', '적십자', '초록우산', '월드비전', '사랑의열매']],
-    ['용돈', ['용돈']]
+    ['용돈', ['용돈']],
   ];
 
   var DEFAULT_CATEGORIES = [
-    '식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유',
-    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원',
-    '배달·외식', '구독·OTT', '통신비', '취미·레저', '운동·헬스', '미용·관리', '교육·자기계발', '육아·가족', '여행·숙박',
-    '세금·금융', '업무·부업', '기타'
+    '식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족',
+    '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발',
+    '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타',
+    '고정비', '교통·주유'
   ];
   var DEFAULT_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
 
@@ -88,10 +91,30 @@
   var NEGATIVE_AMOUNT_RE = /(잔액|포인트|적립|한도|잔여|누적|캐시백|할인금액|상품권|수수료|부가세|공급가액|봉사료|거스름|주문금액|배달비|쿠폰|미사용|가용)/;
   var POSITIVE_AMOUNT_RE = /(승인금액|승인|결제금액|결제\s*금액|사용금액|최종\s*결제|총\s*결제|합계|총액|받을금액|출금|차감|금액|매출)/;
   /* 총결제금액 후보를 고르는 라벨 규칙 — 금액 바로 앞(같은 줄) 라벨을 본다 */
-  var TOTAL_LABEL_RE = /(구매\s*합계|총\s*결제\s*금액|총\s*결제|결제\s*금액|총\s*합계|합계\s*금액|총\s*액|받을\s*금액|최종\s*결제|결제\s*총액|(^|[^가-힣])합계)/;
-  var PAY_LABEL_RE = /(승인\s*금액|사용\s*금액|결제\s*금액|출금|차감|매출|금액|승인)/;
+  var TOTAL_LABEL_RE = /(실\s*결제(?:\s*금액)?|최종\s*결제(?:\s*금액)?|총\s*결제\s*금액|총\s*결제|결제\s*금액|총\s*합계|합계\s*금액|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제(?:\s*금액)?|신용\s*카드\s*결제|현금\s*결제|구매\s*합계|영수\s*금액|총\s*수납(?:\s*금액)?|총\s*매출|(^|[^가-힣])합계)/;
+  // 🧾 합계줄 최우선 — 실결제·최종결제·총결제·합계·카드결제 등은 부가세·과세표준·할인·거스름돈보다 항상 위
+  var STRONG_TOTAL_LABEL_RE = /(실\s*결제|최종\s*결제|총\s*결제|결제\s*금액|합계|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제|신용\s*카드\s*결제|영수\s*금액|총\s*수납)/;
+  var PAY_LABEL_RE = /(승인\s*금액|사용\s*금액|결제\s*금액|출금|차감|매출|금액|승인)/; 
   /* 중간 소계·세금·할인 줄은 총결제금액 후보에서 배제한다 */
-  var SUBTOTAL_LABEL_RE = /(과세\s*물품\s*가액|면세\s*품?\s*가액|과세\s*가액|면세\s*가액|공급\s*가액|공급가|부가\s*세|세액|할인\s*금액|할인|배송비|배송료|봉사료|수수료|잔액|포인트|적립|한도|잔여|누적|캐시백|상품권|거스름|주문금액|미사용|가용)/;
+  var SUBTOTAL_LABEL_RE = /(과세\s*물품\s*가액|과세\s*표준|면세\s*품?\s*가액|면세\s*금액|면세\s*물품|면세\s*품|과세\s*가액|공급\s*가액|공급가|부가\s*세|세액|할인\s*금액|할인|에누리|배송비|배송료|봉사료|수수료|잔액|포인트|적립|한도|잔여|누적|캐시백|상품권|거스름\s*돈?|주문금액|미사용|가용|예치금|선결제|현금\s*잔액)/;
+
+  /* 🚫 승인취소·환불·-금액 — 새 지출로 자동 등록하지 않는다 (문자 붙여넣기·영수증 캡처 OCR) */
+  var CANCEL_STRONG_RE = /(승인\s*취소|결제\s*취소|매입\s*취소|취소\s*완료|승인취소|결제취소|부분\s*취소|부분취소|취소\s*되었|결제가?\s*취소|환불\s*완료|환불\s*되었|환불\s*처리|환불됨|환불\s*예정|환불\s*요청|환불\s*신청|반품\s*완료|반품\s*접수)/;
+  var CANCEL_NOT_RE = /(취소\s*불가|취소\s*수수료|취소\s*안내|환불\s*불가|환불\s*정책|교환\s*[·\/]?\s*환불\s*(?:안내|가능)|배송\s*중\s*취소)/;
+  function isCancelRefundText(text) {
+    var t = String(text || '');
+    if (!t.trim()) return false;
+    if (CANCEL_STRONG_RE.test(t) && !CANCEL_NOT_RE.test(t)) return true;
+    // -금액(음수 표시)이 할인·캐시백이 아니라 결제·취소·환불 맥락이면 취소로 본다
+    var lines = splitLines(t);
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (!/(?:^|[\s(])[-−–]\s*[0-9][0-9,]*\s*원?/.test(ln)) continue;
+      if (/(할인|캐시백|포인트|적립|쿠폰|에누리)/.test(ln)) continue;
+      if (/(취소|환불|승인|결제|차감|반품|사용)/.test(ln)) return true;
+    }
+    return false;
+  }
 
   /* ------------------------------------------------------------
    * 공통 유틸
@@ -177,6 +200,7 @@
         var preShort = pre.length > 24 ? pre.slice(-24) : pre;
         var isSub = SUBTOTAL_LABEL_RE.test(preShort) || (/(부가세|세액|세\s*포함)/.test(after) && /포함/.test(after));
         var isTotal = !isSub && TOTAL_LABEL_RE.test(preShort);
+        var strongTotal = !isSub && (STRONG_TOTAL_LABEL_RE.test(preShort) || (i > 0 && lines[i - 1].trim().length <= 14 && STRONG_TOTAL_LABEL_RE.test(lines[i - 1])) || STRONG_TOTAL_LABEL_RE.test(preShort + after));
         var isPayLabel = !isSub && !isTotal && PAY_LABEL_RE.test(preShort);
         var prevTotal = !isSub && !isTotal && !isPayLabel && i > 0 && lines[i - 1].trim().length <= 14 && TOTAL_LABEL_RE.test(lines[i - 1]);
         if (!hasWon && !hasSym) {
@@ -193,6 +217,7 @@
         if (isSub && /(부가세|세액|포함)/.test(preShort + after)) continue;
         var score = 0;
         if (isSub) score -= 150;
+        else if (strongTotal) score += 160;
         else if (isTotal || prevTotal) score += 120;
         else if (isPayLabel) score += 40;
         else if (POSITIVE_AMOUNT_RE.test(l)) score += 30;
@@ -571,6 +596,24 @@
     return 'food';
   }
 
+  /* 🚫 일상 일회성·즉석 소비·단발성 소품 — 가계부 지출(tx)에는 정상 기록하되
+   *    팬트리·냉장고 재고 자동 등록에서는 제외한다 (2026-12-26 원준님 확정).
+   *    1) 시즌·파티·기념일 소품  2) 포장·문구 잡화  3) 즉석 먹거리·외식·배달  4) 일회성·단발 소품·의류·미용
+   *    · 식재료·생수·휴지·세제·물티슈·사료·영양제 같은 반복 소모품은 RECURRING_KEEP_RE 로 항상 정상 등록. */
+  var ONE_TIME_ITEM_RE = /(크리스마스|트리(?!밍)|오너먼트|가랜드|풍선|폭죽|파티|생일초|고깔모자|머리띠|할로윈|꽃다발|케이크|포장지|쇼핑백|리본|편지지|봉투|스티커|엽서|볼펜|아메리카노|라떼|삼각김밥|도시락|붕어빵|떡볶이|김밥|치킨|피자|마라탕|국밥|우비|핫팩|종이컵|젓가락|옷걸이|충전기|폰케이스|슬리퍼|양말|립밤|화장품)/;
+  var RECURRING_KEEP_RE = /(종량제\s*봉투|쓰레기\s*봉투|봉투\s*\d+|생수|휴지|화장지|물티슈|키친타올|세제|섬유유연제|치약|칫솔|샴푸|린스|비누|사료|모래|영양제|비타민|유산균|우유|두유|계란|쌀|라면|김치|반찬)/;
+  function isOneTimeItem(name) {
+    var s = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    // 🗣️ "파티용품은 팬트리에 넣지 마" 처럼 말·글로 지정한 재고 제외 규칙
+    try {
+      var L = window.WooriAILearningRules;
+      if (L && typeof L.isNoStock === 'function' && L.isNoStock(s)) return true;
+    } catch (e0) {}
+    if (RECURRING_KEEP_RE.test(s)) return false;
+    return ONE_TIME_ITEM_RE.test(s);
+  }
+
   // 🧠 AI 정밀 분석이 저장한 범용 학습 규칙: 키워드 → target tab / subzone
   //    (예: "비타민D" → med, "삼겹살" → fridge:freezer, "세탁세제" → pantry:laundry, "냉동만두" → fridge:freezer)
   var LEARNED_TAB_RE = /^(fridge|pantry|med|gamja|home|subs|asset|events|car)(?::\s*([a-z_]+))?$/;
@@ -699,6 +742,7 @@
       try { rules = parseRuleObjects(readRulesFromStorage()); } catch (e0) { rules = []; }
     }
     (items || []).forEach(function (it) {
+      if (isOneTimeItem(it.name)) return;   // 일회성·즉석·단발 소품은 재고로 자동 등록하지 않음(가계부 tx만)
       var cls = classifyReceiptItem(it.name, rules);
       var note = '영수증 구매' + (date ? ' · ' + date : '');
       if (cls.target === 'fridge') {
@@ -807,6 +851,61 @@
     return ppl[0] ? String(ppl[0]) : '사용자 1';
   }
 
+  /* ------------------------------------------------------------
+   * 1-c. 💸 할인·캐시백·포인트 차감 반영 — 실제 결제(차감) 금액 우선
+   *   예) "결제금액 65,889원 · 프로모션 할인 6,588원" → 실결제 59,301원 (할인은 메모에 남김)
+   *   · "실결제/최종결제/실제 결제/청구 금액" 이 명시되면 그 금액을 최우선
+   * ------------------------------------------------------------ */
+  var DISCOUNT_AMT_RE = /(프로모션\s*할인|즉시\s*할인|즉시할인|할인\s*금액|할인|캐시백|포인트\s*차감|포인트\s*사용|포인트\s*결제|포인트결제)\s*[:：]?\s*([0-9][0-9,]*)\s*(?:원|P|p|점)/g;
+  var PAID_BASE_RE = /(결제\s*금액|승인\s*금액|사용\s*금액|구매\s*금액|총\s*결제\s*금액|총\s*금액|총액|합계|결제금액|승인금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원/g;
+  function discountAdjustedAmount(text) {
+    var t = String(text || '');
+    if (!t) return null;
+    function collect(re) {
+      var out = [], m; re.lastIndex = 0;
+      while ((m = re.exec(t))) {
+        var v = Number(String(m[2] || '').replace(/[^0-9]/g, '')) || 0;
+        if (v > 0) out.push({ label: String(m[1] || ''), value: v, index: m.index, end: m.index + m[0].length });
+      }
+      return out;
+    }
+    // 1) 실결제/최종결제/카드결제/받을금액/청구 금액이 명시된 경우 — 이 금액이 최종 결제금액
+    var ex = /(실제?\s*결제\s*(?:금액)?|최종\s*결제\s*(?:금액)?|실\s*결제\s*(?:금액)?|실결제금액|실결제|청구\s*금액|카드\s*결제\s*(?:금액)?|신용\s*카드\s*결제\s*(?:금액)?|받을\s*금액|받으실\s*금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(t);
+    var discs = collect(DISCOUNT_AMT_RE);
+    var bases = collect(PAID_BASE_RE);
+    var discSum = discs.reduce(function (s, d) { return s + d.value; }, 0);
+    if (ex) {
+      var exVal = Number(String(ex[2] != null ? ex[2] : ex[1] || '').replace(/[^0-9]/g, '')) || 0;
+      if (exVal > 0) return { amount: exVal, discount: discSum || 0, mode: 'explicit' };
+    }
+    if (discSum > 0) {
+      // 2) 결제금액 등 총액 라벨이 있으면 총액 - 할인
+      if (bases.length) {
+        var base = basisPick(bases, discs);
+        if (base && base > discSum) return { amount: base - discSum, discount: discSum, mode: 'base_minus_discount', base: base };
+      }
+      // 3) 라벨이 없으면 첫 할인 위치 앞에 있는 원 금액을 총액으로 본다
+      var firstDisc = discs[0].index;
+      var reAmt = /(?:₩|￦)?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,})\s*원/g, m2, prev = null;
+      while ((m2 = reAmt.exec(t))) {
+        if (m2.index >= firstDisc) break;
+        var v2 = Number(String(m2[1]).replace(/[^0-9]/g, '')) || 0;
+        if (v2 >= 100) prev = { value: v2, index: m2.index, end: m2.index + m2[0].length };
+      }
+      if (prev && prev.value > discSum) return { amount: prev.value - discSum, discount: discSum, mode: 'first_minus_discount', base: prev.value };
+    }
+    return null;
+  }
+  function basisPick(bases, discs) {
+    // 할인 라벨 바로 앞에 있는 금액을 우선, 없으면 첫 번째 결제금액
+    for (var i = 0; i < bases.length; i++) {
+      for (var j = 0; j < discs.length; j++) {
+        if (bases[i].index < discs[j].index && (discs[j].index - bases[i].end) <= 24) return bases[i].value;
+      }
+    }
+    return bases[0] ? bases[0].value : 0;
+  }
+
   function parsePaymentText(text, opts) {
     opts = opts || {};
     var lines = splitLines(text);
@@ -814,7 +913,11 @@
     var amounts = extractAmounts(lines);
     var bestAmt = amounts.length ? amounts[0] : null;
     var amount = bestAmt ? bestAmt.value : 0;
-    var amountWeak = !!(bestAmt && bestAmt.score < 10);
+    var amountScore = bestAmt ? bestAmt.score : 0;
+    // 💸 프로모션 할인·즉시할인·캐시백·포인트 차감이 있으면 실제 결제(차감) 금액 우선
+    var discAdj = discountAdjustedAmount(text);
+    if (discAdj && discAdj.amount > 0) { amount = discAdj.amount; amountScore = 200; }
+    var amountWeak = amountScore < 10;
     var dateInfo = extractDate(text, today);
     var merchant = refineMerchant(extractMerchant(lines), text);
     var pay = detectPayment(text, opts.wallets || [], opts.people || []);
@@ -822,8 +925,9 @@
     return {
       amount: amount,
       amountRaw: bestAmt ? bestAmt.raw : '',
-      amountScore: bestAmt ? bestAmt.score : 0,
+      amountScore: amountScore,
       amountWeak: amountWeak,
+      discountInfo: discAdj || null,
       amountCandidates: amounts.slice(0, 5).map(function (a) { return { value: a.value, score: a.score }; }),
       merchant: merchant,
       date: dateInfo.ymd,
@@ -939,14 +1043,28 @@
   /* ------------------------------------------------------------
    * 3. 카테고리 분류 + 결과 만들기
    * ------------------------------------------------------------ */
+  function merchantCoreNorm(merchant) {
+    try {
+      var L = window.WooriAILearningRules;
+      if (L && typeof L.merchantCore === 'function') return L.merchantCore(merchant || '');
+    } catch (e) {}
+    return normKey(merchant || '');
+  }
+
   function classifyCategory(text, merchant, parsedRules, validCategories) {
     var merchantNorm = normKey(merchant || '');
     var textNorm = normKey(text || '');
-    var learned = findLearned(textNorm, merchantNorm, 'category', validCategories, parsedRules);
+    var mAlt = merchantCoreNorm(merchant);
+    var learned = findLearned(textNorm, merchantNorm, 'category', validCategories, parsedRules, mAlt);
     var hits = keywordHits((merchant || '') + '\n' + (text || ''));
     var bestCat = '', bestScore = 0;
     // 가맹점 이름에서 나온 키워드(예: "롯데마트"의 마트)에 가중치를 더해 매장 분류를 우선한다
+    // 🏪 꼬리표(법인·지점명·결제대행 접두사)를 가맹점 핵심 상호로도 2차 매칭한다
     var mh = keywordHits(merchant || '');
+    if (mAlt && mAlt !== merchantNorm) {
+      var mh2 = keywordHits(mAlt);
+      Object.keys(mh2.byCat).forEach(function (c) { mh.byCat[c] = (mh.byCat[c] || 0) + mh2.byCat[c]; });
+    }
     var scores = {};
     Object.keys(hits.byCat).forEach(function (c) { scores[c] = hits.byCat[c]; });
     Object.keys(mh.byCat).forEach(function (c) { scores[c] = (scores[c] || 0) + mh.byCat[c] * 3; });
@@ -957,6 +1075,16 @@
     if (learned) {
       return { category: learned.result, byRule: true, rule: learned, score: 0, keywords: hits.hits };
     }
+    // 🤝 익명 공동 사전(선택 동의 · 로컬 캐시) — 내 학습 규칙 다음, 기본 키워드 사전보다 먼저
+    try {
+      var CD = window.WooriCommunityDict;
+      if (CD && typeof CD.lookup === 'function') {
+        var cdCat = CD.lookup(merchant || '');
+        if (cdCat && (!validCategories || validCategories.indexOf(cdCat) >= 0)) {
+          return { category: cdCat, byRule: true, rule: null, community: true, score: 0, keywords: hits.hits };
+        }
+      }
+    } catch (eCd) {}
     return {
       category: bestCat || '기타',
       byRule: false,
@@ -984,11 +1112,32 @@
     var rawRules = opts.rules || readRulesFromStorage();
     var parsedRules = parseRuleObjects(rawRules);
 
+    // 🚫 승인취소·결제취소·환불·-금액 문구는 새 지출로 자동 등록하지 않는다 (문자 붙여넣기·영수증 캡처 OCR)
+    if (isCancelRefundText(combined)) {
+      var parsedC = parsePaymentText(combined, { today: todayStr, people: people, wallets: wallets });
+      return {
+        ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, cancel: true, cancelRefund: true,
+        summary: '승인취소·환불 문구예요 — 새 지출로 기록하지 않았어요.' + (parsedC.merchant ? ' (' + parsedC.merchant + ')' : ''),
+        confidence: 20, confidenceLevel: 'low', lowReason: 'cancel', needsAi: false,
+        actions: [], questions: [], rules: [], sources: [],
+        ocrText: rawText, note: noteTxt,
+        parsed: {
+          amount: parsedC.amount, merchant: parsedC.merchant, date: parsedC.date, hasDate: parsedC.hasDate,
+          method: parsedC.method, payName: parsedC.payName, cardName: parsedC.cardName, wallet: parsedC.wallet,
+          who: parsedC.who, category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null,
+          keywords: [], lowReason: 'cancel', receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 },
+          cancel: true
+        }
+      };
+    }
+
     var parsed = parsePaymentText(combined, { today: todayStr, people: people, wallets: wallets });
     var merchantNorm = normKey(parsed.merchant || '');
     var textNorm = normKey(combined);
     // 영수증 구매내역 → 냉장고·팬트리 품목 자동 추출 (OCR 본문만 사용)
     var receiptItems = extractReceiptItems(splitLines(rawText));
+    // 🚫 일회성·즉석 소비·단발 소품(크리스마스 소품·포장지·아메리카노·치킨·양말 등)은 재고 자동 등록에서 제외 — 가계부 tx는 그대로 기록
+    receiptItems = (receiptItems || []).filter(function (it) { return !isOneTimeItem(it.name); });
     var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0, other: 0 };
     receiptItems.forEach(function (it) {
       var cl = classifyReceiptItem(it.name, parsedRules);
@@ -997,14 +1146,18 @@
     });
 
     // 분류: 학습 규칙 > 키워드 사전
+    var merchantAltNorm = merchantCoreNorm(parsed.merchant);
     var cls = classifyCategory(combined, parsed.merchant, parsedRules, validCategories);
     var category = cls.category;
     // 결제 방식·결제자도 학습 규칙이 있으면 우선
-    var learnedMethod = findLearned(textNorm, merchantNorm, 'method', validMethods, parsedRules);
+    var learnedMethod = findLearned(textNorm, merchantNorm, 'method', validMethods, parsedRules, merchantAltNorm);
     var method = learnedMethod ? learnedMethod.result : parsed.method;
-    var learnedWho = findLearned(textNorm, merchantNorm, 'who', people, parsedRules);
+    var learnedWho = findLearned(textNorm, merchantNorm, 'who', people, parsedRules, merchantAltNorm);
     var who = learnedWho ? learnedWho.result : parsed.who;
     if (validMethods.indexOf(method) < 0) method = '기타';
+    // 🧠 고정비 여부 학습 규칙(사용자가 "고정비로 기억해" 등으로 지정) — 있으면 tx.fixed 에 반영
+    var learnedFixed = findLearned(textNorm, merchantNorm, 'fixed', ['0', '1'], parsedRules, merchantAltNorm);
+    var fixedFlag = !!(learnedFixed && String(learnedFixed.result) === '1');
 
     // 신뢰도 (0~99)
     var ocrConf = (typeof opts.ocrConfidence === 'number' && opts.ocrConfidence > 0) ? opts.ocrConfidence : null;
@@ -1030,12 +1183,13 @@
       if (parsed.payName) noteParts.push(parsed.payName);
       else if (parsed.cardName) noteParts.push(parsed.cardName);
       else noteParts.push(method);
+      if (parsed.discountInfo && parsed.discountInfo.discount > 0) noteParts.push('할인 ' + Number(parsed.discountInfo.discount).toLocaleString('ko-KR') + '원' + (parsed.discountInfo.base ? ' (총 ' + Number(parsed.discountInfo.base).toLocaleString('ko-KR') + '원)' : ''));
       var txNote = noteParts.join(' · ');
       actions.push({
         kind: 'tx', tab: 'ledger', title: parsed.merchant,
         data: {
           date: parsed.date || todayStr,
-          type: '지출', fixed: false,
+          type: '지출', fixed: fixedFlag,
           category: category,
           method: method,
           title: parsed.merchant,
@@ -1423,12 +1577,14 @@
     recognizeAndBuild: recognizeAndBuild,
     terminate: terminate,
     parsePaymentText: parsePaymentText,
+    discountAdjustedAmount: discountAdjustedAmount,
     parseRuleObjects: parseRuleObjects,
     findLearned: findLearned,
     findLearnedTabRule: findLearnedTabRule,
     buildLearnedTabAction: buildLearnedTabAction,
     classifyReceiptItem: classifyReceiptItem,
     buildReceiptItemActions: buildReceiptItemActions,
+    isOneTimeItem: isOneTimeItem,
     classifyCategory: classifyCategory,
     readRulesFromStorage: readRulesFromStorage,
     buildResult: buildResult,
@@ -1445,6 +1601,7 @@
       extractReceiptItems: extractReceiptItems,
       cleanItemName: cleanItemName,
       classifyReceiptItem: classifyReceiptItem,
+      isOneTimeItem: isOneTimeItem,
       preprocessForOcr: preprocessForOcr,
       otsuThreshold: otsuThreshold,
       needsSecondPass: needsSecondPass,

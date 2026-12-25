@@ -143,10 +143,47 @@
     return parseRuleObjects(readRawRules());
   }
 
-  /** 텍스트·가맹점 정규화값으로 학습 규칙 찾기 — 가맹점 일치(포함)에 가중치 */
-  function findLearned(textNorm, merchantNorm, field, validOptions, parsedRules) {
+  // 💳 결제수단(method) 학습 키워드로 인정하는 카드·페이·뱅크 문구만 (가게 상호는 결제수단 학습 키워드가 아니다)
+  var PAY_METHOD_KW_RE = /(카드|체크|페이|뱅크|은행|월렛|화폐|상품권|현금|이체|간편결제|계좌)/;
+
+  /**
+   * 🏪 가게 이름 꼬리표 떼기 (정규화) — (주)·주식회사·지점명(OO점/여수점)·결제대행 접두사(네이버페이_ 등)를 제거한 핵심 상호.
+   *    → 다른 지점·다른 결제대행 경유 결제도 같은 가게로 학습 규칙·사전에 2차 매칭한다.
+   */
+  function merchantCore(s) {
+    var t = String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    // 결제대행·페이 접두사: "네이버페이_보람주유소", "카카오페이 - 스타벅스"
+    t = t.replace(/^(?:네이버\s*페이|카카오\s*페이|토스\s*페이|쿠\s*페이|삼성\s*페이|애플\s*페이|페이코|간편결제|Naver\s*Pay|Kakao\s*Pay)[\s_:：·\-|]+/i, '');
+    // 법인 표기 제거
+    t = t.replace(/\(주\)|\(유\)|\(사\)|주식회사|유한회사|㈜/g, '').replace(/\s+/g, ' ').trim();
+    // 끝에 붙은 지점 괄호 "(시전동)" "(여수점)" 제거
+    t = t.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    // 지점·본점 표기
+    t = t.replace(/\s*(?:지점|본점)$/, '').trim();
+    if (!/편의점$/.test(t)) {
+      var bm = /^(.{2,}?)\s*([가-힣]{1,4}(?:동|읍|면|구|시|리)?점)$/.exec(t);
+      if (bm) t = bm[1].trim();
+    }
+    return normKey(t);
+  }
+
+  /**
+   * 텍스트·가맹점 정규화값으로 학습 규칙 찾기 — 가맹점 일치(포함)에 가중치
+   * ⚠️ 결제자(who)·결제수단(method)은 가게 상호(가맹점) 일치로 덮어쓰지 않는다.
+   *    · method: 카드·페이·뱅크 같은 결제수단 키워드가 원문에 있을 때만 적용
+   *    · who: 가맹점 이름을 뺀 나머지 원문에 키워드가 있을 때만 적용
+   */
+  function findLearned(textNorm, merchantNorm, field, validOptions, parsedRules, merchantAltNorm) {
     var rules = Array.isArray(parsedRules) ? parsedRules : all();
     var best = null;
+    var strictField = (field === 'method' || field === 'who');
+    var textNoMerchant = textNorm || '';
+    if (strictField && merchantNorm) {
+      textNoMerchant = String(textNorm || '').split(String(merchantNorm)).join('');
+    }
+    // 🏪 꼬리표(지점·법인·결제대행 접두사)를 뺀 핵심 상호로 2차 매칭
+    var altNorm = merchantAltNorm != null ? String(merchantAltNorm) : merchantCore(merchantNorm || '');
     for (var i = 0; i < rules.length; i++) {
       var r = rules[i];
       if (!r || r.field !== field) continue;
@@ -155,10 +192,23 @@
       if (validOptions && validOptions.length && validOptions.indexOf(res) < 0) continue;
       var kw = normKey(r.keyword);
       if (!kw || kw.length < 2) continue;
+      if (strictField) {
+        // 상호 일치 금지 — 원문(가맹점 제외)에 키워드가 직접 있을 때만
+        if (field === 'method' && !PAY_METHOD_KW_RE.test(String(r.keyword || ''))) continue;
+        if (!textNoMerchant || textNoMerchant.indexOf(kw) < 0) continue;
+        var sScore = kw.length;
+        if (!best || sScore > best.score) best = { result: res, keyword: r.keyword, slug: r.slug, score: sScore, source: r.source };
+        continue;
+      }
       var hitMerchant = !!(merchantNorm && (merchantNorm === kw || merchantNorm.indexOf(kw) >= 0 || kw.indexOf(merchantNorm) >= 0));
       var hitText = !!(textNorm && textNorm.indexOf(kw) >= 0);
-      if (!hitMerchant && !hitText) continue;
-      var score = kw.length + (hitMerchant ? 100 : 0) + (merchantNorm === kw ? 50 : 0);
+      var hitAlt = false;
+      if (!hitMerchant && !hitText && altNorm && altNorm.length >= 2) {
+        var kwCore = merchantCore(r.keyword);
+        if (kwCore && kwCore.length >= 2 && (altNorm === kwCore || altNorm.indexOf(kwCore) >= 0 || kwCore.indexOf(altNorm) >= 0)) hitAlt = true;
+      }
+      if (!hitMerchant && !hitText && !hitAlt) continue;
+      var score = kw.length + (hitMerchant ? 100 : 0) + (merchantNorm === kw ? 50 : 0) + (hitAlt ? 80 : 0);
       if (!best || score > best.score) best = { result: res, keyword: r.keyword, slug: r.slug, score: score, source: r.source };
     }
     return best;
@@ -166,7 +216,7 @@
 
   /** (원문, 가맹점, field) 편의 — 문자열을 알아서 정규화 */
   function findInText(text, merchant, field, validOptions, parsedRules) {
-    return findLearned(normKey(text || ''), normKey(merchant || ''), field, validOptions, parsedRules);
+    return findLearned(normKey(text || ''), normKey(merchant || ''), field, validOptions, parsedRules, merchantCore(merchant || ''));
   }
 
   /** 카테고리 학습 규칙 — 없으면 null (키워드 사전은 호출한 쪽이 이어서 본다) */
@@ -213,11 +263,278 @@
     return best;
   }
 
+  /* ============================================================
+   * 🗣️ 자연어 학습 규칙 명령 (2026-12-26 · 원준·은희 전용판)
+   * ------------------------------------------------------------
+   * "앞으로 보람주유소는 차량·유지 변동비로 기억해 줘"
+   * "파티용품은 팬트리에 넣지 마"
+   * "스타벅스 학습 규칙 지워 줘"
+   * 처럼 말·글로 명령하면 WooriAILearningRules 에 직접 추가·수정·삭제한다.
+   * 기록 문장과 섞여 있으면("오늘 보람주유소 5만 원 주유했고 앞으로 …") 명령 부분만
+   * 떼어내고 나머지(residualText)는 0원 기록 파서/AI 로 넘긴다.
+   * ============================================================ */
+  var FALLBACK_CATEGORIES = ['식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족', '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발', '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타'];
+  var FALLBACK_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
+  var TAB_WORDS = [
+    { re: /(냉동실|냉동고|냉동칸|냉동)/, result: 'fridge:freezer' },
+    { re: /(냉장실|냉장고|냉장칸|냉장)/, result: 'fridge:fridge' },
+    { re: /(팬트리|펜트리|창고)/, result: 'pantry' },
+    { re: /(약\s*[·\/]?\s*영양제|약통|영양제)/, result: 'med' },
+    { re: /(구독\s*[·\/]?\s*고정비|고정비\s*탭)/, result: 'subs' },
+    { re: /(반려동물|애완동물)/, result: 'gamja' },
+    { re: /(차량\s*관리|차량\s*탭)/, result: 'car' }
+  ];
+  function tabLabel(res) {
+    return ({ 'fridge:freezer': '🧊 냉동', 'fridge:fridge': '🧊 냉장', 'pantry': '📦 팬트리', 'med': '💊 약·영양제', 'subs': '🔁 구독·고정비', 'gamja': '🐾 반려동물', 'car': '🚗 차량' })[res] || res;
+  }
+  function slugify(v) {
+    var s = String(v == null ? '' : v).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 50);
+    return s || 'rule';
+  }
+  function optName(v) {
+    if (v && typeof v === 'object') return String(v.name || v.label || v.value || '').trim();
+    return String(v == null ? '' : v).trim();
+  }
+  function commandUniverse(opts) {
+    var cats = [];
+    function addCat(c) { var n = optName(c); if (n && cats.indexOf(n) < 0) cats.push(n); }
+    if (opts && Array.isArray(opts.categories)) opts.categories.forEach(addCat);
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.categories)) window.WooriAIApp.categories.forEach(addCat);
+    } catch (e) {}
+    FALLBACK_CATEGORIES.forEach(addCat);
+    var methods = [];
+    function addMethod(m) { var n = optName(m); if (n && methods.indexOf(n) < 0) methods.push(n); }
+    if (opts && Array.isArray(opts.methods)) opts.methods.forEach(addMethod);
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.methods)) window.WooriAIApp.methods.forEach(addMethod);
+    } catch (e2) {}
+    FALLBACK_METHODS.forEach(addMethod);
+    return { cats: cats, methods: methods };
+  }
+  function pickCategory(text, cats) {
+    var s = String(text || ''), best = '';
+    for (var i = 0; i < cats.length; i++) {
+      var c = String(cats[i] || '');
+      if (c.length >= 2 && s.indexOf(c) >= 0 && c.length > best.length) best = c;
+    }
+    if (!best && /교통\s*[·\/]?\s*주유/.test(s)) best = '차량·유지';
+    return best;
+  }
+  function pickMethod(text, methods) {
+    var s = String(text || '');
+    if (/체크\s*카드/.test(s)) return '체크카드';
+    if (/신용\s*카드/.test(s)) return '신용카드';
+    var best = '';
+    for (var i = 0; i < methods.length; i++) {
+      var m = String(methods[i] || '');
+      if (!m || m === '기타') continue;
+      if (s.indexOf(m) >= 0 && m.length > best.length) best = m;
+    }
+    return best;
+  }
+  function cleanResidual(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    var prev;
+    do {
+      prev = t;
+      t = t.replace(/(?:,|;|·|\s|그리고|그러고|또|및|했고|했구|하고|이고|있고|구매했고|썼고|쓰고|먹고|사고|갔고|왔고|와서|가서|해서|되어서)+$/g, '').trim();
+    } while (t !== prev);
+    t = t.replace(/^(?:그리고|그러고|그런데|또|,|;|및)\s+/g, '').trim();
+    return t;
+  }
+  function parseRememberValue(valText, cats, methods) {
+    var val = String(valText || '').trim();
+    var out = {};
+    var cat = pickCategory(val, cats);
+    if (cat) out.category = cat;
+    var meth = pickMethod(val, methods);
+    if (meth) out.method = meth;
+    if (/고정\s*비|고정\s*지출/.test(val)) out.fixed = '1';
+    else if (/변동\s*비|변동\s*지출/.test(val)) out.fixed = '0';
+    for (var i = 0; i < TAB_WORDS.length; i++) { if (TAB_WORDS[i].re.test(val)) { out.tab = TAB_WORDS[i].result; break; } }
+    return out;
+  }
+
+  /**
+   * 자연어 문장에서 학습 규칙 명령을 뽑는다.
+   * 반환: { hasCommand, commands:[{action:'upsert'|'delete', field, keyword, result}], residualText }
+   */
+  function interpretCommand(rawText, opts) {
+    opts = opts || {};
+    var text = String(rawText == null ? '' : rawText).trim();
+    var result = { hasCommand: false, commands: [], residualText: text, spans: [] };
+    if (!text) return result;
+    var U = commandUniverse(opts);
+    var spans = [];
+    var commands = [];
+    function overlaps(s, e) { for (var i = 0; i < spans.length; i++) { if (s < spans[i][1] && e > spans[i][0]) return true; } return false; }
+    var m;
+
+    // 1) 삭제 명령 — "스타벅스 학습 규칙 지워 줘" / "스타벅스 규칙 삭제해"
+    var delRe = /(?:앞으로\s*)?([^\s,;。.\n]{1,24}?)(?:의|은|는|이|가)?\s*(?:학습\s*)?(?:규칙|기억)\s*(?:을|를)?\s*(?:지워|지우|삭제|없애|잊어|빼|제거)\s*(?:줘|주세요|줘요|라|어|버려|버려줘)*/g;
+    while ((m = delRe.exec(text))) {
+      var kdel = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      if (!kdel || overlaps(m.index, m.index + m[0].length)) continue;
+      commands.push({ action: 'delete', field: '', keyword: kdel, result: '' });
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    // 2) 재고 제외 명령 — "파티용품은 팬트리에 넣지 마"
+    var noStockRe = /([^\s,;。.\n]{1,24}?)(?:은|는|이|가)?\s*(?:팬트리|냉장고|냉동고|재고|창고|식재료|장바구니)\s*(?:에|에는|에다)?\s*(?:넣지\s*(?:마|말|말아|말아줘|마줘|마요)|등록하지\s*(?:마|말)|추가하지\s*(?:마|말)|빼\s*줘|빼줘|제외해\s*줘|제외해)/g;
+    while ((m = noStockRe.exec(text))) {
+      var kns = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      if (!kns || overlaps(m.index, m.index + m[0].length)) continue;
+      commands.push({ action: 'upsert', field: 'no_stock', keyword: kns, result: '1' });
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    // 3) 기억(학습) 명령 — "앞으로 보람주유소는 차량·유지 변동비로 기억해 줘"
+    var memRe = /(?:앞으로(?:는)?\s*)?([^\s,;。.\n]{1,24}?)(?:은|는|이|가)\s*([^\n;。]{1,40}?)\s*(?:으로|로)?\s*(?:기억해|외워|학습해|알아\s*둬|알아둬|암기해|기억하자)\s*(?:줘|주세요|줘요|라|어)?/g;
+    while ((m = memRe.exec(text))) {
+      var krem = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      if (!krem || overlaps(m.index, m.index + m[0].length)) continue;
+      var parsedVal = parseRememberValue(m[2], U.cats, U.methods);
+      if (!Object.keys(parsedVal).length) continue;
+      if (parsedVal.category) commands.push({ action: 'upsert', field: 'category', keyword: krem, result: parsedVal.category });
+      if (parsedVal.method) commands.push({ action: 'upsert', field: 'method', keyword: krem, result: parsedVal.method });
+      if (parsedVal.fixed != null) commands.push({ action: 'upsert', field: 'fixed', keyword: krem, result: parsedVal.fixed });
+      if (parsedVal.tab) commands.push({ action: 'upsert', field: 'tab', keyword: krem, result: parsedVal.tab });
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    if (!commands.length) return result;
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var residual = '', cur = 0;
+    for (var i = 0; i < spans.length; i++) { residual += text.slice(cur, spans[i][0]); cur = spans[i][1]; }
+    residual += text.slice(cur);
+    result.hasCommand = true;
+    result.commands = commands;
+    result.spans = spans;
+    result.residualText = cleanResidual(residual);
+    return result;
+  }
+
+  function readAllRuleEntries() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(RULE_PREFIX) !== 0) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw) continue;
+        var o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
+        if (o && typeof o === 'object') out.push({ key: k, obj: o });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  /** 명령을 WooriAILearningRules 저장소(ai_rule_*)에 실제로 적용한다. 결과 배열을 돌려준다. */
+  function applyCommands(commands, opts) {
+    var list = Array.isArray(commands) ? commands : [];
+    var results = [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c) continue;
+      var kw = String(c.keyword || '').trim();
+      if (!kw) continue;
+      var kwN = normKey(kw);
+      if (!kwN) continue;
+      if (c.action === 'delete') {
+        var removed = 0;
+        var entries = readAllRuleEntries();
+        for (var j = 0; j < entries.length; j++) {
+          var o = entries[j].obj || {};
+          var ok = false;
+          var okw = normKey(o.keyword || '');
+          if (okw && (okw === kwN || okw.indexOf(kwN) >= 0 || kwN.indexOf(okw) >= 0)) ok = true;
+          if (!ok) {
+            var mm = /^분류_[a-z]+_(.+)$/.exec(String(entries[j].key).slice(RULE_PREFIX.length));
+            if (mm && normKey(mm[1].replace(/_/g, ' ')).indexOf(kwN) >= 0) ok = true;
+          }
+          if (ok) { try { localStorage.removeItem(entries[j].key); removed++; } catch (e) {} }
+        }
+        try {
+          var alt = localStorage.getItem(ALT_KEY);
+          if (alt) {
+            var parsed = JSON.parse(alt);
+            var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.rules) ? parsed.rules : null);
+            if (arr) {
+              var keep = arr.filter(function (r) {
+                if (!r) return false;
+                var k2 = normKey(r.keyword || '');
+                if (!k2) return true;
+                return !(k2 === kwN || k2.indexOf(kwN) >= 0 || kwN.indexOf(k2) >= 0);
+              });
+              if (keep.length !== arr.length) {
+                removed += (arr.length - keep.length);
+                localStorage.setItem(ALT_KEY, JSON.stringify(Array.isArray(parsed) ? keep : Object.assign({}, parsed, { rules: keep })));
+              }
+            }
+          }
+        } catch (e2) {}
+        results.push({ action: 'delete', keyword: kw, count: removed, ok: removed > 0 });
+        continue;
+      }
+      var field = String(c.field || '').trim();
+      var resultVal = String(c.result == null ? '' : c.result).trim();
+      if (!field || !resultVal) continue;
+      var entries2 = readAllRuleEntries();
+      var found = null;
+      for (var e = 0; e < entries2.length; e++) {
+        var o2 = entries2[e].obj || {};
+        if (o2.field === field && normKey(o2.keyword || '') === kwN) { found = entries2[e]; break; }
+      }
+      var slug = found ? String(found.key).slice(RULE_PREFIX.length) : ((field === 'no_stock' ? '명령_no_stock_' : '분류_' + field + '_') + slugify(kw));
+      var resTxt = field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : resultVal));
+      var objNew = {
+        slug: slug,
+        title: kw + ' → ' + resTxt + ' (말·글로 기억)',
+        value: kw + '은(는) 앞으로 ' + resTxt + (field === 'no_stock' ? ' — 냉장고·팬트리 재고에 자동 등록하지 않는다.' : '로 정리한다. (사용자가 말·글로 직접 지정)'),
+        source: 'manual',
+        field: field,
+        keyword: kw,
+        result: resultVal,
+        updatedAt: new Date().toISOString()
+      };
+      try { localStorage.setItem(RULE_PREFIX + slug, JSON.stringify(objNew)); } catch (e3) {}
+      results.push({ action: found ? 'update' : 'add', field: field, keyword: kw, result: resultVal, label: resTxt, slug: slug });
+    }
+    return results;
+  }
+
+  /** 적용 결과 → 사람이 읽는 한 줄 안내 목록 (토스트·피드백 카드 공용) */
+  function describeResults(results) {
+    var lines = [];
+    (results || []).forEach(function (r) {
+      if (!r) return;
+      if (r.action === 'delete') {
+        lines.push(r.ok ? ('🧠 학습 규칙 지움: ' + r.keyword + ' (' + r.count + '개)') : ('학습 규칙을 찾지 못했어요: ' + r.keyword));
+      } else {
+        lines.push('🧠 학습 규칙 ' + (r.action === 'update' ? '수정' : '저장') + ': ' + r.keyword + ' → ' + r.label);
+      }
+    });
+    return lines;
+  }
+
+  /** '재고에 넣지 마' 로 기억한 품목인지 — 일회성 품목 제외 필터(isOneTimeItem)가 함께 쓴다 */
+  function isNoStock(text) {
+    var tn = normKey(text || '');
+    if (!tn) return false;
+    var rules = all();
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || r.field !== 'no_stock') continue;
+      var kw = normKey(r.keyword || '');
+      if (kw && kw.length >= 2 && tn.indexOf(kw) >= 0) return true;
+    }
+    return false;
+  }
+
   window.WooriAILearningRules = {
-    version: '1.0.0',
+    version: '1.1.0',
     RULE_PREFIX: RULE_PREFIX,
     ALT_KEY: ALT_KEY,
     normKey: normKey,
+    merchantCore: merchantCore,
     readRawRules: readRawRules,
     parseRuleObjects: parseRuleObjects,
     all: all,
@@ -228,6 +545,10 @@
     method: method,
     who: who,
     findTabRule: findTabRule,
-    tab: function (text, parsedRules) { return findTabRule(text, parsedRules); }
+    tab: function (text, parsedRules) { return findTabRule(text, parsedRules); },
+    interpretCommand: interpretCommand,
+    applyCommands: applyCommands,
+    describeResults: describeResults,
+    isNoStock: isNoStock
   };
 })();
