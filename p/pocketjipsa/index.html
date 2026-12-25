@@ -4003,6 +4003,16 @@
   </div>
 </div>
 
+<style id="pushSwitchStyle">
+  /* 🔔 스마트 알림 패널 — 폰 푸시 알림 스위치 토글 (48×28 · 켜짐 #1C6B49 / 꺼짐 #D4DBD7) */
+  .push-switch { position: relative; flex: 0 0 auto; width: 48px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: #D4DBD7; cursor: pointer; appearance: none; -webkit-appearance: none; transition: background .18s ease; -webkit-tap-highlight-color: transparent; }
+  .push-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .18s ease; }
+  .push-switch[aria-checked="true"] { background: #1C6B49; }
+  .push-switch[aria-checked="true"]::after { transform: translateX(20px); }
+  .push-switch:focus-visible { outline: 2px solid #1C6B49; outline-offset: 2px; }
+  .push-switch:active { opacity: .85; }
+</style>
+
 <style id="monthlyAdviceStyle">
   /* ===== 📊 지난달 소비 결산 · 이번 달 맞춤 예산 제안 모달 ===== */
   #monthlyAdviceBackdrop .ma-card { background: var(--fill); border-radius: 14px; padding: 11px 12px; }
@@ -16679,6 +16689,39 @@
     }
   };
 
+  // 🔔 폰 푸시 알림 켜기/끄기 상태 (perm === 'granted' && pocket_push_enabled !== '0' 일 때만 켜짐)
+  function isPushSettingEnabled() {
+    try { return localStorage.getItem('pocket_push_enabled') !== '0'; } catch (e) { return true; }
+  }
+  function smartAlertPushState(pln) {
+    const perm = pln ? pln.getPermission() : 'unavailable';
+    const on = perm === 'granted' && isPushSettingEnabled();
+    const hint = on
+      ? '폰 알림이 켜져 있어요. 오늘 확인한 항목도 처리 전이면 내일 다시 알려 드려요.'
+      : (perm === 'granted'
+        ? '폰 푸시 알림을 꺼 두었어요. 켜면 스마트 알림을 다시 예약해요.'
+        : (perm === 'unavailable' ? '포켓집사 앱에서만 폰 푸시 알림을 켤 수 있어요.'
+          : (perm === 'denied' ? '폰 설정에서 알림 권한이 꺼져 있어요. 스위치를 켜서 허용해 주세요.'
+            : '스위치를 켜서 폰 알림 권한을 허용해 주세요.')));
+    return { perm, on, label: on ? '켜짐' : '꺼짐', color: on ? 'var(--green)' : 'var(--red)', bg: on ? 'rgb(28 107 73 / .12)' : 'rgb(217 56 58 / .10)', hint };
+  }
+  function updateSmartAlertPushUI(pln) {
+    const st = smartAlertPushState(pln || window.PocketLocalNotif);
+    const status = $('smartAlertPushStatus');
+    if (status) {
+      status.textContent = st.label;
+      status.style.color = st.color;
+      status.style.background = st.bg;
+    }
+    const hint = $('smartAlertPushHint');
+    if (hint) hint.textContent = st.hint;
+    const sw = $('smartAlertPushEnableBtn');
+    if (sw) {
+      sw.setAttribute('aria-checked', st.on ? 'true' : 'false');
+      sw.title = st.on ? '폰 푸시 알림 끄기' : '폰 푸시 알림 켜기';
+    }
+  }
+
   function renderSmartAlertPanel() {
     const allAlerts = computeAllSmartAlerts();
     const pln = window.PocketLocalNotif;
@@ -16700,20 +16743,13 @@
     }
     panel.style.display = 'block';
 
-    const perm = pln ? pln.getPermission() : 'unavailable';
-    const permLabel = perm === 'granted' ? '허용됨' : '꺼짐';
-    const permColor = perm === 'granted' ? 'var(--green)' : 'var(--red)';
-    const permHint = perm === 'granted'
-      ? '폰 알림이 켜져 있어요. 오늘 확인한 항목도 처리 전이면 내일 다시 알려 드려요.'
-      : (perm === 'unavailable' ? '포켓집사 앱에서만 폰 푸시 알림을 켤 수 있어요.'
-        : (perm === 'denied' ? '폰 설정에서 알림 권한이 꺼져 있어요. [🔔 폰 푸시 알림 켜기]로 허용해 주세요.'
-          : '아래 버튼을 눌러 폰 알림 권한을 허용해 주세요.'));
-    const pushCard = `<div class="card" id="smartAlertPushCard" style="padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    const pushSt = smartAlertPushState(pln);
+    const pushCard = `<div class="card" id="smartAlertPushCard" style="padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div style="min-width:0;">
-        <div style="font-size:12.5px;font-weight:800;">🔔 폰 푸시 알림 <span id="smartAlertPushStatus" style="color:${permColor};">${permLabel}</span></div>
-        <div id="smartAlertPushHint" style="font-size:11px;color:var(--quiet);line-height:1.4;">${esc(permHint)}</div>
+        <div style="font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">🔔 폰 푸시 알림 <span id="smartAlertPushStatus" style="color:${pushSt.color};background:${pushSt.bg};padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;">${pushSt.label}</span></div>
+        <div id="smartAlertPushHint" style="font-size:11px;color:var(--quiet);line-height:1.4;margin-top:2px;">${esc(pushSt.hint)}</div>
       </div>
-      <button type="button" id="smartAlertPushEnableBtn" class="btn-soft accent" style="flex:0 0 auto;height:34px;padding:0 10px;font-size:11.5px;font-weight:800;">🔔 폰 푸시 알림 켜기</button>
+      <button type="button" id="smartAlertPushEnableBtn" class="push-switch" role="switch" aria-checked="${pushSt.on ? 'true' : 'false'}" aria-label="폰 푸시 알림 켜기/끄기" title="${pushSt.on ? '폰 푸시 알림 끄기' : '폰 푸시 알림 켜기'}"></button>
     </div>`;
     const ackedNote = ackedCount > 0
       ? `<div style="font-size:11.5px;color:var(--quiet);padding:2px 2px 6px;">✓ 오늘 확인한 알림 ${ackedCount}건은 아직 처리 전이면 내일 다시 알려 드려요.</div>`
@@ -16757,9 +16793,23 @@
     if ($('smartAlertPushEnableBtn')) {
       $('smartAlertPushEnableBtn').onclick = async () => {
         const p2 = window.PocketLocalNotif;
-        if (!p2 || typeof p2.requestPermission !== 'function') return;
+        const btn = $('smartAlertPushEnableBtn');
+        const wasOn = !!(btn && btn.getAttribute('aria-checked') === 'true');
+        if (wasOn) {
+          try { localStorage.setItem('pocket_push_enabled', '0'); } catch (e) {}
+          if (p2 && typeof p2.cancelAll === 'function') { try { await p2.cancelAll(); } catch (e) {} }
+          else if (p2 && typeof p2.syncNow === 'function') { try { await p2.syncNow([]); } catch (e) {} }
+          pocketBackShowToast('🔕 폰 푸시 알림을 껐어요');
+          renderSmartAlertPanel();
+          return;
+        }
+        try { localStorage.setItem('pocket_push_enabled', '1'); } catch (e) {}
+        if (!p2 || typeof p2.requestPermission !== 'function') { renderSmartAlertPanel(); return; }
         const res = await p2.requestPermission();
-        if (res === 'granted') pocketBackShowToast('🔔 폰 푸시 알림을 켰어요');
+        if (res === 'granted') {
+          if (typeof p2.syncNow === 'function') { try { await p2.syncNow(); } catch (e) {} }
+          pocketBackShowToast('🔔 폰 푸시 알림을 켰어요');
+        }
         else if (res === 'unavailable') pocketBackShowToast('포켓집사 앱에서만 폰 푸시 알림을 켤 수 있어요');
         else pocketBackShowToast('폰 설정에서 알림을 허용해 주세요');
         renderSmartAlertPanel();
@@ -16815,19 +16865,8 @@
   window.PocketNotifHooks = {
     onReady: () => { if (typeof renderSmartAlertPanel === 'function') renderSmartAlertPanel(); },
     onPermissionChange: (state) => {
-      const st = $('smartAlertPushStatus');
-      if (st) {
-        st.textContent = state === 'granted' ? '허용됨' : '꺼짐';
-        st.style.color = state === 'granted' ? 'var(--green)' : 'var(--red)';
-      }
-      const hint = $('smartAlertPushHint');
-      if (hint) {
-        hint.textContent = state === 'granted'
-          ? '폰 알림이 켜져 있어요. 오늘 확인한 항목도 처리 전이면 내일 다시 알려 드려요.'
-          : (state === 'unavailable' ? '포켓집사 앱에서만 폰 푸시 알림을 켤 수 있어요.'
-            : (state === 'denied' ? '폰 설정에서 알림 권한이 꺼져 있어요. [🔔 폰 푸시 알림 켜기]로 허용해 주세요.'
-              : '아래 버튼을 눌러 폰 알림 권한을 허용해 주세요.'));
-      }
+      // pocket_push_enabled === '0' 이면 권한이 허용돼 있어도 꺼짐 상태 유지
+      updateSmartAlertPushUI();
     },
     onTap: (detail) => {
       // 알림 탭 → 해당 탭으로 이동 + 알림 패널 열기 (ack 는 엔진이 먼저 저장)

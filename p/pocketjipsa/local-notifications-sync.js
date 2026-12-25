@@ -20,12 +20,15 @@
  * · 저장소 키(기기별 — supabase-sync EXCLUDE_KEYS)
  *    pocketjipsa_notif_ack_v1     : { notifKey: 'YYYY-MM-DD' } 오늘 확인 기록
  *    pocketjipsa_notif_sched_v1   : { notifKey: { id, at, date, hour, minute, title, body, tab, acked } } 예약 사본
+ *    pocket_push_enabled          : '0' 이면 앱 안에서 폰 푸시 알림을 끈 상태(기본 '1')
+ *                                   → 꺼져 있으면 syncNow 가 새 스케줄을 걸지 않고 예약을 전부 취소한다.
  * ============================================================ */
 (function () {
   'use strict';
 
   var ACK_KEY = 'pocketjipsa_notif_ack_v1';
   var SCHED_KEY = 'pocketjipsa_notif_sched_v1';
+  var PUSH_ENABLED_KEY = 'pocket_push_enabled';
   var OWN_PREFIX = 'pocketjipsa_notif_';
   var DEFAULT_HOUR = 8;
   var DEFAULT_MINUTE = 0;
@@ -89,6 +92,15 @@
   function writeAck(o) { writeJsonObj(ACK_KEY, o); }
   function readSched() { return readJsonObj(SCHED_KEY); }
   function writeSched(o) { writeJsonObj(SCHED_KEY, o); }
+
+  /* ---------------- 앱 내 폰 푸시 알림 켜기/끄기 (pocket_push_enabled) ---------------- */
+  function isPushEnabled() {
+    var v = lsGet(PUSH_ENABLED_KEY);
+    return v !== '0';
+  }
+  function isPushActive() {
+    return permState === 'granted' && isPushEnabled();
+  }
 
   /* ---------------- 알림 id (notifKey → 32-bit 양의 정수) ---------------- */
   function idForKey(key) {
@@ -238,6 +250,44 @@
     return desired;
   }
 
+  /* ---------------- 예약 전부 취소 (폰 푸시 알림 끄기) ---------------- */
+  function cancelAllInternal() {
+    var p = nativePlugin();
+    var reg = readSched();
+    var ids = [];
+    Object.keys(reg).forEach(function (k) {
+      var old = reg[k];
+      if (old && typeof old.id === 'number' && ids.indexOf(old.id) < 0) ids.push(old.id);
+    });
+    if (!ids.length) {
+      if (Object.keys(reg).length) writeSched({});
+      return Promise.resolve(0);
+    }
+    if (!p || typeof p.cancel !== 'function') {
+      writeSched({});
+      return Promise.resolve(0);
+    }
+    return Promise.resolve(p.cancel({ notifications: ids.map(function (id) { return { id: id }; }) }))
+      .then(function () { writeSched({}); return ids.length; })
+      .catch(function () { return 0; });
+  }
+
+  function cancelAll() {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    var tries = 0;
+    function step() {
+      // 진행 중인 syncNow 가 끝난 뒤에 취소해, 취소 직후 다시 예약이 걸리는 경합을 막는다
+      if (activePromise && tries < 5) {
+        tries++;
+        return activePromise.catch(function () {}).then(step);
+      }
+      return cancelAllInternal().then(function (n) {
+        return { ok: true, canceled: n, pending: 0 };
+      });
+    }
+    return step();
+  }
+
   /* ---------------- 동기화 (예약 생성·취소) ---------------- */
   function syncNow(alertsOpt) {
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
@@ -258,8 +308,13 @@
         return permState;
       })
       .then(function () {
-        if (permState !== 'granted') {
-          return { ok: true, available: true, permission: permState, scheduled: 0, canceled: 0, pending: 0 };
+        if (permState !== 'granted' || !isPushEnabled()) {
+          if (!isPushEnabled()) {
+            return cancelAllInternal().then(function (c) {
+              return { ok: true, available: true, enabled: false, permission: permState, scheduled: 0, canceled: c, pending: 0 };
+            });
+          }
+          return { ok: true, available: true, enabled: true, permission: permState, scheduled: 0, canceled: 0, pending: 0 };
         }
         var now = new Date();
         var alerts = alertsOpt || (window.HouseAppBridge && typeof window.HouseAppBridge.getAlerts === 'function'
@@ -297,6 +352,7 @@
           });
         }
         return steps.then(function () {
+          if (!isPushEnabled()) return { aborted: true };
           if (!toSchedule.length) return null;
           return p.schedule({
             notifications: toSchedule.map(function (d) {
@@ -308,8 +364,17 @@
                 extra: { notifKey: d.key, tab: d.tab, date: d.date, acked: d.acked }
               };
             })
+          }).then(function () {
+            // 예약을 거는 사이에 사용자가 껐으면 방금 건 예약도 골라 취소한다
+            if (!isPushEnabled()) return { aborted: true };
+            return null;
           });
-        }).then(function () {
+        }).then(function (mark) {
+          if (mark && mark.aborted) {
+            return cancelAllInternal().then(function (c) {
+              return { ok: true, available: true, enabled: false, permission: permState, scheduled: 0, canceled: c, pending: 0 };
+            });
+          }
           Object.keys(desired).forEach(function (k) {
             if (nextReg[k]) return;
             var d = desired[k];
@@ -472,12 +537,16 @@
   window.PocketLocalNotif = {
     ACK_KEY: ACK_KEY,
     SCHED_KEY: SCHED_KEY,
+    PUSH_ENABLED_KEY: PUSH_ENABLED_KEY,
     getPermission: function () { return permState; },
-    getPermissionLabel: function () { return permState === 'granted' ? '허용됨' : '꺼짐'; },
+    getPermissionLabel: function () { return isPushActive() ? '켜짐' : '꺼짐'; },
+    isPushEnabled: isPushEnabled,
+    isEnabled: isPushActive,
     refreshPermission: refreshPermission,
     requestPermission: requestPermission,
     syncNow: syncNow,
     scheduleSync: scheduleSync,
+    cancelAll: cancelAll,
     ack: ack,
     isAckedToday: isAckedToday,
     getAckMap: readAck,
