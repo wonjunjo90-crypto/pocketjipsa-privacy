@@ -293,6 +293,28 @@
         acked: acked
       };
     });
+    // 🔔 묶음 알림 — 같은 날짜·같은 시각에 오늘 울릴 알림이 3건 이상이면 하나로 묶은 요약 알림을 함께 예약한다.
+    var bundles = {};
+    Object.keys(desired).forEach(function (k) {
+      var d = desired[k];
+      if (d.acked) return;
+      var slot = d.date + '|' + d.hour + ':' + d.minute;
+      (bundles[slot] ||= []).push(d);
+    });
+    Object.keys(bundles).forEach(function (slot) {
+      var list = bundles[slot];
+      if (list.length < 3) return;
+      var first = list[0];
+      var key = 'bundle_' + first.date + '_' + pad2(first.hour) + pad2(first.minute);
+      if (ackToday[key] === today) return;
+      if (cooldownUntil(key) > now.getTime()) return;
+      var names = list.map(function (x) { return String(x.title || '').replace(/^[^ ]+ /, '').trim() || String(x.title || ''); });
+      var body = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '건' : '');
+      desired[key] = {
+        key: key, id: idForKey(key), at: first.at, date: first.date, hour: first.hour, minute: first.minute,
+        title: '🔔 오늘 챙길 일 ' + list.length + '건', body: body, tab: '', acked: false, isBundle: true
+      };
+    });
     return desired;
   }
 
@@ -602,6 +624,37 @@
     } catch (e) {}
   }
 
+  /* ---------------- 🔔 스와이프로 지운 알림 → 6시간 중복 재알림 방지 ---------------- */
+  // @capacitor/local-notifications 의 NotificationDismissReceiver 가 스와이프 삭제한 id 를
+  // SharedPreferences 큐(pocketjipsa_notif_dismissed)에 남기면, NotificationLedger 플러그인으로 읽어
+  // notifKey 를 찾아 markDismissed(6시간 쿨타임)한다.
+  function pollDismissedFromNative() {
+    try {
+      var cap = window.Capacitor;
+      if (!cap) return Promise.resolve(0);
+      var lp = (cap.Plugins && cap.Plugins.NotificationLedger) || null;
+      if (!lp && typeof cap.registerPlugin === 'function') { try { lp = cap.registerPlugin('NotificationLedger'); } catch (e) { lp = null; } }
+      if (!lp || typeof lp.getDismissedLocalNotifs !== 'function') return Promise.resolve(0);
+      return Promise.resolve(lp.getDismissedLocalNotifs()).then(function (res) {
+        var items = (res && res.items) || [];
+        if (!items.length) return 0;
+        var n = 0;
+        items.forEach(function (it) {
+          var id = Number(it && it.id);
+          if (!id) return;
+          var key = findKeyById(id);
+          if (!key) return;
+          markDismissed(key, Number(it.ts) || Date.now());
+          if (key.indexOf('bundle_') === 0) { try { markDismissed(key, Number(it.ts) || Date.now()); } catch (e2) {} }
+          n++;
+        });
+        try { if (typeof lp.clearDismissedLocalNotifs === 'function') lp.clearDismissedLocalNotifs(); } catch (e3) {}
+        if (n) scheduleSync(50);
+        return n;
+      }).catch(function () { return 0; });
+    } catch (e) { return Promise.resolve(0); }
+  }
+
   /* ---------------- 초기화 ---------------- */
   function init() {
     if (inited) return;
@@ -612,16 +665,17 @@
       try {
         if (window.PocketNotifHooks && typeof window.PocketNotifHooks.onReady === 'function') window.PocketNotifHooks.onReady();
       } catch (e) {}
-      return syncNow();
+      return pollDismissedFromNative().then(function () { return syncNow(); });
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
+        pollDismissedFromNative();
         refreshPermission().then(function () { return syncNow(); });
       }
     });
-    window.addEventListener('online', function () { scheduleSync(0); });
+    window.addEventListener('online', function () { pollDismissedFromNative(); scheduleSync(0); });
     setInterval(function () {
-      if (document.visibilityState === 'visible') scheduleSync(0);
+      if (document.visibilityState === 'visible') { pollDismissedFromNative(); scheduleSync(0); }
     }, 60000);
   }
 
@@ -652,6 +706,7 @@
     markDelivered: markDelivered,
     markDismissed: markDismissed,
     clearCooldown: clearCooldown,
+    pollDismissedFromNative: pollDismissedFromNative,
     __debug: { handleActionPerformed: handleActionPerformed, handleReceived: handleReceived }
   };
 

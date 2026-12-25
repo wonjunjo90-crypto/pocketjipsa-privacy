@@ -80,8 +80,9 @@
     recordTx: '가계부 함께 기록'
   };
   var CATEGORY_OPTIONS = [
-    '식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유',
-    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원', '기타',
+    '식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족',
+    '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발',
+    '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타',
     '급여', '부수입·기타수입', '적금·청약', '청년미래적금', '청약', '투자·ISA', '이체'
   ];
   var METHOD_OPTIONS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
@@ -1882,7 +1883,7 @@
         inputHtml('사용처 / 내용', 'title', d.title || '', 'text', 'text') +
         inputHtml('금액 (원)', 'amount', d.amount || '', 'number', 'number') +
         inputHtml('날짜', 'date', d.date || todayIsoLocal(), 'date', 'text') +
-        selectHtml('카테고리', 'category', d.category || '기타', CATEGORY_OPTIONS) +
+        selectHtml('카테고리', 'category', d.category || '기타', allCategoryOptions()) +
         selectHtml('결제 방식', 'method', d.method || '신용카드', METHOD_OPTIONS) +
         selectHtml('누가 썼나요', 'who', d.who || ppl[0], own) +
         selectHtml('구분', 'type', d.type || '지출', ['지출', '수입', '저축·투자', '이체']) +
@@ -2335,6 +2336,15 @@
     } catch (e) {}
     return false;
   }
+  function allCategoryOptions() {
+    var list = CATEGORY_OPTIONS.slice();
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.categories)) {
+        window.WooriAIApp.categories.forEach(function (c) { if (c && c.name && list.indexOf(c.name) < 0) list.push(c.name); });
+      }
+    } catch (e) {}
+    return list;
+  }
   function isValidLearnCategory(v) {
     var s = String(v || '').trim();
     if (!s) return false;
@@ -2356,6 +2366,13 @@
       }
     } catch (e) {}
     return list.indexOf(s) >= 0;
+  }
+  // 🛒 종합 쇼핑몰·결제대행·대형마트는 품목마다 카테고리가 달라져 상호명만으로 카테고리를 고정 학습하지 않는다.
+  //    (단일 업종 가게 예: 교촌치킨·보람주유소·스타벅스 는 카테고리 학습 허용)
+  function isMultiPurposeMerchant(name) {
+    var s = String(name || '').trim();
+    if (!s) return false;
+    return /(쿠팡(?!이츠)|네이버|카카오페이|토스|이마트|롯데마트|홈플러스|G마켓|지마켓|옥션|11번가|십일번가|SSG|에스에스지|다이소|올리브영|위메프|티몬|알리익스프레스|테무|코스트코|하나로마트|농협하나로)/i.test(s);
   }
   // 💳 원문·메모에서 카드·페이·뱅크 키워드 찾기 (예: 삼성카드 · 카카오페이 · 토스뱅크)
   function extractPaymentKeywords(text) {
@@ -2395,6 +2412,15 @@
       resultObj.rules.forEach(function (r) { add({ slug: r.slug, title: r.title, value: r.value, source: 'ai' }); });
     }
     answerList.forEach(function (a) {
+      // 🚫 질문 답변이라도 결제자(who/payer)·상호명 기준 결제수단(method)은 영구 학습 규칙(ai_rule_*)으로 저장하지 않는다.
+      //    (같은 가게·사람이 매번 같은 결제자가 되지 않으므로 ‘누가 결제했나’는 그때그때 확인)
+      //    보험료 납부일·고정비 카테고리·보관칸 같은 명시적 규칙은 그대로 저장한다.
+      var _qid = String(a.questionId || '').toLowerCase();
+      var _qfield = String(a.field || '').toLowerCase();
+      var _qtext = String(a.question || '');
+      if (_qfield === 'who' || _qfield === 'method' || _qfield === 'payer') return;
+      if (/(payer|^who$|^method$|_who|_method|who_|method_)/.test(_qid)) return;
+      if (/(\uacb0\uc81c\uc790|\ub204\uad6c \uc774\ub984|\ub204\uac00 (?:\uc0b4|\uacb0\uc81c|\uc4f4)|\uacb0\uc81c\ubc29\uc2dd|\uacb0\uc81c\ubc29\uc2dd|\uacb0\uc81c \ubc29\uc2dd|\uc5b4\ub5a4 (?:\uce74\ub4dc|\ud398\uc774)|\uacb0\uc81c\uc218\ub2e8)/.test(_qtext)) return;
       var slug = '답변_' + sanitizeSlug(a.questionId) + (a.item ? '_' + sanitizeSlug(a.item, 'item') : '');
       add({
         slug: slug,
@@ -2409,6 +2435,7 @@
       var d = action.data || {};
       var entity = String(d.title || '').trim();
       if (!entity || entity.length < 2) return;
+      if (isMultiPurposeMerchant(entity)) return;   // 종합몰·결제대행은 상호명 카테고리 고정 학습 안 함
       // 가게→카테고리만 자동 학습한다. 결제수단·결제자는 구매마다 달라질 수 있어 사용자가 고칠 때 기존 수정 학습 루프에서 배운다.
       ['category'].forEach(function (field) {
         if (!(field in d)) return;
@@ -2438,8 +2465,10 @@
       var entity = String(d0.title || action.title || '').trim();
       if (!entity || entity.length < 2 || entity.length > 40) return;
       var learnedFields = [];
-      if (d0.category && isValidLearnCategory(d0.category)) learnedFields.push(['category', String(d0.category).trim()]);
-      if (d0.method && isValidLearnMethod(d0.method)) learnedFields.push(['method', String(d0.method).trim()]);
+      // 🏪 가게 상호(entity)로는 카테고리만 학습한다. 결제자(who)·결제수단(method)·고정비(fixed)는 상호로 고정하지 않는다.
+      //    (결제수단 학습은 아래 extractPaymentKeywords 의 카드·페이 키워드 규칙으로만 누적)
+      //    단, 종합 쇼핑몰·결제대행은 품목마다 달라 카테고리도 상호명으로 고정하지 않는다.
+      if (!isMultiPurposeMerchant(entity) && d0.category && isValidLearnCategory(d0.category)) learnedFields.push(['category', String(d0.category).trim()]);
       learnedFields.forEach(function (fv) {
         var field = fv[0], res = fv[1];
         if (hasUserRuleFor(field, entity)) return;   // 사용자가 직접 지정한 우선 규칙은 덮어쓰지 않음
@@ -2543,6 +2572,10 @@
         });
       }
       Object.keys(LEARNABLE_FIELDS).forEach(function (field) {
+        // 🏪 가게 상호(entity)를 키로 결제자(who)·결제수단(method)·고정비(fixed)를 고정 학습하지 않는다 (상호는 카테고리·탭 등만)
+        if (field === 'who' || field === 'method' || field === 'fixed') return;
+        // 🛒 종합 쇼핑몰·결제대행은 카테고리도 상호명으로 고정 학습하지 않는다
+        if (field === 'category' && isMultiPurposeMerchant(entity)) return;
         if (!(field in od) && !(field in d)) return;
         var ov = od[field], nv = d[field];
         var os = typeof ov === 'boolean' ? (ov ? '1' : '0') : String(ov == null ? '' : ov);
@@ -2580,6 +2613,12 @@
       if (r.petKind) obj.petKind = String(r.petKind);
       LS.setItem(RULE_PREFIX + slug, JSON.stringify(obj));
       saved.push(obj);
+      // 🤝 선택 동의 시에만: 단일 업종 가게명 → 카테고리 짝을 익명 공유 (함수 내부에서 동의·필터 검사)
+      try {
+        if (obj.field === 'category' && obj.keyword && obj.result && window.WooriCommunityDict && typeof window.WooriCommunityDict.contribute === 'function') {
+          window.WooriCommunityDict.contribute(obj.keyword, obj.result);
+        }
+      } catch (eCd) {}
     });
     return saved;
   }

@@ -19,23 +19,39 @@
    * ------------------------------------------------------------ */
   var CATEGORY_KEYWORDS = [
     ['카페·간식', ['스타벅스', '투썸플레이스', '투썸', '이디야', '메가커피', '컴포즈커피', '컴포즈', '빽다방', '커피빈', '폴바셋', '할리스', '탐앤탐스', '매머드', '파스쿠찌', '엔제리너스', '더벤티', '공차', '커피', '카페', '베이커리', '파리바게뜨', '뚜레쥬르', '던킨', '크리스피', '도넛', '아이스크림', '배스킨', '베라', '와플', '케이크', '디저트', '빙수', '주스', '스무디', '텐퍼센트', '샐러디', '와카페', '요거트', '젤라또', '마카롱', '붕어빵', '호떡', '빵']],
-    ['식비', ['식당', '분식', '김밥', '치킨', '피자', '국밥', '백반', '한식', '중식', '중화', '일식', '라멘', '초밥', '스시', '고기', '갈비', '삼겹', '뷔페', '푸드코트', '배달의민족', '배달', '배민', '요기요', '쿠팡이츠', '떡볶이', '순대', '족발', '보쌈', '칼국수', '냉면', '국수', '마라탕', '삼계탕', '해장국', '술집', '호프', '포차', '치맥', '곰탕', '설렁탕', '육회', '수산시장', '정육식당', '아웃백', '빕스', '맥도날드', '롯데리아', '버거킹', '맘스터치', '서브웨이', '토스트', '반점', '만두', '찜닭', '닭강정', '돈까스', '카레', '덮밥', '비빔밥', '레스토랑', '다이닝', '키친', '주점', '이자카야', '선술집']],
+    ['배달·외식', ['배달의민족', '배달', '배민', '요기요', '쿠팡이츠', '외식', '치킨', '치맥', '닭강정', '찜닭', '족발', '보쌈', '떡볶이', '피자', '맥도날드', '롯데리아', '버거킹', '맘스터치', '서브웨이', '토스트']],
+    ['주거·월세', ['월세', '전세', '전세대출', '전세대출이자', '집세', '임대료', '주거비', '주택임대', '아파트월세', '오피스텔월세', '원룸월세']],
+    ['공과금·관리비', ['아파트관리비', '관리비', '전기요금', '전기', '도시가스', '가스요금', '가스', '수도요금', '수도', '상수도', '하수도', '난방비', '한국전력', '한전', '지역난방', '가전구독', '가전 렌탈', '가전렌탈', 'LG전자', '코웨이', 'SK매직', '청호나이스', '쿠쿠', '정수기', '렌탈', '건조기', '청소기', '공기청정기', '비데', '안마의자']],
+    ['구독·OTT', ['넷플릭스', '유튜브 프리미엄', '유튜브프리미엄', '유튜브', '티빙', '디즈니+', '디즈니', '왓챠', '웨이브', '멜론', '지니뮤직', '쿠팡플레이', '쿠팡와우', '와우 멤버십', '배민클럽', '네이버플러스 멤버십', '네이버플러스', '네이버 멤버십', '멤버십', 'OTT', '스트리밍', '스포티파이', '애플뮤직', '애플TV', '애플티비', '프라임비디오', '게임패스', '정기구독', '앱 구독', '구독']],
+    ['통신비', ['통신비', '통신', '휴대폰 요금', '핸드폰 요금', '휴대폰', '핸드폰', '요금제', '알뜰폰', 'SKT', 'SK텔레콤', 'KT', 'LGU+', 'LG유플러스', 'LG U+', '유플러스', '인터넷', '와이파이', '브로드밴드', '통신요금', '5G']],
+    ['대중교통·택시', ['버스', '시내버스', '고속버스', '지하철', '택시', '카카오T', '카카오택시', '우버', 'KTX', 'SRT', '코레일', '기차', '공항', '터미널', '티머니', '교통카드']],
+    ['차량·유지', ['주유소', '주유', 'GS칼텍스', '지에스칼텍스', 'SK에너지', '에쓰오일', 'S-OIL', '현대오일뱅크', '오일뱅크', '알뜰주유', '셀프주유', '주차장', '주차', '하이패스', '통행료', '고속도로', '충전소', '전기차', '세차', '세차장', '정비', '카센터', '타이어', '엔진오일', '오일교환', '톨게이트', '자동차검사', '블루핸즈', '스피드메이트']],
+    ['보험', ['삼성생명', '한화손해보험', '한화생명', '신한라이프', '신한생명', 'DB손해보험', 'DB생명', '현대해상', 'KB손해보험', 'KB생명', '메리츠화재', '교보생명', '미래에셋생명', '농협생명', 'NH농협생명', '농협손해보험', '롯데손해보험', '흥국화재', '캐롯손해보험', '보험료', '보험', '실손', '실비', '건강보험', '국민건강보험', '자동차보험', '운전자보험', '암보험', '종신보험', '연금보험', '변액보험', '치아보험', '펫보험']],
+    ['취미·레저', ['캠핑장', '캠핑', '낚시', '낚싯대', '골프장', '골프', '등산', '등산용품', '취미', '공방', '원데이클래스', '레저', '서핑', '스노클링', '카메라', '사진관', '보드게임', '프라모델', '악기', '미술용품', '볼링', '당구', '테니스', '배드민턴', '클라이밍']],
+    ['운동·헬스', ['헬스장', '헬스클럽', '헬스', '필라테스', '요가', '수영장', '수영', '퍼스널트레이닝', 'PT', '크로스핏', '스피닝', '스포츠센터', '운동']],
+    ['미용·관리', ['미용실', '미용', '헤어샵', '헤어', '이발', '네일샵', '네일', '피부과', '피부관리', '화장품', '속눈썹', '왁싱', '마사지']],
+    ['교육·자기계발', ['학원', '온라인 강의', '인강', '강의', '교보문고', '영풍문고', '알라딘', '예스24', '도서', '서점', '책', '시험', '자격증', '응시료', '등록금', '과외', '학습', '문제집', '교육']],
+    ['육아·가족', ['기저귀', '분유', '어린이집', '유치원', '장난감', '키즈카페', '아동복', '유아', '육아', '베이비', '아기', '출산', '산후조리', '완구', '키즈']],
+    ['여행·숙박', ['여행', '숙박', '호텔', '펜션', '리조트', '모텔', '게스트하우스', '항공권', '항공', '비행기', '대한항공', '아시아나', '제주항공', '진에어']],
+    ['세금·금융', ['자동차세', '재산세', '주민세', '종합소득세', '소득세', '부가가치세', '취득세', '등록면허세', '지방세', '국세', '세금', '홈택스', '위택스', '카드연회비', '연회비', '대출이자', '이자', '수수료', '송금수수료', '은행수수료', '인지세', '법무사', '등기비']],
+    ['업무·부업', ['사무용품', '업무경비', '업무', '부업', '사업', '사업자', '프린터', '복사용지', '토너', '잉크', '명함', '법인', '세무사', '회계사', '노무사', '창업']],
+    ['식비', ['식당', '분식', '김밥', '국밥', '백반', '한식', '중식', '중화', '일식', '라멘', '초밥', '스시', '고기', '갈비', '삼겹', '뷔페', '푸드코트', '순대', '칼국수', '냉면', '국수', '마라탕', '삼계탕', '해장국', '술집', '호프', '포차', '곰탕', '설렁탕', '육회', '수산시장', '정육식당', '아웃백', '빕스', '반점', '만두', '돈까스', '카레', '덮밥', '비빔밥', '레스토랑', '다이닝', '키친', '주점', '이자카야', '선술집']],
     ['생활·마트', ['이마트', '홈플러스', '롯데마트', '코스트코', '하나로마트', '농협하나로', '마트', '다이소', '올리브영', '편의점', 'GS25', '지에스25', 'CU', '씨유', '세븐일레븐', '이마트24', '미니스톱', '생활용품', '세제', '휴지', '화장지', '청소', '정육', '과일', '채소', '야채', '수산', '마켓', '슈퍼마켓', '슈퍼', '청과', '축산', '농산', '식자재', '반찬', '김치', '쌀', '잡곡', '생필품']],
-    ['교통·주유', ['주유소', '주유', 'GS칼텍스', '지에스칼텍스', 'SK에너지', '에쓰오일', 'S-OIL', '현대오일뱅크', '오일뱅크', '알뜰주유', '셀프주유', '주차장', '주차', '택시', '카카오T', '카카오택시', '우버', '버스', '지하철', 'KTX', 'SRT', '코레일', '하이패스', '통행료', '공항', '터미널', '고속도로', '충전소', '전기차']],
-    ['의료·건강', ['약국', '병원', '의원', '치과', '한의원', '한의', '안과', '내과', '소아과', '피부과', '이비인후과', '정형외과', '건강원', '영양제', '보약', '한약', '물리치료', '재활', '검진', '클리닉', '응급실', '산부인과', '비뇨기과', '정신건강', '치료']],
-    ['여가·문화', ['영화', 'CGV', '씨지브이', '메가박스', '롯데시네마', '노래방', 'PC방', '피시방', '게임', '교보문고', '영풍문고', '도서', '서점', '공연', '예술', '박물관', '미술관', '수영장', '헬스장', '헬스', '필라테스', '요가', '골프', '여행', '숙박', '호텔', '펜션', '리조트', '캠핑', '놀이공원', '에버랜드', '롯데월드', '스파', '사우나', '찜질방', '볼링', '당구', '테니스', '배드민턴', '클라이밍', '방탈출', '만화카페', '키즈카페']],
-    ['쇼핑', ['무신사', '지그재그', '29CM', '쿠팡', '네이버쇼핑', '의류', '신발', '패션', '화장품', '향수', '이케아', '가구', '가전', '잡화', '액세서리', '가방', '시계', '안경', '문구', '완구', '장난감', '온라인쇼핑', '백화점', '아울렛', '면세점', '홈쇼핑', '패브릭', '침구', '인테리어']],
+    ['의료·건강', ['약국', '병원', '의원', '치과', '한의원', '한의', '안과', '내과', '소아과', '이비인후과', '정형외과', '건강원', '영양제', '보약', '한약', '물리치료', '재활', '검진', '클리닉', '응급실', '산부인과', '비뇨기과', '정신건강', '치료']],
+    ['여가·문화', ['영화', 'CGV', '씨지브이', '메가박스', '롯데시네마', '노래방', 'PC방', '피시방', '게임', '공연', '예술', '박물관', '미술관', '놀이공원', '에버랜드', '롯데월드', '스파', '사우나', '찜질방', '방탈출', '만화카페', '전시']],
+    ['쇼핑', ['무신사', '지그재그', '29CM', '쿠팡', '네이버쇼핑', '의류', '신발', '패션', '향수', '이케아', '가구', '가전', '잡화', '액세서리', '가방', '시계', '안경', '문구', '온라인쇼핑', '백화점', '아울렛', '면세점', '홈쇼핑', '패브릭', '침구', '인테리어']],
     ['반려동물', ['동물병원', '애견', '반려', '펫프렌즈', '펫샵', '사료', '캣', '고양이', '강아지', '동물약국', '애견미용', '어질리티']],
-    ['고정비', ['통신', 'SKT', 'LGU+', 'LG유플러스', '인터넷', '관리비', '한국전력', '한전', '도시가스', '가스', '수도', '상수도', '보험료', '구독', '넷플릭스', '유튜브', '쿠팡플레이', '왓챠', '멜론', '지니뮤직', '티빙', '웨이브', '디즈니', '정수기', '렌탈', '전기']],
     ['경조사·선물', ['꽃집', '플라워', '화환', '선물', '답례품', '조화', '축의금', '조의금', '부의금', '돌잔치', '백일']],
     ['모임·회비', ['모임', '회비', '동호회', '친목', '동창회']],
     ['기부·후원', ['기부', '후원', '구세군', '유니세프', '적십자', '초록우산', '월드비전', '사랑의열매']],
-    ['용돈', ['용돈']]
+    ['용돈', ['용돈']],
   ];
 
   var DEFAULT_CATEGORIES = [
-    '식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유',
-    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원', '기타'
+    '식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족',
+    '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발',
+    '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타',
+    '고정비', '교통·주유'
   ];
   var DEFAULT_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
 
@@ -562,6 +578,9 @@
   //    (예: "비타민D" → med, "삼겹살" → fridge:freezer, "세탁세제" → pantry:laundry, "냉동만두" → fridge:freezer)
   var LEARNED_TAB_RE = /^(fridge|pantry|med|gamja|home|subs|asset|events|car)(?::\s*([a-z_]+))?$/;
   function findLearnedTabRule(text, parsedRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)이 있으면 그쪽 기준으로 먼저 조회한다 (모든 0원 경로 공통 최우선)
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.findTabRule === 'function') { try { return _L.findTabRule(text, parsedRules); } catch (e0) {} }
     var tNorm = normKey(text || '');
     if (!tNorm || !parsedRules || !parsedRules.length) return null;
     var best = null;
@@ -791,6 +810,61 @@
     return ppl[0] ? String(ppl[0]) : '사용자 1';
   }
 
+  /* ------------------------------------------------------------
+   * 1-c. 💸 할인·캐시백·포인트 차감 반영 — 실제 결제(차감) 금액 우선
+   *   예) "결제금액 65,889원 · 프로모션 할인 6,588원" → 실결제 59,301원 (할인은 메모에 남김)
+   *   · "실결제/최종결제/실제 결제/청구 금액" 이 명시되면 그 금액을 최우선
+   * ------------------------------------------------------------ */
+  var DISCOUNT_AMT_RE = /(프로모션\s*할인|즉시\s*할인|즉시할인|할인\s*금액|할인|캐시백|포인트\s*차감|포인트\s*사용|포인트\s*결제|포인트결제)\s*[:：]?\s*([0-9][0-9,]*)\s*(?:원|P|p|점)/g;
+  var PAID_BASE_RE = /(결제\s*금액|승인\s*금액|사용\s*금액|구매\s*금액|총\s*결제\s*금액|총\s*금액|총액|합계|결제금액|승인금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원/g;
+  function discountAdjustedAmount(text) {
+    var t = String(text || '');
+    if (!t) return null;
+    function collect(re) {
+      var out = [], m; re.lastIndex = 0;
+      while ((m = re.exec(t))) {
+        var v = Number(String(m[2] || '').replace(/[^0-9]/g, '')) || 0;
+        if (v > 0) out.push({ label: String(m[1] || ''), value: v, index: m.index, end: m.index + m[0].length });
+      }
+      return out;
+    }
+    // 1) 실결제/최종결제/청구 금액이 명시된 경우
+    var ex = /(실제?\s*결제\s*(?:금액)?|최종\s*결제\s*(?:금액)?|실\s*결제\s*(?:금액)?|실결제금액|실결제|청구\s*금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(t);
+    var discs = collect(DISCOUNT_AMT_RE);
+    var bases = collect(PAID_BASE_RE);
+    var discSum = discs.reduce(function (s, d) { return s + d.value; }, 0);
+    if (ex) {
+      var exVal = Number(String(ex[1] || '').replace(/[^0-9]/g, '')) || 0;
+      if (exVal > 0) return { amount: exVal, discount: discSum || 0, mode: 'explicit' };
+    }
+    if (discSum > 0) {
+      // 2) 결제금액 등 총액 라벨이 있으면 총액 - 할인
+      if (bases.length) {
+        var base = basisPick(bases, discs);
+        if (base && base > discSum) return { amount: base - discSum, discount: discSum, mode: 'base_minus_discount', base: base };
+      }
+      // 3) 라벨이 없으면 첫 할인 위치 앞에 있는 원 금액을 총액으로 본다
+      var firstDisc = discs[0].index;
+      var reAmt = /(?:₩|￦)?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,})\s*원/g, m2, prev = null;
+      while ((m2 = reAmt.exec(t))) {
+        if (m2.index >= firstDisc) break;
+        var v2 = Number(String(m2[1]).replace(/[^0-9]/g, '')) || 0;
+        if (v2 >= 100) prev = { value: v2, index: m2.index, end: m2.index + m2[0].length };
+      }
+      if (prev && prev.value > discSum) return { amount: prev.value - discSum, discount: discSum, mode: 'first_minus_discount', base: prev.value };
+    }
+    return null;
+  }
+  function basisPick(bases, discs) {
+    // 할인 라벨 바로 앞에 있는 금액을 우선, 없으면 첫 번째 결제금액
+    for (var i = 0; i < bases.length; i++) {
+      for (var j = 0; j < discs.length; j++) {
+        if (bases[i].index < discs[j].index && (discs[j].index - bases[i].end) <= 24) return bases[i].value;
+      }
+    }
+    return bases[0] ? bases[0].value : 0;
+  }
+
   function parsePaymentText(text, opts) {
     opts = opts || {};
     var lines = splitLines(text);
@@ -798,7 +872,11 @@
     var amounts = extractAmounts(lines);
     var bestAmt = amounts.length ? amounts[0] : null;
     var amount = bestAmt ? bestAmt.value : 0;
-    var amountWeak = !!(bestAmt && bestAmt.score < 10);
+    var amountScore = bestAmt ? bestAmt.score : 0;
+    // 💸 프로모션 할인·즉시할인·캐시백·포인트 차감이 있으면 실제 결제(차감) 금액 우선
+    var discAdj = discountAdjustedAmount(text);
+    if (discAdj && discAdj.amount > 0) { amount = discAdj.amount; amountScore = 200; }
+    var amountWeak = amountScore < 10;
     var dateInfo = extractDate(text, today);
     var merchant = refineMerchant(extractMerchant(lines), text);
     var pay = detectPayment(text, opts.wallets || [], opts.people || []);
@@ -806,8 +884,9 @@
     return {
       amount: amount,
       amountRaw: bestAmt ? bestAmt.raw : '',
-      amountScore: bestAmt ? bestAmt.score : 0,
+      amountScore: amountScore,
       amountWeak: amountWeak,
+      discountInfo: discAdj || null,
       amountCandidates: amounts.slice(0, 5).map(function (a) { return { value: a.value, score: a.score }; }),
       merchant: merchant,
       date: dateInfo.ymd,
@@ -826,6 +905,9 @@
    * 2. ai_rule_* 학습 규칙 읽기 · 적용
    * ------------------------------------------------------------ */
   function parseRuleObjects(rawRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)에 위임 — ai_rule_* + ai_learning_rules 모두 해석
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.parseRuleObjects === 'function') { try { return _L.parseRuleObjects(rawRules); } catch (e0) {} }
     var out = [];
     (rawRules || []).forEach(function (r, idx) {
       if (!r) return;
@@ -871,6 +953,9 @@
   }
 
   function findLearned(textNorm, merchantNorm, field, validOptions, parsedRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)에 위임 — 카테고리·결제수단·결제자 모두 같은 기준
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.findLearned === 'function') { try { return _L.findLearned(textNorm, merchantNorm, field, validOptions, parsedRules); } catch (e0) {} }
     var best = null;
     for (var i = 0; i < parsedRules.length; i++) {
       var r = parsedRules[i];
@@ -890,6 +975,9 @@
   }
 
   function readRulesFromStorage() {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)이 ai_rule_* 와 ai_learning_rules 를 함께 읽는다
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.readRawRules === 'function') { try { return _L.readRawRules(); } catch (e0) {} }
     var out = [];
     try {
       var LS = window.localStorage;
@@ -932,6 +1020,16 @@
     if (learned) {
       return { category: learned.result, byRule: true, rule: learned, score: 0, keywords: hits.hits };
     }
+    // 🤝 익명 공동 사전(선택 동의 · 로컬 캐시) — 내 학습 규칙 다음, 기본 키워드 사전보다 먼저
+    try {
+      var CD = window.WooriCommunityDict;
+      if (CD && typeof CD.lookup === 'function') {
+        var cdCat = CD.lookup(merchant || '');
+        if (cdCat && (!validCategories || validCategories.indexOf(cdCat) >= 0)) {
+          return { category: cdCat, byRule: true, rule: null, community: true, score: 0, keywords: hits.hits };
+        }
+      }
+    } catch (eCd) {}
     return {
       category: bestCat || '기타',
       byRule: false,
@@ -1005,6 +1103,7 @@
       if (parsed.payName) noteParts.push(parsed.payName);
       else if (parsed.cardName) noteParts.push(parsed.cardName);
       else noteParts.push(method);
+      if (parsed.discountInfo && parsed.discountInfo.discount > 0) noteParts.push('할인 ' + Number(parsed.discountInfo.discount).toLocaleString('ko-KR') + '원' + (parsed.discountInfo.base ? ' (총 ' + Number(parsed.discountInfo.base).toLocaleString('ko-KR') + '원)' : ''));
       var txNote = noteParts.join(' · ');
       actions.push({
         kind: 'tx', tab: 'ledger', title: parsed.merchant,
@@ -1398,6 +1497,7 @@
     recognizeAndBuild: recognizeAndBuild,
     terminate: terminate,
     parsePaymentText: parsePaymentText,
+    discountAdjustedAmount: discountAdjustedAmount,
     parseRuleObjects: parseRuleObjects,
     findLearned: findLearned,
     findLearnedTabRule: findLearnedTabRule,

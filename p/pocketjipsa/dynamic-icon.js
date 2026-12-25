@@ -1,8 +1,8 @@
 /* ============================================================
- * 포켓집사 — 🐱 치즈 태비 6종 동적 아이콘 (원준·은희 전용판 · APK + 아이폰 PWA 공용)
+ * 포켓집사 — 🐱 치즈 태비 7종 동적 아이콘 (APK + PWA 공용 · 스토어판 포함)
  *
  *  · 앱 안 헤더 고양이 + 갤럭시 상단 알림 퀵 바 아이콘 + 안드로이드 바탕화면 아이콘(activity-alias)
- *    을 "오늘 날짜"에 맞춰 6종 치즈 태비 중 하나로 바꾼다.
+ *    을 "오늘 날짜"에 맞춰 7종 치즈 태비 중 하나로 바꾼다.
  *  · 우선순위
  *      1) 생일 당일 (fam_bday_* · parent_* · member_bday_* · people_bday_*, 양력/음력 오늘 매칭) → birthday
  *         + 헤더·상단 알림 퀵 바에 "🎂 오늘은 ○○○님 생일!" (여러 명이면 쉼표 연결)
@@ -10,7 +10,8 @@
  *      3) 새해 첫날 (1/1) → new_year
  *      4) 설날·추석 명절 (2026~2030 연휴 테이블) → holiday
  *      5) 어린이날 (5/5) → childrens_day
- *      6) 평소 → default
+ *      6) 한글날 (10/9) → hangul_day
+ *      7) 평소 → default
  *  · ⚙️ 메뉴 편집 토글(기본 ON)을 끄면 항상 default 로 돌아간다.
  *  · #2(지출 초과) · #3(절약 성공) 아이콘은 쓰지 않는다.
  * ============================================================ */
@@ -20,16 +21,17 @@
   var REMOTE_KEY = 'dyn_icon_remote_state';
   var ICON_BASE = 'assets/cheese-tabby/';
 
-  // 사용하는 6종만 (2번 지출초과 · 3번 절약성공 제외)
+  // 사용하는 7종만 (2번 지출초과 · 3번 절약성공 제외)
   var STATES = {
     default: { label: '기본', emoji: '🐱' },
     christmas: { label: '크리스마스', emoji: '🎄' },
     holiday: { label: '명절', emoji: '🧧' },
     childrens_day: { label: '어린이날', emoji: '🎈' },
     new_year: { label: '새해 첫날', emoji: '🌅' },
-    birthday: { label: '생일', emoji: '🎂' }
+    birthday: { label: '생일', emoji: '🎂' },
+    hangul_day: { label: '한글날', emoji: '📜' }
   };
-  var STATE_ORDER = ['birthday', 'christmas', 'new_year', 'holiday', 'childrens_day', 'default'];
+  var STATE_ORDER = ['birthday', 'christmas', 'new_year', 'holiday', 'childrens_day', 'hangul_day', 'default'];
 
   // 설날·추석 연휴 (음력 1/1 · 8/15 전날·당일·다음날) — 2026~2030
   var HOLIDAY_DATES = {
@@ -256,6 +258,7 @@
     if (mm === 1 && dd === 1) return { key: 'new_year', label: STATES.new_year.label, birthdayNames: [], bdayText: '', date: ymd, reason: 'new_year' };
     if (HOLIDAY_DATES[ymd]) return { key: 'holiday', label: STATES.holiday.label, holidayName: HOLIDAY_DATES[ymd], birthdayNames: [], bdayText: '', date: ymd, reason: 'holiday' };
     if (mm === 5 && dd === 5) return { key: 'childrens_day', label: STATES.childrens_day.label, birthdayNames: [], bdayText: '', date: ymd, reason: 'childrens_day' };
+    if (mm === 10 && dd === 9) return { key: 'hangul_day', label: STATES.hangul_day.label, birthdayNames: [], bdayText: '', date: ymd, reason: 'hangul_day' };
     return { key: 'default', label: STATES.default.label, birthdayNames: [], bdayText: '', date: ymd, reason: 'default' };
   }
 
