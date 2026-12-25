@@ -81,7 +81,8 @@
   };
   var CATEGORY_OPTIONS = [
     '식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유',
-    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원', '기타',
+    '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원',
+    '배달·외식', '구독·OTT', '통신비', '취미·레저', '운동·헬스', '미용·관리', '교육·자기계발', '육아·가족', '여행·숙박', '세금·금융', '업무·부업', '기타',
     '급여', '부수입·기타수입', '적금·청약', '청년미래적금', '청약', '투자·ISA', '이체'
   ];
   var METHOD_OPTIONS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
@@ -1882,7 +1883,7 @@
         inputHtml('사용처 / 내용', 'title', d.title || '', 'text', 'text') +
         inputHtml('금액 (원)', 'amount', d.amount || '', 'number', 'number') +
         inputHtml('날짜', 'date', d.date || todayIsoLocal(), 'date', 'text') +
-        selectHtml('카테고리', 'category', d.category || '기타', CATEGORY_OPTIONS) +
+        selectHtml('카테고리', 'category', d.category || '기타', allCategoryOptions()) +
         selectHtml('결제 방식', 'method', d.method || '신용카드', METHOD_OPTIONS) +
         selectHtml('누가 썼나요', 'who', d.who || ppl[0], own) +
         selectHtml('구분', 'type', d.type || '지출', ['지출', '수입', '저축·투자', '이체']) +
@@ -2334,6 +2335,15 @@
       }
     } catch (e) {}
     return false;
+  }
+  function allCategoryOptions() {
+    var list = CATEGORY_OPTIONS.slice();
+    try {
+      if (window.WooriAIApp && Array.isArray(window.WooriAIApp.categories)) {
+        window.WooriAIApp.categories.forEach(function (c) { if (c && c.name && list.indexOf(c.name) < 0) list.push(c.name); });
+      }
+    } catch (e) {}
+    return list;
   }
   function isValidLearnCategory(v) {
     var s = String(v || '').trim();

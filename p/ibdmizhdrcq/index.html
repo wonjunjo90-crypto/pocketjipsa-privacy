@@ -418,6 +418,42 @@
     color: var(--on-key);
   }
 
+  /* 🏷️ 지출 카테고리 선택 칩 (독립 필 스타일 · 모바일 폭에서 줄바꿈) */
+  .cat-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 2px 1px 4px;
+  }
+  .cat-chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #E1ECE6);
+    background: var(--card, #FFFFFF);
+    color: var(--text, #16241E);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background 120ms ease-out;
+  }
+  .cat-chip:active { transform: scale(.96); }
+  .cat-chip .cat-chip-ic { font-size: 13.5px; line-height: 1; }
+  .cat-chip.active {
+    background: #1F7A5C;
+    border-color: #1F7A5C;
+    color: #FFFFFF;
+    font-weight: 800;
+  }
   /* Transaction rows */
   .tx-groups {
     display: flex;
@@ -3561,8 +3597,9 @@
           <div id="fDateCalPop" style="display:none;margin-top:6px;"></div>
         </div>
       </div>
-      <div class="field-group">
-        <label class="field-label" for="fCat">카테고리</label>
+    </div>
+    <div class="field-group" id="fCatGroup">
+      <label class="field-label" for="fCat">카테고리</label>
         <select class="select" id="fCat">
           <option value="식비">식비</option>
           <option value="카페·간식">카페·간식</option>
@@ -3577,6 +3614,17 @@
           <option value="경조사·선물">경조사·선물</option>
           <option value="모임·회비">모임·회비</option>
           <option value="기부·후원">기부·후원</option>
+          <option value="배달·외식">배달·외식</option>
+          <option value="구독·OTT">구독·OTT</option>
+          <option value="통신비">통신비</option>
+          <option value="취미·레저">취미·레저</option>
+          <option value="운동·헬스">운동·헬스</option>
+          <option value="미용·관리">미용·관리</option>
+          <option value="교육·자기계발">교육·자기계발</option>
+          <option value="육아·가족">육아·가족</option>
+          <option value="여행·숙박">여행·숙박</option>
+          <option value="세금·금융">세금·금융</option>
+          <option value="업무·부업">업무·부업</option>
           <option value="기타">기타</option>
           <option value="급여">급여</option>
           <option value="부수입·기타수입">부수입·기타수입</option>
@@ -3586,7 +3634,7 @@
           <option value="투자·ISA">투자·ISA</option>
           <option value="이체">이체</option>
         </select>
-      </div>
+      <div class="cat-chip-grid" id="fCatChips" role="group" aria-label="지출 카테고리 선택"></div>
     </div>
 
     <div class="field-group" id="transferAccountGroup" style="display:none;">
@@ -4467,6 +4515,17 @@
     { name: '경조사·선물', color: '#805AD5', plan: '경조사·선물', icon: '🎁' },
     { name: '모임·회비', color: '#6366F1', plan: '기타', icon: '👥' },
     { name: '기부·후원', color: '#EC4899', plan: '기타', icon: '🤲' },
+    { name: '배달·외식', color: '#E67E22', plan: '식비·카페', icon: '🛵' },
+    { name: '구독·OTT', color: '#9333EA', plan: '생활·마트', icon: '🍿' },
+    { name: '통신비', color: '#0EA5E9', plan: '생활·마트', icon: '📱' },
+    { name: '취미·레저', color: '#65A30D', plan: '여가·문화', icon: '⛺' },
+    { name: '운동·헬스', color: '#0F766E', plan: '의료·건강', icon: '🏋️' },
+    { name: '미용·관리', color: '#DB2777', plan: '쇼핑', icon: '💇' },
+    { name: '교육·자기계발', color: '#4F46E5', plan: '기타', icon: '📚' },
+    { name: '육아·가족', color: '#F472B6', plan: '생활·마트', icon: '👶' },
+    { name: '여행·숙박', color: '#0891B2', plan: '여가·문화', icon: '✈️' },
+    { name: '세금·금융', color: '#334155', plan: '기타', icon: '🧾' },
+    { name: '업무·부업', color: '#B45309', plan: '기타', icon: '💼' },
     { name: '기타', color: '#718096', plan: '기타', icon: '📦' }
   ];
 
@@ -6881,9 +6940,42 @@
       b.classList.toggle('active', (b.dataset.fixed === 'true') === selectedFixed);
     });
     $('fixedToggleGroup').style.display = selectedType === '지출' ? 'block' : 'none';
+    syncCatChips();
     syncTransferUI();
   }
 
+  function buildCatChips() {
+    const grid = $('fCatChips');
+    if (!grid || grid.dataset.built === '1') return;
+    grid.innerHTML = CATEGORIES.map(c =>
+      `<button type="button" class="cat-chip" data-cat="${c.name}" aria-pressed="false" title="${c.name}">` +
+      `<span class="cat-chip-ic" aria-hidden="true">${c.icon || '🏷️'}</span><span>${c.name}</span></button>`
+    ).join('');
+    grid.dataset.built = '1';
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-chip');
+      if (!btn) return;
+      const sel = $('fCat');
+      sel.value = btn.dataset.cat;
+      if (typeof sel.onchange === 'function') sel.onchange();
+      syncCatChips();
+    });
+  }
+  function syncCatChips() {
+    const grid = $('fCatChips');
+    const sel = $('fCat');
+    if (!grid || !sel) return;
+    const isExpense = selectedType === '지출';
+    grid.style.display = isExpense ? 'flex' : 'none';
+    sel.style.display = isExpense ? 'none' : '';
+    if (!isExpense) return;
+    const cur = sel.value;
+    grid.querySelectorAll('.cat-chip').forEach(btn => {
+      const on = btn.dataset.cat === cur;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
   document.querySelectorAll('.seg-btn[data-fixed]').forEach(b => {
     b.onclick = () => {
       selectedFixed = b.dataset.fixed === 'true';
@@ -6895,6 +6987,7 @@
       selectedFixed = true;
       syncWhoBtns();
     }
+    syncCatChips();
   };
   document.querySelectorAll('.seg-btn[data-type]').forEach(b => {
     b.onclick = () => {
@@ -6922,6 +7015,7 @@
 
   $('prevMonth').onclick = () => changeLedgerMonth(-1);
   $('nextMonth').onclick = () => changeLedgerMonth(1);
+  buildCatChips();
   $('openAddBtn').onclick = () => openSheet(null);
   $('closeSheetBtn').onclick = closeSheet;
   $('sheetBackdrop').onclick = (e) => {
