@@ -1,12 +1,16 @@
 /* ============================================================
- * 포켓집사 — 🔔 문자/카톡 [공유]·붙여넣기로 결제 내역 1초 기록
+ * 포켓집사 — 🔔 상단 알림 자동 기입 · 문자/카톡 [공유] · 붙여넣기 결제 기록
  * ------------------------------------------------------------
- * - 문자·카톡·카드사/페이 앱의 결제 문구를 [공유] → 포켓집사 로 넘기거나
- *   앱 안에 붙여넣으면, AI 비용 0원 로컬 파서(무료 OCR 규칙 재활용)로
- *   금액·가맹점·날짜·결제수단을 뽑아 가계부에 기록한다.
- * - 안드로이드 알림 접근(알림 리스너 서비스)은 사용하지 않는다.
- *   (알림 접근 권한을 요청하지 않아 Play 프로텍트 설치 차단을 피한다)
- * - 공유·붙여넣기 문구는 외부 서버로 전송하지 않는다. 모든 인식은 기기 안에서만 처리.
+ * - (원준·은희 전용판) 안드로이드 알림 접근(NotificationListenerService)을 이용자가 직접 허용하면
+ *   상단에 뜰  섬섬여수페이 · 삼성월렛 · 우리WON뱅킹 · 카드/페이 / 문자·카톡 결제 알림을
+ *   앱이 열릴 때 읽어 가계부에 자동 기입한다.
+ * - [공유] → 포켓집사 텍스트와 붙여넣기는 알림 접근 없이도 동작한다 (10초 확인 팝업 / 붙여넣기 미리보기).
+ * - AI 비용 0원 로컬 파서(무료 OCR 규칙 재활용) — 🧠 학습 규칙(WooriAILearningRules)을
+ *   기본 키워드보다 먼저 조회해 AI 호출 없이 카테고리·결제수단을 그대로 적용한다.
+ * - 같은 날짜·같은 금액·같은 가맹점(주/㈜ 정규화 후 포함 관계)이 10분 안에 여러 경로로
+ *   들어오면(예: 삼성월렛 + 우리WON뱅킹 출금이 동시에) 1건만 기록한다.
+ * - 결제 취소 알림은 지출로 기입하지 않고 건너뛴다.
+ * - 알림·공유·붙여넣기 문구는 외부 서버로 전송하지 않는다. 모든 인식은 기기 안에서만 처리.
  * - READ_SMS(문자함 직접 읽기) 권한도 사용하지 않는다.
  * ============================================================ */
 (function () {
@@ -251,6 +255,128 @@
     return r;
   }
 
+  /* ------------------------------------------------------------
+   * 1-b. 실제 결제 알림 전용 포맷 (섬섬여수페이 · 삼성월렛 · 우리WON뱅킹 · 결제 취소)
+   * ------------------------------------------------------------ */
+  /** 가맹점 이름 정리 — 앞뒤 [ ]/공백 제거, 뒤에 붙은 지점 괄호(예: (시전동))만 떼고 "(주)" 법인 표기는 유지 */
+  function cleanNotifMerchant(s) {
+    var v = String(s == null ? '' : s).replace(/^[\s\[]+/, '').replace(/[\s\]]+$/, '').trim();
+    v = v.replace(/\s*\(([^)]*)\)\s*$/, function (m) { return /^\s*\(주\)\s*$/.test(m) ? '(주)' : ''; }).trim();
+    return v;
+  }
+  /** 동시 다발 중복 비교용 가맹점 핵심어 — (주)·㈜·주식회사·공백·기호를 빼고 비교 */
+  function normMerchantCore(s) {
+    return String(s == null ? '' : s).normalize('NFKC').toLowerCase()
+      .replace(/\(주\)|㈜|주식회사|\(유\)|\(합\)|유한회사/g, '')
+      .replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, '');
+  }
+  function sameMerchantCore(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.length < 2 || b.length < 2) return false;
+    return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
+  }
+
+  /**
+   * 실제 상단 알림 4종 전용 파서 (원준님 폰 캡처 기준)
+   *   1) 섬섬여수페이:  "섬섬여수페이 65,889원 결제..." / "결제가 완료되었습니다. 보람주유소] 65,889원 | 잔액 128,406원"
+   *   2) 삼성월렛:      "₩13,000 결제 완료" / "(주)아성다이소"
+   *   3) 우리WON뱅킹:   "우리WON뱅킹 입출금알림" / "[출금] (주)아성다이소 13,000원 1002-653-774***계좌 잔액 430,901원 12/25 1..."
+   *   4) 결제 취소:     "바로주유 취소" / "바로주유 결제가 취소되었습니다. 사용처 : 보람주유소(시전동), 휘발유 ..." → 지출 기입 제외
+   * 맞는 형식이 아니면 null을 돌려주고, 일반 파서 결과를 그대로 쓴다.
+   */
+  function parseStructuredNotification(text) {
+    var t = normText(String(text || ''));
+    if (!t) return null;
+    var lines = t.split(/\n+/).map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var flat = lines.join(' ');
+
+    // 4) 결제 취소 알림 — 지출로 기입하지 않는다
+    if (/(결제가?\s*취소|결제\s*취소|취소되었|취소\s*완료|승인\s*취소|매입\s*취소|부분\s*취소)/.test(flat) && !CANCEL_NOT_RE.test(flat)) {
+      var cm = /사용처\s*[:：]\s*([^\n,，]+)/.exec(flat);
+      var cmerchant = cm ? cleanNotifMerchant(cm[1]) : '';
+      if (!cmerchant) {
+        var tm = /^\s*([가-힣A-Za-z0-9]+)\s*취소\s*$/.exec(lines[0] || '');
+        if (tm) cmerchant = tm[1];
+      }
+      return { kind: 'cancel', cancel: true, merchant: cmerchant, amount: 0, noteBrand: '결제 취소' };
+    }
+
+    // 3) 지역화폐 페이 (섬섬여수페이 등): "보람주유소] 65,889원 | 잔액 128,406원"
+    var yeosuM = /([가-힣A-Za-z0-9()\s]{2,30})\]\s*([0-9][0-9,]*)\s*원\s*\|?\s*잔액\s*([0-9][0-9,]*)\s*원/.exec(flat);
+    var regionalWord = /(섬섬여수페이|여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|지역화폐|지역사랑상품권)/.exec(flat);
+    if (yeosuM && regionalWord) {
+      var yPay = /섬섬여수페이/.test(flat) ? '섬섬여수페이' : regionalWord[1];
+      return {
+        kind: 'regional', amount: parseInt(String(yeosuM[2]).replace(/[^0-9]/g, ''), 10) || 0,
+        merchant: cleanNotifMerchant(yeosuM[1]), payName: yPay, method: '지역화폐', direction: '지출', noteBrand: yPay
+      };
+    }
+
+    // 2) 삼성월렛 (Samsung Wallet/Pay): "₩13,000 결제 완료" / "(주)아성다이소"
+    var samsungAmt = /(?:₩|￦)\s*([0-9][0-9,]*)\s*(?:원)?\s*(?:결제|승인)\s*(?:완료|승인)?/.exec(flat);
+    var samsungWord = /(삼성\s*월렛|삼성\s*페이|Samsung\s*(?:Wallet|Pay))/i.test(flat);
+    var samsungTitleLike = false;
+    for (var si = 0; si < lines.length; si++) {
+      if (/^(?:₩|￦)\s*[0-9][0-9,]*\s*(?:원)?\s*(?:결제|승인)\s*(?:완료|승인)?[.…\s]*$/.test(lines[si])) { samsungTitleLike = true; break; }
+    }
+    if (samsungAmt && (samsungWord || samsungTitleLike)) {
+      var sMerch = '';
+      for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i];
+        if (/(?:₩|￦)|결제\s*완료|결제\s*승인|승인\s*완료|삼성\s*(?:월렛|페이)|Samsung\s*(?:Wallet|Pay)|^[0-9,.\s원]+$/i.test(ln)) continue;
+        if (!/[가-힣A-Za-z]{2,}/.test(ln)) continue;
+        sMerch = cleanNotifMerchant(ln);
+        break;
+      }
+      return {
+        kind: 'samsung', amount: parseInt(String(samsungAmt[1]).replace(/[^0-9]/g, ''), 10) || 0,
+        merchant: sMerch, payName: '삼성월렛', method: '간편결제(페이)', direction: '지출', noteBrand: '삼성월렛'
+      };
+    }
+
+    // 1) 우리WON뱅킹 입출금알림: "[출금] (주)아성다이소 13,000원 1002-653-774***계좌 잔액 430,901원 12/25 1..."
+    var wooriM = /\[(출금|입금)\]\s*(.+?)\s+([0-9][0-9,]*)\s*원/.exec(flat);
+    var wooriWord = /(우리\s*WON\s*뱅킹|우리WON뱅킹|우리\s*원\s*뱅킹|우리은행\s*(?:입출금|출금|입금))/.test(flat);
+    if (wooriM && wooriWord) {
+      var wDir = wooriM[1] === '입금' ? '수입' : '지출';
+      return {
+        kind: 'woori', amount: parseInt(String(wooriM[3]).replace(/[^0-9]/g, ''), 10) || 0,
+        merchant: cleanNotifMerchant(wooriM[2]), payName: '', method: '계좌이체', bankName: '우리은행',
+        direction: wDir, noteBrand: '우리은행 ' + (wDir === '수입' ? '계좌입금' : '계좌출금')
+      };
+    }
+    return null;
+  }
+
+  /* ------------------------------------------------------------
+   * 1-c. 🧠 학습 규칙(WooriAILearningRules) 공통 조회 — 키워드 사전보다 먼저
+   * ------------------------------------------------------------ */
+  function readNotifRules() {
+    var L = window.WooriAILearningRules;
+    if (L && typeof L.all === 'function') {
+      try { return L.all(); } catch (e) {}
+    }
+    var O = window.WooriFreeOCR;
+    if (O && typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function') {
+      try { return O.parseRuleObjects(O.readRulesFromStorage()); } catch (e2) {}
+    }
+    return [];
+  }
+  function findNotifLearned(text, merchant, field, validOptions, rules) {
+    var tn = normKey(text || ''), mn = normKey(merchant || '');
+    var rl = Array.isArray(rules) ? rules : readNotifRules();
+    var L = window.WooriAILearningRules;
+    if (L && typeof L.findLearned === 'function') {
+      try { return L.findLearned(tn, mn, field, validOptions, rl); } catch (e) {}
+    }
+    var O = window.WooriFreeOCR;
+    if (O && typeof O.findLearned === 'function') {
+      try { return O.findLearned(tn, mn, field, validOptions, rl); } catch (e2) {}
+    }
+    return null;
+  }
+
   function parsePaymentMessage(rawInput, opts) {
     opts = opts || {};
     var raw = String(rawInput == null ? '' : rawInput).trim();
@@ -267,13 +393,16 @@
       date: today, hasDate: false, type: '지출', direction: '지출', cancel: false, isCancel: false,
       method: '기타', payName: '', cardName: '', wallet: null, category: '기타', who: people[0] || '사용자 1',
       noteDraft: '', dedupeKey: '', rawKey: normKey(raw), canAutoAdd: false, amountScore: 0,
-      isTransfer: false, transferMeta: null
+      isTransfer: false, transferMeta: null, bankName: '', notifKind: '',
+      learnedMethod: null, learnedCategory: null
     };
     if (!text) return result;
 
-    var isCancel = detectCancel(text);
-    var isTransfer = !isCancel && detectTransfer(text);
-    var isDeposit = !isCancel && !isTransfer && detectDeposit(text);
+    // 실제 알림 4종 전용 포맷(섬섬여수페이 · 삼성월렛 · 우리WON뱅킹 · 결제 취소) 먼저 확인
+    var structured = parseStructuredNotification(text);
+    var isCancel = detectCancel(text) || !!(structured && structured.cancel);
+    var isTransfer = !isCancel && !(structured && structured.direction === '수입') && detectTransfer(text);
+    var isDeposit = !isCancel && !isTransfer && ((structured && structured.direction === '수입') || detectDeposit(text));
     var direction = isCancel ? '취소' : (isTransfer ? '이체' : (isDeposit ? '수입' : '지출'));
     var type = isTransfer ? '이체' : (isDeposit ? '수입' : '지출');
     var transferRecipient = isTransfer ? extractTransferRecipient(text) : '';
@@ -328,34 +457,58 @@
     if ((!method || method === '기타') && /(신용|카드|승인)/.test(text)) method = '신용카드';
     if (methods.indexOf(method) < 0) method = '기타';
 
-    // 🧠 학습 규칙(가맹점·카드 키워드 → 결제수단) 우선 — AI 호출 없이 0원으로 분류
-    var notifRules = [];
-    if (O && typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function') {
-      try { notifRules = O.parseRuleObjects(O.readRulesFromStorage()); } catch (eR) { notifRules = []; }
-    }
-    if (!isTransfer && !isDeposit && notifRules.length && typeof O.findLearned === 'function') {
-      try {
-        var learnedMethod = O.findLearned(normKey(text), normKey(merchant || ''), 'method', methods, notifRules);
-        if (learnedMethod && learnedMethod.result && methods.indexOf(learnedMethod.result) >= 0) {
-          method = learnedMethod.result;
-          result.learnedMethod = learnedMethod;
+    // 🔎 실제 알림 전용 포맷 결과 적용 (금액·가맹점·결제수단을 정확한 값으로 고정)
+    if (structured) {
+      result.notifKind = structured.kind || '';
+      if (structured.cancel) {
+        if (structured.merchant) merchant = structured.merchant;
+      } else {
+        if (structured.amount > 0) { amount = structured.amount; amountScore = 100; }
+        if (structured.merchant) merchant = structured.merchant;
+        if (structured.method) method = structured.method;
+        if (structured.payName) payName = structured.payName;
+        if (structured.cardName) cardName = structured.cardName;
+        if (structured.bankName) result.bankName = structured.bankName;
+        if (structured.direction === '수입') {
+          isTransfer = false; isDeposit = true; type = '수입'; direction = '수입'; method = '계좌이체';
+        } else if (structured.direction === '지출') {
+          isTransfer = false; isDeposit = false; type = '지출'; direction = '지출';
         }
-      } catch (eM) {}
+      }
     }
 
-    // 카테고리: 무료 OCR 규칙 분류 재사용 (학습 규칙 포함) — 이체는 예산 제외 '이체'로 고정
+    // 🧠 학습 규칙(🧠 ai_rule_* / ai_learning_rules)을 기본 키워드보다 먼저 조회 — AI 호출 없이 0원 분류
+    var notifRules = readNotifRules();
+    if (!isTransfer && !isDeposit && !isCancel) {
+      var learnedMethod = findNotifLearned(text, merchant || '', 'method', methods, notifRules);
+      if (learnedMethod && learnedMethod.result && methods.indexOf(learnedMethod.result) >= 0) {
+        method = learnedMethod.result;
+        result.learnedMethod = learnedMethod;
+      }
+    }
+
+    // 카테고리: 🧠 학습 규칙 최우선 → 없으면 무료 OCR 키워드 분류  — 이체는 예산 제외 '이체'로 고정
     var category = isTransfer ? '이체' : (isDeposit ? '부수입·기타수입' : '기타');
-    if (!isDeposit && !isTransfer && O && typeof O.classifyCategory === 'function') {
-      try {
-        var rules = notifRules.length ? notifRules : ((typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function')
-          ? O.parseRuleObjects(O.readRulesFromStorage()) : []);
-        var cls = O.classifyCategory((merchant || '') + '\n' + text, merchant || '', rules, categories);
-        if (cls && cls.category && categories.indexOf(cls.category) >= 0) category = cls.category;
-      } catch (e) {}
+    if (!isDeposit && !isTransfer && !isCancel) {
+      var learnedCat = findNotifLearned(text, merchant || '', 'category', categories, notifRules);
+      if (learnedCat && learnedCat.result && categories.indexOf(learnedCat.result) >= 0) {
+        category = learnedCat.result;
+        result.learnedCategory = learnedCat;
+      } else if (O && typeof O.classifyCategory === 'function') {
+        try {
+          var cls = O.classifyCategory((merchant || '') + '\n' + text, merchant || '', notifRules, categories);
+          if (cls && cls.category && categories.indexOf(cls.category) >= 0) category = cls.category;
+          if (cls && cls.byRule && cls.rule) result.learnedCategory = cls.rule;
+        } catch (e) {}
+      }
+    }
+    if (isCancel) {
+      // 결제 취소 알림은 지출로 기입하지 않는다 (미리보기에서만 보여 준다)
+      result.canAutoAdd = false;
     }
 
     var who = (ocr && ocr.who) ? ocr.who : (people[0] || '사용자 1');
-    var brand = isTransfer ? '계좌이체' : (payName || cardName || method);
+    var brand = isTransfer ? '계좌이체' : ((structured && structured.noteBrand) || payName || cardName || method);
     var noteDraft = isTransfer
       ? ((opts.source || '문자·알림') + ' · 계좌이체' + (transferRecipient ? ' → ' + transferRecipient : ''))
       : ((opts.source || '문자·알림') + ' · ' + brand);
@@ -377,6 +530,8 @@
     result.method = method;
     result.payName = payName;
     result.cardName = cardName;
+    result.bankName = result.bankName || '';
+    result.notifKind = result.notifKind || '';
     result.wallet = wallet;
     result.category = category;
     result.who = who;
@@ -411,11 +566,20 @@
     if (!p) return false;
     var now = nowMs || Date.now();
     var arr = pruneSeen(readSeen(), now);
+    var pAmt = Math.round(Number(p.amount) || 0);
+    var pCore = normMerchantCore(p.merchant || p.title || '');
+    var pDir = p.direction || p.type || '';
     for (var i = 0; i < arr.length; i++) {
       var x = arr[i];
       if (!x || (now - x.ts) > DEDUPE_WINDOW_MS) continue;
       if (x.k && p.dedupeKey && x.k === p.dedupeKey) return true;
       if (x.t && p.rawKey && x.t === p.rawKey) return true;
+      // 🔁 동시 다발 중복(예: 삼성월렛 13,000원 + 우리WON뱅킹 출금 13,000원) —
+      //    같은 날짜·같은 금액·유사 가맹점(주/㈜·공백 정규화 후 포함 관계)·같은 방향이면 1건만 기록
+      if (x.a && pAmt && Number(x.a) === pAmt && x.d && p.date && x.d === p.date) {
+        var dirOk = !x.dir || !pDir || x.dir === pDir;
+        if (dirOk && sameMerchantCore(x.m, pCore)) return true;
+      }
     }
     return false;
   }
@@ -423,7 +587,13 @@
     if (!p) return;
     var now = nowMs || Date.now();
     var arr = pruneSeen(readSeen(), now);
-    arr.push({ k: p.dedupeKey || '', t: p.rawKey || '', ts: now });
+    arr.push({
+      k: p.dedupeKey || '', t: p.rawKey || '', ts: now,
+      a: Math.round(Number(p.amount) || 0),
+      m: normMerchantCore(p.merchant || p.title || ''),
+      d: p.date || '',
+      dir: p.direction || p.type || ''
+    });
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(arr.slice(-80))); } catch (e) {}
   }
   function isAutoEnabled() {
@@ -579,6 +749,62 @@
   var _refreshing = false;
   var _shareConfirmQueue = [];
 
+  /* ------------------------------------------------------------
+   * 5-b. 🔔 상단 알림 자동 읽기 — NotificationListenerService 가 모은 결제 알림 큐 처리
+   * ------------------------------------------------------------
+   * · 상단 알림 접근 권한을 이용자가 직접 허용한 경우에만 네이티브가 결제 알림을 모아 둔다.
+   * · 결제 알림은 확인 팝업 없이 가계부에 자동 기입한다. (취소 알림은 제외)
+   * · 🧠 학습 규칙 → 카테고리·결제수단 우선 적용 · 10분 안 같은 날짜·금액·가맹점 중복은 1건만
+   */
+  var _refreshingQueue = false;
+  var _queueLastCount = 0;
+
+  function processQueueItem(item) {
+    var title = String((item && item.title) || '');
+    var text = String((item && item.text) || '');
+    var combined = (title ? title + '\n' : '') + text;
+    var parsed = parsePaymentMessage(combined, { source: '알림 자동 기입' });
+    if (!parsed.canAutoAdd) return { added: false, skipped: true, parsed: parsed };
+    if (isDuplicate(parsed)) return { added: false, dup: true, parsed: parsed };
+    var tx = addTxFromParsed(parsed, { note: parsed.noteDraft });
+    return { added: !!tx, parsed: parsed, tx: tx };
+  }
+
+  function refreshQueue(opts) {
+    if (!isAutoEnabled() && !(opts && opts.force)) return Promise.resolve(0);
+    if (_refreshingQueue) return Promise.resolve(0);
+    _refreshingQueue = true;
+    return callNative('getPendingNotifications', {}).then(function (res) {
+      var items = extractItems(res);
+      _queueLastCount = items.length;
+      if (!items.length) { _refreshingQueue = false; updateQueueNote(); return 0; }
+      items.sort(function (a, b) { return (Number(a.postedAt) || 0) - (Number(b.postedAt) || 0); });
+      var added = 0, dup = 0, skipped = 0;
+      for (var i = 0; i < items.length; i++) {
+        var r = processQueueItem(items[i]);
+        if (r.added) added++;
+        else if (r.dup) dup++;
+        else skipped++;
+      }
+      return callNative('clearPendingNotifications', {}).then(function () {
+        _queueLastCount = 0;
+        _refreshingQueue = false;
+        updateQueueNote();
+        if (added > 0) showToast('🔔 결제 알림 ' + added + '건 자동 기록됐어요');
+        else if (dup > 0) showToast('이미 10분 안에 기록한 같은 결제 알림이에요');
+        return added;
+      });
+    }).catch(function () { _refreshingQueue = false; return 0; });
+  }
+  function refreshNotifications(opts) { return refreshQueue(opts); }
+
+  function updateQueueNote(count) {
+    var el = $('notifQueueNote');
+    if (!el) return;
+    var n = typeof count === 'number' ? count : _queueLastCount;
+    el.textContent = n > 0 ? ('대기 중인 결제 알림 ' + n + '건이 있어요. 자동 기입을 켜 두면 앱을 열 때 바로 가계부에 반영돼요.') : '';
+  }
+
   function shareConfirmLabel(p) {
     var merch = String((p && (p.merchant || p.title)) || '결제').trim() || '결제';
     var amt = Math.round(Number(p && p.amount) || 0);
@@ -709,14 +935,22 @@
       '      <h3 class="sheet-title" id="notifLedgerTitle">🔔 알림 자동 기입 · 문자/카톡 붙여넣기</h3>' +
       '      <button type="button" class="icon-btn" id="notifLedgerCloseBtn" aria-label="닫기">✕</button>' +
       '    </div>' +
-      '    <div id="notifPrivacyNote" style="font-size:12px;line-height:1.5;background:var(--fill,#f3f4f6);border-radius:10px;padding:9px 11px;margin-bottom:10px;color:var(--quiet,#5B6170);">🔒 공유하거나 붙여넣은 문구는 외부 서버로 전송되지 않고 폰 안에서만 읽어요.</div>' +
+      '    <div id="notifPrivacyNote" style="font-size:12px;line-height:1.5;background:var(--fill,#f3f4f6);border-radius:10px;padding:9px 11px;margin-bottom:10px;color:var(--quiet,#5B6170);">🔒 상단 알림·공유·붙여넣은 문구는 외부 서버로 전송되지 않고 폰 안에서만 읽어요.</div>' +
+      '    <div id="notifAutoAccessBox" style="display:none;border:1px solid rgb(31 122 92 / .22);background:rgb(31 122 92 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;flex-direction:column;gap:6px;">' +
+      '      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+      '        <span id="notifAccessStatus" style="font-size:12.5px;font-weight:800;">상단 알림 자동 읽기 권한 확인 중…</span>' +
+      '        <button type="button" class="ghost-btn" id="notifAccessBtn" style="font-size:12px;font-weight:800;padding:6px 10px;border-radius:9px;">상단 알림 자동 읽기 권한 켜기</button>' +
+      '      </div>' +
+      '      <div style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">켜 두면 <b>섬섬여수페이 · 삼성월렛 · 우리WON뱅킹</b> 같은 결제 알림이 뜨자마자 가계부에 자동 기록돼요. 같은 결제가 두 번 떠도 <b>1건만</b> 기록하고 결제 취소 알림은 제외해요.</div>' +
+      '      <div id="notifQueueNote" style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);"></div>' +
+      '    </div>' +
       '    <div id="notifShareGuide" style="border:1px solid rgb(37 99 235 / .18);background:rgb(37 99 235 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px;">' +
       '      <div style="font-size:12.5px;font-weight:800;">💬 [공유] → 포켓집사 1초 기록 &amp; 문자/카톡 붙여넣기</div>' +
-      '      <div style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">카드 문자·카톡·페이 알림을 길게 눌러 <b>[공유] → 포켓집사</b>를 고르면 인식한 뒤 <b>“○○○ 12,500원, 가계부에 등록할까요?”</b> 확인 팝업이 떠요. <b>[등록]</b>을 누를 때만 저장돼요. 복사한 문구는 아래에 붙여넣어도 돼요. (알림 접근 권한은 필요 없어요)</div>' +
+      '      <div style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">카드 문자·카톡·페이 알림을 길게 눌러 <b>[공유] → 포켓집사</b>를 고르면 인식한 뒤 <b>“○○○ 12,500원, 가계부에 등록할까요?”</b> 확인 팝업이 떠요. <b>[등록]</b>을 누를 때만 저장돼요. 복사한 문구는 아래에 붙여넣어도 돼요. (상단 알림 자동 읽기를 안 켜도 [공유]·붙여넣기로 바로 기록돼요)</div>' +
       '      <div id="notifTransferHint" style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">💸 <b>토스뱅크·카카오뱅크 등 은행 이체 완료 알림</b>이나 <b>"아내에게 50만원 보냄" 같은 카톡 이체 메모</b>는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요.</div>' +
       '    </div>' +
       '    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer;">' +
-      '      <input type="checkbox" id="notifAutoToggle" checked style="width:18px;height:18px;"> 문자·카톡 공유 문구 자동 인식 (공유 시 등록 전 확인 팝업) · 붙여넣기 자동 인식' +
+      '      <input type="checkbox" id="notifAutoToggle" checked style="width:18px;height:18px;"> 상단 알림·문자·카톡 자동 인식 (공유는 등록 전 확인 팝업) · 붙여넣기 자동 인식' +
       '    </label>' +
       '    <label class="field-label" for="notifPasteInput">문자 · 카톡 · 카드/페이 앱 알림 내용 붙여넣기</label>' +
       '    <textarea class="input" id="notifPasteInput" rows="4" placeholder="[Web발신] 신한카드(1234) 12/23 14:32 15,000원 일시불 스타벅스 승인" style="width:100%;min-height:86px;resize:vertical;line-height:1.45;margin-bottom:8px;"></textarea>' +
@@ -772,6 +1006,49 @@
     };
     if ($('notifPasteInput')) $('notifPasteInput').oninput = function () { onPasteInput(); };
     if ($('notifRegisterBtn')) $('notifRegisterBtn').onclick = onRegisterClick;
+    if ($('notifAccessBtn')) $('notifAccessBtn').onclick = onAccessClick;
+  }
+
+  /* ------------------------------------------------------------
+   * 6-b. 상단 알림 자동 읽기(NotificationListenerService) 권한 상태·설정 이동
+   *   · Android 앱에서만 표시한다 (아이폰 PWA·웹은 숨김)
+   * ------------------------------------------------------------ */
+  function notifNativeAvailable() {
+    var plug = nativePlugin();
+    return !!(plug || (window.Capacitor && typeof window.Capacitor.nativePromise === 'function'));
+  }
+
+  function refreshAccessStatus() {
+    var box = $('notifAutoAccessBox');
+    var el = $('notifAccessStatus');
+    var btn = $('notifAccessBtn');
+    if (!box && !el) return;
+    if (!notifNativeAvailable()) {
+      if (box) box.style.display = 'none';
+      return;
+    }
+    if (box) box.style.display = 'flex';
+    if (el) { el.textContent = '상단 알림 자동 읽기 권한 확인 중…'; el.style.color = 'var(--quiet,#5B6170)'; }
+    callNative('hasNotificationListenerPermission', {}).then(function (res) {
+      var granted = !!((res && (res.enabled === true || res.granted === true)));
+      if (el) {
+        el.textContent = granted ? '✅ 상단 알림 자동 읽기 켜짐 · 결제 알림을 자동으로 기록해요' : '🔕 상단 알림 자동 읽기 꺼짐 · 권한을 켜면 자동 기록돼요';
+        el.style.color = granted ? 'var(--green,#157A5B)' : 'var(--accent,#C9552F)';
+      }
+      if (btn) btn.textContent = granted ? '설정에서 권한 확인' : '상단 알림 자동 읽기 권한 켜기';
+    }).catch(function () {});
+  }
+
+  function onAccessClick() {
+    if (!notifNativeAvailable()) {
+      showToast('상단 알림 자동 읽기는 Android 앱에서만 켤 수 있어요');
+      return;
+    }
+    callNative('openNotificationListenerSettings', {}).then(function () {
+      showToast('설정에서 포켓집사의 상단 알림 자동 읽기를 켜 주세요');
+    }).catch(function () {
+      showToast('알림 접근 설정을 열지 못했어요');
+    });
   }
 
   function notifCategoryList() {
@@ -834,6 +1111,15 @@
     if (!isAutoEnabled() && $('notifAutoToggle')) $('notifAutoToggle').checked = false;
     else if ($('notifAutoToggle')) $('notifAutoToggle').checked = isAutoEnabled();
     refreshSelectOptions();
+    refreshAccessStatus();
+    updateQueueNote();
+    try {
+      callNative('getPendingNotifications', {}).then(function (res) {
+        var items = extractItems(res);
+        _queueLastCount = items.length;
+        updateQueueNote(items.length);
+      }).catch(function () {});
+    } catch (e) {}
     if (typeof prefillText === 'string') {
       if ($('notifPasteInput')) $('notifPasteInput').value = prefillText;
     }
@@ -911,6 +1197,14 @@
         category = '이체';
         if (!method || method === '기타') method = '계좌이체';
       }
+      // 🕒 붙여넣기·수동 입력도 알림·공유와 같은 10분 중복 방지 기준을 적용한다
+      var dupProbe = {
+        amount: amount, date: date, merchant: title, title: title,
+        direction: (type === '수입' ? '수입' : (type === '이체' ? '이체' : '지출')),
+        dedupeKey: (parsed && Math.round(Number(parsed.amount) || 0) === amount && String(parsed.title || '') === title) ? (parsed.dedupeKey || '') : '',
+        rawKey: ''
+      };
+      if (isDuplicate(dupProbe)) { showToast('이미 10분 안에 등록한 같은 결제예요'); return; }
       var tx = addTxFromParsed(parsed, {
         title: title, amount: amount, date: date, category: category, method: method,
         type: type, who: who, note: note
@@ -948,10 +1242,11 @@
   }
 
   /* ------------------------------------------------------------
-   * 7. 초기화 · 폴링 (앱이 다시 보일 때 [공유]로 넘어온 텍스트 확인)
+   * 7. 초기화 · 폴링 (앱이 다시 보일 때 상단 알림 큐·[공유] 텍스트 확인)
    * ------------------------------------------------------------ */
   function poll() {
     if (document.visibilityState && document.visibilityState !== 'visible') return;
+    refreshQueue();
     refreshShared();
   }
 
@@ -973,6 +1268,7 @@
         }
       }).catch(function () {});
     } catch (e) {}
+    refreshAccessStatus();
     document.addEventListener('visibilitychange', poll);
     window.addEventListener('focus', poll);
     setTimeout(poll, 250);
@@ -980,15 +1276,20 @@
   }
 
   window.WooriNotificationLedger = {
-    version: '1.1.0',
+    version: '1.2.0',
     DEDUPE_WINDOW_MS: DEDUPE_WINDOW_MS,
     parsePaymentMessage: parsePaymentMessage,
+    parseStructuredNotification: parseStructuredNotification,
     addTxFromParsed: addTxFromParsed,
     isDuplicate: isDuplicate,
     markSeen: markSeen,
     isAutoEnabled: isAutoEnabled,
     setAutoEnabled: setAutoEnabled,
     refreshShared: refreshShared,
+    refreshQueue: refreshQueue,
+    refreshNotifications: refreshNotifications,
+    processQueueItem: processQueueItem,
+    refreshAccessStatus: refreshAccessStatus,
     shareConfirmOk: shareConfirmOk,
     shareConfirmCancel: shareConfirmCancel,
     shareConfirmQueue: function () { return _shareConfirmQueue.slice(); },
@@ -1001,7 +1302,9 @@
       extractMerchantFallback: extractMerchantFallback,
       extractItems: extractItems,
       walletList: walletList,
-      deductWallet: deductWallet
+      deductWallet: deductWallet,
+      normMerchantCore: normMerchantCore,
+      sameMerchantCore: sameMerchantCore
     }
   };
 

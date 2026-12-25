@@ -575,6 +575,9 @@
   //    (예: "비타민D" → med, "삼겹살" → fridge:freezer, "세탁세제" → pantry:laundry, "냉동만두" → fridge:freezer)
   var LEARNED_TAB_RE = /^(fridge|pantry|med|gamja|home|subs|asset|events|car)(?::\s*([a-z_]+))?$/;
   function findLearnedTabRule(text, parsedRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)이 있으면 그쪽 기준으로 먼저 조회한다 (모든 0원 경로 공통 최우선)
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.findTabRule === 'function') { try { return _L.findTabRule(text, parsedRules); } catch (e0) {} }
     var tNorm = normKey(text || '');
     if (!tNorm || !parsedRules || !parsedRules.length) return null;
     var best = null;
@@ -839,6 +842,9 @@
    * 2. ai_rule_* 학습 규칙 읽기 · 적용
    * ------------------------------------------------------------ */
   function parseRuleObjects(rawRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)에 위임 — ai_rule_* + ai_learning_rules 모두 해석
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.parseRuleObjects === 'function') { try { return _L.parseRuleObjects(rawRules); } catch (e0) {} }
     var out = [];
     (rawRules || []).forEach(function (r, idx) {
       if (!r) return;
@@ -884,6 +890,9 @@
   }
 
   function findLearned(textNorm, merchantNorm, field, validOptions, parsedRules) {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)에 위임 — 카테고리·결제수단·결제자 모두 같은 기준
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.findLearned === 'function') { try { return _L.findLearned(textNorm, merchantNorm, field, validOptions, parsedRules); } catch (e0) {} }
     var best = null;
     for (var i = 0; i < parsedRules.length; i++) {
       var r = parsedRules[i];
@@ -903,6 +912,9 @@
   }
 
   function readRulesFromStorage() {
+    // 🧠 공통 학습 규칙 모듈(ai-learning-rules.js)이 ai_rule_* 와 ai_learning_rules 를 함께 읽는다
+    var _L = window.WooriAILearningRules;
+    if (_L && typeof _L.readRawRules === 'function') { try { return _L.readRawRules(); } catch (e0) {} }
     var out = [];
     try {
       var LS = window.localStorage;
