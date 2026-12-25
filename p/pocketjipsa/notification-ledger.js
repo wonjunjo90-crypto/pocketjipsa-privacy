@@ -1,0 +1,1010 @@
+/* ============================================================
+ * 포켓집사 — 🔔 문자/카톡 [공유]·붙여넣기로 결제 내역 1초 기록
+ * ------------------------------------------------------------
+ * - 문자·카톡·카드사/페이 앱의 결제 문구를 [공유] → 포켓집사 로 넘기거나
+ *   앱 안에 붙여넣으면, AI 비용 0원 로컬 파서(무료 OCR 규칙 재활용)로
+ *   금액·가맹점·날짜·결제수단을 뽑아 가계부에 기록한다.
+ * - 안드로이드 알림 접근(알림 리스너 서비스)은 사용하지 않는다.
+ *   (알림 접근 권한을 요청하지 않아 Play 프로텍트 설치 차단을 피한다)
+ * - 공유·붙여넣기 문구는 외부 서버로 전송하지 않는다. 모든 인식은 기기 안에서만 처리.
+ * - READ_SMS(문자함 직접 읽기) 권한도 사용하지 않는다.
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var AUTO_KEY = 'notif_auto_enabled';
+  var SEEN_KEY = 'notif_ledger_seen_v1';
+  var DEDUPE_WINDOW_MS = 10 * 60 * 1000; // 10분 안의 같은 문구/같은 금액+가맹점 중복 방지
+  var POLL_MS = 2500;
+
+  var DEFAULT_CATEGORIES = ['식비', '카페·간식', '생활·마트', '반려동물', '고정비', '용돈', '쇼핑', '교통·주유', '여가·문화', '의료·건강', '경조사·선물', '모임·회비', '기부·후원', '기타'];
+  var DEFAULT_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
+  var INCOME_CATEGORIES = ['급여', '부수입·기타수입'];
+
+  var NOISE_WORDS = /^(승인|승인취소|결제|결제취소|취소|출금|입금|이체|충전|사용|잔액|누적|포인트|적립|일시불|할부|체크|카드|페이|금액|승인금액|결제금액|사용금액|출금금액|입금금액|취소금액|잔여|한도|완료|정상|성공|알림|내역|거래|송금|예약|자동이체|매출|승인번호|가맹점|가맹점명|전표|Web발신|국제발신|국외발신|광고|알림톡|은행|계좌|통장|잔고|입출금|이용|이용금액|받은|보낸|정기|CMS|카드승인|카드결제|결제완료|승인완료|입금완료|출금완료|사용완료|취소완료|부분취소|환불|포인트결제|머니|선불|후불|신용|체크카드|신용카드|입금자|보낸사람|받는사람|메시지|문자|가맹점명|승인일시|거래일시|일시|가맹|이용내역|거래내역|입출금내역|결제내역|카드내역)$/;
+  var BRAND_RE = /^(신한카드|신한체크|삼성카드|현대카드|KB국민카드|국민카드|KB카드|롯데카드|하나카드|우리카드|BC카드|비씨카드|NH농협카드|농협카드|씨티카드|카카오뱅크카드|케이뱅크카드|토스뱅크카드|현대체크|트래블로그|신한|삼성|현대|국민|KB|롯데|하나|우리|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|신한은행|국민은행|하나은행|우리은행|농협은행|기업은행|IBK기업은행|IBK|카카오페이|네이버페이|토스페이|여수페이|섬섬여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|온누리|지역화폐|지역사랑상품권|사랑상품권|지역사랑카드|삼성페이|애플페이|페이코|케이페이|K페이|쿠페이|쿠페이머니|쿠팡페이|스타벅스카드|스타벅스\s*카드|페이)$/i;
+  var BALANCE_MARK_RE = /^(잔액|잔여|한도|누적|포인트|적립|캐시백|잔고)$/;
+  var CANCEL_RE = /(승인\s*취소|결제\s*취소|매입\s*취소|취소\s*완료|취소\s*됨|승인취소|결제취소|부분\s*취소|부분취소|취소\s*금액|취소)/;
+  var CANCEL_NOT_RE = /(취소\s*불가|취소\s*수수료|취소\s*안내)/;
+  var DEPOSIT_RE = /(입금|입금\s*완료|받은\s*돈|송금\s*받|환불\s*완료|충전\s*완료)/;
+  var SPEND_RE = /(승인|결제|출금|사용|차감|구매|이체\s*완료|자동이체)/;
+  // 🔄 이체 자동 구분: 은행 이체 완료 알림·카톡 이체 메모("아내에게 50만원 보냄", "OO에게 30만원 이체")
+  var TRANSFER_RECIPIENT_RE = /([가-힣A-Za-z0-9]{1,12})(?:에게|께|한테)/;
+  var TRANSFER_WORD_RE = /(이체|송금|보냄|보냈|보내|전달)/;
+  var TRANSFER_DONE_RE = /(이체\s*완료|이체가\s*완료|이체되었|이체\s*됐|송금\s*완료|송금했|송금되었|보냈습니다|보냈어요|이체했습니다)/;
+  var BANK_CTX_RE = /(은행|뱅크|계좌|통장|잔액|잔고|토스뱅크|카카오뱅크|케이뱅크|카뱅|토스|국민|신한|하나|우리|농협|IBK|기업은행)/;
+  var CARDISH_RE = /(카드\s*승인|승인\s*완료|일시불|할부|가맹점|매출|체크카드|신용카드|결제\s*완료|페이\s*결제|자동이체\s*결제)/;
+
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function base36() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function normKey(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, '');
+  }
+  function normText(s) {
+    return String(s == null ? '' : s).normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' ');
+  }
+  function peopleList() {
+    try {
+      var h = window.WooriAppHooks;
+      if (h && Array.isArray(h.people) && h.people.length) return h.people.slice();
+      var ai = window.WooriAIApp;
+      if (ai && Array.isArray(ai.people) && ai.people.length) return ai.people.slice();
+      var raw = localStorage.getItem('people_names');
+      if (raw) { var arr = JSON.parse(raw); if (Array.isArray(arr) && arr.length) return arr; }
+    } catch (e) {}
+    return ['사용자 1', '사용자 2'];
+  }
+  function categoryList() {
+    try {
+      var h = window.WooriAppHooks;
+      if (h && Array.isArray(h.categories) && h.categories.length) return h.categories.slice();
+      var ai = window.WooriAIApp;
+      if (ai && Array.isArray(ai.categories) && ai.categories.length) {
+        return ai.categories.map(function (c) { return typeof c === 'string' ? c : c.name; }).filter(Boolean);
+      }
+    } catch (e) {}
+    return DEFAULT_CATEGORIES.slice();
+  }
+  function methodList() {
+    try {
+      var h = window.WooriAppHooks;
+      if (h && Array.isArray(h.methods) && h.methods.length) return h.methods.slice();
+      var ai = window.WooriAIApp;
+      if (ai && Array.isArray(ai.methods) && ai.methods.length) {
+        return ai.methods.map(function (m) { return typeof m === 'string' ? m : m.name; }).filter(Boolean);
+      }
+    } catch (e) {}
+    return DEFAULT_METHODS.slice();
+  }
+  function walletList() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('pay_wallet_') !== 0) continue;
+        try {
+          var w = JSON.parse(localStorage.getItem(k));
+          if (w && w.name) out.push({ key: k, name: String(w.name), owner: String(w.owner || '공동'), balance: Number(w.balance) || 0 });
+        } catch (e2) {}
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  /* ------------------------------------------------------------
+   * 1. 로컬 파서 (무료 OCR 규칙 재활용 + 문자/알림 전용 보강)
+   * ------------------------------------------------------------ */
+  function extractDateFallback(raw, today) {
+    var s = String(raw || '');
+    var t = /^(\d{4})-(\d{2})-(\d{2})$/.test(today || '') ? today : todayStr();
+    var tm = t.split('-').map(Number);
+    var y = tm[0], m = 0, d = 0;
+    var mm;
+    if ((mm = /(20\d{2})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/.exec(s))) {
+      y = +mm[1]; m = +mm[2]; d = +mm[3];
+    } else if ((mm = /(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/.exec(s))) {
+      y = +mm[1]; m = +mm[2]; d = +mm[3];
+    } else if ((mm = /(\d{1,2})월\s*(\d{1,2})일/.exec(s))) {
+      m = +mm[1]; d = +mm[2];
+    } else if ((mm = /(?:^|[^\d])(\d{1,2})[\/\-](\d{1,2})(?=[^\d]|$)/.exec(s))) {
+      // 12/23 처럼 월/일만 있는 문자 (금액·전화번호의 '-' 는 제외)
+      if (mm[0].indexOf('/') >= 0 || (mm[1].length <= 2 && mm[2].length <= 2 && (+mm[1] >= 1 && +mm[1] <= 12 && +mm[2] >= 1 && +mm[2] <= 31))) {
+        m = +mm[1]; d = +mm[2];
+      }
+    } else if ((mm = /(?:^|[^\d])(\d{2})[.](\d{1,2})[.](\d{1,2})(?=[^\d]|$)/.exec(s))) {
+      y = 2000 + (+mm[1]); m = +mm[2]; d = +mm[3];
+    }
+    if (!m || !d || m < 1 || m > 12 || d < 1 || d > 31) return '';
+    var dt = new Date(y, m - 1, d);
+    if (dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+    // 월/일만 있어 올해로 잡았는데 미래 날짜면 작년(12→1월 경계)으로 본다
+    if (!/(20\d{2})[.\-\/]/.test(s) && !/\d{4}년/.test(s) && !/^(\d{2})[.]/.test(s)) {
+      var now = new Date();
+      if (dt.getTime() > now.getTime() + 2 * 24 * 3600 * 1000) dt.setFullYear(now.getFullYear() - 1);
+    }
+    return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+  }
+
+  function extractAmountFallback(raw) {
+    // "14:32 500,000원" 처럼 시각 뒤에 붙은 금액이 "32 500,000" 으로 잘못 묶이지 않게 시각(HH:MM)을 먼저 지운다.
+    var s = normText(raw).replace(/(?:^|[^0-9])\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
+    var re = /(?:₩\s*)?([0-9]{1,3}(?:[,\s][0-9]{3})+|[0-9]{4,})\s*원/g;
+    var best = null, m;
+    function consider(val, idx, len, extra) {
+      if (!val) return;
+      var before = s.slice(Math.max(0, idx - 14), idx);
+      var after = s.slice(idx + len, idx + len + 8);
+      var score = 0;
+      if (/(잔액|잔여|한도|누적|포인트|적립|캐시백|할인|부가세|공급가액|수수료|세액)\s*$/.test(before)) score -= 25;
+      if (/(승인|결제|출금|입금|사용|충전|취소|이체|송금|차감|금액)\s*$/.test(before)) score += 20;
+      if (/(승인|결제|출금|입금|사용|충전|취소|이체|송금|차감)/.test(before)) score += 8;
+      if (/^\s*(승인|결제|출금|입금|사용|취소|송금|이체)/.test(after)) score += 5;
+      if (/^\s*(잔액|잔여|한도)/.test(after)) score -= 15;
+      score += (extra || 0);
+      if (!best || score > best.score) best = { value: val, score: score, index: idx };
+    }
+    while ((m = re.exec(s))) {
+      consider(Number(String(m[1]).replace(/[^\d]/g, '')) || 0, m.index, m[0].length, 0);
+    }
+    // "50만원", "30만 원", "1.5만원" 도 금액으로 읽는다 (카톡 이체 메모 예: "아내에게 50만원 보냄")
+    var reMan = /([0-9]+(?:\.[0-9]+)?)\s*만\s*원?/g;
+    while ((m = reMan.exec(s))) {
+      consider(Math.round((Number(m[1]) || 0) * 10000), m.index, m[0].length, 4);
+    }
+    return best || { value: 0, score: 0, index: -1 };
+  }
+
+  function isNoiseToken(tok, people) {
+    if (!tok) return true;
+    var t = String(tok).replace(/^[\[\(\{<"'·•\-]+|[\]\)\}>"'·•,;:!?]+$/g, '').trim();
+    if (!t) return true;
+    if (/^[\d,.\-\/:*₩]+$/.test(t)) return true;
+    if (/\*{2,}/.test(t) || /^\d{4}-\d{2,}/.test(t)) return true;
+    if (/원$/.test(t) && /\d/.test(t)) return true;
+    if (/(\d{1,2}월\s*\d{1,2}일)/.test(t)) return true;
+    if (NOISE_WORDS.test(t)) return true;
+    if (BRAND_RE.test(t)) return true;
+    for (var i = 0; i < (people || []).length; i++) {
+      if (t === String(people[i])) return true;
+    }
+    if (!/[가-힣]{2,}|[A-Za-z]{2,}/.test(t)) return true;
+    return false;
+  }
+
+  function extractMerchantFallback(raw, people) {
+    var s = normText(raw);
+    s = s.replace(/\[(Web\s*발신|Web발신|국제발신|국외발신|광고|알림|자동)\]/gi, ' ')
+         .replace(/\((광고|AD|ad)\)/g, ' ');
+    var tokens = s.split(/\s+/).filter(Boolean);
+    if (!tokens.length) return '';
+    // 금액 토큰 위치 찾기 (첫 번째 주요 금액)
+    var amountIdx = -1;
+    for (var i = 0; i < tokens.length; i++) {
+      var tk = tokens[i].replace(/^[\[\(\{<"'·•\-]+|[\]\)\}>"'·•,;:!?]+$/g, '');
+      if (/(?:₩)?[0-9][0-9,\.]*원$/.test(tk) || /^[0-9]{1,3}(,[0-9]{3})+$/.test(tk) && /원/.test(tokens[i + 1] || '')) {
+        // 잔액/포인트/할인 같은 금액은 건너뜀
+        var prev = tokens[i - 1] || '';
+        if (/(잔액|잔여|한도|누적|포인트|적립|캐시백|할인)\s*$/.test(prev)) continue;
+        amountIdx = i; break;
+      }
+    }
+    function cleanTok(t) {
+      return String(t || '').replace(/^[\[\(\{<"'·•\-]+|[\]\)\}>"'·•,;:!?]+$/g, '').trim();
+    }
+    function collect(start, step) {
+      var out = [];
+      for (var j = start; j >= 0 && j < tokens.length && out.length < 3; j += step) {
+        var t = cleanTok(tokens[j]);
+        if (!t) continue;
+        if (BALANCE_MARK_RE.test(t) && out.length) break;
+        if (isNoiseToken(t, people)) continue;
+        if (amountIdx >= 0 && j !== amountIdx && /(?:₩)?[0-9][0-9,\.]*원$/.test(t)) {
+          if (out.length) break;
+          continue;
+        }
+        if (/^\d{1,2}[\/\-]\d{1,2}$/.test(t) || /^\d{1,2}:\d{2}/.test(t)) continue;
+        out.push(t);
+      }
+      return out;
+    }
+    var after = amountIdx >= 0 ? collect(amountIdx + 1, 1) : [];
+    if (after.length) return after.join(' ');
+    // 금액 뒤에 없으면 금액 앞쪽에서 가맹점 후보 찾기 (뒤에서부터)
+    var before = amountIdx >= 0 ? collect(amountIdx - 1, -1).reverse() : collect(tokens.length - 1, -1).reverse();
+    if (before.length) return before.slice(-3).join(' ');
+    return '';
+  }
+
+  function detectCancel(s) {
+    return CANCEL_RE.test(s) && !CANCEL_NOT_RE.test(s);
+  }
+  function detectDeposit(s) {
+    return DEPOSIT_RE.test(s) && !SPEND_RE.test(s);
+  }
+  function detectTransfer(s) {
+    var t = normText(s);
+    if (CARDISH_RE.test(t)) return false;
+    var hasRecipient = TRANSFER_RECIPIENT_RE.test(t);
+    var hasWord = TRANSFER_WORD_RE.test(t);
+    // 1) 사람에게 보낸 이체 메모: "아내에게 50만원 보냄", "OO에게 30만원 이체", "엄마한테 10만원 송금"
+    if (hasRecipient && hasWord) return true;
+    if (hasRecipient && /[0-9]/.test(t) && /(입금|받|보내|전달)/.test(t) && !/(승인|결제|가맹점)/.test(t)) return true;
+    // 2) 은행 이체 완료 알림: "토스뱅크 이체 완료", "카카오뱅크 500,000원 출금이체", "신한은행 30만원 송금 완료"
+    if (/이체/.test(t) && BANK_CTX_RE.test(t) && !/(승인|결제|자동이체\s*결제)/.test(t)) return true;
+    if (TRANSFER_DONE_RE.test(t) && !/(카드|승인|결제|가맹점)/.test(t)) return true;
+    return false;
+  }
+  function extractTransferRecipient(s) {
+    var m = TRANSFER_RECIPIENT_RE.exec(normText(s));
+    if (!m) return '';
+    var r = String(m[1] || '').trim();
+    if (!r || /(잔액|계좌|통장|카드|이체|송금|당일|매월|자동|은행|뱅크)/.test(r)) return '';
+    return r;
+  }
+
+  function parsePaymentMessage(rawInput, opts) {
+    opts = opts || {};
+    var raw = String(rawInput == null ? '' : rawInput).trim();
+    var text = normText(raw);
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(opts.today || '') ? opts.today : todayStr();
+    var people = Array.isArray(opts.people) && opts.people.length ? opts.people : peopleList();
+    var wallets = Array.isArray(opts.wallets) ? opts.wallets : walletList();
+    var categories = Array.isArray(opts.categories) && opts.categories.length ? opts.categories : categoryList();
+    var methods = Array.isArray(opts.methods) && opts.methods.length ? opts.methods : methodList();
+    var O = window.WooriFreeOCR;
+
+    var result = {
+      ok: false, raw: raw, source: opts.source || '문자·알림', amount: 0, merchant: '', title: '',
+      date: today, hasDate: false, type: '지출', direction: '지출', cancel: false, isCancel: false,
+      method: '기타', payName: '', cardName: '', wallet: null, category: '기타', who: people[0] || '사용자 1',
+      noteDraft: '', dedupeKey: '', rawKey: normKey(raw), canAutoAdd: false, amountScore: 0,
+      isTransfer: false, transferMeta: null
+    };
+    if (!text) return result;
+
+    var isCancel = detectCancel(text);
+    var isTransfer = !isCancel && detectTransfer(text);
+    var isDeposit = !isCancel && !isTransfer && detectDeposit(text);
+    var direction = isCancel ? '취소' : (isTransfer ? '이체' : (isDeposit ? '수입' : '지출'));
+    var type = isTransfer ? '이체' : (isDeposit ? '수입' : '지출');
+    var transferRecipient = isTransfer ? extractTransferRecipient(text) : '';
+
+    var ocr = null;
+    if (O && typeof O.parsePaymentText === 'function') {
+      try { ocr = O.parsePaymentText(text, { today: today, people: people, wallets: wallets }); } catch (e) { ocr = null; }
+    }
+    var amtFallback = extractAmountFallback(text);
+    var amount = 0, amountScore = 0;
+    if (ocr && ocr.amount > 0) {
+      amount = Number(ocr.amount) || 0;
+      amountScore = Number(ocr.amountScore) || 0;
+    }
+    if (amtFallback.value > 0 && (!amount || (amountScore < 0 && amtFallback.score > amountScore) || (amtFallback.value !== amount && amtFallback.score >= 15 && amountScore < 15))) {
+      amount = amtFallback.value;
+      amountScore = amtFallback.score;
+    }
+    if (!amount && ocr && ocr.amount > 0) amount = ocr.amount;
+
+    var merchant = extractMerchantFallback(text, people);
+    if (!merchant && ocr && ocr.merchant) merchant = String(ocr.merchant).trim();
+    // 'OO페이/카드 결제' 외에 남는 게 없으면 상호명을 비워 둔다 (임의 생성 금지)
+    if (merchant && BRAND_RE.test(merchant)) merchant = '';
+
+    var date = (ocr && ocr.date && /^\d{4}-\d{2}-\d{2}$/.test(ocr.date)) ? ocr.date : '';
+    var hasDate = !!date;
+    if (!date) date = extractDateFallback(text, today);
+    if (date && date !== today) hasDate = true;
+
+    var method = (ocr && ocr.method) ? ocr.method : '기타';
+    var payName = (ocr && ocr.payName) ? String(ocr.payName) : '';
+    var cardName = (ocr && ocr.cardName) ? String(ocr.cardName) : '';
+    var wallet = (ocr && ocr.wallet) ? ocr.wallet : null;
+
+    // 지역화폐·간편결제·카드 보정
+    var compact = normKey(text);
+    if (!payName) {
+      var regional = /(여수페이|섬섬여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|지역화폐|지역사랑상품권|지역사랑카드)/;
+      var rm = regional.exec(text);
+      if (rm) { payName = rm[1]; method = '지역화폐'; }
+    }
+    if (payName) {
+      if (/(여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리|지역화폐|지역사랑|사랑상품권)/.test(payName)) method = '지역화폐';
+      else if (/(카카오페이|네이버페이|토스페이|쿠페이|페이코|삼성페이|애플페이|케이페이|K페이|스타벅스)/.test(payName)) method = '간편결제(페이)';
+    }
+    if (cardName && /체크/.test(cardName)) method = '체크카드';
+    if (isTransfer) method = '계좌이체';
+    else if (isDeposit) method = '계좌이체';
+    else if ((!ocr || method === '기타' || !method) && /(출금|이체|자동이체)/.test(text) && !/(카드|승인|결제)/.test(text)) method = '계좌이체';
+    if ((!method || method === '기타') && /(체크)/.test(text)) method = '체크카드';
+    if ((!method || method === '기타') && /(신용|카드|승인)/.test(text)) method = '신용카드';
+    if (methods.indexOf(method) < 0) method = '기타';
+
+    // 🧠 학습 규칙(가맹점·카드 키워드 → 결제수단) 우선 — AI 호출 없이 0원으로 분류
+    var notifRules = [];
+    if (O && typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function') {
+      try { notifRules = O.parseRuleObjects(O.readRulesFromStorage()); } catch (eR) { notifRules = []; }
+    }
+    if (!isTransfer && !isDeposit && notifRules.length && typeof O.findLearned === 'function') {
+      try {
+        var learnedMethod = O.findLearned(normKey(text), normKey(merchant || ''), 'method', methods, notifRules);
+        if (learnedMethod && learnedMethod.result && methods.indexOf(learnedMethod.result) >= 0) {
+          method = learnedMethod.result;
+          result.learnedMethod = learnedMethod;
+        }
+      } catch (eM) {}
+    }
+
+    // 카테고리: 무료 OCR 규칙 분류 재사용 (학습 규칙 포함) — 이체는 예산 제외 '이체'로 고정
+    var category = isTransfer ? '이체' : (isDeposit ? '부수입·기타수입' : '기타');
+    if (!isDeposit && !isTransfer && O && typeof O.classifyCategory === 'function') {
+      try {
+        var rules = notifRules.length ? notifRules : ((typeof O.parseRuleObjects === 'function' && typeof O.readRulesFromStorage === 'function')
+          ? O.parseRuleObjects(O.readRulesFromStorage()) : []);
+        var cls = O.classifyCategory((merchant || '') + '\n' + text, merchant || '', rules, categories);
+        if (cls && cls.category && categories.indexOf(cls.category) >= 0) category = cls.category;
+      } catch (e) {}
+    }
+
+    var who = (ocr && ocr.who) ? ocr.who : (people[0] || '사용자 1');
+    var brand = isTransfer ? '계좌이체' : (payName || cardName || method);
+    var noteDraft = isTransfer
+      ? ((opts.source || '문자·알림') + ' · 계좌이체' + (transferRecipient ? ' → ' + transferRecipient : ''))
+      : ((opts.source || '문자·알림') + ' · ' + brand);
+
+    var amountOut = Math.max(0, Math.round(Number(amount) || 0));
+    // 이체는 받는 사람 이름을 제목으로 삼는다 (예: "아내에게 50만원 보냄" → "아내에게 이체")
+    var transferTitle = transferRecipient ? (transferRecipient + '에게 이체') : (merchant || '계좌이체');
+    result.amount = amountOut;
+    result.amountScore = amountScore;
+    result.merchant = merchant;
+    result.title = isTransfer ? transferTitle : (merchant || (isDeposit ? '입금' : ''));
+    result.date = date || today;
+    result.hasDate = hasDate;
+    result.type = type;
+    result.direction = direction;
+    result.cancel = isCancel;
+    result.isCancel = isCancel;
+    result.isTransfer = isTransfer;
+    result.method = method;
+    result.payName = payName;
+    result.cardName = cardName;
+    result.wallet = wallet;
+    result.category = category;
+    result.who = who;
+    result.noteDraft = noteDraft;
+    if (isTransfer) {
+      result.transferMeta = {
+        direction: transferRecipient ? (transferRecipient + '에게 보냄') : '계좌이체',
+        fromRef: '', toRef: '',
+        fromLabel: '', toLabel: transferRecipient || '',
+        amount: amountOut, balanceApplied: false, applied: [], appliedAt: ''
+      };
+    }
+    result.ok = result.amount > 0;
+    result.canAutoAdd = result.ok && !isCancel && !!result.title;
+    result.dedupeKey = result.amount + '|' + normKey(result.merchant) + '|' + normKey(brand) + '|' + direction;
+    return result;
+  }
+
+  /* ------------------------------------------------------------
+   * 2. 중복 방지 · 설정 · 토스트
+   * ------------------------------------------------------------ */
+  function readSeen() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function pruneSeen(arr, now) {
+    return (arr || []).filter(function (x) { return x && x.ts && (now - x.ts) < 24 * 3600 * 1000; });
+  }
+  function isDuplicate(p, nowMs) {
+    if (!p) return false;
+    var now = nowMs || Date.now();
+    var arr = pruneSeen(readSeen(), now);
+    for (var i = 0; i < arr.length; i++) {
+      var x = arr[i];
+      if (!x || (now - x.ts) > DEDUPE_WINDOW_MS) continue;
+      if (x.k && p.dedupeKey && x.k === p.dedupeKey) return true;
+      if (x.t && p.rawKey && x.t === p.rawKey) return true;
+    }
+    return false;
+  }
+  function markSeen(p, nowMs) {
+    if (!p) return;
+    var now = nowMs || Date.now();
+    var arr = pruneSeen(readSeen(), now);
+    arr.push({ k: p.dedupeKey || '', t: p.rawKey || '', ts: now });
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(arr.slice(-80))); } catch (e) {}
+  }
+  function isAutoEnabled() {
+    try {
+      var v = localStorage.getItem(AUTO_KEY);
+      return v === null ? true : v === '1';
+    } catch (e) { return true; }
+  }
+  function setAutoEnabled(on, opts) {
+    var enabled = !!on;
+    try { localStorage.setItem(AUTO_KEY, enabled ? '1' : '0'); } catch (e) {}
+    try {
+      var t = $('notifAutoToggle');
+      if (t) t.checked = enabled;
+    } catch (e2) {}
+    callNative('setAutoEnabled', { enabled: enabled });
+    if (!opts || !opts.silent) showToast(enabled ? '🔔 결제 알림 자동 기입을 켰어요' : '🔕 결제 알림 자동 기입을 껐어요');
+  }
+
+  function showToast(text) {
+    try {
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') { window.WooriAppHooks.toast(text); return; }
+      if (typeof window.__pocketToast === 'function') { window.__pocketToast(text); return; }
+    } catch (e) {}
+    var el = document.getElementById('notifFallbackToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'notifFallbackToast';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:rgb(17 24 39 / .94);color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;z-index:9999;text-align:center;';
+      document.body.appendChild(el);
+    }
+    el.textContent = text || '';
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.style.display = 'none'; }, 2600);
+  }
+
+  /* ------------------------------------------------------------
+   * 3. Capacitor 네이티브 브리지
+   * ------------------------------------------------------------ */
+  function nativePlugin() {
+    try {
+      var cap = window.Capacitor;
+      if (!cap) return null;
+      if (cap.Plugins && cap.Plugins.NotificationLedger) return cap.Plugins.NotificationLedger;
+      if (typeof cap.registerPlugin === 'function') {
+        try {
+          var p = cap.registerPlugin('NotificationLedger');
+          if (p) return p;
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return null;
+  }
+  function callNative(method, payload) {
+    try {
+      var plug = nativePlugin();
+      if (plug && typeof plug[method] === 'function') {
+        return Promise.resolve(plug[method](payload || {}));
+      }
+      var cap = window.Capacitor;
+      if (cap && typeof cap.nativePromise === 'function') {
+        return Promise.resolve(cap.nativePromise('NotificationLedger', method, payload || {}));
+      }
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function extractItems(res) {
+    if (!res) return [];
+    var arr = res;
+    if (res.items !== undefined) arr = res.items;
+    if (typeof arr === 'string') {
+      try { arr = JSON.parse(arr); } catch (e) { return []; }
+    }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x === 'object'; });
+  }
+
+  /* ------------------------------------------------------------
+   * 4. 가계부 기록
+   * ------------------------------------------------------------ */
+  function deductWallet(wallet, amount) {
+    if (!wallet || !(amount > 0)) return false;
+    var wallets = walletList();
+    var target = null;
+    for (var i = 0; i < wallets.length; i++) {
+      if (normKey(wallets[i].name) === normKey(wallet.name)) {
+        if (!target || String(wallets[i].owner || '') === String(wallet.owner || '')) target = wallets[i];
+      }
+    }
+    if (!target) return false;
+    try {
+      var raw = JSON.parse(localStorage.getItem(target.key));
+      if (!raw) return false;
+      raw.balance = Math.max(0, (Number(raw.balance) || 0) - Math.round(Number(amount) || 0));
+      localStorage.setItem(target.key, JSON.stringify(raw));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function reloadApp() {
+    try {
+      if (window.WooriAIApp && typeof window.WooriAIApp.reloadAll === 'function') { window.WooriAIApp.reloadAll(); return; }
+      if (window.WooriAIApp && typeof window.WooriAIApp.render === 'function') { window.WooriAIApp.render(); return; }
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.reloadAll === 'function') window.WooriAppHooks.reloadAll();
+    } catch (e) {}
+  }
+
+  function addTxFromParsed(parsed, opts) {
+    opts = opts || {};
+    var date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || parsed.date || '')) ? String(opts.date || parsed.date) : todayStr();
+    var title = String(opts.title != null ? opts.title : (parsed.title || parsed.merchant || '')).trim();
+    var amount = Math.round(Number(opts.amount != null ? opts.amount : parsed.amount) || 0);
+    if (!title || !(amount > 0)) return null;
+    var type = opts.type || parsed.type || '지출';
+    var category = opts.category || parsed.category || (type === '수입' ? '부수입·기타수입' : '기타');
+    var method = opts.method || parsed.method || '기타';
+    var who = opts.who || parsed.who || (peopleList()[0] || '사용자 1');
+    var note = opts.note != null ? String(opts.note).trim() : String(parsed.noteDraft || '').trim();
+    var id = opts.id || ('tx_' + date.replace(/-/g, '') + '_' + base36());
+    var tx = {
+      id: id, type: type, fixed: false, date: date, category: category, method: method,
+      title: title, amount: amount, who: who, note: note
+    };
+    if (type === '이체') {
+      tx.category = '이체';
+      if (!tx.method || tx.method === '기타') tx.method = '계좌이체';
+      var tMeta = opts.transferMeta || (parsed && parsed.transferMeta) || null;
+      if (tMeta && typeof tMeta === 'object') {
+        try { tx.transferMeta = JSON.parse(JSON.stringify(tMeta)); } catch (e) { tx.transferMeta = tMeta; }
+        if (!tx.transferMeta.amount) tx.transferMeta.amount = amount;
+        if (!tx.transferMeta.direction) tx.transferMeta.direction = '계좌이체';
+      } else {
+        tx.transferMeta = { direction: '계좌이체', fromRef: '', toRef: '', fromLabel: '', toLabel: '', amount: amount, balanceApplied: false, applied: [], appliedAt: '' };
+      }
+    }
+    localStorage.setItem(id, JSON.stringify(tx));
+    if (type === '지출' && !opts.noWallet && parsed.wallet && !opts.skipWallet) {
+      deductWallet(parsed.wallet, amount);
+    }
+    if (!opts.skipMarkSeen) markSeen(parsed);
+    reloadApp();
+    return tx;
+  }
+
+  /* ------------------------------------------------------------
+   * 5. [공유] → 포켓집사 텍스트 처리 (알림 접근 권한 없음)
+   * ------------------------------------------------------------
+   * · notif_auto_enabled 가 켜져 있어도 공유 결제는 묻지 않고 바로 저장하지 않는다.
+   *   → "○○○ 12,500원, 가계부에 등록할까요?" 확인 팝업(취소 / 등록)을 먼저 띄운 뒤 [등록]을 누른 것만 저장한다.
+   */
+  var _refreshing = false;
+  var _shareConfirmQueue = [];
+
+  function shareConfirmLabel(p) {
+    var merch = String((p && (p.merchant || p.title)) || '결제').trim() || '결제';
+    var amt = Math.round(Number(p && p.amount) || 0);
+    var type = p && p.type === '이체' ? '이체' : (p && p.type === '수입' ? '수입' : '지출');
+    return (type === '지출' ? '' : '[' + type + '] ') + merch + ' ' + amt.toLocaleString('ko-KR') + '원';
+  }
+
+  function shareConfirmHtml() {
+    return '' +
+      '<div class="sheet-backdrop" id="notifShareConfirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="notifShareConfirmTitle" style="z-index:670;">' +
+        '<div class="sheet" style="max-width:440px;">' +
+          '<div class="sheet-handle"></div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<h3 class="sheet-title" id="notifShareConfirmTitle" style="margin:0;">💬 공유 결제 · 가계부 등록 확인</h3>' +
+            '<span id="notifShareConfirmCount" style="font-size:11px;color:var(--quiet);font-weight:700;"></span>' +
+          '</div>' +
+          '<div id="notifShareConfirmMsg" style="font-size:15px;font-weight:800;line-height:1.5;color:var(--text);margin:12px 0 6px;word-break:keep-all;"></div>' +
+          '<div id="notifShareConfirmDetail" style="font-size:12px;line-height:1.55;color:var(--quiet);"></div>' +
+          '<div class="sheet-actions" style="margin-top:14px;">' +
+            '<button type="button" class="btn-soft" id="notifShareConfirmCancel" style="flex:1;height:46px;">취소</button>' +
+            '<button type="button" class="btn-primary" id="notifShareConfirmOk" style="flex:1.4;height:46px;">등록</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function mountShareConfirm() {
+    if ($('notifShareConfirmBackdrop')) return;
+    var holder = document.createElement('div');
+    holder.innerHTML = shareConfirmHtml();
+    document.body.appendChild(holder.firstChild);
+    var bd = $('notifShareConfirmBackdrop');
+    if (bd) bd.onclick = function (e) { if (e.target === bd) shareConfirmCancel(); };
+    if ($('notifShareConfirmCancel')) $('notifShareConfirmCancel').onclick = shareConfirmCancel;
+    if ($('notifShareConfirmOk')) $('notifShareConfirmOk').onclick = shareConfirmOk;
+  }
+
+  function renderShareConfirm() {
+    mountShareConfirm();
+    var bd = $('notifShareConfirmBackdrop');
+    if (!bd) return;
+    if (!_shareConfirmQueue.length) { bd.classList.remove('open'); return; }
+    var cur = _shareConfirmQueue[0];
+    var p = cur.parsed || {};
+    var msg = $('notifShareConfirmMsg');
+    if (msg) msg.innerHTML = '&ldquo;' + esc(shareConfirmLabel(p)) + '&rdquo;, 가계부에 등록할까요?';
+    var det = $('notifShareConfirmDetail');
+    if (det) {
+      var bits = [];
+      if (p.date) bits.push('날짜 ' + esc(p.date));
+      if (p.category) bits.push(esc(p.category));
+      if (p.method) bits.push(esc(p.method));
+      if (p.type === '이체') bits.push('이체(예산 제외)');
+      det.innerHTML = (bits.length ? bits.join(' · ') + '<br>' : '') + '공유한 문구: ' + esc(String(cur.text || '').replace(/\s+/g, ' ').slice(0, 120));
+    }
+    var cnt = $('notifShareConfirmCount');
+    if (cnt) cnt.textContent = _shareConfirmQueue.length > 1 ? ('1 / ' + _shareConfirmQueue.length) : '';
+    bd.classList.add('open');
+  }
+
+  function shareConfirmCloseIfEmpty() {
+    if (_shareConfirmQueue.length) { renderShareConfirm(); return; }
+    var bd = $('notifShareConfirmBackdrop');
+    if (bd) bd.classList.remove('open');
+  }
+
+  function shareConfirmCancel() {
+    var cur = _shareConfirmQueue.shift();
+    if (cur) showToast('취소했어요 · 가계부에 등록하지 않았어요');
+    shareConfirmCloseIfEmpty();
+  }
+
+  function shareConfirmOk() {
+    var cur = _shareConfirmQueue.shift();
+    if (cur && cur.parsed) {
+      var p = cur.parsed;
+      if (!isDuplicate(p)) {
+        try { addTxFromParsed(p, { note: p.noteDraft }); } catch (e) {}
+        showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p));
+      } else {
+        showToast('이미 10분 안에 등록한 같은 결제예요');
+      }
+    }
+    shareConfirmCloseIfEmpty();
+  }
+
+  function refreshShared(opts) {
+    if (_refreshing) return Promise.resolve(0);
+    _refreshing = true;
+    return callNative('getPendingSharedText', {}).then(function (res) {
+      var items = extractItems(res);
+      if (!items.length) { _refreshing = false; return 0; }
+      return callNative('clearPendingSharedText', {}).then(function () {
+        _refreshing = false;
+        // 공유는 사용자가 직접 보낸 것이지만, 자동 기입이 켜져 있어도 확인 없이 바로 저장하지 않는다.
+        // → 파싱된 결제는 "○○○ 12,500원, 가계부에 등록할까요?" 확인 팝업을 띄워 [등록]을 누른 것만 저장한다.
+        if (!isAutoEnabled() && !(opts && opts.force)) {
+          openModal(String(items[items.length - 1].text || ''));
+          return 0;
+        }
+        var pendingText = '';
+        for (var i = 0; i < items.length; i++) {
+          var txt = String(items[i].text || '');
+          var parsed = parsePaymentMessage(txt, { source: '공유' });
+          if (parsed.canAutoAdd) {
+            if (!isDuplicate(parsed)) _shareConfirmQueue.push({ parsed: parsed, text: txt });
+          } else if (!parsed.canAutoAdd) {
+            pendingText = txt;
+          }
+        }
+        if (_shareConfirmQueue.length) renderShareConfirm();
+        if (pendingText) openModal(pendingText);
+        return 0;
+      });
+    }).catch(function () { _refreshing = false; return 0; });
+  }
+
+  /* ------------------------------------------------------------
+   * 6. UI: 🔔 알림 자동 기입 · 문자/카톡 붙여넣기 모달
+   * ------------------------------------------------------------ */
+  var _lastParsed = null;
+
+  function modalHtml() {
+    return '' +
+      '<div class="sheet-backdrop" id="notifLedgerBackdrop" role="dialog" aria-modal="true" aria-labelledby="notifLedgerTitle" style="z-index:640;">' +
+      '  <div class="sheet" style="max-height:88vh;overflow-y:auto;">' +
+      '    <div class="sheet-head">' +
+      '      <h3 class="sheet-title" id="notifLedgerTitle">🔔 알림 자동 기입 · 문자/카톡 붙여넣기</h3>' +
+      '      <button type="button" class="icon-btn" id="notifLedgerCloseBtn" aria-label="닫기">✕</button>' +
+      '    </div>' +
+      '    <div id="notifPrivacyNote" style="font-size:12px;line-height:1.5;background:var(--fill,#f3f4f6);border-radius:10px;padding:9px 11px;margin-bottom:10px;color:var(--quiet,#5B6170);">🔒 공유하거나 붙여넣은 문구는 외부 서버로 전송되지 않고 폰 안에서만 읽어요.</div>' +
+      '    <div id="notifShareGuide" style="border:1px solid rgb(37 99 235 / .18);background:rgb(37 99 235 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px;">' +
+      '      <div style="font-size:12.5px;font-weight:800;">💬 [공유] → 포켓집사 1초 기록 &amp; 문자/카톡 붙여넣기</div>' +
+      '      <div style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">카드 문자·카톡·페이 알림을 길게 눌러 <b>[공유] → 포켓집사</b>를 고르면 인식한 뒤 <b>“○○○ 12,500원, 가계부에 등록할까요?”</b> 확인 팝업이 떠요. <b>[등록]</b>을 누를 때만 저장돼요. 복사한 문구는 아래에 붙여넣어도 돼요. (알림 접근 권한은 필요 없어요)</div>' +
+      '      <div id="notifTransferHint" style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">💸 <b>토스뱅크·카카오뱅크 등 은행 이체 완료 알림</b>이나 <b>"아내에게 50만원 보냄" 같은 카톡 이체 메모</b>는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요.</div>' +
+      '    </div>' +
+      '    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer;">' +
+      '      <input type="checkbox" id="notifAutoToggle" checked style="width:18px;height:18px;"> 문자·카톡 공유 문구 자동 인식 (공유 시 등록 전 확인 팝업) · 붙여넣기 자동 인식' +
+      '    </label>' +
+      '    <label class="field-label" for="notifPasteInput">문자 · 카톡 · 카드/페이 앱 알림 내용 붙여넣기</label>' +
+      '    <textarea class="input" id="notifPasteInput" rows="4" placeholder="[Web발신] 신한카드(1234) 12/23 14:32 15,000원 일시불 스타벅스 승인" style="width:100%;min-height:86px;resize:vertical;line-height:1.45;margin-bottom:8px;"></textarea>' +
+      '    <div id="notifPreview" style="font-size:12.5px;font-weight:700;line-height:1.45;margin-bottom:8px;"></div>' +
+      '    <div id="notifPreviewFields" style="display:none;">' +
+      '      <div class="field-group"><label class="field-label" for="notifFieldTitle">내용 / 사용처</label><input class="input" id="notifFieldTitle" type="text" placeholder="예: 스타벅스"></div>' +
+      '      <div class="row-2">' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldAmount">금액 (원)</label><input class="input" id="notifFieldAmount" type="number" inputmode="numeric" placeholder="0"></div>' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldDate">날짜</label><input class="input" id="notifFieldDate" type="text" placeholder="YYYY-MM-DD" maxlength="10"></div>' +
+      '      </div>' +
+      '      <div class="row-2">' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldCat">카테고리</label><select class="select" id="notifFieldCat"></select></div>' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldMethod">결제 방식</label><select class="select" id="notifFieldMethod"></select></div>' +
+      '      </div>' +
+      '      <div class="row-2">' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldType">구분</label><select class="select" id="notifFieldType"><option value="지출">지출</option><option value="수입">수입</option><option value="이체">이체</option></select></div>' +
+      '        <div class="field-group"><label class="field-label" for="notifFieldWho">사용자</label><select class="select" id="notifFieldWho"></select></div>' +
+      '      </div>' +
+      '      <div class="field-group"><label class="field-label" for="notifFieldNote">메모 (선택)</label><input class="input" id="notifFieldNote" type="text" placeholder="예: 점심, 장보기 — 비워 두셔도 돼요"></div>' +
+      '    </div>' +
+      '    <div class="sheet-actions">' +
+      '      <button type="button" class="btn-primary" id="notifRegisterBtn">가계부에 바로 등록</button>' +
+      '    </div>' +
+      '  </div>' +
+      '</div>';
+  }
+
+  function fillSelect(el, values, current) {
+    if (!el) return;
+    var html = '';
+    var has = false;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] === current) has = true;
+      html += '<option value="' + esc(values[i]) + '"' + (values[i] === current ? ' selected' : '') + '>' + esc(values[i]) + '</option>';
+    }
+    if (current && !has) html = '<option value="' + esc(current) + '" selected>' + esc(current) + '</option>' + html;
+    el.innerHTML = html;
+  }
+
+  function mountModal() {
+    if ($('notifLedgerBackdrop')) return;
+    var holder = document.createElement('div');
+    holder.innerHTML = modalHtml();
+    document.body.appendChild(holder.firstChild);
+
+    var bd = $('notifLedgerBackdrop');
+    if (bd) {
+      bd.onclick = function (e) { if (e.target === bd) closeModal(); };
+    }
+    if ($('notifLedgerCloseBtn')) $('notifLedgerCloseBtn').onclick = closeModal;
+    if ($('notifAutoToggle')) $('notifAutoToggle').onchange = function (e) {
+      setAutoEnabled(!!(e.target && e.target.checked));
+    };
+    if ($('notifPasteInput')) $('notifPasteInput').oninput = function () { onPasteInput(); };
+    if ($('notifRegisterBtn')) $('notifRegisterBtn').onclick = onRegisterClick;
+  }
+
+  function notifCategoryList() {
+    var cats = categoryList().concat(INCOME_CATEGORIES.filter(function (c) { return categoryList().indexOf(c) < 0; }));
+    if (cats.indexOf('이체') < 0) cats.push('이체');
+    return cats;
+  }
+  function refreshSelectOptions() {
+    var ppl = peopleList();
+    var cats = notifCategoryList();
+    var meths = methodList();
+    fillSelect($('notifFieldWho'), ppl, ($('notifFieldWho') && $('notifFieldWho').value) || ppl[0]);
+    if ($('notifFieldCat') && !$('notifFieldCat').options.length) fillSelect($('notifFieldCat'), cats, '기타');
+    if ($('notifFieldMethod') && !$('notifFieldMethod').options.length) fillSelect($('notifFieldMethod'), meths, '신용카드');
+  }
+
+  function onPasteInput(keepFields) {
+    var ta = $('notifPasteInput');
+    var txt = ta ? ta.value : '';
+    var box = $('notifPreview');
+    var fields = $('notifPreviewFields');
+    refreshSelectOptions();
+    if (!String(txt || '').trim()) {
+      _lastParsed = null;
+      if (box) box.innerHTML = '';
+      if (fields) fields.style.display = 'none';
+      return;
+    }
+    var parsed = parsePaymentMessage(txt, { source: '문자 붙여넣기' });
+    _lastParsed = parsed;
+    if (fields) fields.style.display = 'block';
+    if (!keepFields) {
+      if ($('notifFieldTitle')) $('notifFieldTitle').value = parsed.title || '';
+      if ($('notifFieldAmount')) $('notifFieldAmount').value = parsed.amount > 0 ? String(parsed.amount) : '';
+      if ($('notifFieldDate')) $('notifFieldDate').value = parsed.date || todayStr();
+      fillSelect($('notifFieldCat'), notifCategoryList(), parsed.category || (parsed.type === '이체' ? '이체' : (parsed.type === '수입' ? '부수입·기타수입' : '기타')));
+      fillSelect($('notifFieldMethod'), methodList(), parsed.method || (parsed.type === '이체' ? '계좌이체' : '기타'));
+      if ($('notifFieldType')) $('notifFieldType').value = parsed.type || '지출';
+      fillSelect($('notifFieldWho'), peopleList(), parsed.who || (peopleList()[0] || '사용자 1'));
+      if ($('notifFieldNote')) $('notifFieldNote').value = '';
+    }
+    if (box) {
+      if (parsed.cancel) {
+        box.innerHTML = '⚠️ <b>취소 알림</b>으로 보여요 · ' + esc(parsed.merchant || '가맹점 미확인') +
+          (parsed.amount ? ' · ' + parsed.amount.toLocaleString('ko-KR') + '원' : '') +
+          '<div style="font-weight:500;color:var(--quiet);margin-top:2px;">자동 기입은 건너뛰어요. 필요하면 아래에서 고쳐 등록할 수 있어요.</div>';
+      } else if (parsed.ok) {
+        box.innerHTML = '🔎 <b>' + esc(parsed.merchant || '가맹점 미확인') + '</b> · ' + parsed.amount.toLocaleString('ko-KR') + '원 · ' +
+          esc(parsed.date) + ' · ' + esc(parsed.category) + ' · ' + esc(parsed.method) +
+          (parsed.payName ? ' (' + esc(parsed.payName) + ')' : '') +
+          '<div style="font-weight:500;color:var(--quiet);margin-top:2px;">' + (parsed.type === '이체' ? '<b>이체(예산 제외)</b>' : (parsed.type === '수입' ? '입금(수입)' : '지출')) + '으로 자동 인식했어요. 아래에서 고쳐도 돼요.</div>';
+      } else {
+        box.innerHTML = '금액을 찾지 못했어요. 아래 <b>내용·금액</b>을 직접 입력해 주세요.';
+      }
+    }
+  }
+
+  function openModal(prefillText) {
+    mountModal();
+    if (!isAutoEnabled() && $('notifAutoToggle')) $('notifAutoToggle').checked = false;
+    else if ($('notifAutoToggle')) $('notifAutoToggle').checked = isAutoEnabled();
+    refreshSelectOptions();
+    if (typeof prefillText === 'string') {
+      if ($('notifPasteInput')) $('notifPasteInput').value = prefillText;
+    }
+    onPasteInput();
+    var bd = $('notifLedgerBackdrop');
+    if (bd) bd.classList.add('open');
+    if (prefillText) setTimeout(function () { try { $('notifPasteInput').focus(); } catch (e) {} }, 30);
+  }
+
+  function closeModal() {
+    var bd = $('notifLedgerBackdrop');
+    if (bd) bd.classList.remove('open');
+    try {
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.clearRequiredFieldHighlight === 'function') window.WooriAppHooks.clearRequiredFieldHighlight();
+      else if (typeof window.__pocketClearRequired === 'function') window.__pocketClearRequired();
+    } catch (e) {}
+  }
+
+  function onRegisterClick() {
+    mountModal();
+    refreshSelectOptions();
+    // 아무것도 붙여넣지 않고 등록을 누른 경우에도 필수값(내용·금액) 입력칸을 보여 주고 커서를 옮긴다.
+    if ($('notifPreviewFields') && $('notifPreviewFields').style.display === 'none') {
+      $('notifPreviewFields').style.display = 'block';
+      if ($('notifFieldDate') && !$('notifFieldDate').value) $('notifFieldDate').value = todayStr();
+      if ($('notifFieldType')) $('notifFieldType').value = '지출';
+      fillSelect($('notifFieldCat'), notifCategoryList(), '기타');
+      fillSelect($('notifFieldMethod'), methodList(), '신용카드');
+      fillSelect($('notifFieldWho'), peopleList(), peopleList()[0] || '사용자 1');
+    }
+    var titleEl = $('notifFieldTitle');
+    var amountEl = $('notifFieldAmount');
+    var dateEl = $('notifFieldDate');
+    var hooks = window.WooriAppHooks || {};
+    var focusReq = (typeof hooks.focusRequiredField === 'function') ? hooks.focusRequiredField : null;
+
+    var title = titleEl ? String(titleEl.value || '').trim() : '';
+    var amount = amountEl ? Math.round(Number(amountEl.value || 0)) : 0;
+    var date = dateEl ? String(dateEl.value || '').trim() : '';
+    var required = hooks && typeof hooks.focusRequiredField === 'function';
+
+    // + 내역 추가 저장과 동일한 필수값 검사 → 누락 시 자동 커서 포커스 + 빨간 강조
+    if (!title) {
+      if (focusReq) return focusReq(titleEl, '내용 / 사용처를 입력해 주세요');
+      if (titleEl) { try { titleEl.focus(); } catch (e) {} }
+      showToast('내용 / 사용처를 입력해 주세요');
+      return;
+    }
+    if (!amount || amount <= 0) {
+      if (focusReq) return focusReq(amountEl, '금액을 1원 이상 입력해 주세요');
+      if (amountEl) { try { amountEl.focus(); } catch (e) {} }
+      showToast('금액을 1원 이상 입력해 주세요');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      if (focusReq) return focusReq(dateEl, '날짜를 입력해 주세요 (YYYY-MM-DD)');
+      if (dateEl) { try { dateEl.focus(); } catch (e) {} }
+      showToast('날짜를 입력해 주세요 (YYYY-MM-DD)');
+      return;
+    }
+
+    var category = $('notifFieldCat') ? $('notifFieldCat').value : '기타';
+    var method = $('notifFieldMethod') ? $('notifFieldMethod').value : '기타';
+    var type = $('notifFieldType') ? $('notifFieldType').value : '지출';
+    var who = $('notifFieldWho') ? $('notifFieldWho').value : (peopleList()[0] || '사용자 1');
+    var memoEl = $('notifFieldNote');
+    var memo = memoEl ? String(memoEl.value || '').trim() : '';
+    var parsed = _lastParsed || parsePaymentMessage($('notifPasteInput') ? $('notifPasteInput').value : '', { source: '문자 붙여넣기' });
+
+    var doSave = function () {
+      var sourceNote = parsed && parsed.noteDraft ? parsed.noteDraft : ('문자·알림 · ' + method);
+      var note = memo ? (memo + ' · ' + sourceNote) : sourceNote;
+      if (type === '수입' && category === '기타') category = '부수입·기타수입';
+      if (type === '이체') {
+        category = '이체';
+        if (!method || method === '기타') method = '계좌이체';
+      }
+      var tx = addTxFromParsed(parsed, {
+        title: title, amount: amount, date: date, category: category, method: method,
+        type: type, who: who, note: note
+      });
+      if (!tx) { showToast('가계부에 등록하지 못했어요'); return; }
+      showToast('✅ 가계부에 등록했어요: ' + title + ' · ' + amount.toLocaleString('ko-KR') + '원');
+      if ($('notifPasteInput')) $('notifPasteInput').value = '';
+      _lastParsed = null;
+      closeModal();
+    };
+
+    // 권장(선택) 항목 안내: 사용자·메모 등이 비어 있으면 기존 confirmOptionalTipModal 과 동일하게 한 번 안내
+    var whoMissing = !who || String(who).trim() === '';
+    var memoMissing = !memo;
+    if ((memoMissing || whoMissing) && typeof hooks.confirmOptionalTipModal === 'function') {
+      hooks.confirmOptionalTipModal({
+        tipKey: 'notif_ledger_memo',
+        desc: '메모를 적어 두시면 나중에 어떤 결제였는지 가계부에서 더 쉽게 찾을 수 있어요! (사용자 칸도 꼭 확인해 주세요)',
+        example: '예: 점심, 장보기, 온라인 결제 — 비워 두셔도 저장돼요.',
+        targetEl: memoEl,
+        goMessage: '메모를 적어 보세요 (비워 두셔도 돼요)',
+        onProceed: doSave,
+        onGoEdit: function () {
+          if (focusReq && memoEl) focusReq(memoEl, '메모를 적어 보세요 (비워 두셔도 돼요)');
+        }
+      });
+      return;
+    }
+    doSave();
+  }
+
+  function bindEntry() {
+    var btn = $('openNotificationLedgerBtn');
+    if (btn) btn.onclick = function () { openModal(); };
+  }
+
+  /* ------------------------------------------------------------
+   * 7. 초기화 · 폴링 (앱이 다시 보일 때 [공유]로 넘어온 텍스트 확인)
+   * ------------------------------------------------------------ */
+  function poll() {
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    refreshShared();
+  }
+
+  function init() {
+    mountModal();
+    bindEntry();
+    refreshSelectOptions();
+    try {
+      var t = $('notifAutoToggle');
+      if (t) t.checked = isAutoEnabled();
+    } catch (e) {}
+    // 네이티브 설정값과 localStorage 를 맞춘다 (앱 첫 실행 기본 ON)
+    try {
+      callNative('getAutoEnabled', {}).then(function (res) {
+        if (res && typeof res.enabled === 'boolean' && localStorage.getItem(AUTO_KEY) === null) {
+          try { localStorage.setItem(AUTO_KEY, res.enabled ? '1' : '0'); } catch (e) {}
+          var t2 = $('notifAutoToggle');
+          if (t2) t2.checked = res.enabled;
+        }
+      }).catch(function () {});
+    } catch (e) {}
+    document.addEventListener('visibilitychange', poll);
+    window.addEventListener('focus', poll);
+    setTimeout(poll, 250);
+    setInterval(poll, POLL_MS);
+  }
+
+  window.WooriNotificationLedger = {
+    version: '1.1.0',
+    DEDUPE_WINDOW_MS: DEDUPE_WINDOW_MS,
+    parsePaymentMessage: parsePaymentMessage,
+    addTxFromParsed: addTxFromParsed,
+    isDuplicate: isDuplicate,
+    markSeen: markSeen,
+    isAutoEnabled: isAutoEnabled,
+    setAutoEnabled: setAutoEnabled,
+    refreshShared: refreshShared,
+    shareConfirmOk: shareConfirmOk,
+    shareConfirmCancel: shareConfirmCancel,
+    shareConfirmQueue: function () { return _shareConfirmQueue.slice(); },
+    open: openModal,
+    close: closeModal,
+    poll: poll,
+    _internals: {
+      extractDateFallback: extractDateFallback,
+      extractAmountFallback: extractAmountFallback,
+      extractMerchantFallback: extractMerchantFallback,
+      extractItems: extractItems,
+      walletList: walletList,
+      deductWallet: deductWallet
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

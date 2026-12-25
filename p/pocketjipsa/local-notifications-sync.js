@@ -1,0 +1,492 @@
+/* ============================================================
+ * 포켓집사 — 🔔 폰 자체 로컬 푸시 알림 + 익일 재알림(스누즈) 엔진
+ * ------------------------------------------------------------
+ * · @capacitor/local-notifications (Android) 로 폰이 직접 알림을 띄운다.
+ *   - 서버 푸시(FCM) 없이 동작하며, 표준 권한 POST_NOTIFICATIONS + RECEIVE_BOOT_COMPLETED 만 쓴다.
+ *   - 권한이 없거나 웹 브라우저(preview·테스트)에서는 아무 것도 예약하지 않고 조용히 동작한다.
+ * · 앱 안의 모든 알림 항목(window.HouseAppBridge.getAlerts() = computeAllSmartAlerts())을 대상으로 한다.
+ *   각 항목은 고유 notifKey 를 가지며, 알림 시간은 항목의 hour/minute(기본 08:00, 약·영양제는 복용 시간)이다.
+ * · 규칙
+ *   ① 아직 확인하지 않은 항목  → 오늘 알림 시간에 예약 (이미 지난 시각이면 곧바로)
+ *   ② 사용자가 알림을 탭하거나 앱 내 알림에서 [오늘 확인] 을 누르면
+ *        pocketjipsa_notif_ack_v1[notifKey] = todayStr 로 저장
+ *        → 오늘 예약된 푸시는 취소하고, 화면에서는 오늘 하루 숨긴다
+ *        → 그러나 실제로 처리 완료(먹음/버림·복용 체크·납부 기록·재고 보충·필터/케어 최근일 갱신)되지 않았으면
+ *          다음 날(익일) 같은 시간에 다시 울리도록 schedule 에 예약해 둔다.
+ *   ③ 실제 처리를 완료하면 그 항목은 알림 목록에서 사라지고, 오늘·익일 예약까지 즉시 취소된다.
+ *   ④ 상태 변경(localStorage.setItem/removeItem)과 렌더마다 디바운스로 다시 동기화한다.
+ *   ⑤ [다시 안 삼 · 알림 끄기] 는 항목의 restockMute 로 처리되어 알림 목록에서 빠지고 예약도 취소된다.
+ *
+ * · 저장소 키(기기별 — supabase-sync EXCLUDE_KEYS)
+ *    pocketjipsa_notif_ack_v1     : { notifKey: 'YYYY-MM-DD' } 오늘 확인 기록
+ *    pocketjipsa_notif_sched_v1   : { notifKey: { id, at, date, hour, minute, title, body, tab, acked } } 예약 사본
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var ACK_KEY = 'pocketjipsa_notif_ack_v1';
+  var SCHED_KEY = 'pocketjipsa_notif_sched_v1';
+  var OWN_PREFIX = 'pocketjipsa_notif_';
+  var DEFAULT_HOUR = 8;
+  var DEFAULT_MINUTE = 0;
+  var NOW_DELAY_MS = 3000;     // 오늘 알림 시각이 이미 지났을 때 곧바로 울리도록
+  var DEBOUNCE_MS = 300;
+
+  var permState = 'unknown';   // granted | denied | prompt | unavailable | unknown
+  var syncTimer = null;
+  var syncing = false;
+  var rerunRequested = false;
+  var activePromise = null;
+  var internalWrite = false;
+  var tapBound = false;
+  var inited = false;
+
+  /* ---------------- 날짜·시간 도우미 ---------------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayStr() { return ymd(new Date()); }
+  function parseYmd(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+  }
+  function atDate(dateStr, hour, minute) {
+    var d = parseYmd(dateStr);
+    if (!d) return null;
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  }
+  function dayMatches(spec, d) {
+    var s = String(spec || '');
+    if (!s || s === '매일') return true;
+    var dow = d.getDay();
+    var weekend = (dow === 0 || dow === 6);
+    if (s === '평일' || s.indexOf('평일') >= 0) return !weekend;
+    if (s === '주말' || s === '토일' || s.indexOf('주말') >= 0 || s.indexOf('토일') >= 0) return weekend;
+    return true;
+  }
+
+  /* ---------------- 저장소(가로채기 우회) ---------------- */
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSetRaw(k, v) {
+    internalWrite = true;
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+    internalWrite = false;
+  }
+  function lsRemoveRaw(k) {
+    internalWrite = true;
+    try { window.localStorage.removeItem(k); } catch (e) {}
+    internalWrite = false;
+  }
+  function readJsonObj(k) {
+    try {
+      var o = JSON.parse(lsGet(k) || '{}');
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+  }
+  function writeJsonObj(k, o) { lsSetRaw(k, JSON.stringify(o || {})); }
+  function readAck() { return readJsonObj(ACK_KEY); }
+  function writeAck(o) { writeJsonObj(ACK_KEY, o); }
+  function readSched() { return readJsonObj(SCHED_KEY); }
+  function writeSched(o) { writeJsonObj(SCHED_KEY, o); }
+
+  /* ---------------- 알림 id (notifKey → 32-bit 양의 정수) ---------------- */
+  function idForKey(key) {
+    var h = 2166136261;
+    var s = String(key || '');
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    h = h >>> 0;
+    return 100000 + (h % 2000000000);
+  }
+
+  /* ---------------- Capacitor LocalNotifications 플러그인 찾기 ---------------- */
+  function nativePlugin() {
+    try {
+      var cap = window.Capacitor;
+      if (!cap) return null;
+      var p = null;
+      if (cap.Plugins && cap.Plugins.LocalNotifications) p = cap.Plugins.LocalNotifications;
+      if (!p && typeof cap.registerPlugin === 'function') {
+        try { p = cap.registerPlugin('LocalNotifications'); } catch (e) { p = null; }
+      }
+      if (!p || typeof p.schedule !== 'function') return null;
+      return p;
+    } catch (e) { return null; }
+  }
+
+  function normalizeDisplay(r) {
+    var d = (r && (r.display || r)) || '';
+    d = String(d);
+    if (d === 'granted') return 'granted';
+    if (d === 'denied') return 'denied';
+    return 'prompt';
+  }
+
+  function notifyPermission() {
+    try {
+      if (window.PocketNotifHooks && typeof window.PocketNotifHooks.onPermissionChange === 'function') {
+        window.PocketNotifHooks.onPermissionChange(permState);
+      }
+    } catch (e) {}
+  }
+
+  function refreshPermission() {
+    var p = nativePlugin();
+    if (!p) {
+      permState = 'unavailable';
+      notifyPermission();
+      return Promise.resolve(permState);
+    }
+    var chk;
+    try { chk = (typeof p.checkPermissions === 'function') ? p.checkPermissions() : Promise.resolve({ display: 'prompt' }); }
+    catch (e) { chk = Promise.resolve({ display: 'denied' }); }
+    return Promise.resolve(chk).then(function (r) {
+      permState = normalizeDisplay(r);
+      notifyPermission();
+      return permState;
+    }).catch(function () {
+      permState = 'denied';
+      notifyPermission();
+      return permState;
+    });
+  }
+
+  function requestPermission() {
+    var p = nativePlugin();
+    if (!p) {
+      permState = 'unavailable';
+      notifyPermission();
+      return Promise.resolve(permState);
+    }
+    var req;
+    try { req = (typeof p.requestPermissions === 'function') ? p.requestPermissions() : Promise.resolve({ display: 'denied' }); }
+    catch (e) { req = Promise.resolve({ display: 'denied' }); }
+    return Promise.resolve(req).then(function (r) {
+      permState = normalizeDisplay(r);
+      notifyPermission();
+      if (permState === 'granted') {
+        return syncNow().then(function () { return permState; });
+      }
+      return permState;
+    }).catch(function () {
+      permState = 'denied';
+      notifyPermission();
+      return permState;
+    });
+  }
+
+  /* ---------------- 다음 재알림 날짜 ---------------- */
+  function nextAlertDate(alert, todayYmd) {
+    if (alert && Array.isArray(alert.futureDates) && alert.futureDates.length) {
+      var list = alert.futureDates
+        .filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d > todayYmd; })
+        .sort();
+      return list.length ? list[0] : null;
+    }
+    var base = parseYmd(todayYmd) || new Date();
+    var days = alert && alert.days ? String(alert.days) : '';
+    for (var step = 1; step <= 14; step++) {
+      var nd = new Date(base.getFullYear(), base.getMonth(), base.getDate() + step);
+      if (dayMatches(days, nd)) return ymd(nd);
+    }
+    return ymd(new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1));
+  }
+
+  /* ---------------- 알림 목록 → 원하는 예약 목록 ---------------- */
+  function collectDesired(alerts, ackToday, now) {
+    var today = ymd(now);
+    var desired = {};
+    var seen = {};
+    (alerts || []).forEach(function (a) {
+      if (!a || typeof a !== 'object') return;
+      var key = String(a.notifKey || a.id || '').trim();
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      var hour = (typeof a.hour === 'number' && a.hour >= 0 && a.hour <= 23) ? Math.floor(a.hour) : DEFAULT_HOUR;
+      var minute = (typeof a.minute === 'number' && a.minute >= 0 && a.minute <= 59) ? Math.floor(a.minute) : DEFAULT_MINUTE;
+      var acked = ackToday[key] === today;
+      var at = null, dateStr = today;
+      if (acked) {
+        var nd = nextAlertDate(a, today);
+        if (!nd) return;                 // 다음 알림 날짜가 없으면 재예약하지 않는다
+        at = atDate(nd, hour, minute);
+        dateStr = nd;
+      } else {
+        at = atDate(today, hour, minute);
+        if (!at || at.getTime() <= now.getTime()) at = new Date(now.getTime() + NOW_DELAY_MS);
+        dateStr = today;
+      }
+      if (!at) return;
+      var title = (a.icon ? a.icon + ' ' : '') + String(a.title || '포켓집사 알림');
+      var body = String(a.body || '');
+      desired[key] = {
+        key: key,
+        id: idForKey(key),
+        at: at.getTime(),
+        date: dateStr,
+        hour: hour,
+        minute: minute,
+        title: title,
+        body: body,
+        tab: a.tab || '',
+        acked: acked
+      };
+    });
+    return desired;
+  }
+
+  /* ---------------- 동기화 (예약 생성·취소) ---------------- */
+  function syncNow(alertsOpt) {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (syncing) {
+      rerunRequested = true;
+      return activePromise || Promise.resolve({ ok: true, busy: true, scheduled: 0, canceled: 0 });
+    }
+    var p = nativePlugin();
+    if (!p) {
+      permState = 'unavailable';
+      notifyPermission();
+      return Promise.resolve({ ok: true, available: false, permission: 'unavailable', scheduled: 0, canceled: 0 });
+    }
+    syncing = true;
+    var promise = Promise.resolve()
+      .then(function () {
+        if (permState === 'unknown') return refreshPermission();
+        return permState;
+      })
+      .then(function () {
+        if (permState !== 'granted') {
+          return { ok: true, available: true, permission: permState, scheduled: 0, canceled: 0, pending: 0 };
+        }
+        var now = new Date();
+        var alerts = alertsOpt || (window.HouseAppBridge && typeof window.HouseAppBridge.getAlerts === 'function'
+          ? window.HouseAppBridge.getAlerts() : []);
+        if (!Array.isArray(alerts)) alerts = [];
+        var today = ymd(now);
+        var ackAll = readAck();
+        var ackToday = {};
+        Object.keys(ackAll).forEach(function (k) { if (ackAll[k] === today) ackToday[k] = today; });
+        var desired = collectDesired(alerts, ackToday, now);
+        var reg = readSched();
+
+        var cancelIds = [];
+        var nextReg = {};
+        Object.keys(reg).forEach(function (k) {
+          var old = reg[k];
+          if (!old || typeof old.id !== 'number') return;
+          var d = desired[k];
+          if (!d || d.at !== old.at || d.title !== old.title || d.body !== old.body) {
+            cancelIds.push(old.id);
+          } else {
+            nextReg[k] = old;
+          }
+        });
+        var toSchedule = [];
+        Object.keys(desired).forEach(function (k) {
+          if (nextReg[k]) return;
+          toSchedule.push(desired[k]);
+        });
+
+        var steps = Promise.resolve();
+        if (cancelIds.length && typeof p.cancel === 'function') {
+          steps = steps.then(function () {
+            return p.cancel({ notifications: cancelIds.map(function (id) { return { id: id }; }) });
+          });
+        }
+        return steps.then(function () {
+          if (!toSchedule.length) return null;
+          return p.schedule({
+            notifications: toSchedule.map(function (d) {
+              return {
+                id: d.id,
+                title: d.title,
+                body: d.body,
+                schedule: { at: new Date(d.at), allowWhileIdle: true },
+                extra: { notifKey: d.key, tab: d.tab, date: d.date, acked: d.acked }
+              };
+            })
+          });
+        }).then(function () {
+          Object.keys(desired).forEach(function (k) {
+            if (nextReg[k]) return;
+            var d = desired[k];
+            nextReg[k] = {
+              id: d.id, at: d.at, date: d.date, hour: d.hour, minute: d.minute,
+              title: d.title, body: d.body, tab: d.tab, acked: d.acked
+            };
+          });
+          writeSched(nextReg);
+          return {
+            ok: true, available: true, permission: permState,
+            scheduled: toSchedule.length, canceled: cancelIds.length,
+            pending: Object.keys(desired).length,
+            acked: Object.keys(desired).filter(function (k) { return desired[k].acked; }).length,
+            keys: Object.keys(desired)
+          };
+        }).catch(function (err) {
+          return {
+            ok: false, available: true, permission: permState,
+            error: String((err && err.message) || err),
+            scheduled: 0, canceled: 0
+          };
+        });
+      })
+      .then(function (res) {
+        syncing = false;
+        activePromise = null;
+        if (rerunRequested) { rerunRequested = false; return syncNow(); }
+        return res;
+      }, function (err) {
+        syncing = false;
+        activePromise = null;
+        return { ok: false, error: String((err && err.message) || err), scheduled: 0, canceled: 0 };
+      });
+    activePromise = promise;
+    return promise;
+  }
+
+  function scheduleSync(delay) {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncTimer = null;
+      syncNow();
+    }, (typeof delay === 'number') ? delay : DEBOUNCE_MS);
+  }
+
+  /* ---------------- 오늘 확인(ack) ---------------- */
+  function ack(notifKey) {
+    if (!notifKey) return Promise.resolve({ ok: false, error: 'no key' });
+    var today = todayStr();
+    var map = readAck();
+    var clean = {};
+    Object.keys(map).forEach(function (k) { if (map[k] === today) clean[k] = map[k]; });
+    clean[String(notifKey)] = today;
+    writeAck(clean);
+    return syncNow();
+  }
+
+  function isAckedToday(notifKey) {
+    if (!notifKey) return false;
+    return readAck()[notifKey] === todayStr();
+  }
+
+  /* ---------------- 알림 탭 → 해당 탭 이동 + 확인 처리 ---------------- */
+  function findKeyById(id) {
+    var reg = readSched();
+    var found = '';
+    Object.keys(reg).forEach(function (k) {
+      if (!found && reg[k] && reg[k].id === id) found = k;
+    });
+    return found;
+  }
+
+  function handleActionPerformed(ev) {
+    try {
+      var n = (ev && (ev.notification || (ev.notification === 0 ? null : null))) || {};
+      var extra = n.extra || {};
+      if (typeof extra === 'string') { try { extra = JSON.parse(extra); } catch (e) { extra = {}; } }
+      var key = extra.notifKey || '';
+      if (!key && n.id != null) key = findKeyById(n.id);
+      if (!key) return;
+      var tab = extra.tab || '';
+      ack(key).then(function () {
+        try {
+          if (window.PocketNotifHooks && typeof window.PocketNotifHooks.onTap === 'function') {
+            window.PocketNotifHooks.onTap({ notifKey: key, tab: tab, title: n.title || '' });
+          }
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  function bindTapListener() {
+    if (tapBound) return;
+    var p = nativePlugin();
+    if (!p || typeof p.addListener !== 'function') return;
+    tapBound = true;
+    try {
+      p.addListener('localNotificationActionPerformed', handleActionPerformed);
+    } catch (e) {}
+  }
+
+  /* ---------------- 상태 변경(localStorage) → 디바운스 재동기화 ---------------- */
+  function relevantKey(k) {
+    return typeof k === 'string' && k.indexOf(OWN_PREFIX) !== 0 && k.indexOf('__sync_') !== 0;
+  }
+
+  function bindStorageHook() {
+    try {
+      var prevSet = Storage.prototype.setItem;
+      var prevRemove = Storage.prototype.removeItem;
+      if (prevSet && !prevSet.__pocketNotifHooked) {
+        var wrappedSet = function (k, v) {
+          var r = prevSet.apply(this, arguments);
+          try {
+            if (this === window.localStorage && !internalWrite && relevantKey(k)) scheduleSync(DEBOUNCE_MS + 100);
+          } catch (e) {}
+          return r;
+        };
+        wrappedSet.__pocketNotifHooked = true;
+        Storage.prototype.setItem = wrappedSet;
+      }
+      if (prevRemove && !prevRemove.__pocketNotifHooked) {
+        var wrappedRemove = function (k) {
+          var r = prevRemove.apply(this, arguments);
+          try {
+            if (this === window.localStorage && !internalWrite && relevantKey(k)) scheduleSync(DEBOUNCE_MS + 100);
+          } catch (e) {}
+          return r;
+        };
+        wrappedRemove.__pocketNotifHooked = true;
+        Storage.prototype.removeItem = wrappedRemove;
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- 초기화 ---------------- */
+  function init() {
+    if (inited) return;
+    inited = true;
+    bindStorageHook();
+    refreshPermission().then(function () {
+      bindTapListener();
+      try {
+        if (window.PocketNotifHooks && typeof window.PocketNotifHooks.onReady === 'function') window.PocketNotifHooks.onReady();
+      } catch (e) {}
+      return syncNow();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        refreshPermission().then(function () { return syncNow(); });
+      }
+    });
+    window.addEventListener('online', function () { scheduleSync(0); });
+    setInterval(function () {
+      if (document.visibilityState === 'visible') scheduleSync(0);
+    }, 60000);
+  }
+
+  window.PocketLocalNotif = {
+    ACK_KEY: ACK_KEY,
+    SCHED_KEY: SCHED_KEY,
+    getPermission: function () { return permState; },
+    getPermissionLabel: function () { return permState === 'granted' ? '허용됨' : '꺼짐'; },
+    refreshPermission: refreshPermission,
+    requestPermission: requestPermission,
+    syncNow: syncNow,
+    scheduleSync: scheduleSync,
+    ack: ack,
+    isAckedToday: isAckedToday,
+    getAckMap: readAck,
+    getScheduled: readSched,
+    idForKey: idForKey,
+    todayStr: todayStr,
+    __debug: { handleActionPerformed: handleActionPerformed }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
