@@ -922,6 +922,20 @@
       '<div class="sheet-actions"><button type="button" class="btn-soft" id="houseSyncCloseBtn" style="height:44px;font-size:14px;">닫기</button></div>';
   }
 
+  // 📱 스토어판(일반 부부·가족) — 아이폰 등 다른 폰에서 공용 PWA로 함께 쓰는 안내 (전용판 personal 에서는 숨김)
+  var STORE_PWA_URL = 'https://wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/pocketjipsa/';
+  function isStoreEdition() {
+    try { var c = window.APP_CONFIG || {}; return !(c.EDITION === 'personal' || c.AI_UNLIMITED === true); } catch (e) { return true; }
+  }
+  function pwaGuideHtml() {
+    if (!isStoreEdition()) return '';
+    return '<div class="house-sync-pwa" id="houseSyncPwaGuide" style="border:1px solid #CFE5D9;background:#F2FAF6;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.55;color:#1F4B3A;">' +
+      '<div style="font-weight:800;">📱 아이폰·다른 폰에서도 함께 쓰기 (공용 PWA)</div>' +
+      '<div style="margin-top:3px;">아이폰 <b>사파리</b>에서 아래 주소를 열고 <b>공유 → 홈 화면에 추가</b>를 누르면 앱처럼 써요. 이 앱과 같은 <b>초대 코드 6자리</b>를 입력하면 실시간으로 함께 써요.</div>' +
+      '<a href="' + STORE_PWA_URL + '" target="_blank" rel="noopener" style="display:block;margin-top:6px;font-weight:800;color:#1E5B46;word-break:break-all;text-decoration:underline;">' + STORE_PWA_URL.replace(/^https:\/\//, '') + '</a>' +
+      '</div>';
+  }
+
   function modalBodyHtml() {
     var h = '';
     if (justCreatedCode) {
@@ -995,6 +1009,7 @@
       '<button type="button" class="icon-btn" id="houseSyncXBtn" aria-label="닫기" style="color:var(--text)">✕</button>' +
       '</div>' +
       modalBodyHtml() +
+      pwaGuideHtml() +
       modalFooterHtml();
 
     bind('houseSyncXBtn', 'click', closeModal);

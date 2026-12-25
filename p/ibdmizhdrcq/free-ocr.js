@@ -576,16 +576,34 @@
       var hit = tNorm.indexOf(kw) >= 0 || (kw.indexOf(tNorm) >= 0 && tNorm.length >= 2);
       if (!hit) continue;
       var score = kw.length + (tNorm === kw ? 100 : 0);
-      if (!best || score > best.score) best = { tab: m[1], sub: m[2] || '', keyword: String(r.keyword || ''), result: res, score: score, source: r.source || '' };
+      if (!best || score > best.score) best = { tab: m[1], sub: m[2] || '', keyword: String(r.keyword || ''), result: res, score: score, source: r.source || '', cycleMonths: Number(r.cycleMonths) || 0, petKind: String(r.petKind || '') };
     }
     return best;
+  }
+  // 예방접종 기본 주기 사전 — 학습 규칙이 아직 없어도 인쇄 영수증·문구의 접종명을 🐾 반려동물 수첩으로 제안
+  var DEFAULT_PET_VACCINE_RULES = [['종합백신', 12], ['광견병', 12], ['심장사상충', 1], ['켄넬코프', 12], ['코로나', 12]];
+  function addMonthsIso(ymd, months) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+    d.setMonth(d.getMonth() + Math.max(0, Math.round(Number(months) || 0)));
+    var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(Number(m[3]), last));
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
   function buildLearnedTabAction(name, tab, info, date, note) {
     var amt = Math.max(0, Math.round(Number(info && info.amount) || 0));
     var nm = String(name || '').trim();
     if (!nm) return null;
     if (tab === 'med') return { kind: 'med_item', tab: 'med', title: nm, data: { name: nm, owner: '', times: '', note: note }, _originSource: 'free_ocr' };
-    if (tab === 'gamja') return { kind: 'pet_log', tab: 'gamja', title: nm, data: { date: date || '', title: nm, note: note }, _originSource: 'free_ocr' };
+    if (tab === 'gamja') {
+      var isVac = info && info.petKind === 'vaccine' && Number(info.cycleMonths) > 0;
+      if (isVac) {
+        var cyc = Math.max(1, Math.round(Number(info.cycleMonths) || 12));
+        return { kind: 'pet_log', tab: 'gamja', title: nm + ' 예방접종', data: { logType: 'vaccine', date: date || '', title: nm + ' 예방접종', vaccine: nm, dose: '1차', cycleMonths: cyc, nextDate: addMonthsIso(date, cyc), weightKg: '', note: note }, _originSource: 'free_ocr' };
+      }
+      return { kind: 'pet_log', tab: 'gamja', title: nm, data: { logType: 'general', date: date || '', title: nm, vaccine: '', dose: '', cycleMonths: 0, nextDate: '', weightKg: '', note: note }, _originSource: 'free_ocr' };
+    }
     if (tab === 'home') return { kind: 'home_contract', tab: 'home', title: nm, data: { contractType: '', name: nm, address: '', deposit: 0, monthlyRent: 0, maintenance: 0, startDate: '', endDate: '', depositInsurance: '', landlord: '', note: note }, _originSource: 'free_ocr' };
     if (tab === 'subs') {
       if (!(amt > 0)) return null;
@@ -621,8 +639,20 @@
       if (!kw || kw.length < 2 || seenKw[kw]) continue;
       if (tNorm.indexOf(kw) < 0) continue;
       if (used[kw]) continue;
-      var act = buildLearnedTabAction(String(r.keyword), m[1], { amount: parsed && parsed.amount, qty: 1 }, date, '무료 OCR (0원) · 학습 규칙');
+      var act = buildLearnedTabAction(String(r.keyword), m[1], { amount: parsed && parsed.amount, qty: 1, cycleMonths: r.cycleMonths, petKind: r.petKind }, date, '무료 OCR (0원) · 학습 규칙');
       if (act) { out.push(act); seenKw[kw] = true; used[kw] = true; }
+    }
+    // 예방접종 기본 사전 — 접종 맥락(접종·백신·예방·병원·동물·반려·주사·항체·사상충)이 있는 문구에서만 제안
+    if (/접종|백신|예방|병원|동물|반려|주사|항체|사상충/.test(String(combined || ''))) {
+      for (var dv = 0; dv < DEFAULT_PET_VACCINE_RULES.length && out.length < 5; dv++) {
+        var vk = DEFAULT_PET_VACCINE_RULES[dv][0], vm = DEFAULT_PET_VACCINE_RULES[dv][1];
+        var vkn = normKey(vk);
+        if (!vkn || seenKw[vkn] || tNorm.indexOf(vkn) < 0) continue;
+        var dupVac = out.some(function (a) { return a && a.kind === 'pet_log' && a.data && a.data.vaccine === vk; });
+        if (dupVac) continue;
+        var vact = buildLearnedTabAction(vk, 'gamja', { amount: parsed && parsed.amount, qty: 1, cycleMonths: vm, petKind: 'vaccine' }, date, '무료 OCR (0원) · 예방접종 사전');
+        if (vact) { out.push(vact); seenKw[vkn] = true; }
+      }
     }
     return out;
   }
@@ -638,7 +668,7 @@
     if (learned) {
       if (learned.tab === 'fridge') return { target: 'fridge', zone: learned.sub || 'fridge', keyword: learned.keyword, byRule: true };
       if (learned.tab === 'pantry') return { target: 'pantry', cat: learned.sub || 'food', keyword: learned.keyword, byRule: true };
-      return { target: learned.tab, tab: learned.tab, keyword: learned.keyword, byRule: true };
+      return { target: learned.tab, tab: learned.tab, keyword: learned.keyword, byRule: true, cycleMonths: learned.cycleMonths || 0, petKind: learned.petKind || '' };
     }
     for (i = 0; i < ITEM_FREEZER_WORDS.length; i++) if (s.indexOf(ITEM_FREEZER_WORDS[i]) >= 0) return { target: 'fridge', zone: 'freezer', keyword: ITEM_FREEZER_WORDS[i] };
     for (i = 0; i < ITEM_PANTRY_STRONG_WORDS.length; i++) if (s.indexOf(ITEM_PANTRY_STRONG_WORDS[i]) >= 0) return { target: 'pantry', cat: pantryCatOf(s), keyword: ITEM_PANTRY_STRONG_WORDS[i] };
@@ -673,7 +703,7 @@
         });
       } else {
         // 🧠 학습 규칙으로 다른 탭(약·영양제 · 반려동물 · 구독 · 자산 · 경조사 · 집 · 차량)에 배정
-        var a = buildLearnedTabAction(it.name, cls.target, { amount: it.amount, qty: it.qty }, date, note);
+        var a = buildLearnedTabAction(it.name, cls.target, { amount: it.amount, qty: it.qty, cycleMonths: cls.cycleMonths, petKind: cls.petKind }, date, note);
         if (a) { a._receiptItem = true; out.push(a); }
       }
     });
@@ -807,7 +837,10 @@
       var result = String(r.result || '');
       // 1) 구조화된 규칙(무료 OCR이 학습해 저장한 것)
       if (field && keyword && result) {
-        out.push({ field: field, keyword: keyword, result: result, slug: slug, source: r.source || '' });
+        var ruleObj = { field: field, keyword: keyword, result: result, slug: slug, source: r.source || '' };
+        if (Number(r.cycleMonths) > 0) ruleObj.cycleMonths = Math.max(1, Math.round(Number(r.cycleMonths)));
+        if (r.petKind) ruleObj.petKind = String(r.petKind);
+        out.push(ruleObj);
       }
       // 2) 예전 형식: slug '분류_<field>_<키워드>' + value의 "항상 ..."
       var m = /^분류_(category|method|who|fixed)_(.+)$/.exec(slug);
@@ -934,7 +967,7 @@
     var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0, other: 0 };
     receiptItems.forEach(function (it) {
       var cl = classifyReceiptItem(it.name, parsedRules);
-      it.target = cl.target; it.zone = cl.zone || ''; it.cat = cl.cat || ''; it.matchedKeyword = cl.keyword || ''; it.byRule = !!cl.byRule;
+      it.target = cl.target; it.zone = cl.zone || ''; it.cat = cl.cat || ''; it.matchedKeyword = cl.keyword || ''; it.byRule = !!cl.byRule; it.cycleMonths = cl.cycleMonths || 0; it.petKind = cl.petKind || '';
       if (cl.target === 'fridge') receiptCounts.fridge++; else if (cl.target === 'pantry') receiptCounts.pantry++; else receiptCounts.other++;
     });
 
@@ -1027,6 +1060,20 @@
       if (receiptCounts.total) summary += ' · 구매품목 ' + receiptCounts.total + '개 (냉장고 ' + receiptCounts.fridge + ' · 팬트리 ' + receiptCounts.pantry + ')';
     }
 
+    // ⚡ 신뢰도 기반 AI 전환 사유 — 글자는 읽었지만 분류·위치가 애매한 경우를 구분한다.
+    var meaningfulWords = (String(rawText || '').match(/[가-힣]{2,}|[a-zA-Z]{3,}/g) || []).length;
+    var anyItemMatched = false;
+    for (var ii = 0; ii < receiptItems.length; ii++) if (receiptItems[ii].matchedKeyword) { anyItemMatched = true; break; }
+    var noClassHit = !categoryKnown && !anyItemMatched;
+    var lowReason = '';
+    if (level !== 'high') {
+      // 글자다운 낱말이 하나도 없고 금액·가맹점·품목도 못 잡으면 '글자를 못 읽음(실물 사진)'으로 본다.
+      if (meaningfulWords === 0 && !parsed.amount && !parsed.merchant && !receiptItems.length) lowReason = 'no_text';
+      else if (noClassHit) lowReason = 'unmatched';
+      else lowReason = 'structure';
+    }
+    var needsAi = !!lowReason && lowReason !== 'no_text';
+
     return {
       ok: true,
       source: 'free_ocr',
@@ -1035,6 +1082,8 @@
       summary: summary,
       confidence: conf,
       confidenceLevel: level,
+      lowReason: lowReason,
+      needsAi: needsAi,
       actions: actions,
       questions: [],
       rules: [],
@@ -1056,6 +1105,7 @@
         matchedRule: cls.rule,
         matchedMethodRule: learnedMethod || null,
         keywords: cls.keywords || [],
+        lowReason: lowReason,
         receiptItems: receiptItems,
         receiptItemCounts: receiptCounts
       }
@@ -1357,6 +1407,8 @@
     classifyCategory: classifyCategory,
     readRulesFromStorage: readRulesFromStorage,
     buildResult: buildResult,
+    addMonthsIso: addMonthsIso,
+    DEFAULT_PET_VACCINE_RULES: DEFAULT_PET_VACCINE_RULES,
     keywordHits: keywordHits,
     _internals: {
       extractAmounts: extractAmounts,

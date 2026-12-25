@@ -1092,9 +1092,63 @@
   /* ------------------------------------------------------------------
    * 1-b. ⚡ 무료 온디바이스 OCR (0원) → 파싱·규칙 분류 → 미리보기 / 낮으면 AI 안내
    * ------------------------------------------------------------------ */
+  // 🐾 반려동물 기록(pet_log) 정규화 — AI·무료 OCR이 만든 기록에 접종/체중 구분·주기·다음 접종일을 채운다.
+  //    · 접종 기록이면 🧠 학습 규칙(접종명 + 주기 → 🐾 반려동물)으로도 저장된다.
+  var PET_VACCINE_CYCLE_DEFAULTS = [['종합백신', 12], ['광견병', 12], ['심장사상충', 1], ['켄넬코프', 12], ['코로나', 12], ['항체가', 12]];
+  function petCycleDefaultAI(name) {
+    var s0 = String(name || '');
+    for (var i = 0; i < PET_VACCINE_CYCLE_DEFAULTS.length; i++) if (s0.indexOf(PET_VACCINE_CYCLE_DEFAULTS[i][0]) >= 0) return PET_VACCINE_CYCLE_DEFAULTS[i][1];
+    return 12;
+  }
+  function addMonthsIsoLocal(ymd, months) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+    d.setMonth(d.getMonth() + Math.max(0, Math.round(Number(months) || 0)));
+    var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(Number(m[3]), last));
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function normalizePetLogFields(c) {
+    if (!c || c.kind !== 'pet_log') return c;
+    var d = c.data || (c.data = {});
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ''))) d.date = todayIsoLocal();
+    var title = String(d.title || c.title || '').trim();
+    if (title && !d.title) d.title = title;
+    var note = String(d.note || '');
+    var text = title + ' ' + note;
+    if (!d.logType) {
+      if (/체중/.test(title) || Number(d.weightKg) > 0) d.logType = 'weight';
+      else if (/접종|백신|광견병|종합백신|심장사상충|켄넬코프|코로나/.test(text)) d.logType = 'vaccine';
+      else d.logType = 'general';
+    }
+    if (d.logType === 'weight' && !(Number(d.weightKg) > 0)) {
+      var wm = /(\d+(?:\.\d+)?)\s*(?:kg|킬로)/i.exec(text);
+      if (wm) d.weightKg = Number(wm[1]);
+    }
+    if (d.logType === 'vaccine') {
+      if (!d.vaccine) {
+        var names = ['종합백신', '광견병', '심장사상충', '켄넬코프', '코로나', '항체가'];
+        for (var i = 0; i < names.length; i++) if (text.indexOf(names[i]) >= 0) { d.vaccine = names[i]; break; }
+        if (!d.vaccine) d.vaccine = title.replace(/\s*(예방)?접종(일|완료|하셨)?/g, '').trim() || title;
+      }
+      if (!d.dose) {
+        var dm = /(\d차|연간\s*부스터|부스터)/.exec(text);
+        d.dose = dm ? dm[0].replace(/\s+/g, ' ') : '1차';
+      }
+      if (!(Number(d.cycleMonths) > 0)) d.cycleMonths = petCycleDefaultAI(d.vaccine);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.nextDate || ''))) {
+        var nm = /다음\s*(?:접종)?\s*(?:예정일|예정|일)?\s*[:：]?\s*(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/.exec(text);
+        if (nm) d.nextDate = nm[1] + '-' + ('0' + nm[2]).slice(-2) + '-' + ('0' + nm[3]).slice(-2);
+        else d.nextDate = addMonthsIsoLocal(d.date, d.cycleMonths);
+      }
+    }
+    return c;
+  }
+
   function attachActionMeta(acts) {
     return (acts || []).filter(function (a) { return !isRetiredTaxAction(a); }).map(function (a, i) {
-      var c = clone(a);
+      var c = normalizePetLogFields(clone(a));
       c._id = 'act_' + i + '_' + base36();
       c._originKind = c.kind;
       c._originTab = c.tab;
@@ -1137,6 +1191,15 @@
     base.ocrText = texts.join('\n\n');
     base.confidence = Math.round(Number(minConf) || 0);
     base.confidenceLevel = allHigh ? 'high' : 'low';
+    var lowR = '';
+    for (var li = 0; li < results.length; li++) {
+      if (results[li] && results[li].lowReason && results[li].lowReason !== 'no_text') { lowR = results[li].lowReason; break; }
+    }
+    if (!lowR && !allHigh) {
+      for (var lj = 0; lj < results.length; lj++) if (results[lj] && results[lj].lowReason) { lowR = results[lj].lowReason; break; }
+    }
+    base.lowReason = allHigh ? '' : lowR;
+    base.needsAi = !!base.lowReason && base.lowReason !== 'no_text';
     base.summary = '무료 OCR(0원)로 사진 ' + results.length + '장을 읽었어요 · 항목 ' + acts.length + '개 (크레딧 차감 0장)';
     return base;
   }
@@ -1234,6 +1297,12 @@
     else if (!p.merchant) reason = '가맹점 이름을 확실히 찾지 못했어요.';
     else if (!p.amount) reason = '결제금액을 찾지 못했어요.';
     else reason = '가맹점 분류가 확실하지 않아요. 실물 사진이거나 처음 보는 가게일 수 있어요.';
+    // ⚡ 신뢰도 기반 AI 자동 전환 — 글자는 읽었지만 사전·학습 규칙 매칭이 0건이거나 항목·금액/날짜 구조가 애매할 때
+    var lowReason = res.lowReason || ((p.amount || p.merchant) ? 'structure' : 'no_text');
+    var isTextAmbiguous = (lowReason === 'unmatched' || lowReason === 'structure') && String(S.ocrText || '').trim().length > 0;
+    var aiLead = isTextAmbiguous
+      ? '사전·🧠 학습 규칙과 맞는 항목이 없어 분류·위치가 애매해요. ✨ AI가 탭·항목·금액·날짜까지 한 번에 정리해 드려요.'
+      : '식재료·약통·제품 라벨처럼 글자가 적은 실물 사진은 AI가 물건을 알아보고 분류해요. (AI 서버 키 연결 필요)';
     return '' +
       '<div class="ai-step">⚡ 무료 OCR (0원) · 인식 결과</div>' +
       htmlError() +
@@ -1246,14 +1315,15 @@
         esc(reason) +
         (bits.length ? '<div class="ai-rule-list" style="margin-top:6px;">' + bits.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>' : '') +
       '</div>' +
-      (S.ocrText ? '<details class="ai-ocr-details"><summary>🧾 읽어낸 글자 보기</summary><div class="ai-ocr-box">' + esc(S.ocrText) + '</div></details>' : '') +
+      (isTextAmbiguous ? '<div class="ai-hybrid-info" id="aiOcrLowAiPrompt" style="text-align:center;font-weight:800;">글자는 읽었지만 분류·위치가 애매해요 → AI로 정확히 정리할까요?</div>' : '') +
+      (S.ocrText ? '<details class="ai-ocr-details"' + (isTextAmbiguous ? ' open' : '') + '><summary>🧾 읽어낸 글자 보기</summary><div class="ai-ocr-box">' + esc(S.ocrText) + '</div></details>' : '') +
       '<div class="ai-card">' +
-        '<div class="ai-card-title"><strong>✨ 실물 사진은 AI 정밀 분석</strong></div>' +
-        '<div class="ai-lead">식재료·약통·제품 라벨처럼 글자가 적은 실물 사진은 AI가 물건을 알아보고 분류해요. (AI 서버 키 연결 필요)</div>' +
-        '<button type="button" class="btn-primary" id="aiLowAiBtn" style="height:42px;font-size:13.5px;">✨ AI 정밀 분석으로 보내기</button>' +
+        '<div class="ai-card-title"><strong>' + (isTextAmbiguous ? '✨ AI로 정확히 정리할까요?' : '✨ 실물 사진은 AI 정밀 분석') + '</strong></div>' +
+        '<div class="ai-lead">' + esc(aiLead) + '</div>' +
+        '<button type="button" class="btn-primary" id="aiLowAiBtn" style="height:42px;font-size:13.5px;">' + (isTextAmbiguous ? '✨ AI로 정확히 정리하기' : '✨ AI 정밀 분석으로 보내기') + '</button>' +
         (S.actions && S.actions.length ? '<button type="button" class="btn-soft accent" id="aiLowOcrPreviewBtn" style="height:38px;font-size:13px;">⚡ 무료 OCR 결과 그대로 수정해서 저장 (0원)</button>' : '') +
       '</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 다시 입력</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button></div>';
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button></div>';
   }
 
   function bindOcrLow() {
@@ -1676,7 +1746,7 @@
       } else {
         var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a); });
         S.actions = acts.map(function (a, i) {
-          var c = clone(a);
+          var c = normalizePetLogFields(clone(a));
           c._id = 'act_' + i + '_' + base36();
           c._originKind = c.kind;
           c._originTab = c.tab;
@@ -1921,11 +1991,20 @@
         '</div>';
     }
     if (kind === 'pet_log') {
+      var plType = d.logType || 'general';
+      var plTypeOpts = [['general', '📝 일반 기록'], ['vaccine', '💉 예방접종'], ['weight', '⚖️ 몸무게']];
+      var plDoseOpts = [['1차', '1차'], ['2차', '2차'], ['3차', '3차'], ['4차', '4차'], ['연간 부스터', '연간 부스터'], ['기타', '기타']];
       return '<div class="ai-grid-2">' +
+        selectHtml('기록 종류', 'logType', plType, plTypeOpts) +
         inputHtml('날짜', 'date', d.date || todayIsoLocal(), 'date', 'text') +
         inputHtml('기록 제목 (예: 광견병 예방접종, 체중 4.8kg)', 'title', d.title || '', 'text', 'text') +
+        inputHtml('접종명 (종합백신 · 광견병 · 심장사상충 등)', 'vaccine', d.vaccine || '', 'text', 'text') +
+        selectHtml('차수', 'dose', d.dose || '1차', plDoseOpts) +
+        inputHtml('주기 (개월 · 다음 접종일 자동 계산)', 'cycleMonths', d.cycleMonths == null ? 12 : d.cycleMonths, 'number', 'number') +
+        inputHtml('다음 접종 예정일 (YYYY-MM-DD)', 'nextDate', d.nextDate || '', 'text', 'text') +
+        inputHtml('몸무게 (kg · 몸무게 기록일 때)', 'weightKg', d.weightKg == null ? '' : d.weightKg, 'number', 'number') +
         '</div>' +
-        inputHtml('메모 (병원명 · 진료 내용 · 다음 접종일)', 'note', d.note || '', 'text', 'text');
+        inputHtml('메모 (병원명 · 진료 내용)', 'note', d.note || '', 'text', 'text');
     }
     if (kind === 'home_contract') {
       var ct = optionsFrom(['전세', '월세', '반전세', '매매', '자가'], d.contractType || '');
@@ -2009,7 +2088,7 @@
     else if (kind === 'wallet_topup') d = { walletName: '', owner: '공동', amount: 0, cashAmt: '', discountPct: 0, date: today, recordTx: true, note: '' };
     else if (kind === 'insurance') d = { owner: '공동', company: '', name: '', policyNo: '', premium: 0, cycle: '월납', startDate: '', renewDate: '', endDate: '', summary: '', coverages: [], note: '' };
     else if (kind === 'car_info') d = { model: '', odo: 0, insExp: '', inspExp: '' };
-    else if (kind === 'pet_log') d = { date: today, title: '', note: '' };
+    else if (kind === 'pet_log') d = { logType: 'general', date: today, title: '', vaccine: '', dose: '1차', cycleMonths: 12, nextDate: '', weightKg: '', note: '' };
     else if (kind === 'home_contract') d = { contractType: '전세', name: '', deposit: 0, monthlyRent: 0, maintenance: null, startDate: '', endDate: '', depositInsurance: '', address: '', landlord: '', note: '' };
     else if (kind === 'sub_item') d = { name: '', amount: 0, payDay: '', category: '구독·멤버십', note: '' };
     else if (kind === 'asset_item') d = { assetType: 'saving', name: '', balance: 0, qty: 0, symbol: '', avgPrice: null, note: '' };
@@ -2308,6 +2387,8 @@
       if (r.field) obj.field = String(r.field);
       if (r.keyword) obj.keyword = String(r.keyword).slice(0, 60);
       if (r.result) obj.result = String(r.result).slice(0, 60);
+      if (r.cycleMonths) obj.cycleMonths = Math.max(1, Math.round(Number(r.cycleMonths) || 0));
+      if (r.petKind) obj.petKind = String(r.petKind);
       map[slug] = obj;
     }
     if (resultObj && Array.isArray(resultObj.rules)) {
@@ -2417,7 +2498,10 @@
       var kind = action.kind;
       if (!NON_TX_TAB_RESULT[kind]) return;
       var d1 = action.data || {};
-      var kw = String(d1.name || (kind === 'pet_log' ? d1.title : '') || d1.model || d1.title || action.title || '').trim();
+      var isPetVac = (kind === 'pet_log' && (d1.logType === 'vaccine' || (!d1.logType && /접종|백신|광견병|종합백신|심장사상충/.test(String(d1.title || '')))));
+      var kw = '';
+      if (kind === 'pet_log') kw = String((isPetVac && d1.vaccine) ? d1.vaccine : (d1.vaccine || d1.title || '')).trim();
+      else kw = String(d1.name || d1.model || d1.title || action.title || '').trim();
       if (!kw || kw.length < 2 || kw.length > 40) return;
       var res = '';
       try { res = String(NON_TX_TAB_RESULT[kind](d1) || '').trim(); } catch (e) { res = ''; }
@@ -2430,12 +2514,19 @@
         var pc = res.slice(7);
         if (['kitchen', 'laundry', 'bath', 'food', 'pet', 'etc'].indexOf(pc) < 0) res = 'pantry:food';
       }
-      if (hasUserRuleFor('tab', kw)) return;   // 사용자가 직접 지정한 우선 규칙은 보존
+      if (hasUserRuleFor('tab', kw) && !isPetVac) return;   // 사용자가 직접 지정한 우선 규칙은 보존
+      var extra = {};
+      if (isPetVac) {
+        extra.cycleMonths = Math.max(1, Math.round(Number(d1.cycleMonths) || 0) || petCycleDefaultAI(kw));
+        extra.petKind = 'vaccine';
+      }
+      var cycleTxt = isPetVac ? (' · ' + extra.cycleMonths + '개월마다 접종') : '';
       add({
         slug: '분류_tab_' + sanitizeSlug(kw),
-        title: '"' + kw.slice(0, 24) + '" → ' + tabResultLabel(res) + ' (AI 자동 학습)',
-        value: '"' + kw + '"은(는) ' + tabResultLabel(res) + '로 정리한다. (AI 정밀 분석 결과를 사용자가 확인·저장함)',
-        source: 'ai', field: 'tab', keyword: kw, result: res
+        title: '"' + kw.slice(0, 24) + '" → ' + tabResultLabel(res) + cycleTxt + ' (AI 자동 학습)',
+        value: '"' + kw + '"은(는) ' + tabResultLabel(res) + '로 정리한다.' + (isPetVac ? (' ' + extra.cycleMonths + '개월마다 다시 접종하는 항목이라 접종일·다음 접종일을 함께 기록한다.') : '') + ' (AI 정밀 분석 결과를 사용자가 확인·저장함)',
+        source: 'ai', field: 'tab', keyword: kw, result: res,
+        cycleMonths: extra.cycleMonths || 0, petKind: extra.petKind || ''
       });
     });
     actList.forEach(function (action) {
@@ -2485,6 +2576,8 @@
       if (r.field) obj.field = String(r.field);
       if (r.keyword) obj.keyword = String(r.keyword).slice(0, 60);
       if (r.result) obj.result = String(r.result).slice(0, 60);
+      if (r.cycleMonths) obj.cycleMonths = Math.max(1, Math.round(Number(r.cycleMonths) || 0));
+      if (r.petKind) obj.petKind = String(r.petKind);
       LS.setItem(RULE_PREFIX + slug, JSON.stringify(obj));
       saved.push(obj);
     });
@@ -2781,14 +2874,38 @@
   }
 
   // 🐱 애완동물 탭의 🩺 체중·병원·접종 기록(glog_*)에 저장한다.
+  //    · 예방접종이면 💉 예방접종 수첩(gvac_*)에도 다음 접종일과 함께 저장
+  //    · 몸무게면 ⚖️ 몸무게 변화(gweight_*)에도 저장
   function savePetLog(d, suffix) {
     var date = /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')) ? String(d.date) : '';
     var title = String(d.title || '').trim();
     if (!date) throw new Error('반려동물 기록 날짜를 YYYY-MM-DD 형식으로 넣어 주세요.');
     if (!title) throw new Error('반려동물 기록 제목이 비어 있어요.');
-    var id = 'glog_' + base36() + '_' + (suffix == null ? '0' : suffix);
+    var sfx = (suffix == null ? '0' : suffix);
+    var id = 'glog_' + base36() + '_' + sfx;
     var obj = { id: id, date: date, title: title, note: String(d.note || '').trim().slice(0, 300) };
     LS.setItem(id, JSON.stringify(obj));
+    var logType = String(d.logType || '');
+    var vaccine = String(d.vaccine || '').trim();
+    if (logType === 'vaccine' || (!logType && /접종|백신|광견병|종합백신|심장사상충|켄넬코프/.test(title))) {
+      var cyc = Math.max(1, Math.round(Number(d.cycleMonths) || 0) || petCycleDefaultAI(vaccine || title));
+      var nxt = /^\d{4}-\d{2}-\d{2}$/.test(String(d.nextDate || '')) ? String(d.nextDate) : addMonthsIsoLocal(date, cyc);
+      var vid = 'gvac_' + base36() + '_' + sfx;
+      LS.setItem(vid, JSON.stringify({
+        id: vid, name: vaccine || title.replace(/\s*(예방)?접종(일|완료)?/g, '').trim() || title,
+        dose: String(d.dose || '1차').trim() || '1차', date: date, cycleMonths: cyc, nextDate: nxt,
+        hospital: '', note: obj.note
+      }));
+    }
+    var wkg = Number(d.weightKg);
+    if (!(wkg > 0)) {
+      var wm = /(\d+(?:\.\d+)?)\s*(?:kg|킬로)/i.exec(title + ' ' + obj.note);
+      if (wm && (logType === 'weight' || /체중/.test(title))) wkg = Number(wm[1]);
+    }
+    if (wkg > 0) {
+      var wid = 'gweight_' + base36() + '_' + sfx;
+      LS.setItem(wid, JSON.stringify({ id: wid, date: date, kg: Math.round(wkg * 100) / 100, note: obj.note }));
+    }
     return obj;
   }
 

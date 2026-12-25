@@ -62,6 +62,20 @@
       body: '상단 🏠 공유 버튼의 코드 하나로 가족·부부가 실시간으로 함께 쓰고, 예산 사용률에 따라 집사 표정도 변해요!'
     }
   ];
+  // 📱 스토어판(일반 부부·가족) 사용법 — 아이폰 공용 PWA 연결 안내 (전용판 personal 에서는 숨김)
+  try {
+    var __cfg = window.APP_CONFIG || {};
+    var __storeEdition = !(__cfg.EDITION === 'personal' || __cfg.AI_UNLIMITED === true);
+    if (__storeEdition) {
+      MAIN_STEPS.push({
+        key: 'iphone_pwa',
+        targets: ['#houseSyncPill'],
+        fallback: ['#heroCatBadge', '#hubLedger .hero'],
+        title: '📱 아이폰·다른 폰에서도 함께 쓰기',
+        body: '아이폰 <b>사파리</b>에서 <b>wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/pocketjipsa/</b> 를 열고 <b>공유 → 홈 화면에 추가</b>를 누르면 앱처럼 써요. 같은 <b>초대 코드 6자리</b>를 입력하면 이 앱과 실시간으로 함께 써요!'
+      });
+    }
+  } catch (e) {}
 
   /* ---------------- 상단 탭별 첫 방문 1회 투어 ---------------- */
   var TAB_TOURS = {

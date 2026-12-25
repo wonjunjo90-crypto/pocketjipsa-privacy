@@ -41,7 +41,7 @@
     --p1: #2563EB;
     --p2: #D946EF;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: dark) and (max-width: 0px) {
     :root {
       --ground: #101114;
       --card: #1B1D22;
@@ -1156,7 +1156,7 @@
     --accent: #2563EB;
     --border: #E8EAEE;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: dark) and (max-width: 0px) {
     :root {
       --line: rgb(255 255 255 / .12);
       --surface: rgb(255 255 255 / .05);
@@ -1389,7 +1389,7 @@
     --fz-head-ink: #e6efff;
     display: flex; flex-direction: column; gap: 10px; min-width: 0;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: dark) and (max-width: 0px) {
     .fz-map {
       --fz-steel-hi: #4d5a6e; --fz-steel-mid: #2c3647; --fz-steel-lo: #1e2735; --fz-steel-line: #5a6b84;
       --fz-cav-a: #202c3e; --fz-cav-b: #131c2a; --fz-cav-line: #0a111c;
@@ -1511,9 +1511,9 @@
   .fz-kimchi-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 16px;
     background: linear-gradient(155deg, #f0fdf4 0%, #bbf7d0 55%, #dcfce7 100%); border: 1px solid #86efac;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 10px 20px rgb(21 128 61 / .16); }
-  @media (prefers-color-scheme: dark) { .fz-kimchi-panel { background: linear-gradient(155deg, #14532d 0%, #0f3d24 55%, #166534 100%); border-color: #22c55e; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 10px 20px rgb(0 0 0 / .4); } }
+  @media (prefers-color-scheme: dark) and (max-width: 0px) { .fz-kimchi-panel { background: linear-gradient(155deg, #14532d 0%, #0f3d24 55%, #166534 100%); border-color: #22c55e; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 10px 20px rgb(0 0 0 / .4); } }
   .fz-kimchi-panel .fz-comp-title { font-size: 11px; font-weight: 800; color: #166534; padding: 0 3px; }
-  @media (prefers-color-scheme: dark) { .fz-kimchi-panel .fz-comp-title { color: #bbf7d0; } }
+  @media (prefers-color-scheme: dark) and (max-width: 0px) { .fz-kimchi-panel .fz-comp-title { color: #bbf7d0; } }
   .fz-kim-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .fz-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .fz-comp-title { font-size: 11.5px; font-weight: 800; color: var(--quiet); padding: 1px 3px; }
@@ -1526,12 +1526,12 @@
   .fz-block.fz-room-block { flex-direction: row; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 14px;
     background: linear-gradient(135deg, #fff8ea 0%, #ffe8bf 55%, #fbd79b 100%); border-color: #e2a54b; color: #5b3410;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .75), 0 7px 15px rgb(217 119 6 / .18); }
-  @media (prefers-color-scheme: dark) { .fz-block.fz-room-block { background: linear-gradient(135deg, #5a3a10 0%, #462c0b 55%, #6b4514 100%); border-color: #d97706; color: #fde68a; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 7px 15px rgb(0 0 0 / .35); } }
+  @media (prefers-color-scheme: dark) and (max-width: 0px) { .fz-block.fz-room-block { background: linear-gradient(135deg, #5a3a10 0%, #462c0b 55%, #6b4514 100%); border-color: #d97706; color: #fde68a; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 7px 15px rgb(0 0 0 / .35); } }
   .fz-block.fz-room-block .fz-block-ic { font-size: 19px; }
   .fz-block.fz-room-block .fz-block-name { flex: 0 1 auto; font-size: 12.5px; }
   .fz-block.fz-room-block .fz-block-count { margin-left: 4px; background: #d97706; box-shadow: none; }
   .fz-block.fz-room-block .fz-block-count[data-empty="1"] { background: rgb(120 72 15 / .25); color: #7c4a12; }
-  @media (prefers-color-scheme: dark) { .fz-block.fz-room-block .fz-block-count[data-empty="1"] { background: rgb(255 255 255 / .16); color: #fcd34d; } }
+  @media (prefers-color-scheme: dark) and (max-width: 0px) { .fz-block.fz-room-block .fz-block-count[data-empty="1"] { background: rgb(255 255 255 / .16); color: #fcd34d; } }
   .fz-map-caption { font-size: 11px; color: var(--quiet); text-align: center; font-weight: 700; }
 
   /* ===== 🔍 칸 확대 모달 (#fridgeZoneZoomModal) ===== */
@@ -2023,7 +2023,7 @@
     --glass-row-bg: rgb(255 255 255 / .58);
     --glass-row-border: rgb(15 23 42 / .05);
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: dark) and (max-width: 0px) {
     :root {
       --glass-bg: rgb(27 29 34 / .72);
       --glass-border: rgb(255 255 255 / .10);
@@ -2053,7 +2053,7 @@
   html[data-active-hub="home"], html[data-active-hub="asset"], html[data-active-hub="ins"], html[data-active-hub="car"] { --hub-bg-base: #ECF4F2; --hub-bg-a: #BCE8D8; --hub-bg-b: #CEE0F4; --hub-bg-c: #DCF2EA; }
   html[data-active-hub="subs"], html[data-active-hub="events"], html[data-active-hub="med"] { --hub-bg-base: #F4F2FA; --hub-bg-a: #E0D8FB; --hub-bg-b: #DCE3F0; --hub-bg-c: #EEE8FF; }
   /* 탭별 배경 팔레트 — 다크 모드 (은은한 딥 톤) */
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: dark) and (max-width: 0px) {
     html[data-active-hub="ledger"] { --hub-bg-base: #0C0D1B; --hub-bg-a: #272A66; --hub-bg-b: #422A0C; --hub-bg-c: #1A1536; }
     html[data-active-hub="fridge"], html[data-active-hub="pantry"] { --hub-bg-base: #071518; --hub-bg-a: #0D4B46; --hub-bg-b: #0B3854; --hub-bg-c: #0C2A2C; }
     html[data-active-hub="gamja"] { --hub-bg-base: #19100C; --hub-bg-a: #532611; --hub-bg-b: #523015; --hub-bg-c: #451A23; }
@@ -2134,6 +2134,224 @@
   }
   .hero-ai-hint b { font-weight: 800; }
   .hero-ai-hint:active { transform: scale(.98); }
+
+  /* ==================================================================
+     🎨 2026-12-25 — 3번 세이지 민트 + 탭별 전체 파스텔 배경 (모든 기기 라이트 고정)
+     · 다크 모드 설정에서 배경 중간이 까맣게 끊겨 보이던 문제를 없애고,
+       화면 전체가 부드러운 파스텔 그라데이션으로 이어지게 한다.
+     · 히어로·카드·목록은 흰색 반투명 글래스 + 짙은 잉크 글씨.
+     ================================================================== */
+  html { color-scheme: light; }
+  :root {
+    --line: #E1ECE6;
+    --surface: #F4FAF7;
+    --ink: #16241E;
+    --muted: #586B63;
+    --bg: #EEF5F1;
+    --accent: #1F7A5C;
+    --border: #E1ECE6;
+    --glass-bg: rgb(255 255 255 / .80);
+    --glass-border: rgb(255 255 255 / .92);
+    --glass-shadow: 0 10px 26px rgb(30 70 55 / .09);
+    --glass-nav-bg: rgb(255 255 255 / .84);
+    --glass-row-bg: rgb(255 255 255 / .62);
+    --glass-row-border: rgb(22 36 30 / .05);
+  }
+  :root, html, body {
+    --ground: #F7FBF9;
+    --card: #FFFFFF;
+    --fill: #EEF5F1;
+    --text: #16241E;
+    --quiet: #586B63;
+    --faint: #84968E;
+    --key: #16241E;
+    --on-key: #FFFFFF;
+    --red: #D9383A;
+    --amber: #B96A0A;
+    --green: #15803D;
+  }
+  html {
+    background-color: var(--hub-bg-base);
+    background-image:
+      linear-gradient(180deg, var(--hub-bg-a) 0%, var(--hub-bg-base) 44%, var(--hub-bg-c) 100%),
+      radial-gradient(90% 46% at 100% 0%, var(--hub-bg-b) 0%, transparent 62%),
+      radial-gradient(80% 40% at 0% 100%, var(--hub-bg-b) 0%, transparent 60%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  /* 탭별 파스텔 배경 팔레트 (라이트 고정 · 다크 설정에서도 동일) */
+  html[data-active-hub="ledger"] { --hub-bg-base: #F9FCFA; --hub-bg-a: #E5F4EC; --hub-bg-b: #D8F0E3; --hub-bg-c: #F9FCFA; }
+  html[data-active-hub="fridge"], html[data-active-hub="pantry"] { --hub-bg-base: #F5F9FF; --hub-bg-a: #E8F2FC; --hub-bg-b: #DFEEFF; --hub-bg-c: #F5F9FF; }
+  html[data-active-hub="gamja"] { --hub-bg-base: #FFF9F4; --hub-bg-a: #FDF0E6; --hub-bg-b: #FFE8D6; --hub-bg-c: #FFF9F4; }
+  html[data-active-hub="home"], html[data-active-hub="asset"], html[data-active-hub="ins"], html[data-active-hub="car"] { --hub-bg-base: #F6FBFA; --hub-bg-a: #E2F3EF; --hub-bg-b: #DAF0EB; --hub-bg-c: #F6FBFA; }
+  html[data-active-hub="subs"], html[data-active-hub="events"], html[data-active-hub="med"] { --hub-bg-base: #FAF8FF; --hub-bg-a: #EFEAFC; --hub-bg-b: #ECE6FA; --hub-bg-c: #FAF8FF; }
+
+  /* 히어로 — 흰색 반투명 카드 + 짙은 잉크 글씨 */
+  .hero, .hub-hero {
+    background-color: rgb(255 255 255 / .86) !important;
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .94), rgb(232 246 239 / .84)) !important;
+    color: #16241E !important;
+    border: 1px solid rgb(255 255 255 / .96) !important;
+    box-shadow: 0 12px 30px rgb(30 70 55 / .10) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.12);
+    backdrop-filter: blur(14px) saturate(1.12);
+  }
+  html[data-active-hub="fridge"] #hubFridge .hub-hero, html[data-active-hub="pantry"] #hubPantry .hub-hero {
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .94), rgb(224 240 255 / .86)) !important;
+  }
+  html[data-active-hub="gamja"] #hubGamja .hub-hero {
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .94), rgb(255 231 212 / .86)) !important;
+  }
+  html[data-active-hub="home"] #hubHome .hub-hero, html[data-active-hub="asset"] #hubAsset .hub-hero,
+  html[data-active-hub="ins"] #hubIns .hub-hero, html[data-active-hub="car"] #hubCar .hub-hero {
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .94), rgb(216 241 235 / .86)) !important;
+  }
+  html[data-active-hub="subs"] #hubSubs .hub-hero, html[data-active-hub="events"] #hubEvents .hub-hero, html[data-active-hub="med"] #hubMed .hub-hero {
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .94), rgb(234 227 251 / .86)) !important;
+  }
+  .hero-label, .hero .hero-label { color: #4E655C !important; }
+  #heroFixedNote { color: #566C63 !important; }
+  .hero-amount { color: #14211B !important; }
+  .hero-amount .unit { color: #4E655C !important; }
+  .hero-sub .hero-pill, .hero-pill {
+    background: rgb(255 255 255 / .72) !important;
+    border: 1px solid rgb(208 229 219 / .86) !important;
+  }
+  .hero-pill .k { color: #586E65 !important; }
+  .hero-pill .v { color: #14211B !important; }
+  .hero .month-nav { background: rgb(31 122 92 / .10) !important; }
+  .hero-help-btn { background: rgb(255 255 255 / .82) !important; border-color: #D2E3DB !important; color: #39534A !important; }
+  .hero .add-btn, .hub-hero .add-btn { background: #1F7A5C !important; color: #FFFFFF !important; }
+  .hero-ai-hint { background: rgb(31 122 92 / .08) !important; border-color: rgb(31 122 92 / .2) !important; color: #1E5B46 !important; }
+  #heroCatBadge { background: #F6F1E4; border-color: rgb(255 255 255 / .92); box-shadow: 0 6px 16px rgb(30 70 55 / .16); }
+  #medPackEditBtn, #medPackDelBtn, #medPackAddBtn { background: #E4F0EA !important; color: #1F5A46 !important; }
+  .house-sync-pill { border-color: #D2E3DB !important; background: rgb(255 255 255 / .82) !important; color: #39534A !important; }
+  .house-sync-dot { background: #B9CEC5 !important; }
+  .house-sync-dot.ok { background: #22C55E !important; }
+  .house-sync-dot.syncing { background: #F59E0B !important; }
+  .house-sync-dot.error { background: #EF4444 !important; }
+
+  /* 일반 카드·목록 — 흰색 반투명 + 짙은 잉크 */
+  .card { background: rgb(255 255 255 / .84); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgb(255 255 255 / .92); box-shadow: var(--glass-shadow); }
+  .hub-view .card, .hub-view .hub-stat, .hub-view .f-card, .hub-view .hub-card, .hub-view .hub-row { color: #16241E; }
+  #hubNav .hub-tab { color: #3C554B; }
+  #hubNav .hub-tab.active { background: #16382C; color: #FFFFFF; }
+  .sheet { color-scheme: light; }
+
+  /* 🐾 반려동물 프로필 · 예방접종 수첩 · 몸무게 그래프 (2026-12-25) */
+  .pet-profile-body { display: flex; align-items: center; gap: 14px; }
+  .pet-avatar { flex: 0 0 auto; width: 88px; height: 88px; border-radius: 26px; overflow: hidden; background: #FDF1E3; border: 2px solid #F3DFC9; display: flex; align-items: center; justify-content: center; font-size: 38px; }
+  .pet-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pet-profile-info { flex: 1 1 auto; min-width: 0; }
+  .pet-name { font-family: var(--font-display); font-size: 22px; line-height: 1.25; color: #16241E; }
+  .pet-meta { margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--quiet); }
+  .pet-photo-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .pet-vac-dose { display: inline-flex; padding: 1px 7px; border-radius: 999px; background: #FDF0E6; color: #9A4A12; font-size: 11px; font-weight: 800; vertical-align: middle; }
+  .pet-vac-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+  .pet-vac-badge.due { background: #DCFCE7; color: #15803D; }
+  .pet-vac-badge.soon { background: #FEF3C7; color: #92400E; }
+  .pet-vac-badge.over { background: #FEE2E2; color: #B91C1C; }
+  .pet-vac-summary { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #FFF7EF; border: 1px solid #F4E3D1; font-size: 12.5px; font-weight: 700; color: #6B4318; line-height: 1.45; }
+  .pet-ai-notice { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / .6); border: 1px solid #EDE1D3; font-size: 11.5px; line-height: 1.5; color: #6B5B4B; }
+  .pet-chart-wrap { background: rgb(255 255 255 / .66); border: 1px solid #F0E2D2; border-radius: 14px; padding: 8px 8px 4px; margin-bottom: 8px; }
+  .pet-chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pet-weight-latest { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px 2px; }
+  .pet-weight-latest b { font-family: var(--font-num); font-size: 20px; font-weight: 800; color: #16241E; }
+  .pet-weight-delta { font-size: 12px; font-weight: 800; }
+  .pet-weight-delta.up { color: #B45309; }
+  .pet-weight-delta.down { color: #15803D; }
+  .pet-weight-delta.same { color: var(--quiet); }
+  @media (max-width: 390px) { .pet-avatar { width: 76px; height: 76px; border-radius: 22px; } .pet-name { font-size: 20px; } }
+
+  /* ==================================================================
+     ✨ 2026-12-25 — 고급형 첫 실행 화면 (세이지 민트 · 스크롤 감자)
+     ================================================================== */
+  #budgetOnboardBackdrop {
+    background: linear-gradient(180deg, #E5F4EC 0%, #F1FAF6 44%, #F9FCFA 100%);
+    color-scheme: light;
+    overflow: hidden;
+  }
+  #budgetOnboardBackdrop.open { display: flex; }
+  .ob-scroll { padding: 0 18px 28px; position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .ob-content { max-width: 520px; margin: 0 auto; padding-top: 12px; display: flex; flex-direction: column; gap: 12px; min-height: calc(100% + 72px); }
+  .ob-head { text-align: center; padding: 6px 4px 0; display: flex; flex-direction: column; align-items: center; }
+  .ob-cat-wrap { width: 108px; height: 108px; border-radius: 30px; overflow: hidden; background: #FBF6E8; box-shadow: 0 12px 26px rgb(31 122 92 / .20); border: 3px solid rgb(255 255 255 / .9); }
+  .ob-cat-wrap .ob-cat { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ob-brand-pill { position: relative; margin-top: -16px; display: inline-flex; align-items: center; padding: 6px 15px; border-radius: 999px; background: rgb(255 255 255 / .94); border: 1px solid #CBE5D7; color: #275A47; font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgb(30 70 55 / .08); }
+  .ob-title { margin: 12px 0 0; font-family: var(--font-display); font-size: 27px; font-weight: 400; line-height: 1.24; letter-spacing: 0; color: #11231B; text-shadow: none; }
+  .ob-sub { margin: 8px 0 0; font-family: var(--font-body); font-size: 13.5px; font-weight: 600; line-height: 1.45; letter-spacing: 0; color: #4F655C; text-shadow: none; }
+  .ob-main-card {
+    background: rgb(255 255 255 / .94);
+    border: 1px solid rgb(255 255 255 / .98);
+    border-radius: 24px;
+    padding: 15px 15px 10px;
+    box-shadow: 0 16px 36px rgb(30 70 55 / .10);
+    --text: #16241E; --quiet: #4E655C; --faint: #7D9188; --fill: #EEF5F1; --line: #E1ECE6; --muted: #4E655C;
+    color: #16241E; color-scheme: light;
+  }
+  .ob-households { display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 6px; scrollbar-width: none; }
+  .ob-households::-webkit-scrollbar { display: none; }
+  .ob-hh-btn { flex: 1 0 auto; min-width: 82px; min-height: 40px; padding: 4px 10px; flex-direction: row; gap: 5px; border-radius: 999px; border: 1.5px solid #DBE8E0; background: #F4F8F5; color: #33524A; }
+  .ob-hh-btn .ob-hh-label { font-size: 13px; font-weight: 800; color: #23443A; }
+  .ob-hh-btn .ob-hh-num { font-size: 11.5px; font-weight: 700; color: #6B8178; }
+  .ob-hh-btn.active { border-color: #6FBF9B; border-width: 1.5px; background: #BFE7D2; padding: 4px 10px; }
+  .ob-hh-btn.active .ob-hh-label { color: #103A2A; }
+  .ob-hh-btn.active .ob-hh-num { color: #1E5B46; }
+  .ob-goal-wrap { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; padding: 14px 2px 4px; border-radius: 0; }
+  .ob-goal-wrap:focus-within { box-shadow: none; }
+  .ob-goal-input { flex: 1 1 auto; width: 100%; min-width: 0; border: 0; background: transparent; outline: none; padding: 2px 0; text-align: center; font-family: var(--font-hero); font-size: 38px; font-weight: 700; letter-spacing: .005em; line-height: 1.05; color: #0F1E18; }
+  .ob-goal-input:focus { background: #F2F9F5; border-radius: 12px; }
+  .ob-goal-unit { flex: 0 0 auto; font-family: var(--font-body); font-size: 13.5px; font-weight: 700; color: #586E65; white-space: nowrap; }
+  .ob-goal-edit { appearance: none; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 999px; border: 0; background: #EAF4EE; color: #1F5A46; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ob-goal-edit:active { transform: scale(.94); }
+  .ob-main-card .ob-hint { text-align: center; font-size: 12px; line-height: 1.45; color: #586E65; margin-top: 2px; }
+  .ob-more-toggle { appearance: none; width: 100%; margin-top: 14px; padding: 14px 4px 11px; border: 0; border-top: 1px solid #E4EEE9; background: transparent; color: #1B342A; font-family: var(--font-body); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .ob-adv-details { margin-top: 10px; border-top: 1px dashed #D9E7E0; padding-top: 2px; }
+  .ob-adv-details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; font-size: 12.5px; font-weight: 800; color: #33524A; }
+  .ob-adv-details > summary::-webkit-details-marker { display: none; }
+  .ob-adv-details > summary .ob-adv-arrow { color: #7D9188; transition: transform .2s ease; }
+  .ob-adv-details[open] > summary .ob-adv-arrow { transform: rotate(90deg); }
+  .ob-adv-body { padding: 0 0 4px; }
+  .ob-hh-stats { margin-top: 8px; border: 1px solid #E1ECE6; border-radius: 12px; background: #F6FAF8; padding: 0 10px; }
+  .ob-hh-stats > summary { list-style: none; cursor: pointer; padding: 9px 0; font-size: 12px; font-weight: 800; color: #2A5544; }
+  .ob-hh-stats > summary::-webkit-details-marker { display: none; }
+  .ob-hh-stats > summary::after { content: ' ▾'; color: #7D9188; }
+  .ob-hh-stats[open] > summary::after { content: ' ▴'; }
+  .ob-more-arrow { color: #7D9188; font-size: 14px; transition: transform .2s ease; }
+  .ob-more-toggle[aria-expanded="true"] .ob-more-arrow { transform: rotate(90deg); }
+  .ob-more { padding: 2px 0 4px; }
+  .ob-more .ob-card-head { margin-bottom: 6px; }
+  .ob-more .ob-hint { text-align: left; }
+  /* 📷 감자 사진은 네모 카드가 아니라 화면 전체 배경으로 — 세부 조정을 펼치거나 아래로 스크롤하면
+     세이지 민트 오버레이가 걷히며 아래쪽 하늘·감자가 배경에서 스르륵 드러난다. */
+  .ob-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; z-index: 0; pointer-events: none; user-select: none; opacity: 0; transform: scale(1.05) translateY(14px); transition: opacity .7s ease, transform .9s cubic-bezier(.22,.7,.3,1); }
+  #budgetOnboardBackdrop.ob-gamja-on .ob-bg-img { opacity: 1; transform: scale(1) translateY(0); }
+  .ob-bg-tint { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, #E5F4EC 0%, rgba(229,244,236,0.95) 36%, rgba(239,248,243,0.45) 64%, rgba(249,252,250,0) 84%); }
+  .ob-gamja-spacer { flex: 0 0 auto; height: 0; transition: height .55s cubic-bezier(.22,.7,.3,1); }
+  #budgetOnboardBackdrop.ob-gamja-on .ob-gamja-spacer { height: 26vh; }
+  .ob-cta-bar { position: relative; z-index: 3; flex: 0 0 auto; margin-top: auto; padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgb(249 252 250 / 0) 0%, rgb(249 252 250 / .86) 36%, #F9FCFA 100%); transition: background .45s ease; }
+  #budgetOnboardBackdrop.ob-gamja-on .ob-cta-bar { background: linear-gradient(180deg, rgba(249,252,250,0) 0%, rgba(249,252,250,.10) 45%, rgba(249,252,250,.34) 100%); }
+  #budgetOnboardBackdrop.ob-gamja-on .ob-join-toggle { color: #16382C; background: transparent; border-radius: 0; padding: 0 6px; min-height: 30px; align-self: center; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgba(255,255,255,.85); }
+  #budgetOnboardBackdrop.ob-gamja-on .ob-join-box { background: rgba(255,255,255,.96); }
+  .ob-cta-inner { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+  .ob-start-btn { width: 100%; height: 54px; border-radius: 18px; border: 0; background: #16382C; color: #FFFFFF; font-family: var(--font-body); font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; box-shadow: 0 10px 22px rgb(22 56 44 / .28); cursor: pointer; transition: transform 120ms ease-out; }
+  .ob-start-btn:active { transform: scale(.985); }
+  .ob-join-toggle { appearance: none; border: 0; background: transparent; color: #1E5B46; height: 36px; font-family: var(--font-body); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ob-join-toggle:active { opacity: .7; }
+  .ob-join-box { display: none; flex-direction: column; gap: 8px; margin-top: 0; padding: 11px; border-radius: 16px; background: rgb(255 255 255 / .95); border: 1px solid #D8E8E0; box-shadow: 0 8px 20px rgb(30 70 55 / .08); }
+  .ob-join-code { background: #F2F8F4; border: 1.5px solid #C9DED4; }
+  .ob-join-btn { background: #1F7A5C; color: #fff; }
+  @media (max-width: 390px) {
+    .ob-content { padding-top: 8px; gap: 10px; }
+    .ob-cat-wrap { width: 92px; height: 92px; border-radius: 26px; }
+    .ob-title { font-size: 23px; margin-top: 10px; }
+    .ob-sub { font-size: 12.5px; margin-top: 6px; }
+    .ob-main-card { padding: 12px 12px 8px; border-radius: 20px; }
+    .ob-goal-input { font-size: 33px; }
+    .ob-hh-btn { min-width: 76px; padding: 4px 8px; }
+    .ob-hh-btn.active { padding: 4px 8px; }
+    .ob-start-btn { height: 50px; font-size: 15.5px; }
+  }
 </style>
 <!-- 🐱 치즈 태비 6종 동적 아이콘 미리 불러오기 (깜빡임 방지) -->
 <link rel="preload" as="image" href="assets/cheese-tabby/default.png">
@@ -2142,6 +2360,10 @@
 <link rel="preload" as="image" href="assets/cheese-tabby/childrens_day.png">
 <link rel="preload" as="image" href="assets/cheese-tabby/new_year.png">
 <link rel="preload" as="image" href="assets/cheese-tabby/birthday.png">
+<link rel="preload" as="image" href="assets/ledger-mood-1.png">
+<link rel="preload" as="image" href="assets/ledger-mood-2.png">
+<link rel="preload" as="image" href="assets/ledger-mood-3.png">
+<link rel="preload" as="image" href="assets/ledger-mood-4.png">
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -2180,7 +2402,7 @@
       </div>
       <button type="button" id="spotlightTourHelpBtn" class="hero-help-btn" title="스포트라이트 사용법 다시 보기" aria-label="사용법 다시 보기">❓ 사용법</button>
       <div style="display:flex;gap:6px;align-items:center;">
-        <a href="prompt:영수증 사진 올릴게요! 가계부랑 냉장고에 정리해 줘" class="add-btn" style="text-decoration:none;background:rgb(255 255 255 / .18);color:#fff;font-size:12px;padding:0 10px;">📷 영수증</a>
+        <a href="prompt:영수증 사진 올릴게요! 가계부랑 냉장고에 정리해 줘" class="add-btn" style="text-decoration:none;background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;">📷 영수증</a>
         <button class="add-btn" id="openAddBtn">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
           <span>지출 추가</span>
@@ -2192,22 +2414,22 @@
       <div style="flex:1;min-width:0;">
         <div class="hero-label" id="heroLabel">이번 달 변동 소비 · 0건</div>
         <div class="hero-amount"><span id="totalAmount">0</span><span class="unit">원</span></div>
-        <div id="heroFixedNote" style="font-size:12px;color:rgb(255 255 255 / .78);margin-top:4px;">총 지출 0원 · 필수 고정비 0원 별도</div>
+        <div id="heroFixedNote" style="font-size:12px;color:#5A6E66;margin-top:4px;">총 지출 0원 · 필수 고정비 0원 별도</div>
       </div>
-      <div id="heroCatBadge" aria-hidden="true" data-icon-state="default">
-        <img id="heroCatImg" src="assets/cheese-tabby/default.png" alt="포켓집사 치즈 태비 고양이" data-icon-state="default">
+      <div id="heroCatBadge" aria-hidden="true" data-mood="1" data-mood-label="여유">
+        <img id="heroCatImg" src="assets/ledger-mood-1.png" alt="지출 상황에 맞춰 표정이 바뀌는 포켓집사 턱시도 집사" data-mood="1">
       </div>
     </div>
 
     <div style="margin-top: 12px;">
-      <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:rgb(255 255 255 / .84);margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#4E625A;margin-bottom:6px;">
         <span id="budgetStatusText">변동 예산 0원 중 0% 사용</span>
         <span id="budgetRemainText" style="white-space:nowrap;">남은 예산 0원</span>
       </div>
-      <div style="height:7px;border-radius:999px;background:rgb(255 255 255 / .2);overflow:hidden;">
-        <div id="budgetBarFill" style="height:100%;width:0%;border-radius:999px;background:#FFFFFF;transition:width 200ms ease-out;"></div>
+      <div style="height:7px;border-radius:999px;background:#E1EFE8;overflow:hidden;">
+        <div id="budgetBarFill" style="height:100%;width:0%;border-radius:999px;background:#2E9E7A;transition:width 200ms ease-out;"></div>
       </div>
-      <div id="budgetSubText" style="font-size:11px;color:rgb(255 255 255 / .62);margin-top:5px;">월 계획 기준 (저축 목표 · 필수 고정비 선차감)</div>
+      <div id="budgetSubText" style="font-size:11px;color:#6B7F77;margin-top:5px;">월 계획 기준 (저축 목표 · 필수 고정비 선차감)</div>
     </div>
 
     <div class="hero-sub">
@@ -2229,7 +2451,7 @@
       </div>
     </div>
 
-    <button type="button" id="openNotificationLedgerBtn" style="appearance:none;width:100%;margin-top:10px;border:1px solid rgb(255 255 255 / .28);background:rgb(255 255 255 / .14);color:#fff;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <button type="button" id="openNotificationLedgerBtn" style="appearance:none;width:100%;margin-top:10px;border:1px solid #D2E4DC;background:#ECF5F1;color:#17231D;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <span>🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;">설정 ▸</span>
     </button>
   </div>
@@ -2302,15 +2524,15 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">🧊 냉장·식재료</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;" id="fridgeSummaryNote">함께 관리 중</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="fridgeSummaryNote">함께 관리 중</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="fridge" title="냉장·식재료 사용법 다시 보기" aria-label="냉장·식재료 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;align-items:center;">
-          <a href="prompt:장본 영수증 사진 올릴게요! 가계부랑 냉장고에 넣어 줘" class="add-btn" style="text-decoration:none;background:rgb(255 255 255 / .18);color:#fff;font-size:12px;padding:0 10px;">📷 영수증</a>
+          <a href="prompt:장본 영수증 사진 올릴게요! 가계부랑 냉장고에 넣어 줘" class="add-btn" style="text-decoration:none;background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;">📷 영수증</a>
           <button type="button" class="add-btn" id="openFridgeAddBtn">+ 품목 추가</button>
         </div>
       </div>
-      <button type="button" class="hub-prompt-btn" id="openFridgeRecipeBtn" style="border:0;cursor:pointer;background:rgb(255 255 255 / .2);color:#fff;font-size:13.5px;font-weight:800;line-height:1.35;font-family:inherit;">🍳 남은 재료 제미나이 레시피 추천</button>
+      <button type="button" class="hub-prompt-btn" id="openFridgeRecipeBtn" style="border:0;cursor:pointer;background:#E1EFE8;color:#17231D;font-size:13.5px;font-weight:800;line-height:1.35;font-family:inherit;">🍳 남은 재료 제미나이 레시피 추천</button>
     </div>
 
     <div class="hub-stat-grid">
@@ -2400,7 +2622,7 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">🐱 반려동물 케어 · 병원비 통장</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;">매달 일정 금액 고정 적립</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;">매달 일정 금액 고정 적립</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="gamja" title="반려동물 사용법 다시 보기" aria-label="반려동물 사용법 다시 보기">❓ 사용법</button>
         <button type="button" class="add-btn" id="openGamjaLogBtn">+ 기록</button>
@@ -2417,6 +2639,42 @@
           <div class="v" id="gamjaBudgetRemain">0원</div>
         </div>
       </div>
+    </div>
+
+    <div class="card" id="petProfileCard">
+      <div class="section-head">
+        <h3 class="section-title">🐾 우리 아이 프로필</h3>
+        <button type="button" class="cal-add-mini" id="editPetProfileBtn">✏️ 수정</button>
+      </div>
+      <div id="petProfileBody" class="pet-profile-body"></div>
+    </div>
+
+    <div class="card" id="petVaccineCard">
+      <div class="section-head">
+        <h3 class="section-title">💉 예방접종 · 병원 수첩</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="cal-add-mini" id="addPetVaccineBtn">+ 접종 기록</button>
+          <label class="cal-add-mini" style="cursor:pointer;margin:0;display:inline-flex;align-items:center;">📷 수첩 사진<input type="file" id="petVaccinePhotoInput" accept="image/*" hidden></label>
+        </div>
+      </div>
+      <div class="hub-list" id="petVaccineList"></div>
+      <div id="petVaccineSummary" class="pet-vac-summary" style="display:none;"></div>
+      <div id="gamjaAiNoticeVaccine" class="pet-ai-notice">📷 수첩 사진을 올리면 ✨ AI가 접종명·차수·주기를 읽어 <strong>다음 접종 예정일</strong>까지 계산해요. 등록한 접종명과 주기는 🧠 학습 규칙에 쌓여 다음부터는 ⚡ 0원 OCR 인쇄물·영수증에서도 자동 인식돼요.</div>
+    </div>
+
+    <div class="card" id="petWeightCard">
+      <div class="section-head">
+        <h3 class="section-title">⚖️ 몸무게 변화</h3>
+        <span class="section-meta" id="petWeightMeta">0건</span>
+      </div>
+      <div class="inline-form" style="margin-bottom:10px;">
+        <input class="input" id="petWeightDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" style="flex:1;min-width:104px;">
+        <input class="input" id="petWeightKg" type="number" inputmode="decimal" step="0.01" min="0" placeholder="kg" style="flex:0.8;min-width:72px;">
+        <input class="input" id="petWeightNote" type="text" placeholder="메모 (예: 병원)" style="flex:1.1;min-width:84px;">
+        <button type="button" class="seg-btn active" id="addPetWeightBtn" style="width:58px;height:42px;">기록</button>
+      </div>
+      <div id="petWeightChart"></div>
+      <div class="hub-list" id="petWeightList"></div>
     </div>
 
     <div class="card">
@@ -2461,7 +2719,7 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">🔁 구독 · 고정지출 · 보험/대출</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;" id="subsMonthLabel">2026년 12월 납부 체크</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="subsMonthLabel">2026년 12월 납부 체크</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="subs" title="구독·고정비 사용법 다시 보기" aria-label="구독·고정비 사용법 다시 보기">❓ 사용법</button>
       </div>
@@ -2536,10 +2794,10 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">🎁 경조사 · 모임회비</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;">오고 간 마음과 모임 회비 관리</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;">오고 간 마음과 모임 회비 관리</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="events" title="경조사·모임 사용법 다시 보기" aria-label="경조사·모임 사용법 다시 보기">❓ 사용법</button>
-        <button type="button" id="addCustomEvFundBtn" style="border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">+ 새 통장</button>
+        <button type="button" id="addCustomEvFundBtn" style="border:1px solid #C9DFD5;background:#EAF4EF;color:#17231D;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">+ 새 통장</button>
       </div>
       <div class="hero-sub" style="margin-top:6px;">
         <div class="hero-pill">
@@ -2793,7 +3051,7 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">🚗 차량 관리</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;" id="carModelLabel">차량 정보를 입력해 주세요</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="carModelLabel">차량 정보를 입력해 주세요</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="car" title="차량 관리 사용법 다시 보기" aria-label="차량 관리 사용법 다시 보기">❓ 사용법</button>
       </div>
@@ -2872,7 +3130,7 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title" id="homeLeaseTitle">🏠 우리집 · 계약</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;" id="homeLeaseSub">계약 정보를 메모해 두는 공간이에요</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="homeLeaseSub">계약 정보를 메모해 두는 공간이에요</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="home" title="우리집·계약 사용법 다시 보기" aria-label="우리집·계약 사용법 다시 보기">❓ 사용법</button>
       </div>
@@ -2961,7 +3219,7 @@
 
   <!-- 8. 자산 · 주식 -->
   <div class="hub-view" id="hubIns">
-    <div class="hub-hero" style="color:#fff;padding:18px;border-radius:18px;margin-bottom:14px;">
+    <div class="hub-hero" style="color:#17231D;padding:18px;border-radius:18px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
         <div>
           <div style="font-size:12px;opacity:.82;font-weight:700;">우리집 월 납입 보험료</div>
@@ -2969,8 +3227,8 @@
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="ins" title="보험 사용법 다시 보기" aria-label="보험 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          <a href="prompt:보험 탭에 올릴 보험 증권 PDF나 캡쳐 사진 보낼게, 보장 내용·보험료·만기 정리해서 넣어줘" class="ghost-btn" style="background:rgb(255 255 255 / .14);color:#fff;border-color:rgb(255 255 255 / .22);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">📷 증권 등록</a>
-          <button type="button" id="addInsBtn" class="ghost-btn" style="background:rgb(255 255 255 / .22);color:#fff;border:0;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">+ 추가</button>
+          <a href="prompt:보험 탭에 올릴 보험 증권 PDF나 캡쳐 사진 보낼게, 보장 내용·보험료·만기 정리해서 넣어줘" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">📷 증권 등록</a>
+          <button type="button" id="addInsBtn" class="ghost-btn" style="background:#E0EFE8;color:#17231D;border:0;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">+ 추가</button>
         </div>
       </div>
       <div id="insOwnerSumCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:12px;"></div>
@@ -2987,11 +3245,11 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">📦 팬트리 · 창고 용품</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;">주방 · 세탁 · 욕실 · 비상식량 재고 관리</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;">주방 · 세탁 · 욕실 · 비상식량 재고 관리</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="pantry" title="팬트리 사용법 다시 보기" aria-label="팬트리 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;align-items:center;">
-          <a href="prompt:팬트리 창고 용품 사진 올릴게요! 품목별로 정리해서 넣어 줘" class="add-btn" style="text-decoration:none;background:rgb(255 255 255 / .18);color:#fff;font-size:12px;padding:0 10px;">📷 사진 등록</a>
+          <a href="prompt:팬트리 창고 용품 사진 올릴게요! 품목별로 정리해서 넣어 줘" class="add-btn" style="text-decoration:none;background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;">📷 사진 등록</a>
           <button type="button" class="add-btn" id="openPantryAddBtn">+ 용품 추가</button>
         </div>
       </div>
@@ -3044,7 +3302,7 @@
   </div>
 
   <div class="hub-view" id="hubMed">
-    <div class="hub-hero" style="color:#fff;padding:18px;border-radius:18px;margin-bottom:14px;">
+    <div class="hub-hero" style="color:#17231D;padding:18px;border-radius:18px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
         <div>
           <div class="hub-hero-title" style="font-size:13px;opacity:.88;font-weight:800;">💊 약·영양제</div>
@@ -3053,7 +3311,7 @@
         </div>
 
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="med" title="약·영양제 사용법 다시 보기" aria-label="약·영양제 사용법 다시 보기">❓ 사용법</button>
-        <button type="button" class="ghost-btn" id="openMedAddBtn" style="background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35);">+ 약·영양제 추가</button>
+        <button type="button" class="ghost-btn" id="openMedAddBtn" style="background:#E4F0EA;color:#17231D;border-color:#C9DFD5;">+ 약·영양제 추가</button>
       </div>
     </div>
 
@@ -3133,14 +3391,14 @@
       <div class="hub-hero-head">
         <div>
           <h2 class="hub-hero-title">💼 자산·주식</h2>
-          <div style="font-size:12px;color:rgb(255 255 255 / .75);margin-top:2px;" id="assetFxMeta">USD/KRW 환율 불러오는 중...</div>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="assetFxMeta">USD/KRW 환율 불러오는 중...</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="asset" title="자산·주식 사용법 다시 보기" aria-label="자산·주식 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
-          <a href="prompt:자산·주식 탭에 올릴 증권사·계좌 캡쳐 사진 보낼게, 종목·수량·평단가랑 잔액 정리해서 넣어줘" class="ghost-btn" style="background:rgb(255 255 255 / .14);color:#fff;border-color:rgb(255 255 255 / .22);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">📷 캡쳐 등록</a>
-          <button type="button" id="refreshQuotesBtn" class="ghost-btn" style="background:rgb(255 255 255 / .14);color:#fff;border-color:rgb(255 255 255 / .22);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">🔄 시세·환율</button>
-          <button type="button" id="assetLockCfgBtn" class="ghost-btn" style="background:rgb(255 255 255 / .14);color:#fff;border-color:rgb(255 255 255 / .22);padding:6px 8px;border-radius:10px;font-size:12px;cursor:pointer;" title="비밀번호 잠금 설정">🔒</button>
-          <button type="button" id="editFxBtn" class="ghost-btn" style="background:rgb(255 255 255 / .14);color:#fff;border-color:rgb(255 255 255 / .22);padding:6px 8px;border-radius:10px;font-size:12px;cursor:pointer;" title="수동 환율 설정">✏️</button>
+          <a href="prompt:자산·주식 탭에 올릴 증권사·계좌 캡쳐 사진 보낼게, 종목·수량·평단가랑 잔액 정리해서 넣어줘" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">📷 캡쳐 등록</a>
+          <button type="button" id="refreshQuotesBtn" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">🔄 시세·환율</button>
+          <button type="button" id="assetLockCfgBtn" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 8px;border-radius:10px;font-size:12px;cursor:pointer;" title="비밀번호 잠금 설정">🔒</button>
+          <button type="button" id="editFxBtn" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 8px;border-radius:10px;font-size:12px;cursor:pointer;" title="수동 환율 설정">✏️</button>
         </div>
       </div>
       <div class="hero-label">우리집 순자산 (자산 - 부채)</div>
@@ -3602,6 +3860,11 @@
         </div>
         <div style="font-size:11px;color:var(--quiet);margin-top:5px;line-height:1.5;">갤럭시 상단 알림창에 <b>🏠 홈 · 🤖 AI 자동기입 · ✏️ + 지출</b> 고정 바로가기를 띄워요. <b>🤖 AI 자동기입</b>을 누르면 앱 메인을 열지 않고 작은 AI 빠른 기록 팝업이 바로 열려요.</div>
       </div>
+      <div id="pwaIphoneSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;display:none;">
+        <div style="font-size:12.5px;font-weight:800;">📱 아이폰·다른 폰에서 함께 쓰기 (공용 PWA)</div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:5px;line-height:1.5;">아이폰 <b>사파리</b>에서 아래 주소를 열고 <b>공유 → 홈 화면에 추가</b>를 누르면 앱처럼 써요. 이 앱과 같은 <b>초대 코드 6자리</b>를 입력하면 가족이 실시간으로 함께 써요.</div>
+        <a id="pwaIphoneStoreLink" href="https://wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/pocketjipsa/" target="_blank" rel="noopener" style="display:block;margin-top:7px;font-size:12px;font-weight:800;color:#1E5B46;word-break:break-all;text-decoration:underline;">wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/pocketjipsa/</a>
+      </div>
       <div id="dynIconSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="font-size:12.5px;font-weight:800;line-height:1.35;">🐱 특별한 날 고양이 아이콘 자동 변신 <span id="dynIconToggleState" style="font-size:11px;font-weight:800;color:var(--accent);">켜짐</span></div>
@@ -3790,69 +4053,68 @@
 
 <!-- 첫 실행 월 예산 설정 온보딩 게이트 — 신규 사용자는 메인 화면을 가리고 이 화면을 먼저 본다 -->
 <div class="sheet-backdrop" id="budgetOnboardBackdrop" role="dialog" aria-modal="true" aria-labelledby="budgetOnboardTitle">
-  <img class="ob-bg-img" src="gamja-home.jpg" alt="맑은 하늘 아래 낮게 엎드려 위를 올려다보는 감자">
+  <img class="ob-bg-img" src="gamja-home.jpg" alt="" aria-hidden="true">
   <div class="ob-bg-tint" aria-hidden="true"></div>
   <div class="ob-scroll" id="obScroll">
     <div class="ob-content">
       <header class="ob-head">
-        <h3 class="ob-title" id="budgetOnboardTitle">🏠 우리집 월 예산 설정하기</h3>
-        <p class="ob-sub">첫 예산만 정하면 포켓집사가 바로 시작돼요!</p>
+        <div class="ob-cat-wrap"><img class="ob-cat" src="assets/cheese-tabby/default.png" alt="포켓집사 치즈 태비 집사"></div>
+        <div class="ob-brand-pill">AI 살림·가계부 비서 · 포켓집사</div>
+        <h3 class="ob-title" id="budgetOnboardTitle">한 달 예산만 정하면<br>집사가 바로 챙겨드려요</h3>
+        <p class="ob-sub">가구원수에 맞춘 평균 예산으로 바로 시작해보세요</p>
       </header>
 
-      <section class="ob-card" aria-label="가구 평균 예산">
-        <div class="ob-card-head">
-          <h4 class="ob-card-title">가구 평균으로 한 번에</h4>
-          <span class="ob-badge">2025 통계청</span>
-        </div>
+      <section class="ob-card ob-main-card" aria-label="한 달 예산 정하기">
         <div id="obHouseholdBtns" class="ob-households"></div>
-        <div id="obHouseholdDetail"></div>
-      </section>
-
-      <section class="ob-card" aria-label="월 목표 소비금액">
-        <div class="ob-card-head">
-          <h4 class="ob-card-title">월 목표 소비금액</h4>
-          <span id="obDiffLabel">—</span>
-        </div>
         <label class="ob-goal-wrap" for="obGoalInput">
-          <input class="ob-goal-input" id="obGoalInput" type="number" inputmode="numeric" placeholder="0" aria-label="월 목표 소비금액 (원)">
+          <input class="ob-goal-input" id="obGoalInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="월 목표 소비금액 (원)">
           <span class="ob-goal-unit">원 / 월</span>
+          <button type="button" class="ob-goal-edit" id="obGoalEditBtn" aria-label="월 예산 직접 입력" title="월 예산 직접 입력">✏️</button>
         </label>
         <div id="obGoalHint" class="ob-hint"></div>
-        <button type="button" class="btn-soft ob-auto-btn" id="obAutoAllocBtn">내 목표금액에 비율 맞춰 자동 배분</button>
-      </section>
-
-      <section class="ob-card" aria-label="항목별 예산">
-        <div class="ob-card-head">
-          <h4 class="ob-card-title">항목별 예산 (위아래 스크롤)</h4>
-        </div>
-        <div id="obBucketInputs" class="ob-buckets"></div>
-        <div class="ob-fill-row">
-          <button type="button" class="btn-soft" id="obFillRatioBtn">나머지 비율 반영</button>
-          <button type="button" class="btn-soft" id="obFillEvenBtn">나머지 균등 반영</button>
-        </div>
-        <div id="obSumHint" class="ob-hint"></div>
-      </section>
-
-      <section class="ob-card" aria-label="초대코드 합류">
-        <button type="button" class="btn-soft ob-join-toggle" id="obJoinToggleBtn">이미 초대코드가 있어요 · 기존 우리집 합류</button>
-        <div id="obJoinBox" class="ob-join-box" style="display:none;">
-          <div class="ob-hint" style="margin-top:0;">초대코드 6자리를 입력하면 기존 우리집의 데이터를 이 기기로 불러와요. 예산이 이미 있는 우리집이면 바로 메인 화면으로 넘어가요.</div>
-          <div class="ob-join-row">
-            <input class="input ob-join-code" id="obJoinCode" placeholder="초대코드 6자리" maxlength="6" autocapitalize="characters" autocomplete="off">
-            <button type="button" class="btn-primary ob-join-btn" id="obJoinBtn">합류</button>
+        <button type="button" class="ob-more-toggle" id="obMoreToggleBtn" aria-expanded="false" aria-controls="obMorePanel">
+          <span>항목별 예산 세부 조정</span><span class="ob-more-arrow" aria-hidden="true">▸</span>
+        </button>
+        <div class="ob-more" id="obMorePanel" hidden>
+          <div class="ob-card-head">
+            <h4 class="ob-card-title">항목별 예산</h4>
+            <span id="obDiffLabel">—</span>
           </div>
-          <div id="obJoinMsg" class="ob-hint" style="margin-top:0;"></div>
+          <div id="obBucketInputs" class="ob-buckets"></div>
+          <details class="ob-adv-details" id="obAdvDetails">
+            <summary><span>⚙️ 비율 자동 배분 · 비중 참고</span><span class="ob-adv-arrow" aria-hidden="true">▸</span></summary>
+            <div class="ob-adv-body">
+              <div class="ob-fill-row">
+                <button type="button" class="btn-soft" id="obFillRatioBtn">나머지 비율 반영</button>
+                <button type="button" class="btn-soft" id="obFillEvenBtn">나머지 균등 반영</button>
+              </div>
+              <div id="obSumHint" class="ob-hint" style="text-align:left;"></div>
+              <button type="button" class="btn-soft ob-auto-btn" id="obAutoAllocBtn">내 목표금액에 비율 맞춰 자동 배분</button>
+              <div id="obHouseholdDetail"></div>
+            </div>
+          </details>
         </div>
       </section>
+
+      <div class="ob-gamja-spacer" id="obGamjaScene" aria-hidden="true"></div>
     </div>
   </div>
   <div class="ob-cta-bar">
     <div class="ob-cta-inner">
       <div id="obErrorMsg" class="ob-error" role="alert"></div>
-      <button type="button" class="ob-start-btn" id="obStartBtn">이 예산으로 포켓집사 시작하기</button>
+      <button type="button" class="ob-start-btn" id="obStartBtn">포켓집사 시작하기</button>
+      <button type="button" class="ob-join-toggle" id="obJoinToggleBtn">우리집 공용 초대코드로 연결하기</button>
+      <div id="obJoinBox" class="ob-join-box" style="display:none;">
+        <div class="ob-hint" style="margin-top:0;text-align:left;">초대코드 6자리를 입력하면 기존 우리집의 데이터를 이 기기로 불러와요. 예산이 이미 있는 우리집이면 바로 메인 화면으로 넘어가요.</div>
+        <div class="ob-join-row">
+          <input class="input ob-join-code" id="obJoinCode" placeholder="초대코드 6자리" maxlength="6" autocapitalize="characters" autocomplete="off">
+          <button type="button" class="btn-primary ob-join-btn" id="obJoinBtn">연결</button>
+        </div>
+        <div id="obJoinMsg" class="ob-hint" style="margin-top:0;text-align:left;"></div>
+      </div>
     </div>
   </div>
-</div>
+</div></div>
 
 <script>
 (() => {
@@ -5542,19 +5804,48 @@
       if (note) { note.textContent = '서버 조회를 쓸 수 없어 기본 내장 통계(2025년, 2026-02-26 발표)를 쓰고 있어요. 위 출처 링크에서 최신 발표를 확인할 수 있어요.'; note.style.color = 'var(--quiet)'; }
     }
   };
-  // 🐱 치즈 태비 6종 동적 아이콘 — 날짜(생일·크리스마스·새해·명절·어린이날)에 맞춰 헤더 고양이를 바꾼다.
-  //   (예전 4단계 지출 표정 사진은 쓰지 않는다 — dynamic-icon.js 공용 모듈로 통일)
+  // 💰 가계부 히어로 오른쪽 — 지출 상황 4단계 턱시도 집사 (바탕화면 6종 치즈 태비 아이콘과 분리)
+  //   1. 여유 (50% 미만) · 2. 보통 (50~75% 미만) · 3. 주의 (75~90% 미만) · 4. 초과 (90% 이상)
+  const LEDGER_MOODS = {
+    1: { src: 'assets/ledger-mood-1.png', label: '여유' },
+    2: { src: 'assets/ledger-mood-2.png', label: '보통' },
+    3: { src: 'assets/ledger-mood-3.png', label: '주의' },
+    4: { src: 'assets/ledger-mood-4.png', label: '초과' }
+  };
+  function ledgerMoodLevelOf(varBudget, varSpent) {
+    const b = Math.max(0, Number(varBudget) || 0);
+    const sp = Math.max(0, Number(varSpent) || 0);
+    const pct = b > 0 ? (sp / b) * 100 : (sp > 0 ? 100 : 0);
+    if (pct >= 90) return 4;
+    if (pct >= 75) return 3;
+    if (pct >= 50) return 2;
+    return 1;
+  }
   function updateHeroCatMood(varBudget, varSpent) {
-    try { if (window.PocketIconState) window.PocketIconState.apply(); } catch (e) {}
+    try {
+      const lvl = ledgerMoodLevelOf(varBudget, varSpent);
+      const m = LEDGER_MOODS[lvl];
+      const img = $('heroCatImg');
+      if (img) {
+        if (img.getAttribute('src') !== m.src) img.setAttribute('src', m.src);
+        img.setAttribute('data-mood', String(lvl));
+        img.setAttribute('alt', '지출 상황 ' + lvl + '단계(' + m.label + ') 턱시도 집사');
+      }
+      const badge = $('heroCatBadge');
+      if (badge) { badge.setAttribute('data-mood', String(lvl)); badge.setAttribute('data-mood-label', m.label); }
+      document.documentElement.setAttribute('data-ledger-mood', String(lvl));
+    } catch (e) {}
   }
   function preloadHeroCatMoods() {
     try {
+      Object.keys(LEDGER_MOODS).forEach(k => { const pre = new Image(); pre.src = LEDGER_MOODS[k].src; });
       ['default', 'christmas', 'holiday', 'childrens_day', 'new_year', 'birthday'].forEach(k => {
         const pre = new Image();
         pre.src = 'assets/cheese-tabby/' + k + '.png';
       });
     } catch (e) {}
   }
+  window.WooriLedgerMood = { levelOf: ledgerMoodLevelOf, MOODS: LEDGER_MOODS, update: updateHeroCatMood };
   function render() {
     refreshPlanConfig();
     const ym = ymStr(currentYear, currentMonth);
@@ -5587,13 +5878,13 @@
     if (!hasSpendPlan) {
       $('heroLabel').textContent = `${currentMonth}월 변동 소비 (월 예산 미설정) · ${monthVarTx.length}건`;
       $('totalAmount').textContent = fmt(varSpent);
-      $('totalAmount').style.color = '#FFFFFF';
+      $('totalAmount').style.color = '#14211B';
     } else {
       $('heroLabel').textContent = remain >= 0
         ? `${currentMonth}월 남은 변동 예산 · ${budgetPct}% 사용`
         : `${currentMonth}월 변동 예산 초과 · ${budgetPct}% 사용`;
       $('totalAmount').textContent = remain >= 0 ? fmt(remain) : `-${fmt(Math.abs(remain))}`;
-      $('totalAmount').style.color = remain < 0 ? '#FCA5A5' : '#FFFFFF';
+      $('totalAmount').style.color = remain < 0 ? '#B91C1C' : '#14211B';
     }
     $('heroFixedNote').textContent = `변동 소비 ${fmt(varSpent)}원 (${monthVarTx.length}건) · 필수 고정비 ${fmt(fixedSpent)}원 (${monthFixedTx.length}건)`;
     $('incomeAmount').textContent = `${fmt(totalInc)}원`;
@@ -8651,7 +8942,293 @@
     });
   }
 
+  // ================================================================
+  // 🐾 반려동물 프로필 · 예방접종 수첩 · 몸무게 변화 (2026-12-25)
+  // ================================================================
+  const PET_PROFILE_KEY = 'pet_profile';
+  const PET_DEFAULT_PROFILE = { name: '우리 아이', species: '고양이', birthday: '', photo: '', note: '' };
+  const PET_VACCINE_DEFAULT_CYCLES = [['종합백신', 12], ['광견병', 12], ['심장사상충', 1], ['켄넬코프', 12], ['코로나', 12], ['항체가', 12]];
+  function petPad2(n) { return String(n).padStart(2, '0'); }
+  function petDefaultCycleMonths(name) {
+    const s0 = String(name || '');
+    for (const pair of PET_VACCINE_DEFAULT_CYCLES) if (s0.includes(pair[0])) return pair[1];
+    return 12;
+  }
+  function petAddMonthsIso(ymd, months) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    const y = Number(m[1]), mo = Number(m[2]) - 1, day = Number(m[3]);
+    const d = new Date(y, mo, 1);
+    d.setMonth(d.getMonth() + Math.max(0, Math.round(Number(months) || 0)));
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+    return `${d.getFullYear()}-${petPad2(d.getMonth() + 1)}-${petPad2(d.getDate())}`;
+  }
+  function petDDay(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return null;
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - t) / 86400000);
+  }
+  function loadPetProfile() {
+    try {
+      const o = JSON.parse(localStorage.getItem(PET_PROFILE_KEY) || 'null');
+      if (o && typeof o === 'object') return { ...PET_DEFAULT_PROFILE, ...o };
+    } catch {}
+    return { ...PET_DEFAULT_PROFILE };
+  }
+  function savePetProfile(p) {
+    try { localStorage.setItem(PET_PROFILE_KEY, JSON.stringify({ ...PET_DEFAULT_PROFILE, ...p })); } catch {}
+  }
+  function loadPetWeights() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('gweight_')) {
+        try { const o = JSON.parse(localStorage.getItem(k)); if (o && !o.deleted && Number(o.kg) > 0) out.push({ ...o, _key: k }); } catch {}
+      }
+    }
+    out.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+    return out;
+  }
+  function loadPetVaccines() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('gvac_')) {
+        try { const o = JSON.parse(localStorage.getItem(k)); if (o && !o.deleted && o.name) out.push({ ...o, _key: k }); } catch {}
+      }
+    }
+    out.sort((a, b) => String(a.nextDate || '9999-99-99').localeCompare(String(b.nextDate || '9999-99-99')));
+    return out;
+  }
+
+  function renderPetProfile() {
+    const body = $('petProfileBody'); if (!body) return;
+    const p = loadPetProfile();
+    const ws = loadPetWeights();
+    const latest = ws.length ? ws[ws.length - 1] : null;
+    let ageTxt = '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.birthday || '')) {
+      const b = new Date(p.birthday + 'T00:00:00'); const t = new Date();
+      if (!isNaN(b.getTime()) && b <= t) {
+        let yr = t.getFullYear() - b.getFullYear(), mo = t.getMonth() - b.getMonth(), dd = t.getDate() - b.getDate();
+        if (dd < 0) { mo--; dd += new Date(t.getFullYear(), t.getMonth(), 0).getDate(); }
+        if (mo < 0) { yr--; mo += 12; }
+        ageTxt = yr > 0 ? `${yr}살 ${mo}개월` : `${mo}개월`;
+      }
+    }
+    const metaBits = [];
+    if (p.species) metaBits.push(p.species);
+    if (p.birthday) metaBits.push(`생일 ${p.birthday}${ageTxt ? ' (' + ageTxt + ')' : ''}`);
+    if (latest) metaBits.push(`최근 몸무게 ${Number(latest.kg)}kg`);
+    if (p.note) metaBits.push(p.note);
+    body.innerHTML = `
+      <div class="pet-avatar" id="petProfileAvatar">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)} 프로필 사진">` : '🐾'}</div>
+      <div class="pet-profile-info">
+        <div class="pet-name" id="petProfileName">${esc(p.name || '우리 아이')}</div>
+        <div class="pet-meta" id="petProfileMeta">${esc(metaBits.join(' · ') || '이름·생일·사진을 등록해 보세요')}</div>
+        <div class="pet-photo-btns">
+          <label class="btn-soft" style="height:32px;padding:0 10px;font-size:11.5px;display:inline-flex;align-items:center;cursor:pointer;gap:4px;">📷 ${p.photo ? '사진 바꾸기' : '프로필 사진 등록'}<input type="file" id="petProfilePhotoInput" accept="image/*" hidden></label>
+          ${p.photo ? '<button type="button" class="btn-soft" id="petProfilePhotoClear" style="height:32px;padding:0 10px;font-size:11.5px;color:var(--red);">사진 빼기</button>' : ''}
+        </div>
+      </div>`;
+    const f = $('petProfilePhotoInput');
+    if (f) f.onchange = () => {
+      const file = f.files && f.files[0];
+      if (!file) return;
+      fridgePhotoThumbFromFile(file, 320).then((th) => {
+        if (!th) return;
+        const cur = loadPetProfile(); cur.photo = th; cur.updatedAt = getTodayIsoLocal();
+        savePetProfile(cur);
+        renderPetProfile();
+        try { pocketBackShowToast('📷 프로필 사진을 등록했어요'); } catch (_) {}
+      });
+    };
+    const clr = $('petProfilePhotoClear');
+    if (clr) clr.onclick = () => { const cur = loadPetProfile(); cur.photo = ''; savePetProfile(cur); renderPetProfile(); };
+  }
+
+  function renderPetWeights() {
+    const meta = $('petWeightMeta'); const chart = $('petWeightChart'); const list = $('petWeightList');
+    if (!chart || !list) return;
+    const ws = loadPetWeights();
+    if (meta) meta.textContent = `${ws.length}건`;
+    const dateInput = $('petWeightDate');
+    if (dateInput && !dateInput.value) dateInput.value = getTodayIsoLocal();
+    if (!ws.length) {
+      chart.innerHTML = '';
+      list.innerHTML = '<div style="font-size:13px;color:var(--quiet);">아직 몸무게 기록이 없어요. 날짜와 kg를 넣고 <strong>기록</strong>을 눌러 보세요.</div>';
+      return;
+    }
+    const kgs = ws.map(w => Number(w.kg) || 0);
+    const min = Math.min.apply(null, kgs), max = Math.max.apply(null, kgs);
+    const W = 320, H = 98, padX = 24, padTop = 22, padBot = 20;
+    const span = Math.max(0.01, max - min);
+    const pts = ws.map((w, i) => {
+      const x = ws.length === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (ws.length - 1);
+      const y = padTop + (1 - ((Number(w.kg) || 0) - min) / span) * (H - padTop - padBot);
+      return { x, y, w };
+    });
+    const line = pts.map(pt => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+    const areaD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} ` + pts.slice(1).map(pt => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ') + ` L ${pts[pts.length - 1].x.toFixed(1)} ${H - padBot} L ${pts[0].x.toFixed(1)} ${H - padBot} Z`;
+    const dots = pts.map((pt, i) => `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}" fill="#E08A3C" stroke="#fff" stroke-width="1.5"></circle>`).join('');
+    const labels = pts.length <= 6 ? pts.map(pt => `<text x="${pt.x.toFixed(1)}" y="${(pt.y - 7).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7A5A3C">${Number(pt.w.kg)}</text>`).join('') : '';
+    const last = ws[ws.length - 1], prev = ws.length > 1 ? ws[ws.length - 2] : null;
+    const diff = prev ? Math.round(((Number(last.kg) || 0) - (Number(prev.kg) || 0)) * 100) / 100 : null;
+    const diffCls = diff == null || diff === 0 ? 'same' : (diff > 0 ? 'up' : 'down');
+    const diffTxt = diff == null ? '첫 기록' : (diff === 0 ? '이전과 같아요' : (diff > 0 ? '+' : '') + diff.toFixed(2) + 'kg');
+    chart.innerHTML = `<div class="pet-chart-wrap">
+      <div class="pet-weight-latest"><span><b>${Number(last.kg)}kg</b> <span style="font-size:11px;color:var(--quiet);">최근 · ${esc(last.date)}</span></span><span class="pet-weight-delta ${diffCls}" id="petWeightDelta">${diffTxt}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="몸무게 변화 그래프">
+        <path d="${areaD}" fill="rgba(224,138,60,.16)"></path>
+        ${pts.length > 1 ? `<polyline points="${line}" fill="none" stroke="#E08A3C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline>` : ''}
+        ${dots}${labels}
+        <text x="${W - 6}" y="${H - 4}" text-anchor="end" font-size="9" fill="#9A8A7A">최고 ${max} · 최저 ${min} kg</text>
+      </svg>
+    </div>`;
+    list.innerHTML = ws.slice().reverse().map(w => `
+      <div class="hub-row">
+        <div class="hub-row-main">
+          <div class="hub-row-title">${Number(w.kg)}kg <span style="font-size:11.5px;color:var(--quiet);font-weight:600;">${esc(w.date || '')}</span></div>
+          ${w.note ? `<div class="hub-row-sub">${esc(w.note)}</div>` : ''}
+        </div>
+        <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-gweight-del="${esc(w._key || w.id)}">🗑️</button>
+      </div>`).join('');
+    list.querySelectorAll('[data-gweight-del]').forEach(b => {
+      b.onclick = () => { localStorage.removeItem(b.dataset.gweightDel); renderGamjaHub(); };
+    });
+  }
+
+  function openPetVaccineModal(existing) {
+    const isNew = !existing;
+    const v = existing || { id: 'gvac_' + Date.now().toString(36), name: '', dose: '1차', date: getTodayIsoLocal(), cycleMonths: 12, nextDate: '', hospital: '', note: '' };
+    openHubEditModal(isNew ? '💉 예방접종 기록 추가' : '✏️ 예방접종 기록 수정', [
+      { key: 'name', label: '접종명 (예: 종합백신, 광견병, 심장사상충)', value: v.name || '' },
+      { key: 'dose', label: '차수', type: 'select', value: v.dose || '1차', options: [{ value: '1차', label: '1차' }, { value: '2차', label: '2차' }, { value: '3차', label: '3차' }, { value: '4차', label: '4차' }, { value: '연간 부스터', label: '연간 부스터' }, { value: '기타', label: '기타' }] },
+      { key: 'date', label: '접종일', type: 'date', value: v.date || getTodayIsoLocal() },
+      { key: 'cycleMonths', label: '주기 (개월 · 다음 접종일 자동 계산)', type: 'number', value: v.cycleMonths || petDefaultCycleMonths(v.name) },
+      { key: 'nextDate', label: '다음 접종 예정일 (비우면 주기로 자동 계산)', type: 'date', value: v.nextDate || '' },
+      { key: 'hospital', label: '병원명', value: v.hospital || '' },
+      { key: 'note', label: '메모', value: v.note || '' }
+    ], (vals) => {
+      const name = (vals.name || '').trim();
+      if (!name) return focusHubEditField('name', '접종명을 입력해 주세요');
+      const date = normalizeDateText(vals.date || '') || v.date || getTodayIsoLocal();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return focusHubEditField('date', '접종일을 YYYY-MM-DD로 입력해 주세요');
+      const cyc = Math.max(1, Math.round(Number(vals.cycleMonths || 0) || petDefaultCycleMonths(name)));
+      let next = normalizeDateText(vals.nextDate || '');
+      const oldNext = existing ? String(existing.nextDate || '') : '';
+      const oldDate = existing ? String(existing.date || '') : '';
+      const oldCyc = existing ? (Number(existing.cycleMonths) || 0) : 0;
+      if (existing && next === oldNext && (date !== oldDate || cyc !== oldCyc)) next = ''; // 접종일·주기가 바뀌면 다음 접종일을 자동으로 다시 계산
+      if (!next) next = petAddMonthsIso(date, cyc);
+      localStorage.setItem(v.id, JSON.stringify({ id: v.id, name, dose: vals.dose || '1차', date, cycleMonths: cyc, nextDate: next, hospital: (vals.hospital || '').trim(), note: (vals.note || '').trim() }));
+      renderGamjaHub();
+      try { renderSmartAlertPanel(); } catch (e) {}
+      try { if (window.HouseAppBridge && window.HouseAppBridge.syncNativeNotifications) window.HouseAppBridge.syncNativeNotifications(); } catch (e) {}
+      try { pocketBackShowToast(`💉 ${name} 다음 접종 ${next} (${cyc}개월 뒤)`); } catch (_) {}
+    }, isNew ? null : () => {
+      localStorage.removeItem(v.id);
+      renderGamjaHub();
+      try { renderSmartAlertPanel(); } catch (e) {}
+    });
+  }
+
+  function renderPetVaccines() {
+    const list = $('petVaccineList'), sum = $('petVaccineSummary');
+    if (!list) return;
+    const vacs = loadPetVaccines();
+    let nextText = '';
+    for (const v of vacs) {
+      const dd = petDDay(v.nextDate);
+      if (dd != null && dd >= 0) {
+        nextText = `💉 다음 접종: ${v.name}${v.dose ? ' ' + v.dose : ''} · ${v.nextDate} (${dd === 0 ? '오늘' : 'D-' + dd})`;
+        break;
+      }
+    }
+    if (sum) {
+      if (nextText) { sum.textContent = nextText; sum.style.display = 'block'; } else { sum.textContent = ''; sum.style.display = 'none'; }
+    }
+    if (!vacs.length) {
+      list.innerHTML = '<div style="font-size:13px;color:var(--quiet);">아직 등록된 접종 기록이 없어요. 위 <strong>+ 접종 기록</strong>이나 <strong>📷 수첩 사진</strong>으로 남겨 보세요.</div>';
+      return;
+    }
+    list.innerHTML = vacs.map(v => {
+      const dd = petDDay(v.nextDate);
+      const badge = dd == null ? '' : (dd < 0 ? `<span class="pet-vac-badge over">${Math.abs(dd)}일 지남</span>` : dd === 0 ? '<span class="pet-vac-badge over">오늘</span>' : dd <= 30 ? `<span class="pet-vac-badge soon">D-${dd}</span>` : `<span class="pet-vac-badge due">D-${dd}</span>`);
+      return `<div class="hub-row" data-gvac-row="${esc(v.id)}">
+        <div class="hub-row-main">
+          <div class="hub-row-title">${esc(v.name)}${v.dose ? ` <span class="pet-vac-dose">${esc(v.dose)}</span>` : ''} ${badge}</div>
+          <div class="hub-row-sub">접종 ${esc(v.date || '-')} · ${Number(v.cycleMonths) || 12}개월마다${v.nextDate ? ' · 다음 접종 ' + esc(v.nextDate) : ''}${v.hospital ? ' · ' + esc(v.hospital) : ''}${v.note ? ' · ' + esc(v.note) : ''}</div>
+        </div>
+        <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-gvac-edit="${esc(v.id)}">✏️</button>
+        <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-gvac-del="${esc(v.id)}">🗑️</button>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-gvac-edit]').forEach(b => {
+      b.onclick = () => { const v = loadPetVaccines().find(x => x.id === b.dataset.gvacEdit); if (v) openPetVaccineModal(v); };
+    });
+    list.querySelectorAll('[data-gvac-del]').forEach(b => {
+      b.onclick = () => { localStorage.removeItem('gvac_' + String(b.dataset.gvacDel).replace(/^gvac_/, '')); renderGamjaHub(); try { renderSmartAlertPanel(); } catch (e) {} };
+    });
+  }
+
+  function renderPetCare() {
+    renderPetProfile();
+    renderPetVaccines();
+    renderPetWeights();
+  }
+
+  function initPetCare() {
+    if ($('editPetProfileBtn')) $('editPetProfileBtn').onclick = () => {
+      const p = loadPetProfile();
+      openHubEditModal('✏️ 우리 아이 프로필', [
+        { key: 'name', label: '이름 (예: 감자)', value: p.name || '' },
+        { key: 'species', label: '종류', type: 'select', value: p.species || '고양이', options: [{ value: '고양이', label: '🐱 고양이' }, { value: '강아지', label: '🐶 강아지' }, { value: '기타', label: '🐾 기타' }] },
+        { key: 'birthday', label: '생일', type: 'date', value: p.birthday || '' },
+        { key: 'note', label: '메모 (품종 · 성별 · 알레르기 등)', value: p.note || '' }
+      ], (vals) => {
+        const name = (vals.name || '').trim();
+        if (!name) return focusHubEditField('name', '이름을 입력해 주세요');
+        const cur = loadPetProfile();
+        cur.name = name;
+        cur.species = vals.species || cur.species || '고양이';
+        cur.birthday = normalizeDateText(vals.birthday || '') || '';
+        cur.note = (vals.note || '').trim();
+        savePetProfile(cur);
+        renderPetProfile();
+        try { pocketBackShowToast('🐾 ' + name + ' 프로필을 저장했어요'); } catch (_) {}
+      });
+    };
+    if ($('addPetVaccineBtn')) $('addPetVaccineBtn').onclick = () => openPetVaccineModal(null);
+    const vf = $('petVaccinePhotoInput');
+    if (vf) vf.onchange = () => {
+      const file = vf.files && vf.files[0];
+      if (!file) return;
+      vf.value = '';
+      try {
+        if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(file);
+        else if (window.WooriAssistant) window.WooriAssistant.open();
+      } catch (e) {}
+    };
+    if ($('addPetWeightBtn')) $('addPetWeightBtn').onclick = () => {
+      const dateEl = $('petWeightDate'), kgEl = $('petWeightKg'), noteEl = $('petWeightNote');
+      const dt = normalizeDateText((dateEl && dateEl.value) || '') || getTodayIsoLocal();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return focusRequiredField(dateEl, '날짜를 YYYY-MM-DD로 입력해 주세요');
+      const kg = Math.round((Number((kgEl && kgEl.value) || 0) || 0) * 100) / 100;
+      if (!(kg > 0)) return focusRequiredField(kgEl, '몸무게를 0보다 크게 입력해 주세요');
+      const id = 'gweight_' + Date.now().toString(36);
+      localStorage.setItem(id, JSON.stringify({ id, date: dt, kg, note: ((noteEl && noteEl.value) || '').trim() }));
+      if (kgEl) kgEl.value = '';
+      if (noteEl) noteEl.value = '';
+      if (dateEl) dateEl.value = getTodayIsoLocal();
+      renderGamjaHub();
+    };
+  }
+
   function renderGamjaHub() {
+    try { renderPetCare(); } catch (e) {}
     const allTx = loadAllTx();
     const ym = ymStr(currentYear, currentMonth);
     const gamjaTxs = allTx.filter(t => t.date.startsWith(ym) && String(t.category || '').includes('반려') && !t.fixed);
@@ -8777,6 +9354,7 @@
     });
   }
 
+  initPetCare();
   $('addGamjaFundBtn').onclick = () => {
     const title = $('gamjaFundTitle').value.trim();
     const amount = Math.max(0, Number($('gamjaFundAmt').value || 0));
@@ -8800,9 +9378,22 @@
     const title = $('gLogTitle').value.trim();
     if (!title) return focusRequiredField($('gLogTitle'), '내용을 입력해 주세요');
     const id = 'glog_' + Date.now().toString(36);
+    const logDate = $('gLogDate').value || new Date().toISOString().slice(0, 10);
     localStorage.setItem(id, JSON.stringify({
-      id, date: $('gLogDate').value || new Date().toISOString().slice(0, 10), title, note: $('gLogNote').value.trim()
+      id, date: logDate, title, note: $('gLogNote').value.trim()
     }));
+    // 제목에 '체중 4.3kg'처럼 적었으면 ⚖️ 몸무게 변화 기록에도 함께 남긴다.
+    const wm = /(\d+(?:\.\d+)?)\s*(?:kg|킬로)/i.exec(title);
+    if (wm && Number(wm[1]) > 0) {
+      const wid = 'gweight_' + Date.now().toString(36) + '_g';
+      localStorage.setItem(wid, JSON.stringify({ id: wid, date: logDate, kg: Math.round(Number(wm[1]) * 100) / 100, note: '기록에서 자동 추가' }));
+    }
+    // 제목이 예방접종이면 💉 접종 수첩에도 함께 남긴다.
+    if (/접종|백신|광견병|종합백신|심장사상충/.test(title) && !wm) {
+      const vid = 'gvac_' + Date.now().toString(36) + '_g';
+      const cyc = petDefaultCycleMonths(title);
+      localStorage.setItem(vid, JSON.stringify({ id: vid, name: title.replace(/\s*(예방)?접종$/, '') || title, dose: '기타', date: logDate, cycleMonths: cyc, nextDate: petAddMonthsIso(logDate, cyc), hospital: '', note: $('gLogNote').value.trim() }));
+    }
     $('gLogTitle').value = '';
     $('gLogNote').value = '';
     $('gamjaLogBackdrop').classList.remove('open');
@@ -12647,6 +13238,13 @@
   })();
 
   $('editHubNamesBtn').onclick = () => {
+    // 📱 스토어판(일반 부부·가족)에서만: 공용 아이폰 PWA 안내 박스 표시 · 전용판 전용 토글(동적 아이콘)은 숨김
+    try {
+      const _cfg = window.APP_CONFIG || {};
+      const _store = !(_cfg.EDITION === 'personal' || _cfg.AI_UNLIMITED === true);
+      const _pwaBox = $('pwaIphoneSettingBox'); if (_pwaBox) _pwaBox.style.display = _store ? 'block' : 'none';
+      const _dynBox = $('dynIconSettingBox'); if (_dynBox) _dynBox.style.display = _store ? 'none' : '';
+    } catch (e) {}
     const names = getHubNames();
     draftHubOrder = getHubOrder();
     draftHubHidden = getHubHidden();
@@ -15929,6 +16527,30 @@
       } catch {}
     }
 
+    // 4-B. 💉 반려동물 예방접종 다음 접종일 도래 (gvac_*) D-30 이내 또는 지남
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('gvac_')) continue;
+      try {
+        const v = JSON.parse(localStorage.getItem(k));
+        if (!v || v.deleted || !/^\d{4}-\d{2}-\d{2}$/.test(v.nextDate || '')) continue;
+        const vDiff = Math.round((new Date(v.nextDate + 'T00:00:00') - now) / 86400000);
+        if (vDiff <= 30) {
+          alerts.push({
+            id: `petvac_${k}`,
+            notifKey: `petvac_${k}`,
+            hour: DEF_H, minute: DEF_M,
+            tab: 'gamja',
+            level: vDiff <= 7 ? 'high' : 'mid',
+            icon: '💉',
+            title: `💉 ${v.name}${v.dose ? ' ' + v.dose : ''} 다음 접종 ${vDiff < 0 ? Math.abs(vDiff) + '일 지남' : (vDiff === 0 ? '오늘' : 'D-' + vDiff)}`,
+            body: `${v.nextDate} 예정 · ${v.date || '-'} 접종${v.hospital ? ' · ' + v.hospital : ''} · 접종일을 새로 기록하면 알림이 꺼져요`,
+            date: todayStr
+          });
+        }
+      } catch {}
+    }
+
     // 5. 자동차보험 만기 (car_info.insExp) D-30 이내
     try {
       const ci = JSON.parse(localStorage.getItem('car_info') || 'null');
@@ -16603,6 +17225,48 @@
     if (el) { el.textContent = msg; el.style.display = 'block'; }
   }
 
+  // 🌐 통계청 가구원수별 월평균 소비지출 최신본 — 앱 재빌드 없이 JSON만 바꾸면 온보딩 평균·비중표가 갱신된다.
+  //    · 내장 2025년 상수로 먼저 0ms 즉시 표시 → 온보딩이 열릴 때 백그라운드 fetch (실패해도 내장값 그대로)
+  const HOUSEHOLD_STATS_URL = 'https://wonjunjo90-crypto.github.io/pocketjipsa-privacy/household-stats.json';
+  let _householdStatsStarted = false;
+  function fetchHouseholdStatsRemote() {
+    if (_householdStatsStarted) return;
+    _householdStatsStarted = true;
+    try {
+      if (typeof fetch !== 'function') return;
+      const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000) : null;
+      fetch(HOUSEHOLD_STATS_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+        .then(r => (r && r.ok) ? r.json() : null)
+        .then(data => {
+          if (timer) clearTimeout(timer);
+          if (!data || !data.households) return;
+          const hh = data.households;
+          const curCats = KR_HOUSEHOLD_STATS.cats || [];
+          const keys = ['h1', 'h2', 'h3', 'h4'];
+          const ok = keys.every(k => hh[k] && Number(hh[k].total) > 0 && Array.isArray(hh[k].values) && hh[k].values.length === curCats.length);
+          if (!ok) return;
+          KR_HOUSEHOLD_STATS.households = hh;
+          if (data.source) KR_HOUSEHOLD_STATS.source = String(data.source);
+          if (data.period) KR_HOUSEHOLD_STATS.period = String(data.period);
+          if (data.published) KR_HOUSEHOLD_STATS.published = String(data.published);
+          if (data.url) KR_HOUSEHOLD_STATS.url = String(data.url);
+          if (data.kosisUrl) KR_HOUSEHOLD_STATS.kosisUrl = String(data.kosisUrl);
+          KR_HOUSEHOLD_STATS.remote = true;
+          // 온보딩이 열려 있으면 최신 값으로 다시 그린다
+          const bd = $('budgetOnboardBackdrop');
+          if (bd && bd.classList.contains('open') && onboardDraft) {
+            if (onboardDraft.household && hh[onboardDraft.household] && !onboardDraft.lastEdited) {
+              applyHouseholdToOnboard(onboardDraft.household);
+            } else {
+              renderOnboardPlanner();
+            }
+          }
+        })
+        .catch(() => { if (timer) clearTimeout(timer); });
+    } catch (e) {}
+  }
+
   function showBudgetOnboarding() {
     const bd = $('budgetOnboardBackdrop');
     if (!bd) return;
@@ -16614,9 +17278,27 @@
       if (ref && ref.household && KR_HOUSEHOLD_STATS.households[ref.household]) household = ref.household;
     } catch {}
     onboardDraft = { goal: 0, buckets, household, lastEdited: null };
+    const more = $('obMorePanel'); const moreBtn = $('obMoreToggleBtn');
+    if (more) more.hidden = true;
+    if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
+    const sc = $('obScroll'); if (sc) sc.scrollTop = 0;
     renderOnboardPlanner();
     bd.classList.add('open');
     document.body.classList.add('budget-onboarding-open');
+    updateObGamjaReveal();
+    // 백그라운드로 최신 통계청 JSON 확인 (실패해도 내장 2025 상수 그대로 — 화면 지연 0ms)
+    setTimeout(fetchHouseholdStatsRemote, 0);
+  }
+
+  /* 아래로 스크롤(scrollTop > 20)할 때만 감자 배경이 opacity 0 → 1로 서서히 드러난다.
+     (세부 조정을 펼쳐도 스크롤 전에는 100% 세이지 민트 그라데이션만 보인다) */
+  function updateObGamjaReveal() {
+    const bd = $('budgetOnboardBackdrop');
+    const scene = $('obGamjaScene');
+    if (!bd || !scene) return;
+    const sc = $('obScroll');
+    const scrolled = !!(sc && sc.scrollTop > 20);
+    bd.classList.toggle('ob-gamja-on', scrolled);
   }
 
   function shouldShowBudgetOnboarding() {
@@ -16652,9 +17334,14 @@
     }
     const hint = $('obGoalHint');
     if (hint) {
-      hint.innerHTML = goal > 0
-        ? `월 목표 소비금액 ${fmt(goal)}원 − 필수 고정비 예정 ${fmt(fixed.deducted)}원 = <strong style="color:var(--text);">변동 예산 목표 ${fmt(varGoal)}원</strong>`
-        : '아직 월 목표 소비금액이 0원이에요. 목표 금액을 입력하거나 가구원수별 평균 예산을 먼저 불러와 보세요.';
+      const hhNow = onboardDraft.household && KR_HOUSEHOLD_STATS.households[onboardDraft.household] ? KR_HOUSEHOLD_STATS.households[onboardDraft.household] : null;
+      if (goal > 0) {
+        hint.textContent = hhNow
+          ? `${hhNow.label} 평균 권장 예산이에요`
+          : `변동 예산 ${fmt(varGoal)}원 · 필수 고정비 ${fmt(fixed.deducted)}원 별도`;
+      } else {
+        hint.textContent = '1인/2인/3인/4인 칩을 누르면 평균 예산이 바로 들어가요';
+      }
     }
     const sEl = $('obSumHint');
     if (sEl) {
@@ -16664,7 +17351,7 @@
 
   function renderOnboardPlanner() {
     if (!onboardDraft) return;
-    if ($('obGoalInput')) $('obGoalInput').value = onboardDraft.goal > 0 ? String(onboardDraft.goal) : '';
+    if ($('obGoalInput')) $('obGoalInput').value = onboardDraft.goal > 0 ? fmt(onboardDraft.goal) : '';
     const hWrap = $('obHouseholdBtns');
     if (hWrap) {
       hWrap.innerHTML = Object.keys(KR_HOUSEHOLD_STATS.households).map(k => {
@@ -16681,15 +17368,14 @@
     if (detail) {
       const hh = onboardDraft.household ? KR_HOUSEHOLD_STATS.households[onboardDraft.household] : null;
       if (!hh) {
-        detail.innerHTML = `<div class="ob-hint">가구원수를 누르면 그 가구의 평균 항목별 금액이 아래 항목 예산에 한 번에 채워져요. 주거·수도·광열은 ‘필수 고정비’로 따로 잡는 항목이라 항목 예산에서는 빼요.</div>`;
+        detail.innerHTML = `<div class="ob-hint" style="margin-top:6px;">가구원수를 누르면 그 가구의 평균 항목별 금액이 위 항목 예산에 한 번에 채워져요.</div>`;
       } else {
-        detail.innerHTML = `<div style="border:1px solid var(--fill);border-radius:12px;padding:8px 10px;background:var(--fill);">
-          <div style="font-size:11.5px;font-weight:800;margin-bottom:6px;">📊 ${hh.label} 월평균 소비지출 항목별 비중 (합계 ${fmt(hh.total)}원)</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:11px;">
+        detail.innerHTML = `<details class="ob-hh-stats" id="obHouseholdStats"><summary>📊 ${hh.label} 월평균 소비지출 항목별 비중 보기 <span style="font-weight:600;color:#7D9188;">· 합계 ${fmt(hh.total)}원</span></summary>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:11px;padding-top:6px;">
             ${KR_HOUSEHOLD_STATS.cats.map((c, i) => `<div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:var(--quiet);">${c.label}</span><span style="font-weight:700;white-space:nowrap;">${fmt(hh.values[i])} <span style="color:var(--faint);font-weight:500;">(${((hh.values[i] / hh.total) * 100).toFixed(1)}%)</span></span></div>`).join('')}
           </div>
-          <div style="font-size:10.5px;color:var(--quiet);margin-top:6px;">주거·수도·광열 ${fmt(hh.values[3])}원은 필수 고정비로 잡는 항목이라 아래 항목 예산에는 넣지 않았어요.</div>
-        </div>`;
+          <div style="font-size:10.5px;color:var(--quiet);margin-top:6px;">주거·수도·광열 ${fmt(hh.values[3])}원은 필수 고정비로 잡는 항목이라 위 항목 예산에는 넣지 않았어요.</div>
+        </details>`;
       }
     }
     const bWrap = $('obBucketInputs');
@@ -16825,9 +17511,27 @@
 
   function initBudgetOnboarding() {
     if ($('obStartBtn')) $('obStartBtn').onclick = saveOnboardBudget;
+    if ($('obMoreToggleBtn')) $('obMoreToggleBtn').onclick = () => {
+      const panel = $('obMorePanel'); const btn = $('obMoreToggleBtn');
+      if (!panel) return;
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      updateObGamjaReveal();
+    };
+    if ($('obGoalEditBtn')) $('obGoalEditBtn').onclick = () => {
+      const gi = $('obGoalInput');
+      if (!gi) return;
+      try { gi.focus(); gi.select(); } catch (e) { try { gi.focus(); } catch (e2) {} }
+    };
+    if ($('obScroll')) $('obScroll').addEventListener('scroll', updateObGamjaReveal, { passive: true });
     if ($('obGoalInput')) $('obGoalInput').oninput = () => {
       if (!onboardDraft) return;
-      onboardDraft.goal = Math.max(0, Math.round(Number($('obGoalInput').value || 0) || 0));
+      const el = $('obGoalInput');
+      const digits = String(el.value || '').replace(/[^\d]/g, '').slice(0, 10);
+      const num = Math.max(0, Math.round(Number(digits || 0) || 0));
+      el.value = num > 0 ? fmt(num) : '';
+      onboardDraft.goal = num;
       clearOnboardError();
       updateOnboardDiff();
     };

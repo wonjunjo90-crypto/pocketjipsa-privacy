@@ -308,14 +308,10 @@
   function apply(date) {
     var state = resolve(date);
     try {
-      var img = document.getElementById('heroCatImg');
-      if (img) {
-        var src = iconSrc(state.key);
-        if (img.getAttribute('src') !== src) img.setAttribute('src', src);
-        img.setAttribute('data-icon-state', state.key);
-      }
-      var badge = document.getElementById('heroCatBadge');
-      if (badge) badge.setAttribute('data-icon-state', state.key);
+      // 💰 가계부 히어로 오른쪽 집사는 지출 상황 4단계(index.html · WooriLedgerMood)가 따로 그린다.
+      //    이 모듈은 바탕화면 아이콘(activity-alias) · 상단 알림 퀵 바 · 생일 배너만 담당한다.
+      var dynImg = document.getElementById('dynIconPreviewImg');
+      if (dynImg) dynImg.setAttribute('src', iconSrc(state.key));
       var banner = document.getElementById('heroBdayBanner');
       if (banner) {
         if (state.bdayText) {
