@@ -2261,6 +2261,14 @@
   .pet-weight-delta.up { color: #B45309; }
   .pet-weight-delta.down { color: #15803D; }
   .pet-weight-delta.same { color: var(--quiet); }
+  /* ⚖️ 몸무게 입력 2줄 배치 — 1줄 [날짜] [몸무게 kg(고정 단위)] · 2줄 [메모 (예: 병원 측정)] [🎤] [기록] */
+  .pet-weight-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .pet-weight-form .inline-form { flex-wrap: nowrap; width: 100%; align-items: center; }
+  .pet-weight-kg-wrap { position: relative; display: flex; align-items: center; flex: 0 0 104px; min-width: 96px; }
+  .pet-weight-kg-wrap .input { width: 100%; min-width: 0; box-sizing: border-box; padding-right: 30px; }
+  .pet-weight-kg-wrap input[type="number"]::-webkit-outer-spin-button, .pet-weight-kg-wrap input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .pet-weight-kg-wrap input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .pet-weight-unit { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-size: 12.5px; font-weight: 800; line-height: 1; color: var(--quiet, #6B7280); pointer-events: none; }
   @media (max-width: 390px) { .pet-avatar { width: 76px; height: 76px; border-radius: 22px; } .pet-name { font-size: 20px; } }
 
   /* ==================================================================
@@ -2669,11 +2677,18 @@
         <h3 class="section-title">⚖️ 몸무게 변화</h3>
         <span class="section-meta" id="petWeightMeta">0건</span>
       </div>
-      <div class="inline-form" style="margin-bottom:10px;">
-        <input class="input" id="petWeightDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" style="flex:1;min-width:104px;">
-        <input class="input" id="petWeightKg" type="number" inputmode="decimal" step="0.01" min="0" placeholder="kg" style="flex:0.8;min-width:72px;">
-        <input class="input" id="petWeightNote" type="text" placeholder="메모 (예: 병원)" style="flex:1.1;min-width:84px;">
-        <button type="button" class="seg-btn active" id="addPetWeightBtn" style="width:58px;height:42px;">기록</button>
+      <div class="pet-weight-form">
+        <div class="inline-form">
+          <input class="input" id="petWeightDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" aria-label="몸무게 측정 날짜" style="flex:1;min-width:104px;">
+          <div class="pet-weight-kg-wrap">
+            <input class="input" id="petWeightKg" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" aria-label="몸무게(kg)" style="width:100%;">
+            <span class="pet-weight-unit" aria-hidden="true">kg</span>
+          </div>
+        </div>
+        <div class="inline-form">
+          <input class="input" id="petWeightNote" type="text" placeholder="메모 (예: 병원 측정)" aria-label="몸무게 메모" style="flex:1 1 0;min-width:0;">
+          <button type="button" class="seg-btn active" id="addPetWeightBtn" style="width:58px;height:42px;flex:0 0 auto;">기록</button>
+        </div>
       </div>
       <div id="petWeightChart"></div>
       <div class="hub-list" id="petWeightList"></div>

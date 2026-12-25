@@ -94,6 +94,8 @@
     if (k.indexOf('__sync_') === 0) return false;
     if (k.indexOf('pocketjipsa_notif_') === 0) return false;
     if (k.indexOf('pocketjipsa_restock_mute_') === 0) return false;
+    // 🕒 중복 재알림 방지 쿨타임 기록(notif_cooldown_{notifKey})은 이 기기에서만 쓰므로 동기화하지 않는다.
+    if (k.indexOf('notif_cooldown_') === 0) return false;
     return true;
   }
 

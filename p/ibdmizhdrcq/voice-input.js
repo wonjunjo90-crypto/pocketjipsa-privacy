@@ -9,6 +9,14 @@
  *        (Android 음성 인식 팝업 RecognizerIntent.ACTION_RECOGNIZE_SPEECH · ko-KR · RECORD_AUDIO)
  *     2) 아이폰 사파리 PWA / 브라우저 → window.SpeechRecognition || webkitSpeechRecognition (ko-KR)
  *     3) 둘 다 없으면 → 키보드 🎙️(마이크) 버튼을 안내하는 토스트
+ * · 인식 결과는 "지금 커서가 들어가 있던 칸"에 넣는다.
+ *   (마지막으로 포커스된 input/textarea — 30초 이내 또는 현재 activeElement. 같은 카드·시트·모달 안이면 우선)
+ *   → 예: 몸무게 칸(#petWeightKg)에 커서를 둔 채 메모 옆 🎤을 누르면 그 몸무게 칸에 숫자("5.2")가 들어간다.
+ * · 숫자 칸(type=number · inputmode=numeric|decimal)에는 말한 내용에서 숫자만 깔끔히 뽑아 넣는다.
+ *   ("5.2" · "5점 2" · "오 점 이" → 5.2 / "오만이천원" → 52000)
+ * · 듣는 동안 대상 칸은 초록 테두리(box-shadow 0 0 0 2.5px #1C6B49)로 반짝 강조하고,
+ *   아래 배지에 "🎤 [칸 이름]에 받아 적는 중… (다른 칸을 눌러 바꾸고 말할 수도 있어요)" + 사용법 힌트를 띄운다.
+ * · 듣는 동안 다른 입력칸을 누르면 그 칸으로 대상을 바로 바꾼다.
  * · 인식이 끝나면 입력칸에 텍스트를 채우고 input·change 이벤트를 발생시켜
  *   빠른 기록 팝업(quick-record.js)의 미리보기·저장 버튼·기존 onchange 저장 로직이 그대로 이어지게 한다.
  * · 듣는 동안 🎤 버튼은 빨간 ⏹ 로 바뀌고, 화면 아래 배지에 "🔴 듣는 중..." + [⏹ 중지]/[✕ 취소] 를 띄운다.
@@ -24,8 +32,11 @@
   var EXCLUDE_RE = /초대\s*코드|초대코드|join\s*code|검색|search|YYYY|MM-DD|생일|출생연도|날짜|시간|부과월|청구월|보험\s*기간|보험\s*만기|만기일|자동차검사|증권번호|종목코드|티커|사용량|계좌번호|전화번호|주민번호|비밀번호/i;
 
   var active = null;       // { target, btn, mode:'native'|'web', rec, cancelled, error, baseValue }
+  var lastFocused = null;  // { el, at } — 마지막으로 커서가 들어간 입력칸 (다른 칸의 🎤 가 이 칸에 받아 적는다)
   var scanQueued = false;
   var styleInjected = false;
+  var FOCUS_FRESH_MS = 30000;
+  var VI_NAMES = { petWeightKg: '몸무게(kg)', petWeightNote: '몸무게 메모' };
 
   /* ---------------- 유틸 ---------------- */
   function toast(msg) {
@@ -57,15 +68,168 @@
       '.vi-btn:active{transform:scale(.93);}',
       '.vi-btn.vi-listening{background:rgb(217 56 58 / .14);color:var(--red,#D9383A);box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55);animation:viPulse 1.05s ease-in-out infinite;}',
       '@keyframes viPulse{0%,100%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 0 rgb(217 56 58 / .35);}50%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 6px rgb(217 56 58 / 0);}}',
-      '#voiceInputBar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12000;display:none;align-items:center;gap:8px;max-width:calc(100vw - 20px);padding:9px 10px 9px 15px;border-radius:999px;background:rgb(17 18 20 / .95);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.3;box-shadow:0 10px 30px rgb(0 0 0 / .32);}',
+      '.vi-target-hl{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;animation:viTargetPulse 1.1s ease-in-out infinite;}',
+      '@keyframes viTargetPulse{0%,100%{box-shadow:0 0 0 2.5px #1C6B49 !important;}50%{box-shadow:0 0 0 4.5px rgb(28 107 73 / .4) !important;}}',
+      '#voiceInputBar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12000;display:none;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:9px 10px 9px 14px;border-radius:18px;background:rgb(17 18 20 / .95);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.3;box-shadow:0 10px 30px rgb(0 0 0 / .32);}',
       '#voiceInputBar.vi-show{display:flex;}',
-      '#voiceInputBar .vi-bar-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:viBlink 1.2s ease-in-out infinite;}',
+      '#voiceInputBar .vi-bar-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}',
+      '#voiceInputBar .vi-bar-text{min-width:0;line-height:1.35;animation:viBlink 1.2s ease-in-out infinite;}',
+      '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .74);}',
       '@keyframes viBlink{0%,100%{opacity:1;}50%{opacity:.65;}}',
       '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;height:30px;padding:0 11px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .16);color:#fff;white-space:nowrap;flex:0 0 auto;}',
       '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;}',
       '#voiceInputBar .vi-bar-btn:active{transform:scale(.95);}'
     ].join('\n');
     document.head.appendChild(st);
+  }
+
+  /* ---------------- 입력칸 이름 · 대상 칸 · 숫자 추출 ---------------- */
+  function fieldNameOf(el) {
+    try {
+      if (!el) return '입력칸';
+      if (el.id && VI_NAMES[el.id]) return VI_NAMES[el.id];
+      var explicit = el.getAttribute('data-vi-name');
+      if (explicit) return explicit;
+      var al = el.getAttribute('aria-label');
+      if (al) return String(al).replace(/\([^)]*\)/g, '').trim() || al;
+      var ph = el.getAttribute('placeholder') || '';
+      if (ph) {
+        var p = String(ph).replace(/\(.*$/, '').replace(/^예\s*:?\s*/, '').split(',')[0].trim();
+        if (p && !/^YYYY/i.test(p) && !/^0+$/.test(p)) return p;
+      }
+      var fg = el.closest ? el.closest('.field-group') : null;
+      if (fg) { var lab = fg.querySelector('.field-label'); if (lab && (lab.textContent || '').trim()) return lab.textContent.trim(); }
+      if (el.id) return el.id;
+    } catch (e) {}
+    return '입력칸';
+  }
+
+  function isNumericField(el) {
+    try {
+      var type = String(el.getAttribute('type') || 'text').toLowerCase();
+      var im = String(el.getAttribute('inputmode') || '').toLowerCase();
+      return type === 'number' || im === 'numeric' || im === 'decimal' || im === 'tel';
+    } catch (e) { return false; }
+  }
+
+  /** 다른 칸의 🎤로 받아 적어도 되는 칸인지 (숫자 칸 포함 · 날짜/검색 등 음성 제외 칸은 안 됨) */
+  function isVoiceableField(el) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      var tag = el.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
+      if (tag === 'INPUT') {
+        var type = String(el.getAttribute('type') || 'text').toLowerCase();
+        if (/^(hidden|file|checkbox|radio|button|submit|reset|image|range|color|date|time|datetime-local|month|week)$/.test(type)) return false;
+      }
+      if (el.disabled || el.readOnly || el.hidden) return false;
+      if (el.closest && el.closest(SKIP_CONTAINER_SEL)) return false;
+      if (EXCLUDE_RE.test(contextText(el))) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function rememberFocus(el) {
+    try {
+      if (!isVoiceableField(el)) return;
+      lastFocused = { el: el, at: Date.now() };
+    } catch (e) {}
+  }
+
+  /** 🎤을 누른 순간 "어느 칸에 받아 적을까":
+   *  마지막으로 커서가 들어간 칸(30초 이내 또는 현재 activeElement)이 있다면 그 칸을 우선한다.
+   *  · 같은 카드/시트/모달/폼 안이면 더 확실히 그 칸 → 예: 몸무게 칸에 커서 → 메모 옆 🎤 → 몸무게 칸.
+   *  · 다른 카드라도 방금(현재 activeElement) 커서를 둔 칸이면 그 칸을 따른다.
+   *  · 그런 칸이 없거나 음성 제외 칸(날짜 등)이면 🎤 버튼의 기본 입력칸(el). */
+  function resolveTarget(el) {
+    try {
+      var lf = lastFocused;
+      if (!lf || !lf.el || lf.el === el) return el;
+      var isActive = (document.activeElement === lf.el);
+      var fresh = (Date.now() - lf.at) <= FOCUS_FRESH_MS;
+      if (!isActive && !fresh) return el;
+      if (!isVoiceableField(lf.el)) return el;
+      if (lf.el.offsetParent === null && lf.el.getClientRects().length === 0) return el;
+      return lf.el;
+    } catch (e) { return el; }
+  }
+
+  var KO_DIGIT_CH = { '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9 };
+  var NATIVE_WORDS = [['아흔', 90], ['여든', 80], ['일흔', 70], ['예순', 60], ['쉰', 50], ['마흔', 40], ['서른', 30], ['스물', 20], ['열', 10], ['아홉', 9], ['여덟', 8], ['일곱', 7], ['여섯', 6], ['다섯', 5], ['넷', 4], ['셋', 3], ['둘', 2], ['하나', 1]];
+
+  function koIntToDigits(str) {
+    var total = 0, section = 0, num = 0, has = false;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      if (ch >= '0' && ch <= '9') { num = num * 10 + Number(ch); has = true; }
+      else if (KO_DIGIT_CH[ch] !== undefined) { num = KO_DIGIT_CH[ch]; has = true; }
+      else if (ch === '십') { section += (num || 1) * 10; num = 0; has = true; }
+      else if (ch === '백') { section += (num || 1) * 100; num = 0; has = true; }
+      else if (ch === '천') { section += (num || 1) * 1000; num = 0; has = true; }
+      else if (ch === '만') { section += num; total += (section || 1) * 10000; section = 0; num = 0; has = true; }
+      else if (ch === '억') { section += num; total = (total + section) * 100000000; section = 0; num = 0; has = true; }
+    }
+    if (!has) return '';
+    section += num;
+    return String(total + section);
+  }
+
+  /** 말한 문장에서 숫자만 깔끔하게 뽑는다. 숫자 칸(몸무게·금액)에 넣을 값.
+   *  "5.2" · "5점 2" · "오 점 이" → "5.2" / "오만이천원" → "52000" */
+  function parseSpokenNumber(raw, allowDecimal) {
+    var s = String(raw == null ? '' : raw).replace(/\s+/g, '');
+    if (!s) return '';
+    s = s.replace(/점|쩜/g, '.');
+    // 아라비아 숫자가 있으면 그대로 뽑는다
+    var m = s.match(/-?\d[\d,.]*/);
+    if (m) {
+      var t = m[0].replace(/[.,]+$/, '');
+      if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+      else t = t.replace(/,/g, '.');
+      t = t.replace(/\.+$/, '');
+      if (!allowDecimal) t = t.split('.')[0];
+      return t;
+    }
+    // 한글 숫자 (오 점 이 · 오만이천원 · 다섯 점 이)
+    var ko = s.replace(/(킬로그램|키로그램|킬로|키로|그램|원|정도|쯤|kg|g)/gi, '');
+    for (var w = 0; w < NATIVE_WORDS.length; w++) {
+      if (ko.indexOf(NATIVE_WORDS[w][0]) >= 0) {
+        ko = ko.split(NATIVE_WORDS[w][0]).join(String(NATIVE_WORDS[w][1]));
+      }
+    }
+    var parts = ko.split('.');
+    // 숫자·단위(영공일이삼사오육칠팔구십백천만억)로만 이루어졌는지 — "글자만" 같은 말은 숫자가 아니다
+    for (var k = 0; k < ko.length; k++) {
+      var kc = ko.charAt(k);
+      if (kc === '.' || (kc >= '0' && kc <= '9')) continue;
+      if ('영공일이삼사오육칠팔구십백천만억'.indexOf(kc) >= 0) continue;
+      return '';
+    }
+    var intStr = koIntToDigits(parts[0]);
+    if (!intStr) return '';
+    if (parts.length > 1 && allowDecimal) {
+      var frac = '';
+      var f = parts[1];
+      for (var i = 0; i < f.length; i++) {
+        if (KO_DIGIT_CH[f.charAt(i)] !== undefined) frac += String(KO_DIGIT_CH[f.charAt(i)]);
+      }
+      return frac ? (intStr + '.' + frac.slice(0, 2)) : intStr;
+    }
+    return intStr;
+  }
+
+  function highlightTarget(el, on) {
+    try {
+      var old = document.querySelectorAll('.vi-target-hl');
+      for (var i = 0; i < old.length; i++) old[i].classList.remove('vi-target-hl');
+      if (on && el && el.classList) el.classList.add('vi-target-hl');
+    } catch (e) {}
+  }
+
+  function listeningText(el, shown) {
+    var nm = fieldNameOf(el);
+    if (shown) return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… “' + trimPreview(shown, 18) + '”';
+    return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… (다른 칸을 눌러 바꾸고 말할 수도 있어요)';
   }
 
   /* ---------------- 입력칸 판별 ---------------- */
@@ -120,6 +284,51 @@
   }
 
   /* ---------------- 🎤 버튼 붙이기 ---------------- */
+  /** 한 줄(가로 flex/grid) 안에 입력칸·선택칸이 여러 개 나란히 있으면 그 행을 찾는다.
+   *  (예: [내용] [금액] [+적립] · [품목명] [금액] [메모]) → 이런 행에는 🎤를 행의 맨 오른쪽 끝에 1개만 둔다. */
+  function findRowContainer(el) {
+    try {
+      var p = el.parentElement, depth = 0;
+      while (p && p !== document.body && depth < 4) {
+        var cs = window.getComputedStyle(p);
+        var disp = cs ? cs.display : '';
+        var isRow = (disp === 'flex' || disp === 'inline-flex') && !/column/.test((cs && cs.flexDirection) || 'row');
+        if (isRow) {
+          // 같은 행의 직접 자식으로 다른 입력칸·선택칸(또는 🎤 래퍼)이 있는지 — 모달 백드롭처럼 깊게 품은 컨테이너는 제외
+          var hasOther = false;
+          for (var i = 0; i < p.children.length; i++) {
+            var ch = p.children[i];
+            if (!ch || ch.nodeType !== 1) continue;
+            if (ch.classList && ch.classList.contains('vi-btn')) continue;
+            var ctl = null;
+            if (ch.matches && ch.matches('input:not([type="hidden"]), select, textarea')) ctl = ch;
+            else if (ch.hasAttribute && ch.hasAttribute('data-vi-wrap')) ctl = ch.querySelector('input, select, textarea');
+            if (ctl && ctl !== el) { hasOther = true; break; }
+          }
+          if (hasOther) return p;
+        }
+        p = p.parentElement; depth++;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /** 이 입력칸의 🎤 버튼(직접 붙은 래퍼 안 또는 같은 행 끝의 🎤) */
+  function micFor(el) {
+    try {
+      if (!el) return null;
+      var wrap = el.closest ? el.closest('[data-vi-wrap]') : null;
+      var b = wrap ? wrap.querySelector('.vi-btn') : null;
+      if (b) return b;
+      var row = findRowContainer(el);
+      if (row) {
+        b = row.querySelector('.vi-btn[data-vi-row="1"]');
+        if (b) return b;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function syncWrapVisibility(el) {
     try {
       var wrap = el.closest ? el.closest('[data-vi-wrap]') : null;
@@ -128,9 +337,50 @@
     } catch (e) {}
   }
 
+  function makeMicBtn(el, isRow) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vi-btn';
+    btn.setAttribute('data-vi-btn', '1');
+    btn.setAttribute('data-vi-target', el.id || '');
+    if (isRow) btn.setAttribute('data-vi-row', '1');
+    btn.setAttribute('aria-label', '음성 입력');
+    btn.title = '음성으로 말해 입력';
+    btn.textContent = '🎤';
+    // 누를 때 포커스가 버튼으로 옮겨가지 않게 (지금 커서가 있는 입력칸을 그대로 기억해 받아 적으려고)
+    btn.addEventListener('pointerdown', function (ev) { try { ev.preventDefault(); } catch (e) {} }, { passive: false });
+    btn.addEventListener('mousedown', function (ev) { try { ev.preventDefault(); } catch (e) {} });
+    btn.addEventListener('click', function (ev) {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      onMicClick(el, btn);
+    });
+    // 탭 좌우 스와이프 제스처가 🎤 에서 시작돼도 탭이 넘어가지 않게
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
+      btn.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true });
+    });
+    return btn;
+  }
+
   function attachTo(el) {
     if (!isEligible(el)) return null;
     injectStyles();
+
+    // 📏 한 줄에 입력칸·선택칸이 여러 개 나란한 행 → 🎤 를 그 행의 맨 오른쪽 끝에 1개만
+    var row = findRowContainer(el);
+    if (row) {
+      var rowBtn = row.querySelector('.vi-btn[data-vi-row="1"]');
+      if (!rowBtn) {
+        rowBtn = makeMicBtn(el, true);
+        row.appendChild(rowBtn);
+      } else {
+        var ts = (rowBtn.getAttribute('data-vi-targets') || rowBtn.getAttribute('data-vi-target') || '').split(',');
+        if (el.id && ts.indexOf(el.id) < 0) ts.push(el.id);
+        rowBtn.setAttribute('data-vi-targets', ts.filter(Boolean).join(','));
+      }
+      el.setAttribute('data-vi-ready', '1');
+      return rowBtn;
+    }
+
     var wrap = document.createElement('span');
     wrap.className = 'vi-wrap' + (el.tagName === 'TEXTAREA' ? ' vi-wrap-area' : '');
     wrap.setAttribute('data-vi-wrap', '1');
@@ -147,22 +397,7 @@
     el.parentNode.insertBefore(wrap, el);
     wrap.appendChild(el);
 
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'vi-btn';
-    btn.setAttribute('data-vi-btn', '1');
-    btn.setAttribute('data-vi-target', el.id || '');
-    btn.setAttribute('aria-label', '음성 입력');
-    btn.title = '음성으로 말해 입력';
-    btn.textContent = '🎤';
-    btn.addEventListener('click', function (ev) {
-      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
-      onMicClick(el, btn);
-    });
-    // 탭 좌우 스와이프 제스처가 🎤 에서 시작돼도 탭이 넘어가지 않게
-    ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
-      btn.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true });
-    });
+    var btn = makeMicBtn(el, false);
     wrap.appendChild(btn);
     el.setAttribute('data-vi-ready', '1');
     return btn;
@@ -244,7 +479,10 @@
     bar.setAttribute('role', 'status');
     bar.setAttribute('aria-live', 'polite');
     bar.innerHTML =
-      '<span class="vi-bar-text" id="viBarText">🔴 듣는 중...</span>' +
+      '<span class="vi-bar-main">' +
+        '<span class="vi-bar-text" id="viBarText">🔴 듣는 중...</span>' +
+        '<span class="vi-bar-hint" id="viBarHint">원하는 칸을 먼저 누르고 🎤을 누르면 그 칸에 바로 입력돼요!</span>' +
+      '</span>' +
       '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">⏹ 중지</button>' +
       '<button type="button" class="vi-bar-btn" id="viBarCancelBtn">✕ 취소</button>';
     document.body.appendChild(bar);
@@ -270,11 +508,11 @@
     return bar;
   }
 
-  function showBar(mode) {
+  function showBar(mode, target) {
     var bar = ensureBar();
     var stop = document.getElementById('viBarStopBtn');
     if (stop) stop.style.display = (mode === 'web') ? '' : 'none';
-    updateBar('🔴 듣는 중...' + (mode === 'native' ? ' 말씀해 주세요' : ''));
+    updateBar(listeningText(target, ''));
     bar.classList.add('vi-show');
     bar.style.display = 'flex';
   }
@@ -304,11 +542,13 @@
   function beginActive(el, btn, mode) {
     active = { target: el, btn: btn, mode: mode, rec: null, cancelled: false, error: '', baseValue: String(el.value || '') };
     setBtnListening(btn, true);
+    highlightTarget(el, true);
     return active;
   }
 
   function cleanup() {
     if (active && active.btn) setBtnListening(active.btn, false);
+    highlightTarget(null, false);
     hideBar();
     active = null;
   }
@@ -325,6 +565,19 @@
   function applyResult(el, raw) {
     var text = String(raw || '').replace(/\s+/g, ' ').trim();
     if (!text || !el) return;
+    // 🔢 숫자 칸(몸무게 · 금액 등)에는 말한 문장에서 숫자만 깔끔하게 뽑아 넣는다
+    if (isNumericField(el)) {
+      var step = String(el.getAttribute('step') || '');
+      var im = String(el.getAttribute('inputmode') || '').toLowerCase();
+      var allowDec = step.indexOf('.') >= 0 || im === 'decimal' || /무게|kg/i.test(contextText(el));
+      var num = parseSpokenNumber(text, allowDec);
+      if (!num) { toast('🎙️ 숫자를 찾지 못했어요. “' + trimPreview(text) + '” — 숫자로 다시 말씀해 주세요'); return; }
+      try { el.value = num; } catch (e) {}
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      toast('🎤 “' + trimPreview(text) + '” → ' + num + ' 입력했어요');
+      return;
+    }
     var cur = String(el.value || '');
     var next = cur.trim() ? (cur.replace(/\s+$/, '') + ' ' + text) : text;
     var max = el.maxLength;
@@ -389,7 +642,7 @@
         if (fin) finalText += fin;
         interimText = inter;
         var shown = (finalText + interimText).trim();
-        updateBar('🔴 듣는 중...' + (shown ? ' “' + trimPreview(shown, 18) + '”' : ''));
+        updateBar(listeningText(el, shown));
       } catch (e) {}
     };
     rec.onerror = function (ev) {
@@ -406,7 +659,7 @@
       if (err === 'aborted') return;
       toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
     };
-    showBar('web');
+    showBar('web', el);
     try { rec.start(); } catch (e) {
       cleanup();
       toast('🎙️ 음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
@@ -416,7 +669,7 @@
   /* ---------------- Android 네이티브 (RecognizerIntent 팝업) ---------------- */
   function startNative(el, btn, native) {
     var st = beginActive(el, btn, 'native');
-    showBar('native');
+    showBar('native', el);
     var promise;
     try { promise = native.start({ lang: 'ko-KR', prompt: '포켓집사에 말로 입력' }); }
     catch (e) { promise = Promise.reject(e); }
@@ -446,36 +699,57 @@
 
   /* ---------------- 🎤 클릭 ---------------- */
   function onMicClick(el, btn) {
-    if (active && active.target === el) {
-      // 같은 입력칸의 마이크를 다시 누르면 중지 (웹: 들은 내용으로 마무리 · 네이티브: 취소)
+    if (active && active.btn === btn) {
+      // 같은 🎤 를 다시 누르면 중지 (웹: 들은 내용으로 마무리 · 네이티브: 취소)
       if (active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
       else cancelActive();
       return;
     }
     if (active) cancelActive();
+    // 지금 커서가 있는(마지막으로 포커스된) 칸이 있으면 그 칸에 받아 적는다 (숫자 칸 포함)
+    var target = resolveTarget(el);
     var native = nativeBridge();
-    if (native) { startNative(el, btn, native); return; }
-    startWeb(el, btn);
+    if (native) { startNative(target, btn, native); return; }
+    startWeb(target, btn);
   }
 
   /* ---------------- 시작 ---------------- */
+  function onFocusIn(ev) {
+    try {
+      var el = ev && ev.target;
+      if (!el || el.nodeType !== 1) return;
+      rememberFocus(el);
+      // 듣는 중에 다른 입력칸을 누르면 그 칸으로 대상을 바로 바꾼다 (배지 문구도 같이)
+      if (active && active.target !== el && isVoiceableField(el)) {
+        active.target = el;
+        highlightTarget(el, true);
+        updateBar(listeningText(el, ''));
+      }
+    } catch (e) {}
+    queueScan();
+  }
+
   function init() {
     injectStyles();
     ensureBar();
     scan();
     initObserver();
-    try { document.addEventListener('focusin', queueScan, true); } catch (e) {}
+    try { document.addEventListener('focusin', onFocusIn, true); } catch (e) {}
+    try { document.addEventListener('pointerdown', function (ev) {
+      // 입력칸을 누르면(포커스 전) 바로 기억 (Safari 등 포커스가 늦게 잡히는 경우 대비)
+      var t = ev && ev.target && ev.target.closest ? ev.target.closest('input, textarea') : null;
+      if (t) rememberFocus(t);
+    }, true); } catch (e) {}
     try { setInterval(queueScan, 2000); } catch (e) {}
   }
 
   window.WooriVoiceInput = {
-    version: '1.0.0',
+    version: '1.1.0',
     scan: scan,
     attachTo: attachTo,
     isEligible: isEligible,
     startFor: function (el) {
-      var wrap = el && el.closest ? el.closest('[data-vi-wrap]') : null;
-      var btn = wrap ? wrap.querySelector('.vi-btn') : null;
+      var btn = micFor(el);
       if (btn) onMicClick(el, btn);
     },
     stop: function () {
@@ -485,8 +759,14 @@
     cancel: cancelActive,
     isListening: function () { return !!active; },
     state: function () {
-      return active ? { mode: active.mode, targetId: active.target && active.target.id, listening: true } : { listening: false };
+      return active ? { mode: active.mode, targetId: active.target && active.target.id, targetName: fieldNameOf(active.target), listening: true } : { listening: false };
     },
+    resolveTarget: resolveTarget,
+    rememberFocus: rememberFocus,
+    micFor: micFor,
+    findRowContainer: findRowContainer,
+    fieldNameOf: fieldNameOf,
+    parseSpokenNumber: parseSpokenNumber,
     _applyResult: applyResult
   };
 

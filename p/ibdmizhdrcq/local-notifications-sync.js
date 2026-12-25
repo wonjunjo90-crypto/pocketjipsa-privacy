@@ -22,6 +22,9 @@
  *    pocketjipsa_notif_sched_v1   : { notifKey: { id, at, date, hour, minute, title, body, tab, acked } } 예약 사본
  *    pocket_push_enabled          : '0' 이면 앱 안에서 폰 푸시 알림을 끈 상태(기본 '1')
  *                                   → 꺼져 있으면 syncNow 가 새 스케줄을 걸지 않고 예약을 전부 취소한다.
+ *    notif_cooldown_{notifKey}    : { lastDeliveredAt, dismissedAt } ms — 알림이 1회 울린 시각 / 사용자가 닫거나 누른 시각.
+ *                                   → 그 뒤 6시간(COOLDOWN_MS) 동안은 앱을 다시 열거나 syncNow 가 돌아도
+ *                                     같은 내용으로 같은 알림을 재예약하지 않는다. (오늘 확인(ack) 과는 별개)
  * ============================================================ */
 (function () {
   'use strict';
@@ -30,6 +33,9 @@
   var SCHED_KEY = 'pocketjipsa_notif_sched_v1';
   var PUSH_ENABLED_KEY = 'pocket_push_enabled';
   var OWN_PREFIX = 'pocketjipsa_notif_';
+  // 🕒 중복 재알림 방지 쿨타임 — 한 번 울린(또는 닫은/누른) 알림은 6시간 동안 같은 내용으로 다시 울리지 않는다
+  var COOLDOWN_PREFIX = 'notif_cooldown_';
+  var COOLDOWN_MS = 6 * 3600 * 1000;
   var DEFAULT_HOUR = 8;
   var DEFAULT_MINUTE = 0;
   var NOW_DELAY_MS = 3000;     // 오늘 알림 시각이 이미 지났을 때 곧바로 울리도록
@@ -92,6 +98,43 @@
   function writeAck(o) { writeJsonObj(ACK_KEY, o); }
   function readSched() { return readJsonObj(SCHED_KEY); }
   function writeSched(o) { writeJsonObj(SCHED_KEY, o); }
+
+  /* ---------------- 🕒 중복 재알림 방지 쿨타임 (notif_cooldown_{notifKey}) ---------------- */
+  function readCooldown(key) {
+    try {
+      var raw = lsGet(COOLDOWN_PREFIX + key);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (typeof o === 'number') return { lastDeliveredAt: o, dismissedAt: 0 };
+      if (o && typeof o === 'object') return { lastDeliveredAt: Number(o.lastDeliveredAt) || 0, dismissedAt: Number(o.dismissedAt) || 0 };
+      return null;
+    } catch (e) { return null; }
+  }
+  function writeCooldown(key, o) { lsSetRaw(COOLDOWN_PREFIX + key, JSON.stringify(o || {})); }
+  function clearCooldown(key) { lsRemoveRaw(COOLDOWN_PREFIX + key); }
+  /** 이 시각까지는 같은 알림을 다시 울리지 않는다 (ms) */
+  function cooldownUntil(key) {
+    var c = readCooldown(key);
+    if (!c) return 0;
+    var t = Math.max(c.lastDeliveredAt || 0, c.dismissedAt || 0);
+    return t ? (t + COOLDOWN_MS) : 0;
+  }
+  function isInCooldown(key, nowMs) { return cooldownUntil(key) > nowMs; }
+  function markDelivered(key, atMs) {
+    if (!key) return;
+    var t = Number(atMs) || Date.now();
+    var c = readCooldown(key) || { lastDeliveredAt: 0, dismissedAt: 0 };
+    if (t > (c.lastDeliveredAt || 0)) c.lastDeliveredAt = t;
+    writeCooldown(key, c);
+  }
+  function markDismissed(key, atMs) {
+    if (!key) return;
+    var t = Number(atMs) || Date.now();
+    var c = readCooldown(key) || { lastDeliveredAt: 0, dismissedAt: 0 };
+    if (t > (c.dismissedAt || 0)) c.dismissedAt = t;
+    if (t > (c.lastDeliveredAt || 0)) c.lastDeliveredAt = t;
+    writeCooldown(key, c);
+  }
 
   /* ---------------- 앱 내 폰 푸시 알림 켜기/끄기 (pocket_push_enabled) ---------------- */
   function isPushEnabled() {
@@ -220,13 +263,16 @@
       var hour = (typeof a.hour === 'number' && a.hour >= 0 && a.hour <= 23) ? Math.floor(a.hour) : DEFAULT_HOUR;
       var minute = (typeof a.minute === 'number' && a.minute >= 0 && a.minute <= 59) ? Math.floor(a.minute) : DEFAULT_MINUTE;
       var acked = ackToday[key] === today;
+      var until = cooldownUntil(key);
       var at = null, dateStr = today;
       if (acked) {
         var nd = nextAlertDate(a, today);
         if (!nd) return;                 // 다음 알림 날짜가 없으면 재예약하지 않는다
         at = atDate(nd, hour, minute);
         dateStr = nd;
+        if (at && at.getTime() <= until) return;   // 🕒 쿨타임(6시간) 안이면 같은 알림을 다시 예약하지 않는다
       } else {
+        if (until > now.getTime()) return;         // 🕒 한 번 울린(또는 닫은) 알림은 6시간 동안 재예약하지 않는다
         at = atDate(today, hour, minute);
         if (!at || at.getTime() <= now.getTime()) at = new Date(now.getTime() + NOW_DELAY_MS);
         dateStr = today;
@@ -324,8 +370,23 @@
         var ackAll = readAck();
         var ackToday = {};
         Object.keys(ackAll).forEach(function (k) { if (ackAll[k] === today) ackToday[k] = today; });
-        var desired = collectDesired(alerts, ackToday, now);
         var reg = readSched();
+        var nowMs = now.getTime();
+        // 🕒 예약 시각이 지난 항목 = 이미 한 번 울린 알림 → lastDeliveredAt 기록 (이후 6시간 중복 재알림 금지)
+        Object.keys(reg).forEach(function (k) {
+          var old = reg[k];
+          if (!old || typeof old.at !== 'number') return;
+          if (old.at <= nowMs && !old.delivered) {
+            markDelivered(k, old.at);
+            old.delivered = true;
+          }
+        });
+        var desired = collectDesired(alerts, ackToday, now);
+        var alertKeysNow = {};
+        (alerts || []).forEach(function (a) {
+          var ak = a && String(a.notifKey || a.id || '').trim();
+          if (ak) alertKeysNow[ak] = true;
+        });
 
         var cancelIds = [];
         var nextReg = {};
@@ -333,8 +394,18 @@
           var old = reg[k];
           if (!old || typeof old.id !== 'number') return;
           var d = desired[k];
+          if (old.delivered && !d) {
+            // 이미 울린 알림: 아직 처리할 알림이면 상단 알림창의 알림은 그대로 두고(취소 안 함) 기록만 유지
+            if (alertKeysNow[k]) { nextReg[k] = old; return; }
+            // 처리 완료·[다시 안 삼 · 알림 끄기] 로 알림이 사라졌으면 알림창에서도 치우고 쿨타임을 해제
+            cancelIds.push(old.id);
+            clearCooldown(k);
+            return;
+          }
           if (!d || d.at !== old.at || d.title !== old.title || d.body !== old.body) {
             cancelIds.push(old.id);
+            // 알림이 사라졌으면(처리 완료·[다시 안 삼]) 이 알림의 쿨타임도 해제한다
+            if (!d && !alertKeysNow[k]) clearCooldown(k);
           } else {
             nextReg[k] = old;
           }
@@ -457,6 +528,8 @@
       if (!key && n.id != null) key = findKeyById(n.id);
       if (!key) return;
       var tab = extra.tab || '';
+      // 🕒 사용자가 알림을 눌러(닫아) 처리한 시각 기록 → 6시간 동안 같은 알림 재알림 금지
+      try { markDismissed(key, Date.now()); } catch (e) {}
       ack(key).then(function () {
         try {
           if (window.PocketNotifHooks && typeof window.PocketNotifHooks.onTap === 'function') {
@@ -464,6 +537,20 @@
           }
         } catch (e) {}
       });
+    } catch (e) {}
+  }
+
+  /** 앱이 켜져 있는 동안 알림이 울린 순간 — lastDeliveredAt 기록 후 동기화 (중복 재예약 방지) */
+  function handleReceived(ev) {
+    try {
+      var n = (ev && ev.notification) || {};
+      var extra = n.extra || {};
+      if (typeof extra === 'string') { try { extra = JSON.parse(extra); } catch (e) { extra = {}; } }
+      var key = extra.notifKey || '';
+      if (!key && n.id != null) key = findKeyById(n.id);
+      if (!key) return;
+      markDelivered(key, Date.now());
+      scheduleSync(50);
     } catch (e) {}
   }
 
@@ -475,11 +562,15 @@
     try {
       p.addListener('localNotificationActionPerformed', handleActionPerformed);
     } catch (e) {}
+    try {
+      p.addListener('localNotificationReceived', handleReceived);
+    } catch (e) {}
   }
 
   /* ---------------- 상태 변경(localStorage) → 디바운스 재동기화 ---------------- */
   function relevantKey(k) {
-    return typeof k === 'string' && k.indexOf(OWN_PREFIX) !== 0 && k.indexOf('__sync_') !== 0;
+    return typeof k === 'string' && k.indexOf(OWN_PREFIX) !== 0 && k.indexOf('__sync_') !== 0
+      && k.indexOf(COOLDOWN_PREFIX) !== 0;
   }
 
   function bindStorageHook() {
@@ -553,7 +644,15 @@
     getScheduled: readSched,
     idForKey: idForKey,
     todayStr: todayStr,
-    __debug: { handleActionPerformed: handleActionPerformed }
+    COOLDOWN_PREFIX: COOLDOWN_PREFIX,
+    COOLDOWN_MS: COOLDOWN_MS,
+    getCooldown: readCooldown,
+    cooldownUntil: cooldownUntil,
+    isInCooldown: isInCooldown,
+    markDelivered: markDelivered,
+    markDismissed: markDismissed,
+    clearCooldown: clearCooldown,
+    __debug: { handleActionPerformed: handleActionPerformed, handleReceived: handleReceived }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
