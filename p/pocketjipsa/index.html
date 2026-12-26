@@ -690,6 +690,11 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     transition: transform 120ms ease-out;
   }
   .seg-btn:active { transform: scale(.97); }
@@ -768,11 +773,16 @@
     display: flex;
     gap: 8px;
     margin-top: 6px;
+    align-items: stretch;
+  }
+  .sheet-actions > button,
+  .sheet-actions > label {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .btn-primary {
     appearance: none;
     border: 0;
-    flex: 1;
     height: 46px;
     border-radius: 12px;
     background: var(--key);
@@ -780,7 +790,12 @@
     font-family: inherit;
     font-size: 15px;
     font-weight: 600;
+    padding: 0 10px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     transition: transform 120ms ease-out;
   }
   .btn-primary:active { transform: scale(.97); }
@@ -788,7 +803,7 @@
     appearance: none;
     border: 0;
     height: 46px;
-    padding: 0 16px;
+    padding: 0 10px;
     border-radius: 12px;
     background: var(--fill);
     color: var(--red);
@@ -796,6 +811,10 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
   .btn-danger.confirming {
     background: var(--red);
@@ -926,6 +945,10 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
   .cal-add-mini:active { transform: scale(.96); }
 
@@ -1127,7 +1150,6 @@
   .f-meta { font-size: 12px; color: var(--quiet); }
   .f-actions { display: flex; gap: 6px; margin-top: 2px; }
   .btn-soft {
-    flex: 1;
     appearance: none;
     border: 0;
     background: var(--fill);
@@ -1139,6 +1161,11 @@
     font-weight: 600;
     cursor: pointer;
     padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
   }
   .btn-soft.accent {
     background: rgb(24 134 75 / .14);
@@ -1341,7 +1368,7 @@
   .field-label { font-size: 12px; font-weight: 700; letter-spacing: 0.01em; }
   .input, .select { font-size: 15px; }
   .hub-prompt-btn { font-family: var(--font-display); font-size: 16px; font-weight: 400; letter-spacing: 0; }
-  .ghost-btn { appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--text); border-radius: 9px; padding: 5px 10px; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: transform 120ms ease-out; }
+  .ghost-btn { appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--text); border-radius: 9px; padding: 5px 10px; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: transform 120ms ease-out; display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 4px; }
   .ghost-btn:active { transform: scale(.95); }
   .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 11px; font-weight: 700; line-height: 1.45; }
   .hub-card { background: var(--card); border-radius: 16px; padding: 14px; }
@@ -1673,8 +1700,8 @@
   @keyframes fzZoomUp { from { transform: translateY(16px); opacity: .55; } to { transform: none; opacity: 1; } }
   .fz-zoom-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .fz-zoom-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
-  .fz-zoom-rename { flex: 0 0 auto; appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--text); border-radius: 999px; height: 30px; padding: 0 10px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-  .fz-zoom-close { flex: 0 0 auto; appearance: none; border: 0; width: 32px; height: 32px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer; }
+  .fz-zoom-rename { flex: 0 0 auto; appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--text); border-radius: 999px; height: 30px; padding: 0 10px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .fz-zoom-close { flex: 0 0 auto; appearance: none; border: 0; width: 32px; height: 32px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   .fz-zoom-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
   .fz-zoom-empty { padding: 22px 12px; text-align: center; color: var(--quiet); font-size: 13px; font-weight: 700; line-height: 1.55; background: var(--fill); border-radius: 14px; }
   .fz-zi { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--fill); border: 1px solid var(--line); min-width: 0; }
@@ -1693,31 +1720,32 @@
   .fz-step button { appearance: none; border: 0; background: transparent; width: 32px; height: 32px; font-family: inherit; font-size: 17px; font-weight: 800; color: var(--text); cursor: pointer; line-height: 1; }
   .fz-step button:active { background: var(--fill); }
   .fz-step-val { min-width: 22px; text-align: center; font-size: 14px; font-weight: 800; color: var(--text); }
-  .fz-zi-btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; height: 32px; padding: 0 10px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .fz-zi-btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; height: 32px; padding: 0 10px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   .fz-zi-btn:active { transform: scale(.97); }
   .fz-zi-btn.consume { border-color: rgb(37 99 235 / .45); color: var(--accent); }
   .fz-zi-btn.move.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .fz-zi-move { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 8px; border-top: 1px dashed var(--line); }
   .fz-zi-move[hidden] { display: none; }
   .fz-zi-move-lbl { flex: 0 0 100%; font-size: 11px; font-weight: 800; color: var(--quiet); }
-  .fz-move-chip { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 9px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; line-height: 1.25; }
+  .fz-move-chip { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 9px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; line-height: 1.25; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   .fz-move-chip:active { transform: scale(.97); }
   .fz-zoom-foot { display: flex; flex-direction: column; gap: 6px; }
-  .fz-zoom-add { appearance: none; border: 0; border-radius: 14px; height: 46px; background: var(--key); color: var(--on-key); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .fz-zoom-add { appearance: none; border: 0; border-radius: 14px; height: 46px; background: var(--key); color: var(--on-key); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   .fz-zoom-add:active { transform: scale(.98); }
-  .fz-zoom-list { appearance: none; border: 1px solid var(--line); border-radius: 14px; height: 42px; background: var(--fill); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .fz-zoom-list { appearance: none; border: 1px solid var(--line); border-radius: 14px; height: 42px; background: var(--fill); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   /* 🖼️ 냉장·식재료 사진 썸네일 · 내장 0원 아이콘 + 사진↔아이콘 전환 */
   .fz-thumb { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; }
   .fz-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .fz-thumb.is-icon { background: var(--fill); }
   .fz-zi-top { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
   .fz-zi-top .fz-zi-main { flex: 1 1 auto; min-width: 0; }
-  .fz-zi-media { flex: 0 0 auto; appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; height: 30px; padding: 0 9px; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .fz-zi-media { flex: 0 0 auto; appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; height: 30px; padding: 0 9px; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
   .fz-zi-media:active { transform: scale(.97); }
   .f-card-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
   .f-card-top .f-top { flex: 1 1 auto; min-width: 0; }
   .f-card .fz-thumb { width: 42px; height: 42px; font-size: 22px; }
   .fz-add-photo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fz-add-photo-row > .btn-soft { flex: 1 1 0; min-width: 0; }
   .fz-add-photo-prev { width: 54px; height: 54px; border-radius: 14px; border: 1px dashed var(--line); background: var(--fill); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; flex: 0 0 auto; }
   .fz-add-photo-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
@@ -2007,6 +2035,10 @@
     font-size: 12.5px;
     font-weight: 700;
     border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
   .ob-join-box { display: none; flex-direction: column; gap: 8px; margin-top: 8px; }
   .ob-join-row { display: flex; gap: 6px; }
@@ -2085,6 +2117,10 @@
     letter-spacing: 0;
     box-shadow: 0 8px 20px rgb(37 99 235 / .32);
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     transition: transform 120ms ease-out;
   }
   .ob-start-btn:active { transform: scale(.98); }
@@ -4124,7 +4160,7 @@ body { overscroll-behavior-x: none; }
     <div class="field-group">
       <div class="field-label">🧾 영수증 · 캡처 사진 (선택)</div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <label class="btn-soft" id="fReceiptPickBtn" style="height:44px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;flex:0 0 auto;">📷 사진 첨부<input type="file" id="fReceiptFile" accept="image/*" hidden></label>
+        <label class="btn-soft" id="fReceiptPickBtn" style="height:44px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:5px;cursor:pointer;flex:0 0 auto;">📷 사진 첨부<input type="file" id="fReceiptFile" accept="image/*" hidden></label>
         <div id="fReceiptPreview" style="display:none;align-items:center;gap:8px;flex:1;min-width:0;">
           <img id="fReceiptThumb" alt="영수증 미리보기" style="width:46px;height:46px;object-fit:cover;border-radius:9px;border:1px solid var(--line);">
           <span id="fReceiptNote" style="font-size:11.5px;color:var(--quiet);flex:1;line-height:1.4;">첨부됨</span>
@@ -4244,7 +4280,7 @@ body { overscroll-behavior-x: none; }
       <label class="field-label">🖼️ 사진 (선택 · 사진이 없으면 내장 0원 아이콘)</label>
       <div class="fz-add-photo-row">
         <span class="fz-add-photo-prev" id="fNewPhotoPrev">🖼️</span>
-        <label class="btn-soft" style="height:36px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;cursor:pointer;">📷 사진 고르기<input type="file" id="fNewPhotoFile" accept="image/*" hidden></label>
+        <label class="btn-soft" style="height:36px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;">📷 사진 고르기<input type="file" id="fNewPhotoFile" accept="image/*" hidden></label>
         <button type="button" class="btn-soft" id="fNewPhotoClear" style="height:36px;padding:0 10px;font-size:12px;color:var(--red);">사진 빼기</button>
       </div>
       <input type="hidden" id="fNewPhoto" value="">
@@ -4302,7 +4338,7 @@ body { overscroll-behavior-x: none; }
       <div id="krStatsSourceLine" style="margin-top:4px;">
         출처: <a href="https://mods.go.kr/board.es?act=view&bid=214&list_no=443727&mainXml=Y&mid=b80501010000" target="_blank" rel="noopener" style="color:#2563EB;text-decoration:underline;">국가데이터처 보도자료</a> ·
         <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1L9U105" target="_blank" rel="noopener" style="color:#2563EB;text-decoration:underline;">KOSIS 가구원수별 가계수지</a>
-        <button type="button" class="btn-soft" id="krStatsRefreshBtn" style="flex:0 0 auto;display:inline-flex;align-items:center;height:30px;padding:0 9px;font-size:11px;border-radius:9px;margin-left:2px;white-space:nowrap;">🔄 최신 통계 확인</button>
+        <button type="button" class="btn-soft" id="krStatsRefreshBtn" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;text-align:center;height:30px;padding:0 9px;font-size:11px;border-radius:9px;margin-left:2px;white-space:nowrap;">🔄 최신 통계 확인</button>
         <span id="krStatsRefreshNote" style="display:block;margin-top:3px;line-height:1.45;"></span>
       </div>
     </div>
@@ -4327,8 +4363,8 @@ body { overscroll-behavior-x: none; }
       </div>
       <div id="planBucketInputs" style="display:grid;gap:6px;"></div>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-soft" id="planFillRatioBtn" style="flex:1;height:40px;font-size:12px;">나머지 비율 반영</button>
-        <button type="button" class="btn-soft" id="planFillEvenBtn" style="flex:1;height:40px;font-size:12px;">나머지 균등 반영</button>
+        <button type="button" class="btn-soft" id="planFillRatioBtn" style="flex:1 1 0;min-width:0;height:40px;font-size:12px;">나머지 비율 반영</button>
+        <button type="button" class="btn-soft" id="planFillEvenBtn" style="flex:1 1 0;min-width:0;height:40px;font-size:12px;">나머지 균등 반영</button>
       </div>
       <div id="planSumHint" style="font-size:11px;color:var(--quiet);line-height:1.45;"></div>
     </div>
@@ -4362,8 +4398,8 @@ body { overscroll-behavior-x: none; }
         </div>
         <div id="hubPeopleEditor" style="display:grid;gap:6px;"></div>
         <div style="display:flex;gap:6px;margin-top:7px;">
-          <button type="button" class="btn-soft" id="hubPeopleAddBtn" style="flex:1;height:36px;font-size:12px;">+ 구성원 추가</button>
-          <button type="button" class="btn-soft accent" id="savePeopleNamesBtn" style="flex:1;height:36px;font-size:12px;">구성원 이름 저장</button>
+          <button type="button" class="btn-soft" id="hubPeopleAddBtn" style="flex:1 1 0;min-width:0;height:36px;font-size:12px;">+ 구성원 추가</button>
+          <button type="button" class="btn-soft accent" id="savePeopleNamesBtn" style="flex:1 1 0;min-width:0;height:36px;font-size:12px;">구성원 이름 저장</button>
         </div>
         <div style="font-size:11px;color:var(--quiet);margin-top:5px;">바꾸면 지출의 '누가 썼나요'·이체 방향·보험 피보험자·약 복용자·충전 페이에도 바로 반영되고, 삭제해도 기존 기록은 그대로 남아요.</div>
       </div>
@@ -4437,8 +4473,8 @@ body { overscroll-behavior-x: none; }
             <input class="input" id="appLockVerifyInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="현재 4자리 PIN" style="height:44px;letter-spacing:.3em;">
             <div id="appLockMsg2" style="font-size:11.5px;font-weight:700;color:var(--red);margin-top:6px;min-height:16px;"></div>
             <div style="display:flex;gap:6px;margin-top:4px;">
-              <button type="button" class="btn-soft" id="appLockVerifyBtn" style="flex:1;height:42px;font-size:12.5px;">확인하고 끄기</button>
-              <button type="button" class="btn-soft" id="appLockVerifyCancelBtn" style="flex:1;height:42px;font-size:12.5px;">취소</button>
+              <button type="button" class="btn-soft" id="appLockVerifyBtn" style="flex:1 1 0;min-width:0;height:42px;font-size:12.5px;">확인하고 끄기</button>
+              <button type="button" class="btn-soft" id="appLockVerifyCancelBtn" style="flex:1 1 0;min-width:0;height:42px;font-size:12.5px;">취소</button>
             </div>
           </div>
         </div>
@@ -4448,8 +4484,8 @@ body { overscroll-behavior-x: none; }
         </div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn-soft" id="closeHubNamesBtn" style="flex:1;height:42px;">닫기</button>
-        <button type="button" class="seg-btn active" id="saveHubNamesBtn" style="flex:1.4;height:42px;">저장</button>
+        <button type="button" class="btn-soft" id="closeHubNamesBtn" style="flex:1 1 0;min-width:0;height:42px;">닫기</button>
+        <button type="button" class="seg-btn active" id="saveHubNamesBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
     </div>
   </div>
@@ -4482,8 +4518,8 @@ body { overscroll-behavior-x: none; }
       <div style="font-size:11px;color:var(--quiet);margin:9px 0 5px;">이모지 빠른 선택</div>
       <div id="hubQuickEmojiRow" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;"></div>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn-soft" id="closeHubQuickNameBtn" style="flex:1;height:42px;">취소</button>
-        <button type="button" class="seg-btn active" id="saveHubQuickNameBtn" style="flex:1.4;height:42px;">저장</button>
+        <button type="button" class="btn-soft" id="closeHubQuickNameBtn" style="flex:1 1 0;min-width:0;height:42px;">취소</button>
+        <button type="button" class="seg-btn active" id="saveHubQuickNameBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
     </div>
   </div>
@@ -4513,8 +4549,8 @@ body { overscroll-behavior-x: none; }
       <input class="input" id="inlineNameInput" type="text" placeholder="이름 입력" style="height:42px;">
       <div style="font-size:11px;color:var(--red);margin-top:5px;min-height:14px;" id="inlineNameError"></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
-        <button type="button" class="btn-soft" id="closeInlineNameBtn" style="flex:1;height:42px;">취소</button>
-        <button type="button" class="seg-btn active" id="saveInlineNameBtn" style="flex:1.4;height:42px;">저장</button>
+        <button type="button" class="btn-soft" id="closeInlineNameBtn" style="flex:1 1 0;min-width:0;height:42px;">취소</button>
+        <button type="button" class="seg-btn active" id="saveInlineNameBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
     </div>
   </div>
@@ -4531,8 +4567,8 @@ body { overscroll-behavior-x: none; }
       <div id="peopleManageList" style="display:grid;gap:8px;margin-bottom:10px;max-height:46vh;overflow-y:auto;"></div>
       <button type="button" class="btn-soft" id="addPeopleMemberBtn" style="width:100%;height:38px;font-size:12.5px;margin-bottom:12px;">+ 구성원 추가</button>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn-soft" id="closePeopleManageBtn" style="flex:1;height:42px;">닫기</button>
-        <button type="button" class="seg-btn active" id="savePeopleManageBtn" style="flex:1.4;height:42px;">저장</button>
+        <button type="button" class="btn-soft" id="closePeopleManageBtn" style="flex:1 1 0;min-width:0;height:42px;">닫기</button>
+        <button type="button" class="seg-btn active" id="savePeopleManageBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
     </div>
   </div>
@@ -4545,9 +4581,9 @@ body { overscroll-behavior-x: none; }
       </div>
       <div id="hubEditFields" style="display:grid;gap:10px;margin-bottom:14px;"></div>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn-soft" id="delHubEditBtn" style="display:none;flex:0.8;height:42px;color:var(--red);align-items:center;justify-content:center;text-align:center;">삭제</button>
-        <button type="button" class="btn-soft" id="closeHubEditBtn" style="flex:1;height:42px;">닫기</button>
-        <button type="button" class="seg-btn active" id="saveHubEditBtn" style="flex:1.4;height:42px;">저장</button>
+        <button type="button" class="btn-soft" id="delHubEditBtn" style="display:none;flex:1 1 0;min-width:0;height:42px;color:var(--red);">삭제</button>
+        <button type="button" class="btn-soft" id="closeHubEditBtn" style="flex:1 1 0;min-width:0;height:42px;">닫기</button>
+        <button type="button" class="seg-btn active" id="saveHubEditBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
     </div>
   </div>
@@ -4583,8 +4619,8 @@ body { overscroll-behavior-x: none; }
       <span>오늘 하루 이 안내 다시 안 보기</span>
     </label>
     <div class="sheet-actions">
-      <button type="button" class="btn-soft" id="optTipGoBtn" style="flex:1;height:46px;">✏️ 적으러 가기</button>
-      <button type="button" class="btn-primary" id="optTipSaveBtn" style="flex:1;">그냥 저장</button>
+      <button type="button" class="btn-soft" id="optTipGoBtn" style="flex:1 1 0;min-width:0;height:46px;">✏️ 적으러 가기</button>
+      <button type="button" class="btn-primary" id="optTipSaveBtn" style="flex:1 1 0;min-width:0;">그냥 저장</button>
     </div>
   </div>
 </div>
@@ -4765,8 +4801,8 @@ body { overscroll-behavior-x: none; }
     <p style="margin:0;font-size:14px;font-weight:700;line-height:1.55;color:var(--text);">확인하시겠어요?</p>
     <p id="monthlyAdviceGateSub" style="margin:0;font-size:12px;line-height:1.55;color:var(--quiet);">짧은 리워드 광고를 본 뒤 지난달 결산과 이번 달 맞춤 예산 제안을 확인하실 수 있어요.</p>
     <div class="sheet-actions">
-      <button type="button" class="btn-soft" id="monthlyAdviceGateSkipBtn" style="flex:1;height:46px;">이번 달은 건너뛰기</button>
-      <button type="button" class="btn-primary" id="monthlyAdviceGateConfirmBtn" style="flex:1.3;">제안 확인하기</button>
+      <button type="button" class="btn-soft" id="monthlyAdviceGateSkipBtn" style="flex:1 1 0;min-width:0;height:46px;">이번 달은 건너뛰기</button>
+      <button type="button" class="btn-primary" id="monthlyAdviceGateConfirmBtn" style="flex:1 1 0;min-width:0;">제안 확인하기</button>
     </div>
   </div>
 </div>
@@ -4780,8 +4816,8 @@ body { overscroll-behavior-x: none; }
     </div>
     <div id="monthlyAdviceBody" style="display:grid;gap:10px;"></div>
     <div class="sheet-actions">
-      <button type="button" class="btn-soft" id="monthlyAdviceKeepBtn" style="flex:1;height:46px;">현재 예산 유지</button>
-      <button type="button" class="btn-primary" id="monthlyAdviceApplyBtn" style="flex:1.35;">✨ 제안대로 예산 적용</button>
+      <button type="button" class="btn-soft" id="monthlyAdviceKeepBtn" style="flex:1 1 0;min-width:0;height:46px;">현재 예산 유지</button>
+      <button type="button" class="btn-primary" id="monthlyAdviceApplyBtn" style="flex:1 1 0;min-width:0;">✨ 제안대로 예산 적용</button>
     </div>
   </div>
 </div>
@@ -13587,7 +13623,7 @@ body { overscroll-behavior-x: none; }
           <input type="hidden" data-hef="${esc(f.key)}" value="${esc(curVal)}">
           <div class="fz-add-photo-row">
             <span class="fz-add-photo-prev" data-hef-photo-prev="${esc(f.key)}">${hasPhoto ? `<img src="${esc(curVal)}" alt="사진 미리보기">` : '🖼️'}</span>
-            <label class="btn-soft" style="height:36px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;cursor:pointer;">📷 사진 고르기<input type="file" accept="image/*" data-hef-photo-file="${esc(f.key)}" hidden></label>
+            <label class="btn-soft" style="height:36px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;">📷 사진 고르기<input type="file" accept="image/*" data-hef-photo-file="${esc(f.key)}" hidden></label>
             <button type="button" class="btn-soft" data-hef-photo-clear="${esc(f.key)}" style="height:36px;padding:0 10px;font-size:12px;color:var(--red);">사진 빼기</button>
           </div>
         </div>`;
@@ -21465,7 +21501,7 @@ body { overscroll-behavior-x: none; }
               <div class="hub-row-sub">${esc(p.desc)}</div>
               ${tlGaugeHtml(p.ratio, { level: p.level })}
               <div style="display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--quiet);margin-top:3px;">
-                <span>${p.pct}%</span><span>${p.remain > 0 ? ('남은 한도 ' + fmt(p.remain) + '원') : '✓ 달성'}</span>
+                <span>${p.needsSalary ? '입력 대기' : (p.pct + '%')}</span><span>${p.needsSalary ? (p.statusText || '총급여 입력 필요') : (p.remain > 0 ? ('남은 한도 ' + fmt(p.remain) + '원') : '✓ 달성')}</span>
               </div>
             </div>
           </div>

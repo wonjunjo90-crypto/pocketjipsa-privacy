@@ -102,7 +102,7 @@
       '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .7);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
       '#voiceInputBar .vi-btn-row{display:flex;gap:8px;align-items:stretch;}',
       '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;min-height:48px;padding:0 14px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .14);color:#fff;white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;}',
-      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1.3 1 0;}',
+      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1 1 0;}',
       '#voiceInputBar .vi-bar-btn:active{transform:scale(.97);}',
       '#voiceInputBar .vi-bar-btn.vi-bar-hidden{display:none;}'
     ].join('\n');

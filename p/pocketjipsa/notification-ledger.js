@@ -921,8 +921,8 @@
           '<div id="notifShareConfirmMsg" style="font-size:15px;font-weight:800;line-height:1.5;color:var(--text);margin:12px 0 6px;word-break:keep-all;"></div>' +
           '<div id="notifShareConfirmDetail" style="font-size:12px;line-height:1.55;color:var(--quiet);"></div>' +
           '<div class="sheet-actions" style="margin-top:14px;">' +
-            '<button type="button" class="btn-soft" id="notifShareConfirmCancel" style="flex:1;height:46px;">취소</button>' +
-            '<button type="button" class="btn-primary" id="notifShareConfirmOk" style="flex:1.4;height:46px;">등록</button>' +
+            '<button type="button" class="btn-soft" id="notifShareConfirmCancel" style="flex:1 1 0;min-width:0;height:46px;">취소</button>' +
+            '<button type="button" class="btn-primary" id="notifShareConfirmOk" style="flex:1 1 0;min-width:0;height:46px;">등록</button>' +
           '</div>' +
         '</div>' +
       '</div>';

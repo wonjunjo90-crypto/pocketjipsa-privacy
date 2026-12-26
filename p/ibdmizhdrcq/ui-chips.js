@@ -263,8 +263,8 @@
       '.section-title{display:flex;align-items:center;gap:0;}' +
       '.pill-chip .uic-badge,.ghost-btn .uic-badge,.btn-soft .uic-badge,.seg-btn .uic-badge,.add-btn .uic-badge,.cal-add-mini .uic-badge,.hero-help-btn .uic-badge,.fz-type-chip .uic-badge,.hub-stat .uic-badge{width:16px!important;height:16px!important;border-radius:5px;margin-right:4px;}' +
       '.pill-chip{display:inline-flex;align-items:center;}' +
-      '.cal-add-mini{display:inline-flex;align-items:center;}' +
-      '.ghost-btn,.add-btn,.btn-soft,.hero-help-btn{display:inline-flex;align-items:center;}' +
+      '.cal-add-mini{display:inline-flex;align-items:center;justify-content:center;text-align:center;}' +
+      '.ghost-btn,.add-btn,.btn-soft,.hero-help-btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;}' +
       '.uic-label{display:inline-block;vertical-align:middle;}' +
       '.uic-search-wrap{position:relative;display:flex;align-items:center;flex:1;min-width:0;}' +
       '.uic-search-wrap .uic-badge{position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;z-index:1;}' +

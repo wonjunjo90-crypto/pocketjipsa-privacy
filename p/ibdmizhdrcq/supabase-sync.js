@@ -991,8 +991,8 @@
         '</div>' +
         '<button type="button" class="btn-primary" id="houseSyncNowBtn" style="flex:none;width:100%;">🔄 지금 동기화</button>' +
         '<div style="display:flex;gap:8px;">' +
-        '<button type="button" class="btn-soft" id="houseSyncCopyBtn" style="height:40px;font-size:13px;">📋 코드 복사</button>' +
-        '<button type="button" class="btn-soft danger" id="houseSyncLeaveBtn" style="height:40px;font-size:13px;">🔌 연결 해제</button>' +
+        '<button type="button" class="btn-soft" id="houseSyncCopyBtn" style="flex:1 1 0;min-width:0;height:40px;font-size:13px;">📋 코드 복사</button>' +
+        '<button type="button" class="btn-soft danger" id="houseSyncLeaveBtn" style="flex:1 1 0;min-width:0;height:40px;font-size:13px;">🔌 연결 해제</button>' +
         '</div>' +
         '<div class="house-sync-sub">연결 해제는 이 폰의 연결만 끊어요. 폰 안의 데이터와 가구의 데이터는 그대로 남아요.</div>';
     }

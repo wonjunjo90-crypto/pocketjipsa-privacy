@@ -357,7 +357,8 @@
           ? '문턱(' + fmtWonShort(threshold) + ')을 ' + fmtWonShort(totalSpend - threshold) + ' 넘었어요! 이제는 체크카드·여수페이(30%)로 결제하면 신용카드(15%)보다 2배 소득공제돼요.'
           : '총급여 25% 문턱(' + fmtWonShort(threshold) + ')까지 ' + fmtWonShort(Math.max(0, threshold - totalSpend)) + ' 남았어요. 문턱까지는 신용카드(15%)로 채우고, 넘으면 체크카드·여수페이(30%)로 전환하세요.'),
       ratio: ratioCard, pct: Math.round(ratioCard * 100), remain: Math.max(0, threshold - totalSpend),
-      level: over ? 'green' : (ratioCard >= 0.8 ? 'amber' : 'green'), done: over,
+      needsSalary: totalGross <= 0, statusText: totalGross <= 0 ? '총급여 입력 필요' : '',
+      level: totalGross <= 0 ? 'neutral' : (over ? 'green' : (ratioCard >= 0.8 ? 'amber' : 'green')), done: totalGross > 0 && over,
       saving: cardDed > 0 ? rnd(cardDed * (result.people && result.people[0] ? result.people[0].marginalRate : 0.15)) : 0,
       detail: '신용 ' + fmtWonShort(cardTotals.credit) + ' · 체크/여수페이 ' + fmtWonShort(cardTotals.check) + ' · 대중교통 ' + fmtWonShort(cardTotals.transit) + ' · 전통시장 ' + fmtWonShort(cardTotals.market)
     });
@@ -432,7 +433,8 @@
           ? '문턱(' + fmtWonShort(medFloor) + ')을 넘었어요 — 초과분 ' + fmtWonShort(med0 - medFloor) + ' × 15% 세액공제.'
           : '문턱(' + fmtWonShort(medFloor) + ')까지 ' + fmtWonShort(Math.max(0, medFloor - med0)) + ' 남았어요. 병원·약국·안경·치과 영수증을 모아 두세요.'),
       ratio: medFloor > 0 ? med0 / medFloor : 0, pct: medFloor > 0 ? Math.round(med0 / medFloor * 100) : 0, remain: Math.max(0, medFloor - med0),
-      level: med0 > medFloor ? 'green' : 'green', done: med0 > medFloor
+      needsSalary: (Number(p0.gross) || 0) <= 0, statusText: (Number(p0.gross) || 0) <= 0 ? '총급여 입력 필요' : '',
+      level: (Number(p0.gross) || 0) <= 0 ? 'neutral' : 'green', done: (Number(p0.gross) || 0) > 0 && med0 > medFloor
     });
 
     // 7) 고향사랑기부금 10만 전액
