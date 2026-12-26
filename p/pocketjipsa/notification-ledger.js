@@ -25,7 +25,7 @@
     try { var c = window.APP_CONFIG || {}; return c.EDITION === 'personal' || c.AI_UNLIMITED === true; } catch (e) { return false; }
   }
 
-  var DEFAULT_CATEGORIES = ['식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족', '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발', '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타'];
+  var DEFAULT_CATEGORIES = ['식비', '카페·간식', '배달·외식', '편의점', '술·유흥', '베이커리·디저트', '식재료·반찬', '주거·월세', '공과금·관리비', '통신비', '구독·OTT', '생필품·마트', '세탁·수선', '가구·인테리어', '가전·디지털', '식물·원예', '집수리·청소', '택배·우편', '육아·가족', '사진·인쇄', '주유·충전', '세차·정비', '주차', '통행료', '대중교통·택시', '항공·철도', '쇼핑', '의류·잡화', '화장품·뷰티', '미용·관리', '보험', '병원·진료', '약국', '치과', '영양제·건강식품', '안경·렌즈', '운동·헬스', '여가·문화', '영화·공연', '취미·레저', '캠핑·아웃도어', '게임·앱결제', '여행·숙박', '도서·문구', '교육·자기계발', '시험·자격증', '반려동물', '펫병원·미용', '경조사·선물', '축의·조의금', '모임·회비', '기부·후원', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '업무·부업', '용돈', '기타'];
   var DEFAULT_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
   var INCOME_CATEGORIES = ['급여', '부수입·기타수입'];
 
@@ -405,9 +405,31 @@
       method: '기타', payName: '', cardName: '', wallet: null, category: '기타', who: people[0] || '사용자 1',
       noteDraft: '', dedupeKey: '', rawKey: normKey(raw), canAutoAdd: false, amountScore: 0,
       isTransfer: false, transferMeta: null, bankName: '', notifKind: '',
-      learnedMethod: null, learnedCategory: null
+      learnedMethod: null, learnedCategory: null,
+      installmentMonths: 1, instFree: false, tags: []
     };
     if (!text) return result;
+
+    // 💰 이자 입금(세이프박스·지금 이자 받기·예금이자·결산이자·배당금) → 수입(부수입·기타수입) 자동 기입
+    try {
+      var ITN = window.WooriInterest;
+      if (ITN && typeof ITN.parseInterestDeposit === 'function') {
+        var intrN = ITN.parseInterestDeposit(text, today);
+        if (intrN && intrN.ok && intrN.amount > 0) {
+          result.ok = true;
+          result.type = '수입'; result.direction = '수입';
+          result.category = intrN.category || '부수입·기타수입';
+          result.method = '계좌이체';
+          result.amount = intrN.amount; result.amountScore = 95;
+          result.merchant = intrN.title; result.title = intrN.title;
+          result.noteDraft = (opts.source || '문자·알림') + ' · 💰 이자 입금';
+          result.tags = ['이자']; result.canAutoAdd = true; result.notifKind = 'interest';
+          result.who = people[0] || '사용자 1';
+          result.date = today; result.hasDate = false;
+          return result;
+        }
+      }
+    } catch (eIntN) {}
 
     // 실제 알림 4종 전용 포맷(섬섬여수페이 · 삼성월렛 · 우리WON뱅킹 · 결제 취소) 먼저 확인
     var structured = parseStructuredNotification(text);
@@ -495,6 +517,28 @@
     } catch (eDisc) { discountInfo = null; }
     if (discountInfo && discountInfo.amount > 0) { amount = discountInfo.amount; amountScore = 200; }
 
+    // 🔁 할부 개월수 인식 + 🧠 학습 규칙(이 가게는 늘 N개월 할부) — 일시불은 1회
+    var instInfo = null;
+    try {
+      if (O && typeof O.detectInstallment === 'function') instInfo = O.detectInstallment(text);
+    } catch (eInst) { instInfo = null; }
+    var instMonths = (instInfo && instInfo.months >= 1) ? instInfo.months : 1;
+    var instFree = !!(instInfo && instInfo.interestFree);
+    if (!isTransfer && !isDeposit && !isCancel && instMonths < 2) {
+      var instOpts = (O && Array.isArray(O.INSTALLMENT_OPTIONS)) ? O.INSTALLMENT_OPTIONS : ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24'];
+      var learnedInst = findNotifLearned(text, merchant || '', 'installment', instOpts, readNotifRules());
+      if (learnedInst && Number(learnedInst.result) >= 2) instMonths = Math.min(24, Number(learnedInst.result));
+    }
+    if (instMonths < 2) instMonths = 1;
+    // 🏷️ #태그 — 본문의 #태그 + 🧠 학습 규칙(이 가게는 #태그 자동 부착)
+    var txTags = [];
+    try {
+      var learnedTagR = findNotifLearned(text, merchant || '', 'tag', null, readNotifRules());
+      txTags = (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function')
+        ? window.WooriTxUtil.mergeTags(window.WooriTxUtil.extractTags(raw), learnedTagR ? [learnedTagR.result] : [])
+        : [];
+    } catch (eTag) { txTags = []; }
+
     // 🧠 학습 규칙(🧠 ai_rule_* / ai_learning_rules)을 기본 키워드보다 먼저 조회 — AI 호출 없이 0원 분류
     var notifRules = readNotifRules();
     if (!isTransfer && !isDeposit && !isCancel) {
@@ -534,6 +578,10 @@
     if (discountInfo && discountInfo.discount > 0) {
       noteDraft += ' · 할인 ' + Number(discountInfo.discount).toLocaleString('ko-KR') + '원' + (discountInfo.base ? ' (총 ' + Number(discountInfo.base).toLocaleString('ko-KR') + '원)' : '');
     }
+    if (!isTransfer && !isDeposit && !isCancel && instMonths >= 2) {
+      noteDraft += ' · 🔁 ' + instMonths + '개월 할부' + (instFree ? ' (무이자)' : '');
+    }
+    for (var tgI = 0; tgI < txTags.length; tgI++) noteDraft += ' · #' + txTags[tgI];
 
     var amountOut = Math.max(0, Math.round(Number(amount) || 0));
     // 이체는 받는 사람 이름을 제목으로 삼는다 (예: "아내에게 50만원 보냄" → "아내에게 이체")
@@ -558,6 +606,9 @@
     result.category = category;
     result.who = who;
     result.noteDraft = noteDraft;
+    result.installmentMonths = instMonths;
+    result.instFree = instFree;
+    result.tags = txTags;
     if (discountInfo) result.discountInfo = discountInfo;
     if (isTransfer) {
       result.transferMeta = {
@@ -742,6 +793,12 @@
       id: id, type: type, fixed: false, date: date, category: category, method: method,
       title: title, amount: amount, who: who, note: note
     };
+    var instMonths = (type === '지출') ? Math.max(1, Math.min(24, Math.round(Number(opts.installmentMonths != null ? opts.installmentMonths : parsed.installmentMonths) || 1))) : 1;
+    var txTags = (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function')
+      ? window.WooriTxUtil.mergeTags(opts.tags || (parsed && parsed.tags) || [], window.WooriTxUtil.extractTags(note), window.WooriTxUtil.extractTags(title))
+      : [];
+    if (txTags.length) tx.tags = txTags;
+    if (instMonths >= 2) { tx.installmentMonths = instMonths; tx.instFree = !!(opts.instFree != null ? opts.instFree : parsed.instFree); }
     if (type === '이체') {
       tx.category = '이체';
       if (!tx.method || tx.method === '기타') tx.method = '계좌이체';
@@ -755,9 +812,25 @@
       }
     }
     localStorage.setItem(id, JSON.stringify(tx));
+    try { if (window.WooriTxUtil && typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(tx); } catch (eLast) {}
+    if (instMonths >= 2) {
+      try {
+        if (window.WooriTxUtil && typeof window.WooriTxUtil.buildInstallmentEntries === 'function') {
+          var entries = window.WooriTxUtil.buildInstallmentEntries(tx, instMonths);
+          window.WooriTxUtil.saveEntries(entries);
+        }
+      } catch (eSplit) {}
+    }
     if (type === '지출' && !opts.noWallet && parsed.wallet && !opts.skipWallet) {
       deductWallet(parsed.wallet, amount);
     }
+    // 💰 이자 입금 → 같은 기간 자동 추정 내역 교체(중복 방지) · 이체 → 파킹통장 잔액·일할 반영
+    try {
+      if (window.WooriInterest) {
+        if (type === '이체' && typeof window.WooriInterest.applyTransferTx === 'function') window.WooriInterest.applyTransferTx(tx);
+        if (type === '수입' && typeof window.WooriInterest.reconcileActual === 'function') window.WooriInterest.reconcileActual(tx);
+      }
+    } catch (eInt) {}
     if (!opts.skipMarkSeen) markSeen(parsed);
     reloadApp();
     return tx;

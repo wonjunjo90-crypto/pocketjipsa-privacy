@@ -41,6 +41,8 @@
   var scanQueued = false;
   var styleInjected = false;
   var FOCUS_FRESH_MS = 30000;
+  var NATIVE_SILENCE_MS = 3500;   // 🔇 침묵 여유 대기 — 말이 끝난 뒤에도 잠시(3.5초) 더 기다려 준다
+  var WEB_SILENCE_MS = 3500;
   var VI_NAMES = { petWeightKg: '몸무게(kg)', petWeightNote: '몸무게 메모', qrText: '빠른 기록' };
 
   /* ---------------- 유틸 ---------------- */
@@ -75,15 +77,34 @@
       '@keyframes viPulse{0%,100%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 0 rgb(217 56 58 / .35);}50%{box-shadow:inset 0 0 0 1.5px rgb(217 56 58 / .55),0 0 0 6px rgb(217 56 58 / 0);}}',
       '.vi-target-hl{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;animation:viTargetPulse 1.1s ease-in-out infinite;}',
       '@keyframes viTargetPulse{0%,100%{box-shadow:0 0 0 2.5px #1C6B49 !important;}50%{box-shadow:0 0 0 4.5px rgb(28 107 73 / .4) !important;}}',
-      '#voiceInputBar{position:fixed;left:14px;right:14px;top:max(12px, env(safe-area-inset-top, 12px));bottom:auto;margin:0 auto;width:auto;max-width:440px;box-sizing:border-box;z-index:12000;display:none;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-radius:18px;background:rgb(17 18 20 / .95);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 10px 30px rgb(0 0 0 / .32);}',
-      '#voiceInputBar.vi-show{display:flex;}',
-      '#voiceInputBar .vi-bar-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}',
-      '#voiceInputBar .vi-bar-text{min-width:0;line-height:1.35;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;animation:viBlink 1.2s ease-in-out infinite;}',
-      '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .74);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
-      '@keyframes viBlink{0%,100%{opacity:1;}50%{opacity:.65;}}',
-      '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;height:30px;padding:0 11px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .16);color:#fff;white-space:nowrap;flex:0 0 auto;}',
-      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;}',
-      '#voiceInputBar .vi-bar-btn:active{transform:scale(.95);}'
+      /* 🎙️ 자체 음성 입력 창 — 앱 안 오버레이(하단 고정). 예시 문구는 맨 위에 고정으로 계속 보이고, 말한 글자는 크게(20px) + 파형이 움직인다. */
+      '#voiceInputBar{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:100%;max-width:480px;box-sizing:border-box;z-index:12000;display:none;flex-direction:column;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom, 0px));border-radius:22px 22px 0 0;background:rgb(17 18 20 / .97);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 -12px 40px rgb(0 0 0 / .38);}',
+      '#voiceInputBar.vi-show{display:flex;animation:viSheetUp .18s ease-out;}',
+      '@keyframes viSheetUp{from{transform:translateY(18px);opacity:.4;}to{transform:translateY(0);opacity:1;}}',
+      '#voiceInputBar .vi-example{display:flex;align-items:center;gap:6px;min-height:30px;padding:6px 10px;border-radius:10px;background:rgb(255 255 255 / .1);font-size:11.5px;font-weight:700;color:rgb(255 255 255 / .88);line-height:1.4;word-break:keep-all;}',
+      '#voiceInputBar .vi-example b{color:#A7F3D0;font-weight:800;}',
+      '#voiceInputBar .vi-mic-row{display:flex;align-items:center;gap:10px;min-width:0;}',
+      '#voiceInputBar .vi-bar-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto;}',
+      '#voiceInputBar .vi-bar-text{min-width:0;line-height:1.35;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;}',
+      '#voiceInputBar .vi-bar-status{font-size:11px;font-weight:700;color:rgb(255 255 255 / .72);}',
+      '#voiceInputBar .vi-live{font-size:20px;font-weight:900;line-height:1.3;color:#fff;min-height:26px;word-break:keep-all;overflow-wrap:anywhere;}',
+      '#voiceInputBar .vi-live.vi-live-empty{font-size:15px;font-weight:700;color:rgb(255 255 255 / .55);}',
+      '#voiceInputBar .vi-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:36px;min-width:52px;flex:0 0 auto;}',
+      '#voiceInputBar .vi-wave i{display:block;width:5px;height:10px;border-radius:99px;background:linear-gradient(180deg,#A7F3D0,#2E9E7A);animation:viWave .9s ease-in-out infinite;}',
+      '#voiceInputBar .vi-wave i:nth-child(1){animation-delay:-.75s;}',
+      '#voiceInputBar .vi-wave i:nth-child(2){animation-delay:-.55s;}',
+      '#voiceInputBar .vi-wave i:nth-child(3){animation-delay:-.35s;}',
+      '#voiceInputBar .vi-wave i:nth-child(4){animation-delay:-.15s;}',
+      '#voiceInputBar .vi-wave i:nth-child(5){animation-delay:-.45s;}',
+      '#voiceInputBar .vi-wave i:nth-child(6){animation-delay:-.65s;}',
+      '#voiceInputBar .vi-wave.vi-paused i{animation-play-state:paused;opacity:.45;}',
+      '@keyframes viWave{0%,100%{height:8px;opacity:.75;}50%{height:32px;opacity:1;}}',
+      '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .7);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
+      '#voiceInputBar .vi-btn-row{display:flex;gap:8px;align-items:stretch;}',
+      '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;min-height:48px;padding:0 14px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .14);color:#fff;white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;}',
+      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1.3 1 0;}',
+      '#voiceInputBar .vi-bar-btn:active{transform:scale(.97);}',
+      '#voiceInputBar .vi-bar-btn.vi-bar-hidden{display:none;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -634,22 +655,33 @@
     try { return window.SpeechRecognition || window.webkitSpeechRecognition || null; } catch (e) { return null; }
   }
 
-  /* ---------------- 듣는 중 배지 ---------------- */
+  /* ---------------- 듣는 중 오버레이 (앱 안 자체 음성 입력 창) ---------------- */
   function ensureBar() {
     var bar = document.getElementById(BAR_ID);
     if (bar) return bar;
     injectStyles();
     bar = document.createElement('div');
     bar.id = BAR_ID;
-    bar.setAttribute('role', 'status');
+    bar.setAttribute('role', 'dialog');
+    bar.setAttribute('aria-label', '포켓집사 음성 입력');
     bar.setAttribute('aria-live', 'polite');
     bar.innerHTML =
-      '<span class="vi-bar-main">' +
-        '<span class="vi-bar-text" id="viBarText">🔴 듣는 중...</span>' +
-        '<span class="vi-bar-hint" id="viBarHint">원하는 칸을 먼저 누르고 🎤을 누르면 그 칸에 바로 입력돼요!</span>' +
-      '</span>' +
-      '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">⏹ 중지</button>' +
-      '<button type="button" class="vi-bar-btn" id="viBarCancelBtn">✕ 취소</button>';
+      '<div class="vi-example" id="viBarExample"><span aria-hidden="true">📝</span><span id="viBarHint">예: “스타벅스 아아 4,500원”</span></div>' +
+      '<div class="vi-mic-row">' +
+        '<span class="vi-bar-main">' +
+          '<span class="vi-bar-text" id="viBarText">' +
+            '<span class="vi-bar-status" id="viBarStatus">🔴 듣는 중...</span>' +
+            '<span class="vi-live vi-live-empty" id="viLiveCaption">말해 주세요…</span>' +
+          '</span>' +
+          '<span class="vi-bar-hint" id="viBarSubHint">말이 끝나면 잠시 기다려 주세요 — 자동으로 받아 적어요</span>' +
+        '</span>' +
+        '<span class="vi-wave" id="viWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
+      '</div>' +
+      '<div class="vi-btn-row">' +
+        '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">⏹ 말 끝 · 완료</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarRetryBtn">🔄 다시 말하기</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarCancelBtn">✕ 취소</button>' +
+      '</div>';
     document.body.appendChild(bar);
     ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
       bar.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true });
@@ -659,11 +691,17 @@
     if (stopBtn) stopBtn.addEventListener('click', function (ev) {
       try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
       if (!active) return;
-      if (active.mode === 'web' && active.rec) {
-        try { active.rec.stop(); } catch (e) { cancelActive(); }
+      if (active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
+      else if (active.mode === 'native' && active.native && typeof active.native.stop === 'function') {
+        try { active.native.stop({}); } catch (e) { cancelActive(); }
       } else {
         cancelActive();
       }
+    });
+    var retryBtn = document.getElementById('viBarRetryBtn');
+    if (retryBtn) retryBtn.addEventListener('click', function (ev) {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      restartActive();
     });
     var cancelBtn = document.getElementById('viBarCancelBtn');
     if (cancelBtn) cancelBtn.addEventListener('click', function (ev) {
@@ -673,34 +711,86 @@
     return bar;
   }
 
+  function setWaveOn(on) {
+    var w = document.getElementById('viWave');
+    if (w) w.classList.toggle('vi-paused', !on);
+  }
+
   function showBar(mode, target) {
     var bar = ensureBar();
-    var stop = document.getElementById('viBarStopBtn');
-    if (stop) stop.style.display = (mode === 'web') ? '' : 'none';
-    updateBar(listeningText(target, ''));
     setBarHint(target);
+    updateBar(listeningText(target, ''));
+    setWaveOn(true);
     bar.classList.add('vi-show');
     bar.style.display = 'flex';
+    // 🎙️ 오버레이에 가리지 않도록 대상 입력칸을 화면 가운데 위로 올려 둔다
+    try {
+      if (target && target.scrollIntoView) {
+        setTimeout(function () {
+          try {
+            var r = target.getBoundingClientRect();
+            var vh = window.innerHeight || 800;
+            var safeBottom = vh - (bar.offsetHeight || 220) - 16;
+            if (r.bottom > safeBottom || r.top < 8) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (e) {}
+        }, 40);
+      }
+    } catch (e) {}
   }
 
+  function updateBarFull(status, live) {
+    var st = document.getElementById('viBarStatus');
+    if (st) st.textContent = status;
+    var lv = document.getElementById('viLiveCaption');
+    if (lv) {
+      var t = String(live || '').trim();
+      lv.textContent = t || '말해 주세요…';
+      lv.classList.toggle('vi-live-empty', !t);
+    }
+  }
+
+  /** listeningText(...) 전체 문구를 상태 줄 + 실시간 큰 자막으로 나눠 보여 준다 (textContent 에 둘 다 들어간다) */
   function updateBar(txt) {
-    var t = document.getElementById('viBarText');
-    if (t) t.textContent = txt;
+    var s = String(txt == null ? '' : txt);
+    var m = /^(.*?…)\s*(?:“([\s\S]*)”)?\s*$/.exec(s);
+    if (m) { updateBarFull(m[1], m[2] || ''); return; }
+    updateBarFull(s, '');
   }
 
-  /** 지금 커서가 놓인 칸 성격에 맞는 말하기 예시 (배지 힌트) */
+  /** 지금 커서가 놓인 칸·열려 있는 탭에 맞는 쉬운 말하기 예시 (음성 창 맨 위에 말하는 동안에도 계속 고정 표시) */
   function hintForField(el) {
     try {
       var kind = el ? fieldFormatKind(el) : null;
       var ctx = el ? contextText(el) : '';
-      if (kind === 'year') return '예: "1964년" → 1964';
-      if (kind === 'monthday') return '예: "1월 15일" → 01-15';
-      if (kind === 'date') return '예: "2026년 12월 25일" → 2026-12-25';
-      if (kind === 'yearmonth') return '예: "2027년 8월" → 2027-08';
-      if (kind === 'time') return '예: "8시 30분" → 08:30';
-      if (/몸무게|체중|kg/i.test(ctx)) return '예: "5.2kg"';
-      if (el && isNumericField(el)) return '예: "이만원" · "오만 오천원" · "2,000만 원"';
-      return '예: "스타벅스 아아 4,500원" · "계란 1판 냉장고"';
+      if (kind === 'year') return '예: “1964년” → 1964';
+      if (kind === 'monthday') return '예: “1월 15일” → 01-15';
+      if (kind === 'date') return '예: “2026년 12월 25일” → 2026-12-25';
+      if (kind === 'yearmonth') return '예: “2027년 8월” → 2027-08';
+      if (kind === 'time') return '예: “8시 30분” → 08:30';
+      if (/몸무게|체중|kg/i.test(ctx)) return '예: “감자 몸무게 4.2kg”';
+      if (el && isNumericField(el)) return '예: “이만원” · “삼성전자 60만 원 3개월 할부”';
+      var id = el && el.id ? String(el.id) : '';
+      // 🎙️✨ 말로 자동 기록(#qrText) · AI 입력창(#aiNoteInput) — 기록·할부·말로 기능 실행까지 한 줄 예시
+      if (id === 'qrText' || id === 'aiNoteInput' || (el && el.hasAttribute && el.hasAttribute('data-vi-force'))) {
+        return '예: “스타벅스 아아 4,500원” · “삼성전자 60만 원 3개월 할부” · “위 바 꺼 줘”';
+      }
+      // 열려 있는 탭에 맞는 생활 말하기 예시
+      var hub = '';
+      try {
+        var av = document.querySelector('.hub-view.active');
+        hub = (av && av.id) ? av.id : '';
+      } catch (eHub) {}
+      if (hub === 'hubFridge' || /냉장|냉동|식재료|유통기한|소비기한|품목/.test(ctx)) return '예: “우유 1개 냉장실 위칸 12월 30일까지” · “계란 1판 냉장고”';
+      if (hub === 'hubPantry' || /팬트리|창고|세제|용품/.test(ctx)) return '예: “물티슈 3개 팬트리”';
+      if (hub === 'hubGamja' || /반려동물|접종|사료|몸무게|체중/.test(ctx)) return '예: “감자 몸무게 4.2kg” · “광견병 접종”';
+      if (hub === 'hubMed' || /약|영양제|비타민|복용/.test(ctx)) return '예: “비타민D 1알”';
+      if (hub === 'hubCar' || /주유|주행거리|정비|보험/.test(ctx)) return '예: “주유 5만 원”';
+      if (hub === 'hubSubs' || /구독|고정비/.test(ctx)) return '예: “넷플릭스 17,000원”';
+      if (hub === 'hubAsset' || /주식|종목|배당|연금/.test(ctx)) return '예: “삼성전자 10주 700,000원”';
+      if (hub === 'hubIns' || /보험/.test(ctx)) return '예: “삼성생명 보험료 85,000원”';
+      if (hub === 'hubEvents' || /경조사|축의금|모임/.test(ctx)) return '예: “축의금 100,000원”';
+      if (hub === 'hubHome' || /관리비|전기세|가스비/.test(ctx)) return '예: “전기세 42,000원”';
+      return '예: “스타벅스 아아 4,500원” · “60만 원 3개월 할부” · “위 바 꺼 줘”';
     } catch (e) { return ''; }
   }
 
@@ -721,6 +811,7 @@
     if (!b) return;
     b.classList.remove('vi-show');
     b.style.display = 'none';
+    setWaveOn(false);
   }
 
   function setBtnListening(btn, on) {
@@ -734,14 +825,19 @@
 
   /* ---------------- 상태 ---------------- */
   function beginActive(el, btn, mode) {
-    active = { target: el, btn: btn, mode: mode, rec: null, cancelled: false, error: '', baseValue: String(el.value || '') };
+    active = { target: el, btn: btn, mode: mode, rec: null, native: null, cancelled: false, error: '', baseValue: String(el.value || ''), shown: '', listeners: [], silenceTimer: null };
     setBtnListening(btn, true);
     highlightTarget(el, true);
     return active;
   }
 
   function cleanup() {
-    if (active && active.btn) setBtnListening(active.btn, false);
+    var st = active;
+    if (st) {
+      if (st.silenceTimer) { try { clearTimeout(st.silenceTimer); } catch (e) {} st.silenceTimer = null; }
+      (st.listeners || []).forEach(function (h) { try { if (h && typeof h.remove === 'function') h.remove(); } catch (e) {} });
+      try { if (st.btn) setBtnListening(st.btn, false); } catch (e2) {}
+    }
     highlightTarget(null, false);
     hideBar();
     active = null;
@@ -752,7 +848,81 @@
     if (!st) { hideBar(); return; }
     st.cancelled = true;
     if (st.mode === 'web' && st.rec) { try { st.rec.abort(); } catch (e) {} }
+    else if (st.mode === 'native' && st.native && typeof st.native.cancel === 'function') { try { st.native.cancel({}); } catch (e2) {} }
     cleanup();
+  }
+
+  /** 🔄 다시 말하기 — 지금 듣던 세션을 멈추고 같은 칸으로 바로 다시 시작한다 */
+  function restartActive() {
+    var st = active;
+    if (!st) return;
+    var el = st.target, btn = st.btn, native = st.native;
+    if (st.mode === 'web') {
+      try { if (st.rec) st.rec.abort(); } catch (e) {}
+      cleanup();
+      startWeb(el, btn);
+    } else {
+      try { if (native && typeof native.cancel === 'function') native.cancel({}); } catch (e2) {}
+      cleanup();
+      if (native) startNative(el, btn, native); else startWeb(el, btn);
+    }
+    toast('🔄 다시 말해 주세요');
+  }
+
+  /* ---------------- 한국어 발음 · 금액 · 가맹점 오인식 교정 ---------------- */
+  var MERCHANT_FIXES = [
+    [/스타\s*벅[스쓰수슷섯]|스타벅(?!스)|스타박스|스타벅쓰/g, '스타벅스'],
+    [/투\s*썸\s*플레이스|투썸\s*플레이스/g, '투썸플레이스'],
+    [/메가\s*커피|매가커피/g, '메가커피'],
+    [/파리\s*바게[뜨트]|파리바게트/g, '파리바게뜨'],
+    [/뚜레\s*쥬르|뚜레이쥬르/g, '뚜레쥬르'],
+    [/배달의?\s*민족|배달에\s*민족/g, '배달의민족'],
+    [/올리브\s*영/g, '올리브영'],
+    [/다이\s*소/g, '다이소'],
+    [/홈\s*플러스/g, '홈플러스'],
+    [/쿠\s*팡\s*이츠/g, '쿠팡이츠'],
+    [/쿠\s*팡(?!이츠)/g, '쿠팡'],
+    [/지에스\s*이?십오|GS\s*25|지에스25/gi, 'GS25'],
+    [/맥\s*도날드/g, '맥도날드'],
+    [/카카오\s*택시/g, '카카오택시'],
+    [/유튜?브\s*프리미엄/g, '유튜브 프리미엄'],
+    [/넷\s*플릭스/g, '넷플릭스'],
+    [/이\s*마트(?!\s*24)/g, '이마트']
+  ];
+
+  /** 말한 문장에서 금액·할부 개월·#태그·가맹점 표기를 다듬는다. (글자 칸에 넣기 전)
+   *  "스타벅스 아아 사천오백원" → "스타벅스 아아 4,500원"
+   *  "이만 오천원 할부 삼 개월 해시태그 제주여행" → "25,000원 할부 3개월 #제주여행" */
+  function postProcessSpeech(raw) {
+    var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    // 🗣️ 전국 사투리·생활 구어체·동의어 정규화 (0원 OCR·말 통제와 같은 사전)
+    try {
+      if (window.WooriAppCommands && typeof window.WooriAppCommands.normalizeDialect === 'function') t = window.WooriAppCommands.normalizeDialect(t);
+      else if (window.WooriFreeOCR && typeof window.WooriFreeOCR.normalizeDialect === 'function') t = window.WooriFreeOCR.normalizeDialect(t);
+    } catch (eDial) {}
+    if (!t) return '';
+    try {
+      for (var i = 0; i < MERCHANT_FIXES.length; i++) { try { t = t.replace(MERCHANT_FIXES[i][0], MERCHANT_FIXES[i][1]); } catch (e0) {} }
+      // 한글 숫자 + 원 → 깔끔한 금액 (이미 숫자로 적힌 “4,500원”은 그대로)
+      t = t.replace(/([0-9영공일이삼사오육칠팔구십백천만억조][0-9영공일이삼사오육칠팔구십백천만억조,\s]{0,18}?)\s*원/g, function (m, body) {
+        var b = String(body).trim();
+        if (/^[0-9,]+$/.test(b)) return m;
+        var n = parseSpokenNumber(b, false);
+        if (!n) return m;
+        var v = Number(n);
+        return isFinite(v) ? (v.toLocaleString('ko-KR') + '원') : m;
+      });
+      // 한글 숫자 + 개월/회 → 숫자 ("삼 개월 할부" → "3개월 할부")
+      t = t.replace(/([영일이삼사오육칠팔구십]{1,5})\s*(개월|회)/g, function (m, w, u) {
+        var n = parseSpokenNumber(w, false);
+        return n ? (n + u) : m;
+      });
+      // "해시태그 제주여행" → "#제주여행"
+      t = t.replace(/(?:해시\s*태그|해시태그)\s*([0-9A-Za-z가-힣_]{1,20})/g, function (m, tg) { return ' #' + tg; });
+      t = t.replace(/\s+/g, ' ').trim();
+    } catch (e) {}
+    return t;
   }
 
   /* ---------------- 인식 결과 → 입력칸 ---------------- */
@@ -762,6 +932,9 @@
 
     // 📅 날짜 · 생일 · 출생연도 · 시간 칸은 말한 내용을 그 칸의 입력 형식으로 바꿔 넣는다
     var kind = fieldFormatKind(el);
+    // 🗣️ 글자 칸은 금액·개월·가맹점 오인식을 먼저 다듬는다 (숫자·날짜 칸은 각자 형식 변환기가 처리)
+    if (!kind && !isNumericField(el)) text = postProcessSpeech(text);
+    if (!text) return;
     if (kind) {
       var fmt = formatForField(el, text);
       if (!fmt) {
@@ -832,12 +1005,19 @@
     st.rec = rec;
     try {
       rec.lang = 'ko-KR';
-      rec.continuous = false;
+      rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 3;
     } catch (e) {}
     var finalText = '';
     var interimText = '';
+    function armSilence() {
+      if (st.silenceTimer) clearTimeout(st.silenceTimer);
+      st.silenceTimer = setTimeout(function () {
+        if (active !== st) return;
+        try { rec.stop(); } catch (e) { try { rec.abort(); } catch (e2) {} }
+      }, WEB_SILENCE_MS);
+    }
     rec.onresult = function (ev) {
       if (active !== st) return;
       try {
@@ -852,7 +1032,9 @@
         if (fin) finalText += fin;
         interimText = inter;
         var shown = (finalText + interimText).trim();
+        st.shown = shown;
         updateBar(listeningText(el, shown));
+        armSilence();
       } catch (e) {}
     };
     rec.onerror = function (ev) {
@@ -870,21 +1052,35 @@
       toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
     };
     showBar('web', el);
-    try { rec.start(); } catch (e) {
+    try { rec.start(); armSilence(); } catch (e) {
       cleanup();
       toast('🎙️ 음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
     }
   }
 
-  /* ---------------- Android 네이티브 (RecognizerIntent 팝업) ---------------- */
+  /* ---------------- Android 네이티브 (SpeechRecognizer · 실시간 자막 이벤트) ---------------- */
   function startNative(el, btn, native) {
     var st = beginActive(el, btn, 'native');
+    st.native = native;
     showBar('native', el);
+    // 📡 실시간 자막(partial results) — 플러그인이 notifyListeners('partial', {text}) 로 보낸다
+    try {
+      if (typeof native.addListener === 'function') {
+        var h = native.addListener('partial', function (ev) {
+          if (active !== st) return;
+          var t = ev && (ev.text != null ? ev.text : ev.transcript);
+          t = t == null ? '' : String(t);
+          if (t) { st.shown = t; updateBar(listeningText(el, t)); }
+        });
+        if (h && typeof h.then === 'function') h.then(function (hh) { st.listeners.push(hh); }).catch(function () {});
+        else if (h) st.listeners.push(h);
+      }
+    } catch (eL) {}
     var promise;
-    try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el) }); }
+    try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el), silenceMs: NATIVE_SILENCE_MS }); }
     catch (e) { promise = Promise.reject(e); }
     Promise.resolve(promise).then(function (res) {
-      if (active !== st) return;    // 그 사이 취소됨
+      if (active !== st) return;    // 그 사이 취소·다시 말하기로 새 세션이 시작됨
       var cancelled = st.cancelled || !!(res && res.cancelled);
       var text = (res && typeof res.text === 'string') ? res.text : '';
       if (!text && res && res.results && res.results.length) text = String(res.results[0] || '');
@@ -973,7 +1169,7 @@
   }
 
   window.WooriVoiceInput = {
-    version: '1.2.0',
+    version: '2.0.0',
     scan: scan,
     attachTo: attachTo,
     isEligible: isEligible,
@@ -983,9 +1179,12 @@
     },
     startOn: startOn,
     stop: function () {
-      if (active && active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
+      if (!active) return;
+      if (active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
+      else if (active.mode === 'native' && active.native && typeof active.native.stop === 'function') { try { active.native.stop({}); } catch (e2) { cancelActive(); } }
       else cancelActive();
     },
+    restart: restartActive,
     cancel: cancelActive,
     isListening: function () { return !!active; },
     state: function () {
@@ -997,6 +1196,8 @@
     findRowContainer: findRowContainer,
     fieldNameOf: fieldNameOf,
     parseSpokenNumber: parseSpokenNumber,
+    postProcessSpeech: postProcessSpeech,
+    hintForField: hintForField,
     fieldFormatKind: fieldFormatKind,
     formatForField: formatForField,
     _applyResult: applyResult

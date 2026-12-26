@@ -43,6 +43,7 @@
     ['home', '🏠 우리집·계약'],
     ['asset', '💼 자산·주식'],
     ['ins', '🛡️ 보험'],
+    ['tax', '🧾 연말정산'],
     ['med', '💊 약·영양제']
   ];
   var TAB_LABELS = {};
@@ -57,7 +58,7 @@
     wallet_topup: '페이 충전', insurance: '보험', car_info: '차량 정보',
     pet_log: '체중·병원·접종 기록', home_contract: '집 계약서',
     sub_item: '구독·고정비', asset_item: '자산 스냅샷', event_item: '경조사·일정',
-    parent_birthday: '가족 생신 D-day'
+    parent_birthday: '가족 생신 D-day', card_target: '💳 카드 월 실적', interest_account: '💰 파킹통장·예적금 이자'
   };
   // 📄 PDF 서류 첨부: 무료 OCR은 이미지 전용이라 PDF가 담기면 자동으로 AI 정밀 분석으로 보낸다.
   //   · 스토어판: 비용 방어 — 사진 1장 = 1장, PDF 1쪽 = 1장 (총 3장 초과 시 선택 차단 · 1쪽당 크레딧 1장 차감 · PDF 3MB 이하)
@@ -80,11 +81,14 @@
     recordTx: '가계부 함께 기록'
   };
   var CATEGORY_OPTIONS = [
-    '식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족',
-    '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발',
-    '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타',
+    '식비', '카페·간식', '배달·외식', '편의점', '술·유흥', '베이커리·디저트', '식재료·반찬', '주거·월세', '공과금·관리비', '통신비', '구독·OTT', '생필품·마트',
+    '세탁·수선', '가구·인테리어', '가전·디지털', '식물·원예', '집수리·청소', '택배·우편', '육아·가족', '사진·인쇄', '주유·충전', '세차·정비', '주차', '통행료',
+    '대중교통·택시', '항공·철도', '쇼핑', '의류·잡화', '화장품·뷰티', '미용·관리', '보험', '병원·진료', '약국', '치과', '영양제·건강식품', '안경·렌즈', '운동·헬스',
+    '여가·문화', '영화·공연', '취미·레저', '캠핑·아웃도어', '게임·앱결제', '여행·숙박', '도서·문구', '교육·자기계발', '시험·자격증', '반려동물', '펫병원·미용',
+    '경조사·선물', '축의·조의금', '모임·회비', '기부·후원', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '업무·부업', '용돈', '기타',
     '급여', '부수입·기타수입', '적금·청약', '청년미래적금', '청약', '투자·ISA', '이체'
   ];
+
   var METHOD_OPTIONS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
   // 제거된 연말정산 탭 관련 항목 — AI 응답에 남아 있어도 저장·표시하지 않는다.
   var RETIRED_TAX_KINDS = ['tax_manual', 'tax_profile'];
@@ -124,7 +128,7 @@
 
   function initialState() {
     return {
-      view: 'input', image: null, images: [], note: '', error: '', notice: '',
+      view: 'input', image: null, images: [], docs: [], note: '', error: '', notice: '',
       result: null, questions: [], answerMap: {}, answerLog: [],
       actions: [], viewHistory: [], applied: null, busy: false,
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
@@ -154,6 +158,17 @@
     return !!(im && (im.isPdf || im.mimeType === 'application/pdf' || /^data:application\/pdf/i.test(String(im.dataUrl || ''))));
   }
   function hasPdf() { return imagesOf().some(isPdfItem); }
+  // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX) 0원 자동 읽기 — ✨ AI(사진 10장·PDF 3쪽)와 별도 흐름
+  function docsOf() { return (S && Array.isArray(S.docs)) ? S.docs : []; }
+  function hasDocs() { return docsOf().length > 0; }
+  function hasPdfDocs() { return docsOf().some(function (d) { return d && d.kind === 'pdf'; }); }
+  function docsSummary() {
+    return docsOf().map(function (d) { return d.name || '문서'; }).join(' · ');
+  }
+  var FREE_DOC_PDF_MAX_PAGES = 20;   // ⚡ 0원 자동 읽기 PDF 상한(온디바이스·서버비 0원)
+  function docIconOf(kind) {
+    return ({ pdf: '📄', xlsx: '📊', xls: '📊', csv: '📊', html: '🌐', txt: '📝', hwpx: '📝', docx: '📝' })[kind] || '📄';
+  }
   // PDF 쪽수: 페이지 객체를 세지 못하면 크기(1MB당 1쪽) 보수 추정
   function pdfUnitPages(im) {
     var p = Number(im && im.pages) || 0;
@@ -799,7 +814,9 @@
   // 사진 등록 버튼(📷 영수증·📷 사진 등록·📷 캡쳐 등)에서 고른 사진을 바로 모달에 채워 연다.
   function openAssistantWithFile(file) {
     openAssistant();
-    if (!file || !/^image\//i.test(file.type || 'image/')) return;
+    if (!file) return;
+    if (window.WooriDocReader && typeof window.WooriDocReader.isDocFile === 'function' && window.WooriDocReader.isDocFile(file)) { addFiles([file]); return; }
+    if (!/^image\//i.test(file.type || 'image/')) return;
     S.error = '';
     S.view = 'loading';
     renderModal();
@@ -814,9 +831,14 @@
       renderModal();
     });
   }
+  function openAssistantWithNoteAndFile(file, note) {
+    openAssistantWithFile(file);
+    S.note = String(note || '');
+    try { if (S && S.view === 'input') renderModal(); } catch (e) {}
+  }
   function resetToInput() {
     var keepNote = S.note;
-    S.view = 'input'; S.image = null; S.images = []; S.note = keepNote; S.error = ''; S.notice = '';
+    S.view = 'input'; S.image = null; S.images = []; S.docs = []; S.note = keepNote; S.error = ''; S.notice = '';
     S.result = null; S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.actions = []; S.applied = null;
     S.ocrText = ''; S.ocrConfidence = 0; S.ocrProgress = 0;
@@ -833,6 +855,7 @@
     else if (S.view === 'questions') { els.aiBody.innerHTML = htmlQuestions(); bindQuestions(); }
     else if (S.view === 'preview') { els.aiBody.innerHTML = htmlPreview(); bindPreview(); }
     else if (S.view === 'success') { els.aiBody.innerHTML = htmlSuccess(); bindSuccess(); }
+    else if (S.view === 'command_done') { els.aiBody.innerHTML = htmlCommandDone(); bindCommandDone(); }
     else { els.aiBody.innerHTML = htmlInput(); bindInput(); }
   }
 
@@ -843,7 +866,7 @@
     return S.notice ? '<div class="ai-ok" id="aiNotice">' + esc(S.notice) + '</div>' : '';
   }
 
-  function canAnalyze() { return !!(imagesOf().length || String(S.note || '').trim()); }
+  function canAnalyze() { return !!(imagesOf().length || docsOf().length || String(S.note || '').trim()); }
 
   function creditStatusHtml() {
     var bal = creditBalance();
@@ -872,14 +895,27 @@
     '</div>';
   }
 
+  function docTrayHtml() {
+    var docs = docsOf();
+    if (!docs.length) return '';
+    return '<div class="ai-thumb-grid" id="aiDocGrid">' + docs.map(function (d, i) {
+      return '<div class="ai-thumb" data-ai-doc-idx="' + i + '">' +
+        '<div class="ai-pdf-badge" data-ai-pdf="doc-' + i + '"><span class="ai-pdf-ico">' + docIconOf(d.kind) + '</span><strong>' + esc(d.name || '문서') + '</strong><span class="ai-pdf-meta">' + esc(String(d.kind || '').toUpperCase()) + ' · ' + formatFileSize(d.size) + ' · ⚡ 0원</span></div>' +
+        '<button type="button" class="btn-soft" data-ai-doc-remove="' + i + '" style="height:30px;font-size:11.5px;color:var(--red);padding:0 8px;">문서 빼기</button>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
   function photoTrayHtml() {
     var imgs = imagesOf();
-    if (!imgs.length) {
-      return '<label class="ai-upload" for="aiFileInput"><span style="font-size:26px;">📷</span><strong>카메라 촬영 · 갤러리 사진 · 결제 캡처 · PDF 서류 선택</strong><span>' + (isPersonal()
-        ? '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF<br>사진·PDF 여러 장 무제한 분석 · PDF 최대 20쪽 · 20MB 이하 · ⚡ 무료 OCR은 0원'
-        : '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF<br>한 번에 최대 3쪽까지 (사진 1장·PDF 1쪽 = 크레딧 1장) · PDF 3MB 이하 · ⚡ 무료 OCR은 0원') + '</span></label><input type="file" id="aiFileInput" accept="image/*,.pdf,application/pdf" multiple style="display:none;">';
+    var docs = docsOf();
+    var accept = (window.WooriDocReader && window.WooriDocReader.DOC_ACCEPT) || 'image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx';
+    if (!imgs.length && !docs.length) {
+      return '<label class="ai-upload" for="aiFileInput"><span style="font-size:26px;">📷</span><strong>카메라 촬영 · 갤러리 사진 · 결제 캡처 · PDF·엑셀·CSV·HTML·TXT·HWPX 문서 선택</strong><span>' + (isPersonal()
+        ? '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF·한글·엑셀 명세서<br>⚡ 0원 자동 읽기: PDF 최대 20쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄 · ✨ AI 정밀 분석도 무제한'
+        : '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 계약서 PDF·카드/은행 명세서 엑셀·CSV·HTML·TXT·HWPX<br>⚡ 0원 자동 읽기: PDF 최대 20쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄 · ✨ AI 정밀 분석은 사진 10장·PDF 3쪽까지') + '</span></label><input type="file" id="aiFileInput" accept="' + esc(accept) + '" multiple style="display:none;">';
     }
-    return '<div class="ai-thumb-grid">' + imgs.map(function (im, i) {
+    var imgHtml = imgs.length ? ('<div class="ai-thumb-grid">' + imgs.map(function (im, i) {
       var isPdf = isPdfItem(im);
       var body;
       if (isPdf) {
@@ -893,35 +929,47 @@
       return '<div class="ai-thumb" data-ai-idx="' + i + '">' + body +
         '<button type="button" class="btn-soft" ' + (i === 0 ? 'id="aiRemoveImgBtn" ' : '') + 'data-ai-remove="' + i + '" style="height:30px;font-size:11.5px;color:var(--red);padding:0 8px;">' + (isPdf ? 'PDF 빼기' : '사진 빼기') + '</button>' +
       '</div>';
-    }).join('') + '</div>' +
+    }).join('') + '</div>') : '';
+    return imgHtml + docTrayHtml() +
       '<div class="ai-btn-row" style="justify-content:space-between;">' +
-        '<label class="btn-soft" style="height:36px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 10px;">다른 사진 고르기<input type="file" id="aiFileInput2" accept="image/*,.pdf,application/pdf" multiple hidden></label>' +
-        '<span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + (isPersonal() ? '장 담김' : '/' + AI_MAX_PHOTOS + '장 담김') + '</span>' +
+        '<label class="btn-soft" style="height:36px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 10px;">다른 사진·문서 고르기<input type="file" id="aiFileInput2" accept="' + esc(accept) + '" multiple hidden></label>' +
+        '<span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + (isPersonal() ? '장 담김' : '/' + AI_MAX_PHOTOS + '장 담김') + (docs.length ? ' · 문서 ' + docs.length + '개' : '') + '</span>' +
       '</div>';
   }
 
   function htmlInput() {
     var imgs = imagesOf();
+    var docs = docsOf();
     var pdf = hasPdf();
     var dis = canAnalyze() ? '' : 'disabled style="opacity:.45;"';
     var cost = Math.max(1, totalUnits(imgs));
     var sumTxt = attachmentSummary(imgs);
     var personal = isPersonal();
+    var hasDocFiles = docs.length > 0;
+    var docBits = [];
+    if (sumTxt) docBits.push(sumTxt);
+    if (hasDocFiles) docBits.push('문서 ' + docs.length + '개(' + docsSummary() + ')');
+    var attachTxt = docBits.join(' · ');
+    var voiceIco = (window.WooriUiChips && typeof window.WooriUiChips.icon === 'function') ? window.WooriUiChips.icon('tool_voice', { size: 18 }) + ' ' : '';
+    var ocrLabel = hasDocFiles
+      ? ('⚡ 0원 자동 읽기 (PDF 20쪽·엑셀/CSV 일괄) · ' + docs.length + '개')
+      : (pdf ? '📄 PDF → ✨ AI 정밀 분석' : '⚡ 무료 OCR (0원)');
     return '' +
-      '<div class="ai-step">' + (personal ? '1 / 3 · 사진·PDF 여러 장 또는 메모 올리기' : '1 / 3 · 사진·PDF(최대 3쪽) 또는 메모 올리기') + '</div>' +
+      '<div class="ai-step">' + (personal ? '1 / 3 · 사진·PDF·문서 여러 개 또는 메모 올리기' : '1 / 3 · 사진·PDF·문서 또는 메모 올리기') + '</div>' +
       creditStatusHtml() +
       htmlNotice() +
-      '<div class="ai-hybrid-info">⚡ <b>결제 캡처·영수증</b>은 폰 안에서 <b>무료 OCR(0원)</b>로 바로 읽고, <b>실물 사진·애매한 것</b>은 <b>✨ AI 정밀 분석</b>으로 보내요.</div>' +
-      (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
-        ? '📄 <b>PDF 서류</b>가 담겨 있어요 — 무료 OCR은 이미지 전용이라 <b>✨ AI 정밀 분석</b>으로 바로 판독해요. <b>전용판은 여러 쪽 PDF를 자동으로 나눠 분석해 한 번에 정리</b>해요 (최대 20쪽 · 20MB)'
-        : '📄 <b>PDF 서류</b>가 담겨 있어요 — 무료 OCR은 이미지 전용이라 <b>✨ AI 정밀 분석</b>으로 바로 판독해요. <b>사진 1장·PDF 1쪽 = 크레딧 1장</b> · 1회 최대 <b>3쪽</b>까지 (3MB 이하)') + '</div>' : '') +
+      '<div class="ai-hybrid-info">⚡ <b>결제 캡처·영수증·명세서</b>는 폰 안에서 <b>무료 OCR(0원)</b>로 바로 읽고, <b>실물 사진·애매한 것</b>은 <b>✨ AI 정밀 분석</b>으로 보내요.</div>' +
+      (hasDocFiles ? '<div class="ai-hybrid-info" id="aiDocNotice"><b>⚡ 0원 자동 읽기</b> — PDF 최대 <b>20쪽</b> · 엑셀/CSV/HTML/TXT/HWPX <b>수백 건 일괄</b> 처리(폰 안에서만 · API 0 · 크레딧 0). ✨ 유료 AI 제한(<b>사진 10장 · PDF 3쪽</b>)과 별도로 동작해요.</div>' : (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
+        ? '📄 <b>PDF 서류</b>가 담겨 있어요 — <b>전용판은 여러 쪽 PDF를 자동으로 나눠 분석해 한 번에 정리</b>해요 (최대 20쪽 · 20MB)'
+        : '📄 <b>PDF 서류</b>는 ⚡ 0원 자동 읽기(최대 20쪽) 또는 ✨ AI 정밀 분석(1회 최대 3쪽 · 3MB 이하 · 1쪽 = 크레딧 1장) 중 선택할 수 있어요.') + '</div>' : '')) +
       htmlError() +
       photoTrayHtml() +
-      (sumTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(sumTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)') + '</div>' : '') +
+      (attachTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(attachTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : (hasDocFiles ? '<b>⚡ 0원 자동 읽기</b>는 크레딧 0장 · ✨ AI는 필요 크레딧 <b>' + cost + '장</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)')) + '</div>' : '') +
       '<div class="ai-field"><span>한 줄 메모 (선택)</span><textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 이마트 영수증이야. 내 카드로 결제했어 / 아내에게 50만원 이체했어 / 우유는 냉장 보관" maxlength="2000">' + esc(S.note) + '</textarea></div>' +
+      '<button type="button" class="btn-soft accent" id="aiVoiceAutoBtn" title="🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 달리 0원 로컬 → 미해결 시 AI 확인창" style="height:40px;font-size:13px;">' + voiceIco + '🎙️✨ 말로 자동 기록</button>' +
       '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요. 카톡·문자 붙여넣기에서도 똑같이 이체로 잡혀요.</div>' +
-      '<div class="ai-lead">⚡ 무료 OCR은 사진을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI(Gemini/OpenAI)로 보내요. 저장 전에 탭·항목·카테고리·금액을 직접 고칠 수 있고, 마지막에 <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;">닫기</button><button type="button" class="btn-primary ai-grow" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>' + (pdf ? '📄 PDF → ✨ AI 정밀 분석' : '⚡ 무료 OCR (0원)') + '</button></div>' +
+      '<div class="ai-lead">⚡ 무료 OCR·0원 자동 읽기는 파일을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI(Gemini/OpenAI)로 보내요. 저장 전에 탭·항목·카테고리·금액을 직접 고칠 수 있고, 마지막에 <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;">닫기</button><button type="button" class="btn-primary ai-grow" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>' + ocrLabel + '</button></div>' +
       '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiAnalyzeBtn" style="height:40px;font-size:13px;" ' + dis + '>' + (isPersonal() ? '✨ AI 정밀 분석 · ♾️ 무제한' : '✨ AI 정밀 분석 · ' + cost + '장') + '</button></div>' +
       '<button type="button" class="ai-lead" id="aiInputRulesBtn" style="background:none;border:0;color:var(--p1);text-align:left;padding:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;">🧠 학습된 우리집 규칙 보기/관리 →</button>';
   }
@@ -931,6 +979,35 @@
     if (!files.length) return;
     S.error = '';
     S.notice = '';
+    // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX) → ⚡ 0원 자동 읽기 목록으로 분리 (AI 사진 3장·PDF 3쪽 제한과 무관)
+    var DR = window.WooriDocReader;
+    var docFiles = [], imgFiles = [];
+    files.forEach(function (f) {
+      if (DR && typeof DR.isDocFile === 'function' && DR.isDocFile(f)) docFiles.push(f);
+      else imgFiles.push(f);
+    });
+    var docAdded = 0, docOverflow = false;
+    if (docFiles.length && DR) {
+      var curDocs = docsOf().slice();
+      var DOC_MAX_FILES = 20;
+      docFiles.forEach(function (f) {
+        var kind = DR.kindOf(f);
+        if (!kind) return;
+        if (curDocs.length >= DOC_MAX_FILES) { docOverflow = true; return; }
+        curDocs.push({ id: 'doc_' + base36(), name: f.name || ('문서.' + kind), size: Number(f.size) || 0, kind: kind, file: f });
+        docAdded++;
+      });
+      S.docs = curDocs;
+    }
+    if (docAdded) {
+      S.notice = '📄 문서 ' + docAdded + '개를 담았어요 — ⚡ 0원 자동 읽기로 폰 안에서 바로 정리해요 (PDF 최대 ' + FREE_DOC_PDF_MAX_PAGES + '쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄).';
+    }
+    if (docOverflow) S.error = '문서는 한 번에 최대 20개까지 담을 수 있어요.';
+    if (!imgFiles.length) {
+      if (docAdded || docOverflow) { S.view = 'input'; renderModal(); return; }
+      S.error = '지원하지 않는 파일 형식이에요 (.pdf · .xlsx · .xls · .csv · .html · .txt · .hwpx · .docx · 사진)'; S.view = 'input'; renderModal(); return;
+    }
+    files = imgFiles;
     var cur = imagesOf();
     var cap = maxPhotos();
     var room = cap - cur.length;
@@ -1092,11 +1169,32 @@
         renderModal();
       });
     });
+    els.aiBody.querySelectorAll('[data-ai-doc-remove]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var idx = Number(b.dataset.aiDocRemove);
+        if (!isFinite(idx)) return;
+        var docs = docsOf().slice();
+        docs.splice(idx, 1);
+        S.docs = docs;
+        S.error = ''; S.notice = '';
+        renderModal();
+      });
+    });
     var close = $('aiCloseBtn'); if (close) close.addEventListener('click', closeAssistant);
     var analyze = $('aiAnalyzeBtn'); if (analyze) analyze.addEventListener('click', function () { analyzeInput(false); });
-    var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { if (hasPdf()) { analyzeInput(false); return; } runFreeOcr(); });
+    var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { if (hasDocs()) { runFreeOcr(); return; } if (hasPdf()) { analyzeInput(false); return; } runFreeOcr(); });
     var adBtn = $('aiWatchAdBtn'); if (adBtn) adBtn.addEventListener('click', function () { watchRewardedAdForCredit(); });
     var rb = $('aiInputRulesBtn'); if (rb) rb.addEventListener('click', openRules);
+    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤(각 입력칸 마이크)와 구별: 말한 내용을 이 메모 칸에 담아 0원 → 미해결 시 확인창
+    var va = $('aiVoiceAutoBtn');
+    if (va) va.addEventListener('click', function () {
+      try {
+        var el = $('aiNoteInput');
+        if (el) el.focus();
+        if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn(el);
+        else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor(el, { force: true });
+      } catch (e) {}
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -1214,7 +1312,92 @@
     return base;
   }
 
+  /* ------------------------------------------------------------------
+   * 📄 6종 문서 0원 자동 읽기 — PDF(최대 20쪽 · Android PdfRenderer+기존 0원 OCR / 웹 JS 폴백)
+   *    · 엑셀(.xlsx/.xls) · CSV · HTML · TXT · HWPX · DOCX → 폰 안에서만 추출·파싱 (API 0 · 크레딧 0)
+   *    · 온디바이스 무료라 ✨ 유료 AI 제한(사진 10장 · PDF 3쪽)과 별도로 수백 건 일괄을 허용한다
+   * ------------------------------------------------------------------ */
+  function runFreeDocRead() {
+    var DR = window.WooriDocReader;
+    var F = window.WooriFreeOCR;
+    if (!DR || !F || typeof F.parseDocumentText !== 'function') {
+      S.error = '문서 읽기 모듈을 불러오지 못했어요. (www/doc-reader.js · free-ocr.js 확인)';
+      S.view = 'input'; renderModal(); return;
+    }
+    S.error = ''; S.notice = '';
+    S.view = 'ocr_loading'; S.ocrProgress = 0; S.ocrText = ''; S.ocrConfidence = 0;
+    renderModal();
+    var docs = docsOf().slice();
+    var ctx = buildContext();
+    var today = todayIsoLocal();
+    var allActions = [], allItems = [], noteBits = [], pageTexts = [], processed = 0;
+    var chain = Promise.resolve();
+    docs.forEach(function (doc, di) {
+      chain = chain.then(function () {
+        var label = '문서를 읽는 중… (' + (di + 1) + '/' + docs.length + ') ' + doc.name;
+        var txEl = $('aiOcrProgressText'); if (txEl) txEl.textContent = label;
+        return DR.readFile(doc.file, { maxPages: FREE_DOC_PDF_MAX_PAGES, onProgress: function (p) {
+          if (p && p.phase === 'ocr' && p.pages) { if (txEl) txEl.textContent = label + ' · OCR ' + p.page + '/' + p.pages; }
+        } }).then(function (res) {
+          processed++;
+          var text = String(res && res.text || '').trim();
+          var label2 = '⚡ 0원 자동 읽기 (' + String(doc.kind || '').toUpperCase() + ')' + (res && res.truncated ? ' · ' + res.totalPages + '쪽 중 앞 ' + res.pages + '쪽' : '');
+          if (!text) { noteBits.push(doc.name + ': 글자를 찾지 못했어요'); return; }
+          pageTexts.push('=== ' + doc.name + ' ===\n' + text);
+          var opts = { sourceLabel: label2, fileName: doc.name };
+          var docRes = F.parseDocumentText(text, ctx, today, opts) || { actions: [], items: [] };
+          var acts = (docRes.actions || []).slice();
+          if (res.rows && res.rows.length && typeof F.buildStatementActions === 'function') {
+            var stmtActs = F.buildStatementActions(res.rows, ctx, today, opts) || [];
+            acts = stmtActs.concat(acts.filter(function (a) { return a.kind !== 'tx'; }));
+          }
+          (acts || []).forEach(function (a) { allActions.push(a); });
+          (docRes.items || []).forEach(function (it) { allItems.push(it); });
+          if (res.truncated) noteBits.push(doc.name + ': ' + res.totalPages + '쪽 중 앞 ' + FREE_DOC_PDF_MAX_PAGES + '쪽만 읽었어요');
+        }).catch(function (err) {
+          noteBits.push(doc.name + ': ' + String((err && err.message) || err || '읽기 실패'));
+        });
+      });
+    });
+    chain.then(function () {
+      // 중복 거르기(같은 날짜·금액·이름·종류)
+      var seen = {}, uniq = [];
+      allActions.forEach(function (a) {
+        if (!a || !a.kind) return;
+        var d = a.data || {};
+        var key = a.kind + '|' + (d.date || '') + '|' + (d.amount || d.premium || d.deposit || 0) + '|' + (d.name || d.title || '');
+        if (seen[key]) return; seen[key] = 1; uniq.push(a);
+      });
+      var txCount = uniq.filter(function (a) { return a.kind === 'tx'; }).length;
+      var lifeN = uniq.length - txCount;
+      var bits = [];
+      if (txCount) bits.push('가계부 내역 ' + txCount + '건');
+      if (lifeN) bits.push((window.WooriFreeOCR.lifeSummaryItems(allItems) || ('생활 항목 ' + lifeN + '건')).slice(0, 140));
+      var totalChars = pageTexts.join('\n').length;
+      var summary = '⚡ 0원 자동 읽기 (' + docs.length + '개 파일' + (totalChars ? ' · ' + totalChars.toLocaleString('ko-KR') + '글자' : '') + '): ' + (bits.join(' · ') || '인식한 항목이 없어요');
+      if (noteBits.length) summary += ' · ' + noteBits.join(' · ');
+      var res = {
+        ok: true, source: 'free_ocr', provider: 'FREE_DOC', cost: 0, summary: summary,
+        confidence: uniq.length ? 90 : 20, confidenceLevel: uniq.length ? 'high' : 'low',
+        lowReason: uniq.length ? '' : 'no_text', needsAi: false,
+        actions: uniq, questions: [], rules: [], sources: [],
+        ocrText: pageTexts.join('\n\n'), note: S.note || '',
+        parsed: { life: allItems, lifeFiles: processed }
+      };
+      finishOcrResult(res, 0);
+    }).catch(function (err) {
+      S.view = 'input';
+      S.error = '문서를 읽지 못했어요: ' + String((err && err.message) || err);
+      renderModal();
+    });
+  }
+
   function runFreeOcr() {
+    if (hasDocs()) {
+      // 📄 6종 문서(0원 자동 읽기) — PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX
+      runFreeDocRead();
+      return;
+    }
     if (hasPdf()) {
       // 📄 PDF는 무료 OCR(이미지 전용) 대상이 아니므로 자동으로 ✨ AI 정밀 분석 경로로 보낸다.
       S.error = ''; S.notice = '';
@@ -1235,6 +1418,8 @@
     // ⚡ 무료 OCR(0원): 크레딧·리워드 광고·일일 AI 한도를 전혀 쓰지 않는다.
     var imgs = imagesOf();
     if (!imgs.length) {
+      // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 확인 팝업
+      if (handleNoteAppCommands(S.note)) return;
       // 메모만 있을 때도 무료 규칙 엔진으로 바로 처리 (API 0회)
       var res0 = window.WooriFreeOCR.buildResult('', S.note, buildContext(), { ocrConfidence: null });
       finishOcrResult(res0, 0);
@@ -1280,6 +1465,68 @@
     S.actions = attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }));
     S.view = (res && res.confidenceLevel === 'high' && S.actions.length) ? 'preview' : 'ocr_low';
     renderModal();
+    // 🤖 OCR→AI 확인창: 0원 OCR이 미인식/저신뢰일 때 스토어판은 확인 없이 AI를 호출하지 않는다 (크레딧 보호)
+    if (S.view === 'ocr_low') offerAiAfterFreeOcr(res);
+  }
+
+  /* ------------------------------------------------------------------
+   * 🤖 OCR→AI 확인창 — 0원 OCR이 미인식/저신뢰일 때 "AI로 분석해 볼까요?"
+   *    · 스토어판: AI 정밀 분석은 크레딧을 쓰므로 반드시 사용자 확인 후 호출
+   *    · 전용판: AI 무제한·광고 0 → 확인 없이 바로 안내 화면(호출은 버튼으로)
+   * ------------------------------------------------------------------ */
+  function closeAiConfirm() {
+    var old = document.getElementById('aiConfirmDialog');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+  function aiCreditSnapshot() {
+    var u = dailyUsage();
+    return { personal: isPersonal(), balance: creditBalance(), dailyUsed: u.count, dailyLimit: AI_DAILY_LIMIT };
+  }
+  function openAiConfirm(opts) {
+    opts = opts || {};
+    closeAiConfirm();
+    var info = aiCreditSnapshot();
+    var cost = Math.max(1, Number(opts.cost) || 1);
+    var wrap = document.createElement('div');
+    wrap.id = 'aiConfirmDialog';
+    wrap.className = 'ai-confirm-backdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'aiConfirmTitle');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,32,26,.42);display:flex;align-items:center;justify-content:center;padding:18px;';
+    var creditLine = info.personal
+      ? '🏠 전용판 · ♾️ AI 무제한 (광고 0 · 한도 없음)'
+      : ('남은 AI 크레딧 <b>' + info.balance + '장</b> · 오늘 ' + info.dailyUsed + '/' + info.dailyLimit + '장 사용 · 이번 분석 <b>' + cost + '장</b> 차감');
+    wrap.innerHTML = '<div class="ai-confirm-card" style="width:100%;max-width:360px;background:#FFFFFF;border-radius:20px;padding:18px 16px 14px;box-shadow:0 18px 50px rgba(15,32,26,.25);font-family:inherit;color:#16241E;">' +
+      '<div id="aiConfirmTitle" style="font-size:16px;font-weight:900;line-height:1.35;">' + esc(opts.title || '🤖 AI로 분석해 볼까요?') + '</div>' +
+      '<div class="ai-lead" id="aiConfirmLead" style="margin-top:8px;font-size:12.5px;line-height:1.55;color:#4E625A;">' + esc(opts.lead || '0원 OCR이 이 내용을 확실히 분류하지 못했어요. AI 정밀 분석은 크레딧 ' + cost + '장을 사용해요.') + '</div>' +
+      '<div id="aiConfirmCredit" style="margin-top:8px;font-size:11.5px;color:#4F7B6C;font-weight:700;line-height:1.5;">' + creditLine + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">' +
+        '<button type="button" class="btn-primary" id="aiConfirmYes" style="height:44px;font-size:14px;border-radius:12px;">🤖 AI로 분석하기' + (info.personal ? '' : ' (크레딧 ' + cost + '장)') + '</button>' +
+        (opts.showLocal ? '<button type="button" class="btn-soft accent" id="aiConfirmLocal" style="height:40px;font-size:13px;border-radius:12px;">⚡ 0원 OCR 결과 그대로 수정해서 저장</button>' : '') +
+        '<button type="button" class="btn-soft" id="aiConfirmCancel" style="height:40px;font-size:13px;border-radius:12px;">' + esc(opts.cancelLabel || '취소 (AI 사용 안 함)') + '</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    $('aiConfirmYes').onclick = function () { closeAiConfirm(); if (typeof opts.onYes === 'function') opts.onYes(); };
+    var lc = $('aiConfirmLocal'); if (lc) lc.onclick = function () { closeAiConfirm(); if (typeof opts.onLocal === 'function') opts.onLocal(); };
+    $('aiConfirmCancel').onclick = function () { closeAiConfirm(); if (typeof opts.onCancel === 'function') opts.onCancel(); };
+    wrap.onclick = function (e) { if (e.target === wrap) { closeAiConfirm(); if (typeof opts.onCancel === 'function') opts.onCancel(); } };
+    return wrap;
+  }
+  /** 0원 OCR 결과가 미인식/저신뢰(또는 취소·환불 제외)이면 확인창을 띄운다 */
+  function offerAiAfterFreeOcr(res) {
+    if (!res || res.cancel) return;
+    var hasLocal = !!(S.actions && S.actions.length);
+    openAiConfirm({
+      title: '🤖 AI로 분석해 볼까요?',
+      lead: hasLocal
+        ? '0원 OCR이 이 내용을 확실히 분류하지 못했어요. AI가 탭·항목·카테고리까지 한 번에 정리해 드려요.'
+        : '0원 OCR이 금액·가맹점을 충분히 읽지 못했어요. ✨ AI 정밀 분석으로 다시 확인해 볼까요?',
+      showLocal: hasLocal,
+      onYes: function () { analyzeInput(false); },
+      onLocal: function () { S.error = ''; S.view = 'preview'; renderModal(); },
+      onCancel: function () {}
+    });
   }
 
   function htmlOcrLoading() {
@@ -1296,6 +1543,16 @@
 
   function htmlOcrLow() {
     var res = S.result || {};
+    if (res.cancel) {
+      return '' +
+        '<div class="ai-step">↩️ 취소·환불 안내</div>' +
+        '<div class="ai-summary">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="ai-badge ocr">⚡ 무료 OCR (0원)</span><span class="ai-badge warn">기록 안 함</span></div>' +
+          esc(res.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') +
+        '</div>' +
+        '<div class="ai-lead">취소·환불된 결제는 새 지출로 자동 등록하지 않아요.</div>' +
+        '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button></div>';
+    }
     var p = res.parsed || {};
     var bits = [];
     if (p.amount > 0) bits.push('금액 ' + Number(p.amount).toLocaleString('ko-KR') + '원');
@@ -1586,6 +1843,47 @@
       return;
     }
     var imgs = imagesOf();
+    // 📄 문서가 담겼을 때: 엑셀·CSV·HTML·TXT·HWPX·DOCX 는 ⚡ 0원 자동 읽기 전용, PDF 만 ✨ AI 정밀 분석(기존 제한 유지)
+    if (hasDocs()) {
+      var docsNow = docsOf();
+      var nonPdf = docsNow.filter(function (d) { return d && d.kind !== 'pdf'; });
+      if (nonPdf.length) {
+        S.error = '엑셀·CSV·HTML·TXT·HWPX·DOCX 문서는 ⚡ 0원 자동 읽기로 처리해요. (PDF는 ✨ AI 정밀 분석도 가능해요)';
+        S.view = isFollowup ? 'questions' : 'input'; renderModal(); return;
+      }
+      var pdfDocs = docsNow.slice();
+      S.view = 'loading';
+      els.aiBody.innerHTML = '<div class="ai-center"><div class="ai-spinner"></div><div class="ai-lead">PDF ' + pdfDocs.length + '개를 AI 분석용으로 준비하는 중…</div></div>';
+      Promise.all(pdfDocs.map(function (d) { return readPdfFile(d.file); })).then(function (pdfItems) {
+        var curImgs = imagesOf();
+        var all = curImgs.concat(pdfItems);
+        var pages = all.reduce(function (s, x) { return s + (isPdfItem(x) ? pdfUnitPages(x) : 0); }, 0);
+        var photoN = all.filter(function (x) { return !isPdfItem(x); }).length;
+        if (isPersonal()) {
+          if (photoN > AI_MAX_PHOTOS_PERSONAL || pages > AI_MAX_PDF_PAGES_PERSONAL) {
+            S.error = '전용판은 사진 ' + AI_MAX_PHOTOS_PERSONAL + '장 · PDF ' + AI_MAX_PDF_PAGES_PERSONAL + '쪽까지 분석할 수 있어요. (지금 PDF ' + pages + '쪽)';
+            S.view = 'input'; renderModal(); return;
+          }
+        } else if (photoN + pages > AI_MAX_PHOTOS) {
+          S.error = AI_PAGE_LIMIT_MSG + ' · ⚡ 0원 자동 읽기는 PDF 최대 ' + FREE_DOC_PDF_MAX_PAGES + '쪽까지 무료로 읽어요.';
+          S.view = 'input'; renderModal(); return;
+        }
+        S.images = all;
+        S.docs = [];
+        syncPrimaryImage();
+        S.view = 'input'; renderModal();
+        analyzeInput(isFollowup);
+      }).catch(function (err) {
+        var code = String(err && err.message || '');
+        S.error = code === 'pdf_too_large'
+          ? (isPersonal() ? 'PDF는 최대 20MB까지 올릴 수 있어요.' : 'PDF는 1회 최대 3쪽(3MB)까지만 AI로 분석할 수 있어요 (⚡ 0원 자동 읽기는 ' + FREE_DOC_PDF_MAX_PAGES + '쪽까지 무료예요)')
+          : 'PDF를 읽지 못했어요. ⚡ 0원 자동 읽기로 다시 시도해 주세요.';
+        S.view = 'input'; renderModal();
+      });
+      return;
+    }
+    // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 사진 없이 메모만 있을 때 먼저 확인
+    if (!isFollowup && !imgs.length && S.note && handleNoteAppCommands(S.note)) return;
     var personal = isPersonal();
     // 사진 1장 = 1장, PDF 1쪽 = 1장. 첨부가 없고 메모만 있으면 1장.
     var cost = imgs.length ? totalUnits(imgs) : 1;
@@ -1726,11 +2024,14 @@
         });
         (Array.isArray(d.actions) ? d.actions : []).forEach(function (a) { actions.push(a); });
       });
+      var fridgeLayout = null;
+      results.forEach(function (d) { if (!fridgeLayout && d && d.fridgeLayout && typeof d.fridgeLayout === 'object') fridgeLayout = d.fridgeLayout; });
       return {
         ok: true, source: 'ai', provider: providers[0] || '',
         chunked: results.length > 1, chunks: results.length,
         summary: summaries.join('\n').trim(),
         questions: questions, actions: actions, rules: rules,
+        ...(fridgeLayout ? { fridgeLayout: fridgeLayout } : {}),
         usage: { images: results.length, requests: results.length }
       };
     }
@@ -1738,11 +2039,20 @@
     var chargedThisRequest = true;
     function applyAnalysisSuccess(d) {
       chargedThisRequest = false;
+      if (handleAiAppCommand(d)) return;
       // 서버가 알려 준 평생 체험 잔여량으로 맞춘다 (같은 기기 재설치 시 서버 0장 → 화면도 0장)
       if (d && d.trial && typeof d.trial.remaining === 'number') {
         try { adoptTrialFromServer(d.trial); } catch (_) {}
       }
       d.source = 'ai';
+      // 🧊 냉장고 문 연 구조 사진 → AI가 숫자/칸 구조 JSON(fridgeLayout)만 돌려주면 3D 입체 도면을 즉시 생성
+      if (d && d.fridgeLayout && window.WooriFridge3D && typeof window.WooriFridge3D.applyAiLayout === 'function') {
+        try {
+          var made = window.WooriFridge3D.applyAiLayout(d.fridgeLayout);
+          d.fridgeLayoutApplied = made || true;
+          d.summary = '🧊 우리 집 냉장고 3D 입체 도면을 만들었어요! ' + (d.summary || '');
+        } catch (eFL) {}
+      }
       S.result = d;
       S.serverUsage = d.usage || null;
       S.questions = Array.isArray(d.questions) ? d.questions : [];
@@ -1763,7 +2073,13 @@
           c._originData = clone(c.data || {});
           return c;
         });
-        S.view = 'preview';
+        if (!S.actions.length && d.fridgeLayoutApplied) {
+          // 구조 사진만 있어 3D 도면만 만든 경우 → 바로 완료 화면
+          S.applied = { items: [{ tab: 'fridge', title: '우리 집 냉장고 3D 도면' }], rules: [], firstTab: 'fridge' };
+          S.view = 'success';
+        } else {
+          S.view = 'preview';
+        }
       }
       S.progress = null;
       S.busy = false;
@@ -1887,6 +2203,28 @@
     var ppl = people();
     var own = optionsFrom(ppl, d.who || d.owner || '');
     var kind = action.kind;
+    if (kind === 'card_target') {
+      return '<div class="ai-grid-2">' +
+        inputHtml('카드 · 결제수단 이름', 'name', d.name || '', 'text', 'text') +
+        inputHtml('월 실적 목표 (원)', 'target', d.target || '', 'number', 'number') +
+        selectHtml('종류', 'kind', d.kind || '신용카드', ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '현금', '계좌이체', '기타']) +
+        '</div>' +
+        '<div class="ai-lead">💳 등록하면 가계부 해당 카드 지출을 자동 합산하고 <b>남은 실적</b>을 신호등 게이지로 보여 줘요. 실적을 채운 뒤 체크카드로 바꾸면 연말정산 30% 공제에 유리해요.</div>';
+    }
+    if (kind === 'interest_account') {
+      return '<div class="ai-grid-2">' +
+        inputHtml('통장 이름 (예: 카카오뱅크 세이프박스)', 'name', d.name || '', 'text', 'text') +
+        selectHtml('종류', 'type', d.type || 'parking', [['parking', '파킹통장 (무만기)'], ['deposit', '정기예금 (거치식)'], ['installment', '적금 (월 적립식)']]) +
+        selectHtml('상품', 'kind', d.kind || '파킹통장', ['세이프박스', '저금통', '플러스박스', '파킹통장', '정기예금', '적금', '기타']) +
+        inputHtml('예치금 (적금은 월 적립액, 원)', 'principal', d.principal || '', 'number', 'number') +
+        inputHtml('연이율 (%)', 'rate', d.rate || '', 'number', 'number') +
+        selectHtml('지급 주기 (파킹통장)', 'cycle', d.cycle || 'monthly', [['monthly', '매달 N일'], ['daily', '매일']]) +
+        inputHtml('매달 지급일 (1~31)', 'day', d.day || '', 'number', 'number') +
+        inputHtml('만기일 (YYYY-MM-DD · 정기예금·적금)', 'maturityDate', d.maturityDate || '', 'text', 'text') +
+        selectHtml('세전/세후', 'taxMode', d.taxMode || 'after', [['after', '세후 (15.4% 공제)'], ['before', '세전']]) +
+        '</div>' +
+        '<div class="ai-lead">💰 예상 이자(현재 잔액 기준)를 일·월·만기로 계산해요. 지급일·만기일이 도래하면 수입(이자)으로 자동 기입해요.</div>';
+    }
     if (kind === 'tx') {
       return '<div class="ai-grid-2">' +
         inputHtml('사용처 / 내용', 'title', d.title || '', 'text', 'text') +
@@ -1903,6 +2241,10 @@
         '</div>' +
         inputHtml('입금 계좌·페이 (이체일 때)', 'toAccount', d.toAccount || '', 'text', 'text') +
         '<div class="ai-lead">🔄 구분을 <b>이체</b>로 고르면 지출·수입 합계와 남은 소비 예산에서 빠져요. (이체 방향·계좌는 선택 입력)</div>' +
+        '<div class="ai-grid-2">' +
+        selectHtml('🔁 할부 (지출일 때 · 선택)', 'installmentMonths', String(Math.max(1, Math.min(24, Number(d.installmentMonths) || 1))), (function () { var o = [['1', '일시불']]; for (var n = 2; n <= 24; n++) o.push([String(n), '🔁 ' + n + '개월 할부']); return o; })()) +
+        inputHtml('🏷️ #태그 (띄어쓰기로 구분)', 'tags', Array.isArray(d.tags) ? d.tags.join(' ') : (d.tags || ''), 'text', 'text') +
+        '</div>' +
         inputHtml('메모', 'note', d.note || '', 'text', 'text');
     }
     if (kind === 'fridge_item') {
@@ -2061,7 +2403,8 @@
       return '<div class="ai-grid-2">' +
         selectHtml('구분', 'eventType', evCur, evList) +
         inputHtml('이름 · 행사', 'name', d.name || '', 'text', 'text') +
-        inputHtml('날짜', 'date', d.date || todayIsoLocal(), 'date', 'text') +
+        inputHtml('날짜 (송금·기록일)', 'date', d.date || todayIsoLocal(), 'date', 'text') +
+        inputHtml('모임·예식 날짜 (다르면 · 선택)', 'eventDate', d.eventDate || '', 'text', 'text') +
         inputHtml('금액 (원 · 경조사만)', 'amount', d.amount || 0, 'number', 'number') +
         '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text');
     }
@@ -2085,7 +2428,7 @@
       tx: 'ledger', fridge_item: 'fridge', pantry_item: 'pantry', med_item: 'med',
       wallet_use: 'ledger', wallet_add: 'ledger', wallet_topup: 'ledger', insurance: 'ins',
       car_info: 'car', pet_log: 'gamja', home_contract: 'home', sub_item: 'subs',
-      asset_item: 'asset', event_item: 'events', parent_birthday: 'events'
+      asset_item: 'asset', event_item: 'events', parent_birthday: 'events', card_target: 'ledger', interest_account: 'asset'
     };
     var tab = tabMap[kind] || 'ledger';
     var d = {};
@@ -2104,6 +2447,8 @@
     else if (kind === 'asset_item') d = { assetType: 'saving', name: '', balance: 0, qty: 0, symbol: '', avgPrice: null, note: '' };
     else if (kind === 'event_item') d = { eventType: 'gift_sent', name: '', date: today, amount: 0, note: '' };
     else if (kind === 'parent_birthday') d = { name: '', birthYear: '', mmdd: '', calType: 'solar', note: '' };
+    else if (kind === 'card_target') d = { name: '', target: 0, kind: '신용카드', keyword: '' };
+    else if (kind === 'interest_account') d = { name: '', kind: '파킹통장', type: 'parking', principal: 0, rate: 0, cycle: 'monthly', day: new Date().getDate(), startDate: today, maturityDate: '', taxMode: 'after', auto: true };
     return {
       _id: 'act_manual_' + base36(), kind: kind, tab: tab, title: '',
       _originKind: kind, _originTab: tab, _originData: clone(d), data: d
@@ -2116,7 +2461,9 @@
       ['med_item', '💊 약·영양제'], ['wallet_use', '💳 충전 페이 사용'], ['wallet_add', '💳 충전 페이 추가'],
       ['wallet_topup', '💳 충전 페이 충전'], ['insurance', '🛡️ 보험'], ['car_info', '🚗 차량 정보'],
       ['pet_log', '🐱 반려동물 기록'], ['home_contract', '🏠 우리집·계약'], ['sub_item', '🔁 구독·고정비'],
-      ['asset_item', '💼 자산·주식'], ['event_item', '🎁 경조사·모임'], ['parent_birthday', '🎂 가족 생신']
+      ['asset_item', '💼 자산·주식'], ['event_item', '🎁 경조사·모임'], ['parent_birthday', '🎂 가족 생신'],
+      ['card_target', '💳 카드 월 실적 목표'],
+      ['interest_account', '💰 파킹통장·예적금 이자 통장']
     ];
     return '<div class="ai-card" id="aiAddActionCard">' +
       '<div class="ai-card-title"><strong>＋ 항목 직접 추가</strong><span class="ai-badge">수동</span></div>' +
@@ -2658,10 +3005,21 @@
     var zone;
     if (loc && fz && typeof fz.kindOf === 'function') zone = fz.kindOf(loc);
     else zone = ['fridge', 'freezer', 'pantry', 'storage'].indexOf(d.zone) >= 0 ? d.zone : 'fridge';
+    // 🗺️ 사용자 맞춤 3D 냉장고 맵(칸 이름·김치/냉장/냉동 모드) 자동 구역 매칭
+    if (!loc && fz && typeof fz.matchSlot === 'function') {
+      try {
+        var matched = fz.matchSlot(name, zone);
+        if (matched && matched.slot && fz.isSlot(matched.slot)) { loc = matched.slot; if (matched.zone) zone = matched.zone; }
+      } catch (eMs) {}
+    }
     if (!loc && fz && typeof fz.defaultLocForZone === 'function') loc = fz.defaultLocForZone(zone);
     var noExpKind = (loc === 'room_temp' || zone === 'storage') ? 'no_exp' : 'check';
     var qty = Math.max(1, Math.floor(Number(d.qty) || 1));
     var expiry = /^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry || '')) ? String(d.expiry) : '';
+    // 모드 칸(김치/냉장/냉동) 기본 유통기한 기준 연동 — 소비기한이 비어 있으면 모드 기준으로 자동 설정
+    if (!expiry && fz && typeof fz.defaultExpiryForSlot === 'function' && fz.isModeSlot && fz.isModeSlot(loc)) {
+      try { var autoExp = fz.defaultExpiryForSlot(loc, ''); if (autoExp) expiry = autoExp; } catch (eEx) {}
+    }
     var price = d.price == null || d.price === '' ? 0 : Math.max(0, Math.round(Number(d.price) || 0));
     var note = String(d.note || '').trim().slice(0, 200);
     var found = findFridgeItem(name, zone);
@@ -2860,6 +3218,13 @@
       who: txWho,
       note: String(d.note || '').trim().slice(0, 300)
     };
+    // 🏷️ #태그 — AI가 준 tags + 메모·제목 글 안의 #태그를 모두 모아 저장
+    try {
+      if (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function') {
+        var txTags = window.WooriTxUtil.mergeTags(d.tags || [], window.WooriTxUtil.extractTags(obj.note), window.WooriTxUtil.extractTags(title));
+        if (txTags.length) obj.tags = txTags;
+      }
+    } catch (eTag) {}
     if (isTransfer) {
       var dir = String(d.transferDirection || '').trim() || '내 통장 이동';
       var dm = /^(.+?)\s*(?:→|->)\s*(.+)$/.exec(dir);
@@ -2873,7 +3238,21 @@
         balanceApplied: false, applied: [], appliedAt: ''
       };
     }
+    // 🔁 할부 — 이번 달부터 N개월 동안 매달 분할 금액으로 자동 분할 등록 (일시불·1개월은 그대로 1건)
+    var instMonths = (!isTransfer && obj.type === '지출') ? Math.max(1, Math.min(24, Math.round(Number(d.installmentMonths) || 1))) : 1;
+    if (instMonths >= 2 && window.WooriTxUtil && typeof window.WooriTxUtil.buildInstallmentEntries === 'function') {
+      obj.installmentMonths = instMonths;
+      obj.instFree = !!d.instFree;
+      try {
+        var entries = window.WooriTxUtil.buildInstallmentEntries(obj, instMonths);
+        window.WooriTxUtil.saveEntries(entries);
+        try { if (typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(entries[0]); } catch (eMk0) {}
+        return entries[0];
+      } catch (eInst) {}
+    }
     LS.setItem(id, JSON.stringify(obj));
+    try { if (window.WooriTxUtil && typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(obj); } catch (eMk) {}
+    try { if (window.WooriInterest) { if (obj.type === '이체' && typeof window.WooriInterest.applyTransferTx === 'function') window.WooriInterest.applyTransferTx(obj); if (obj.type === '수입' && typeof window.WooriInterest.reconcileActual === 'function') window.WooriInterest.reconcileActual(obj); } } catch (eInt) {}
     return obj;
   }
 
@@ -2915,9 +3294,13 @@
     var cur = readJsonKey(k);
     if (!cur || typeof cur !== 'object') cur = { model: '', odo: 0, insExp: '', inspExp: '' };
     if (d.model) cur.model = String(d.model).trim();
-    if ('odo' in d) cur.odo = Math.max(0, Math.round(Number(d.odo) || 0));
+    if ('odo' in d && Number(d.odo) > 0) cur.odo = Math.max(0, Math.round(Number(d.odo) || 0));
     if ('insExp' in d) cur.insExp = String(d.insExp || '').trim();
     if ('inspExp' in d) cur.inspExp = String(d.inspExp || '').trim();
+    // 🗣️ 정비·주유일 vs 다음 교체/점검 예정일 (구어체·정비 명세서 0원 파싱)
+    if (d.serviceItem) cur.serviceItem = String(d.serviceItem).trim().slice(0, 40);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.lastService || ''))) cur.lastService = String(d.lastService);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.nextService || ''))) cur.nextService = String(d.nextService);
     LS.setItem(k, JSON.stringify(cur));
   }
 
@@ -3157,9 +3540,10 @@
     var note = String(d.note || '').trim().slice(0, 200);
     var sfx = (suffix == null ? '0' : suffix);
     if (!name) throw new Error('경조사·일정 이름이 비어 있어요.');
+    var eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(d.eventDate || '')) ? String(d.eventDate) : '';
     if (eventType === 'calendar') {
       var calId = 'evcal_' + base36() + '_' + sfx;
-      LS.setItem(calId, JSON.stringify({ id: calId, title: name, date: date }));
+      LS.setItem(calId, JSON.stringify({ id: calId, title: name, date: eventDate || date }));
       return 'insert';
     }
     if (!(amount > 0)) throw new Error('경조사 금액을 1원 이상 넣어 주세요.');
@@ -3171,7 +3555,7 @@
       title: (dir === 'recv' ? '[받은경조사] ' : '[보낸경조사] ') + name,
       amount: amount, who: '공동', fixed: false, note: note || '경조사 장부 자동 연동'
     }));
-    LS.setItem(gid, JSON.stringify({ id: gid, dir: dir, name: name, amount: amount, date: date, ts: Date.now(), linkedTxId: linkedTxId, note: note }));
+    LS.setItem(gid, JSON.stringify({ id: gid, dir: dir, name: name, amount: amount, date: date, eventDate: eventDate || '', ts: Date.now(), linkedTxId: linkedTxId, note: note }));
     return 'insert';
   }
 
@@ -3218,6 +3602,14 @@
         if (!String(d.name || '').trim()) return label + ': 이름·행사를 입력해 주세요.';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ''))) return label + ': 날짜를 YYYY-MM-DD 형식으로 넣어 주세요.';
         if (d.eventType !== 'calendar' && !(Number(d.amount) > 0)) return label + ': 경조사 금액을 1원 이상 입력해 주세요.';
+      } else if (a.kind === 'card_target') {
+        if (!String(d.name || '').trim()) return label + ': 카드·결제수단 이름을 입력해 주세요.';
+        if (!(Number(d.target) > 0)) return label + ': 월 실적 목표를 1원 이상 입력해 주세요.';
+      } else if (a.kind === 'interest_account') {
+        if (!String(d.name || '').trim()) return label + ': 이자 통장 이름을 입력해 주세요.';
+        if (!(Number(d.principal) > 0)) return label + ': 예치금(적금은 월 적립액)을 1원 이상 입력해 주세요.';
+        if (!(Number(d.rate) > 0)) return label + ': 연이율을 입력해 주세요.';
+        if (d.type !== 'parking' && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.maturityDate || ''))) return label + ': 만기일을 YYYY-MM-DD 형식으로 넣어 주세요.';
       } else if (a.kind === 'parent_birthday') {
         if (!String(d.name || '').trim()) return label + ': 호칭·이름을 입력해 주세요.';
         var pby = Math.round(Number(d.birthYear) || 0);
@@ -3264,6 +3656,22 @@
     if (action.kind === 'asset_item') return saveAssetItem(d, suffix);
     if (action.kind === 'event_item') return saveEventItem(d, suffix);
     if (action.kind === 'parent_birthday') return saveParentBirthday(d, suffix);
+    if (action.kind === 'card_target') {
+      if (!window.WooriCardTargets || typeof window.WooriCardTargets.upsert !== 'function') throw new Error('카드 실적 모듈을 불러오지 못했어요.');
+      var ctBefore = window.WooriCardTargets.list().some(function (c) { return normalizeName(c.name) === normalizeName(d.name || ''); });
+      var ctRec = window.WooriCardTargets.upsert({ name: String(d.name || '').trim(), target: Math.round(Number(d.target) || 0), kind: d.kind || undefined, keyword: d.keyword || undefined });
+      if (!ctRec) throw new Error('카드 실적 목표를 저장하지 못했어요.');
+      try { if (window.WooriAppHooks && typeof window.WooriAppHooks.reloadAll === 'function') window.WooriAppHooks.reloadAll(); } catch (eCtRel) {}
+      return ctBefore ? 'update' : 'insert';
+    }
+    if (action.kind === 'interest_account') {
+      if (!window.WooriInterest || typeof window.WooriInterest.upsert !== 'function') throw new Error('이자 모듈을 불러오지 못했어요.');
+      var iaBefore = window.WooriInterest.list().some(function (x) { return normalizeName(x.name) === normalizeName(d.name || ''); });
+      var iaRec = window.WooriInterest.upsert({ name: String(d.name || '').trim(), kind: d.kind || undefined, type: d.type || undefined, principal: Math.round(Number(d.principal) || 0), rate: Number(d.rate) || 0, cycle: d.cycle || 'monthly', day: d.day, startDate: d.startDate, maturityDate: d.type === 'parking' ? '' : (d.maturityDate || ''), taxMode: d.taxMode || 'after', auto: d.auto !== false });
+      if (!iaRec) throw new Error('이자 통장을 저장하지 못했어요.');
+      try { if (window.WooriAppHooks && typeof window.WooriAppHooks.reloadAll === 'function') window.WooriAppHooks.reloadAll(); } catch (eIaRel) {}
+      return iaBefore ? 'update' : 'insert';
+    }
     throw new Error('지원하지 않는 항목: ' + action.kind);
   }
 
@@ -3308,6 +3716,24 @@
         done++;
       }
       var savedRules = persistRules(rules);
+      // 🧾 사진으로 등록한 지출에는 올린 영수증·캡처 사진을 지출 ID와 연결해 둔다 (내역 상세 → 🧾 영수증 보기)
+      try {
+        var rcpImg = '';
+        for (var rci = 0; rci < (S.images || []).length; rci++) {
+          var imR = S.images[rci];
+          if (imR && !isPdfItem(imR) && (imR.dataUrl || imR.thumb)) { rcpImg = imR.dataUrl || imR.thumb; break; }
+        }
+        if (rcpImg && window.WooriReceipts && typeof window.WooriReceipts.attach === 'function') {
+          for (var rca = 0; rca < S.actions.length; rca++) {
+            var actR = S.actions[rca];
+            var resR = applied[rca] && applied[rca].result;
+            if (actR && actR.kind === 'tx' && resR && typeof resR === 'object') {
+              var rKey = window.WooriReceipts.keyOf(resR);
+              if (rKey) window.WooriReceipts.attach(rKey, rcpImg);
+            }
+          }
+        }
+      } catch (eRcpt) {}
       var firstTx = S.actions.find(function (x) { return x.kind === 'tx' && x.data && x.data.date; });
       try {
         if (window.WooriAIApp && window.WooriAIApp.reloadAll) window.WooriAIApp.reloadAll();
@@ -3322,6 +3748,129 @@
       if (btn) { btn.disabled = false; btn.textContent = '✅ 확인 및 저장'; }
       renderModal();
     }
+  }
+
+  /* ------------------------------------------------------------------
+   * 5-b. 🗣️ 말로 앱 기능·설정 제어 (0원 로컬 · AI 호출 0)
+   * ------------------------------------------------------------------ */
+  /** 🗣️ ② OCR 미인식 → AI가 app_command 로 돌려준 명령 실행 + ③ 성공 표현을 app_cmd 학습 규칙에 자동 저장 */
+  function handleAiAppCommand(d) {
+    if (!d || !window.WooriAppCommands) return false;
+    var raw = d.app_command || null;
+    var ids = [];
+    if (typeof raw === 'string') ids = [raw];
+    else if (raw && raw.id) ids = [String(raw.id)];
+    else if (Array.isArray(d.app_command_candidates)) ids = d.app_command_candidates.map(function (x) { return typeof x === 'string' ? x : (x && x.id); }).filter(Boolean);
+    if (!ids.length) return false;
+    var phrase = String(S.note || '').trim();
+    if (ids.length > 1) {
+      var cands = ids.map(function (id) { return WooriAppCommands.cmdOf(id); });
+      try { openAppCommandConfirm({ candidates: cands, residualText: '' }, phrase); } catch (e0) {}
+      return true;
+    }
+    var id = ids[0];
+    var meta = WooriAppCommands.cmdOf(id);
+    var msg = '';
+    try { msg = window.WooriAppHooks && window.WooriAppHooks.runCommand ? window.WooriAppHooks.runCommand(id) : ''; } catch (e1) {}
+    if (!msg) return false;
+    var learned = null;
+    try { if (phrase) learned = WooriAppCommands.learn(phrase, id, { source: 'ai_auto' }); } catch (e2) {}
+    S.view = 'command_done';
+    S.commandResult = { icon: meta.icon || '✨', label: meta.label || id, message: msg, learned: !!learned, source: 'ai' };
+    renderModal();
+    try { if (window.WooriAIApp && window.WooriAIApp.reloadAll) window.WooriAIApp.reloadAll(); } catch (e3) {}
+    try { if (window.WooriAppHooks && window.WooriAppHooks.toast) window.WooriAppHooks.toast(msg); } catch (e4) {}
+    return true;
+  }
+  function htmlCommandDone() {
+    var cr = S.commandResult || {};
+    return '<div class="ai-ok" id="aiCommandDone" style="text-align:left;">🗣️ <b>말로 실행했어요</b> <span class="ai-badge ' + (cr.source === 'ai' ? 'ai">✨ AI가 알아듣고 실행' : 'ocr">0원 로컬') + '</span></div>' +
+      '<div class="ai-card"><div style="font-size:15px;font-weight:900;line-height:1.45;">' + esc((cr.icon || '✨') + ' ' + (cr.label || '')) + '</div>' +
+      (cr.message ? '<div class="ai-lead" style="margin-top:6px;font-size:12.5px;font-weight:700;">' + esc(cr.message) + '</div>' : '') +
+      (cr.learned ? '<div class="ai-lead" style="margin-top:4px;font-size:11.5px;">이 표현을 기억해 둘게요 — 다음부터는 확인 없이 바로 실행돼요.</div>' : '') +
+      '</div>' +
+      '<div class="ai-btn-row"><button type="button" class="btn-primary ai-grow" id="aiCommandBackBtn" style="height:44px;font-size:13.5px;">확인</button></div>';
+  }
+  function bindCommandDone() {
+    var b = $('aiCommandBackBtn');
+    if (b) b.addEventListener('click', function () { S.view = 'input'; S.note = ''; try { if ($('aiNoteInput')) $('aiNoteInput').value = ''; } catch (e) {} S.commandResult = null; renderModal(); });
+  }
+
+  /** 모호한 앱 명령 — 후보 기능 버튼(최대 2~3개) + 취소 확인 팝업. 고르면 app_cmd 규칙으로 기억한다. */
+  function openAppCommandConfirm(res, noteText) {
+    var old = document.getElementById('aiCommandConfirm');
+    if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'aiCommandConfirm';
+    wrap.className = 'ai-confirm-backdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'aiCmdConfirmTitle');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,32,26,.42);display:flex;align-items:center;justify-content:center;padding:18px;';
+    var cands = res.candidates || [];
+    wrap.innerHTML = '<div class="ai-confirm-card" style="width:100%;max-width:360px;background:#FFFFFF;border-radius:20px;padding:18px 16px 14px;box-shadow:0 18px 50px rgba(15,32,26,.25);font-family:inherit;color:#16241E;">' +
+      '<div id="aiCmdConfirmTitle" style="font-size:16px;font-weight:900;line-height:1.35;">혹시 이 기능을 실행할까요?</div>' +
+      '<div class="ai-lead" style="margin-top:8px;font-size:12.5px;line-height:1.55;color:#4E625A;">말씀하신 “' + esc(String(noteText || '').slice(0, 40)) + '”에 맞는 기능을 골라 주세요. 고른 표현은 기억해서 다음부터는 바로 실행해요.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">' +
+        cands.map(function (c, i) {
+          return '<button type="button" class="btn-soft accent" data-ai-cmd="' + i + '" style="min-height:52px;height:auto;font-size:13.5px;font-weight:800;border-radius:12px;text-align:left;line-height:1.35;padding:8px 12px;">' + esc((c.icon || '✨') + ' ' + c.label) + (c.detail ? '<br><span style="font-size:11px;font-weight:600;opacity:.75;">' + esc(c.detail) + '</span>' : '') + '</button>';
+        }).join('') +
+        '<button type="button" class="btn-soft" id="aiCmdConfirmCancel" style="height:40px;font-size:13px;border-radius:12px;">취소</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    function close() { try { wrap.remove(); } catch (e) {} }
+    wrap.querySelectorAll('[data-ai-cmd]').forEach(function (b) {
+      b.onclick = function () {
+        var c = cands[Number(b.dataset.aiCmd)];
+        close();
+        if (!c) return;
+        var msg = '';
+        try { msg = window.WooriAppHooks && window.WooriAppHooks.runCommand ? window.WooriAppHooks.runCommand(c.id) : ''; } catch (e) {}
+        var learned = null;
+        try { if (window.WooriAppCommands && noteText) learned = window.WooriAppCommands.learn(String(noteText).trim(), c.id); } catch (e2) {}
+        try { if (window.WooriAppHooks && window.WooriAppHooks.toast) window.WooriAppHooks.toast((msg || c.label) + (learned ? ' · 다음부터는 바로 실행돼요' : '')); } catch (e3) {}
+        var residual = String(res.residualText || '').trim();
+        if (residual && /\d/.test(residual)) {
+          S.note = residual; try { if ($('aiNoteInput')) $('aiNoteInput').value = residual; } catch (e4) {}
+          runFreeOcr();
+          return;
+        }
+        S.view = 'command_done';
+        S.commandResult = { icon: c.icon || '✨', label: c.label, message: msg || c.label, learned: !!learned };
+        renderModal();
+      };
+    });
+    $('aiCmdConfirmCancel').onclick = close;
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+  }
+
+  /** 메모 글에서 앱 명령을 찾아 실행/확인창을 띄운다. true 면 AI·무료 OCR 로 넘기지 않고 여기서 끝낸다. */
+  function handleNoteAppCommands(noteText) {
+    if (!window.WooriAppCommands) return false;
+    var txt = String(noteText || '').trim();
+    if (!txt) return false;
+    var res = null;
+    try { res = window.WooriAppCommands.interpret(txt); } catch (e) { res = null; }
+    if (!res || !res.hasCommand) return false;
+    if (res.ambiguous && res.candidates && res.candidates.length) {
+      openAppCommandConfirm(res, txt);
+      return true;
+    }
+    if (res.command && res.command.id) {
+      var msg = '';
+      try { msg = window.WooriAppHooks && window.WooriAppHooks.runCommand ? window.WooriAppHooks.runCommand(res.command.id) : ''; } catch (e2) {}
+      try { if (window.WooriAppHooks && window.WooriAppHooks.toast) window.WooriAppHooks.toast(msg || res.command.label); } catch (e3) {}
+      var residual = String(res.residualText || '').trim();
+      if (residual && /\d/.test(residual)) {
+        S.note = residual; try { if ($('aiNoteInput')) $('aiNoteInput').value = residual; } catch (e4) {}
+        return false;
+      }
+      S.view = 'command_done';
+      S.commandResult = { icon: res.command.icon || '✨', label: res.command.label, message: msg || res.command.label, learned: !!res.learned };
+      renderModal();
+      return true;
+    }
+    return false;
   }
 
   function htmlSuccess() {
@@ -3740,10 +4289,14 @@
   window.WooriAssistant = {
     open: openAssistant,
     openWithFile: openAssistantWithFile,
+    openWithNoteAndFile: openAssistantWithNoteAndFile,
     close: closeAssistant,
     rules: openRules,
     closeRules: closeRules,
     runOcr: runFreeOcr,
+    confirmAi: openAiConfirm,
+    closeAiConfirm: closeAiConfirm,
+    creditsSnapshot: aiCreditSnapshot,
     state: function () { return S; },
     credits: function () {
       var u = dailyUsage();

@@ -160,9 +160,10 @@
           '<button type="button" class="qr-chip" id="qrChipReceipt">📷 영수증 촬영</button>' +
           '<button type="button" class="qr-chip" id="qrChipPhoto">🖼️ 사진/캡처</button>' +
           '<button type="button" class="qr-chip on" id="qrChipText">💬 한 줄 입력</button>' +
+          '<button type="button" class="qr-chip qr-chip-voice" id="qrChipVoiceAuto" title="🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 0원 로컬 파서 → 못 읽으면 AI 확인창">🎙️✨ 말로 자동 기록</button>' +
         '</div>' +
         '<input type="file" id="qrReceiptFile" accept="image/*" capture="environment" hidden>' +
-        '<input type="file" id="qrPhotoFile" accept="image/*" hidden>' +
+        '<input type="file" id="qrPhotoFile" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>' +
         '<div id="qrPhotoRow" class="qr-photo-row" style="display:none;">' +
           '<span class="qr-photo-prev" id="qrPhotoPrev">🖼️</span>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.45;color:var(--quiet);" id="qrPhotoNote">사진을 고르면 AI가 영수증·제품·약통을 읽어요.</div>' +
@@ -184,6 +185,15 @@
     $('quickRecordClose').onclick = close;
     $('qrCancelBtn').onclick = close;
     $('qrChipText').onclick = function () { setMode('text'); try { $('qrText').focus(); } catch (e) {} };
+    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 파서 → 못 읽으면 AI 확인창(크레딧 차감 전 사용자 확인)
+    if ($('qrChipVoiceAuto')) $('qrChipVoiceAuto').onclick = function () {
+      setMode('text');
+      try { var elv = $('qrText'); if (elv) elv.focus(); } catch (ev) {}
+      try {
+        if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn($('qrText'));
+        else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor($('qrText'), { force: true });
+      } catch (e2) {}
+    };
     $('qrChipReceipt').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
     $('qrChipPhoto').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
     if ($('qrAiReceiptBtn')) $('qrAiReceiptBtn').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
@@ -218,7 +228,7 @@
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null };
+    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '' };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -304,6 +314,7 @@
     QR.text = String($('qrText').value || '');
     QR.image = null; QR.thumb = '';
     QR.questions = []; QR.answers = []; QR.previous = null;
+    QR.pendingActions = null; QR.pendingSummary = ''; QR.aiConfirmLead = '';
     if (debounceTimer) clearTimeout(debounceTimer);
     var txt = QR.text.trim();
     if (!txt) { seq++; QR.state = 'idle'; QR.actions = []; QR.source = ''; QR.error = ''; render(); return; }
@@ -313,15 +324,86 @@
     debounceTimer = setTimeout(function () { analyzeNow(); }, 550);
   }
 
-  function analyzeNow() {
+  function analyzeNow(skipCommand) {
     if (!QR) return;
     QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
     var txt = QR.text.trim();
     if (!QR.image && !txt) { QR.state = 'idle'; render(); return; }
     if (QR.image) { analyzeByAi(false); return; }
+    // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 버튼 확인 팝업
+    if (!skipCommand && txt && window.WooriAppCommands) {
+      var cmdRes = null;
+      try { cmdRes = window.WooriAppCommands.interpret(txt); } catch (eCmd) { cmdRes = null; }
+      if (cmdRes && cmdRes.hasCommand) {
+        if (cmdRes.ambiguous && cmdRes.candidates && cmdRes.candidates.length) {
+          seq++;
+          QR.state = 'command_confirm';
+          QR.source = 'command';
+          QR.commandCandidates = cmdRes.candidates;
+          QR.commandPhrase = txt;
+          QR.commandResidual = cmdRes.residualText || '';
+          QR.error = ''; QR.actions = []; QR.questions = [];
+          render();
+          return;
+        }
+        if (cmdRes.command && cmdRes.command.id) {
+          var cmdMsg = runQrAppCommand(cmdRes.command.id);
+          var residual = String(cmdRes.residualText || '').trim();
+          if (residual && /\d/.test(residual)) {
+            // 기록 문장과 섞여 있으면 명령만 실행하고 남은 문장은 계속 기록으로 인식
+            toast(cmdMsg || ('✅ ' + cmdRes.command.label));
+            QR.text = residual;
+            try { if ($('qrText')) $('qrText').value = residual; } catch (eR) {}
+            setTimeout(function () { try { analyzeNow(true); } catch (eA) {} }, 0);
+            return;
+          }
+          seq++;
+          QR.state = 'command_done';
+          QR.source = 'command';
+          QR.commandResult = { id: cmdRes.command.id, icon: cmdRes.command.icon || '✨', label: cmdRes.command.label, message: cmdMsg || cmdRes.command.label, learned: !!cmdRes.learned };
+          QR.summary = cmdRes.learned ? '기억해 둔 표현이라 확인 없이 바로 실행했어요' : '';
+          QR.error = ''; QR.actions = []; QR.questions = [];
+          render();
+          if (cmdMsg) toast(cmdMsg);
+          return;
+        }
+      }
+    }
+    // 🗣️ 생활 구어체·두 날짜(냉장고·차량·약·보험·집·경조사·반려동물)는 복합 문장이어도 0원 로컬로 먼저 처리한다
+    var localPre = localParse(txt);
+    if (localPre && localPre.cancel) {
+      seq++;
+      QR.state = 'cancel';
+      QR.source = 'free';
+      QR.summary = localPre.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.';
+      QR.actions = []; QR.error = ''; QR.questions = [];
+      render();
+      return;
+    }
+    if (localPre && localPre.confident && localPre.actions && localPre.actions.length && (localPre.hasLife || !isComplexText(txt))) {
+      seq++;
+      QR.state = 'preview';
+      QR.source = 'free';
+      QR.summary = localPre.summary || '';
+      QR.actions = localPre.actions;
+      QR.error = '';
+      QR.questions = [];
+      render();
+      return;
+    }
     if (!isComplexText(txt)) {
-      var local = localParse(txt);
-      if (local && local.actions && local.actions.length) {
+      var local = localPre;
+      // 🚫 승인취소·환불·-금액 문구 → 새 지출로 기록하지 않고 취소 안내
+      if (local && local.cancel) {
+        seq++;
+        QR.state = 'cancel';
+        QR.source = 'free';
+        QR.summary = local.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.';
+        QR.actions = []; QR.error = ''; QR.questions = [];
+        render();
+        return;
+      }
+      if (local && local.actions && local.actions.length && local.confident) {
         seq++;
         QR.state = 'preview';
         QR.source = 'free';
@@ -332,26 +414,67 @@
         render();
         return;
       }
-      QR.state = 'local_fail';
-      QR.source = '';
-      QR.actions = [];
-      QR.error = '';
+      // 🤖 OCR→AI 확인창: 0원 로컬 파서가 확신하지 못한 한 줄 → 크레딧 차감 전에 먼저 물어본다
+      QR.pendingActions = (local && local.actions && local.actions.length) ? local.actions : null;
+      QR.pendingSummary = local ? (local.summary || '') : '';
+      QR.aiConfirmLead = QR.pendingActions
+        ? '0원 로컬 파서가 이 내용을 확실히 분류하지 못했어요. AI 정밀 분석으로 정리해 볼까요?'
+        : '0원 로컬 파서가 금액·가게 이름을 못 찾았어요. 다른 탭(냉장고·약 등) 내용이거나 복합 문장이면 AI 정밀 분석이 정리해요.';
+      seq++;
+      QR.state = 'ai_confirm';
+      QR.source = ''; QR.actions = []; QR.error = ''; QR.questions = [];
       render();
       return;
     }
-    analyzeByAi(false);
+    // 복합 문장(여러 항목·다른 탭 품목)은 0원 로컬로 못 읽음 → 확인창 후 AI
+    seq++;
+    QR.aiConfirmLead = '여러 항목·영수증 품목처럼 복합 문장이에요. 0원 로컬 파서로는 부족해 AI 정밀 분석이 필요해요.';
+    QR.state = 'ai_confirm';
+    QR.source = ''; QR.actions = []; QR.error = ''; QR.questions = [];
+    render();
   }
 
   // 단순 가계부 한 줄(0원 로컬 파서)인지 복합 문장(AI)인지 구분
   function isComplexText(t) {
     var s = String(t || '').trim();
-    if (!s) return false;
-    // 금액의 천 단위 쉼표(4,500)는 구분자가 아니므로 먼저 뺀다
+    if (!s) return false;    // 금액의 천 단위 쉼표(4,500)는 구분자가 아니므로 먼저 뺀다
     var sNoNumComma = s.replace(/(\d)[,，](\d{3})(?=\D|$)/g, '$1$2');
     if (/[,，、;\n]|그리고|및\s|랑\s|하고\s/.test(sNoNumComma)) return true;
     if (/(냉장|냉동|팬트리|창고|식재료|유통기한|소비기한|구매품목|영수증\s*품목|약|영양제|비타민|유산균|엽산|보험|차량|자동차|주유|검사|자산|주식|예금|적금|연금|코인|경조사|축의금|조의금|청첩장|생신|생일|환갑|칠순|구독|고정비|월세|관리비|전기세|가스비|반려동물|접종|사료|모래|이체\s*했|송금했|보냈)/.test(s)) return true;
     if (/(월|일)\s*\d+\s*개?|담아|넣어|먹었|먹음|버림|샀어|샀다|샀음/.test(s)) return true;
     return false;
+  }
+
+  function runQrAppCommand(id) {
+    try {
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.runCommand === 'function') return window.WooriAppHooks.runCommand(id);
+    } catch (e) {}
+    return '';
+  }
+
+  /** 모호한 명령 확인 팝업에서 사용자가 고른 후보를 실행 + 그 표현을 기억(app_cmd 학습) */
+  function chooseCommandCandidate(cand) {
+    if (!QR || !cand) return;
+    var msg = runQrAppCommand(cand.id);
+    var phrase = String(QR.commandPhrase || QR.text || '').trim();
+    var learned = null;
+    try { if (window.WooriAppCommands && phrase && typeof window.WooriAppCommands.learn === 'function') learned = window.WooriAppCommands.learn(phrase, cand.id); } catch (eL) {}
+    var residual = String(QR.commandResidual || '').trim();
+    if (residual && /\d/.test(residual)) {
+      QR.text = residual;
+      try { if ($('qrText')) $('qrText').value = residual; } catch (eR) {}
+      if (msg) toast(msg + (learned ? ' · 다음부터는 바로 실행돼요' : ''));
+      setTimeout(function () { try { analyzeNow(true); } catch (eA) {} }, 0);
+      return;
+    }
+    seq++;
+    QR.state = 'command_done';
+    QR.source = 'command';
+    QR.commandResult = { id: cand.id, icon: cand.icon || '✨', label: cand.label, message: msg || cand.label, learned: !!learned };
+    QR.summary = learned ? '이 표현을 기억해 둘게요 — 다음부터는 확인 없이 바로 실행돼요' : '';
+    QR.error = ''; QR.actions = []; QR.questions = [];
+    render();
+    if (msg) toast(msg + (learned ? ' · 다음부터는 바로 실행돼요' : ''));
   }
 
   function localParse(txt) {
@@ -360,16 +483,30 @@
       var ctx = (window.WooriAssistant && window.WooriAssistant._internals && window.WooriAssistant._internals.buildContext)
         ? window.WooriAssistant._internals.buildContext() : { today: todayIso() };
       var res = window.WooriFreeOCR.buildResult('', txt, ctx, { ocrConfidence: null });
-      var acts = (res && Array.isArray(res.actions)) ? res.actions.filter(function (a) { return a && (a.kind === 'tx' || a.kind === 'wallet_use'); }) : [];
+      // 🚫 승인취소·환불·-금액 문구 → 새 지출로 기록하지 않고 취소 안내
+      if (res && res.cancel) return { actions: [], cancel: true, summary: res.summary || '' };
+      var all = (res && Array.isArray(res.actions)) ? res.actions.filter(function (a) { return a && a.kind; }) : [];
+      var hasLife = all.some(function (a) { return a.kind !== 'tx' && a.kind !== 'wallet_use'; }) || !!(res && res.parsed && res.parsed.life && res.parsed.life.length);
+      var acts = hasLife ? all : all.filter(function (a) { return a.kind === 'tx' || a.kind === 'wallet_use'; });
       if (!acts.length) return null;
       var p = res.parsed || {};
-      if (!(p.amount > 0)) return null;
-      return { actions: acts, summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
+      if (!hasLife && !(p.amount > 0)) return null;
+      // 확신도: 금액·가맹점이 있고 카테고리가 규칙/사전에 매칭됐거나 신뢰도가 높으면 0원 확정
+      var confident = res.confidenceLevel === 'high' || p.categoryByRule === true || (Array.isArray(p.keywords) && p.keywords.length > 0);
+      if (hasLife && res.confidenceLevel === 'high') confident = true;
+      return { actions: acts, confident: confident, hasLife: hasLife, confidenceLevel: res.confidenceLevel || '', summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
     } catch (e) { return null; }
   }
 
   function onPickFile(file) {
     if (!QR || !file) return;
+    // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX)는 0원 자동 읽기 모달로 넘긴다
+    if (window.WooriDocReader && window.WooriDocReader.isDocFile(file)) {
+      var docFile = file;
+      close();
+      try { if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(docFile); } catch (eDoc) {}
+      return;
+    }
     if (!/^image\//i.test(file.type || '')) { QR.error = '사진(JPG·PNG)으로 다시 골라 주세요.'; QR.state = 'error'; render(); return; }
     setMode('photo');
     QR.error = '';
@@ -504,6 +641,45 @@
           QR.state = 'error'; QR.error = msg || 'AI 인식에 실패했어요.'; render(); return;
         }
         var d = r.data;
+        // 🗣️ ② OCR 미인식 → AI가 받아서 명령 처리 → ③ 성공한 말·표현은 app_cmd 학습 규칙에 자동 저장 (다음부터 0원 OCR 바로 실행)
+        try {
+          var acRaw = d.app_command || (d.app_commands && d.app_commands[0]) || null;
+          var acIds = [];
+          if (typeof acRaw === 'string') acIds = [acRaw];
+          else if (acRaw && acRaw.id) acIds = [String(acRaw.id)];
+          else if (d.app_command_candidates && d.app_command_candidates.length) acIds = d.app_command_candidates.map(function (x) { return typeof x === 'string' ? x : (x && x.id); }).filter(Boolean);
+          if (acIds.length && window.WooriAppCommands) {
+            var acPhrase = String(($('qrText') && $('qrText').value) || QR.text || '').trim();
+            if (acIds.length > 1) {
+              seq++;
+              QR.state = 'command_confirm';
+              QR.source = 'ai';
+              QR.commandCandidates = acIds.map(function (id2) { return WooriAppCommands.cmdOf(id2); });
+              QR.commandPhrase = acPhrase;
+              QR.commandResidual = '';
+              QR.error = ''; QR.actions = []; QR.questions = [];
+              render();
+              return;
+            }
+            var acId = acIds[0];
+            var acMeta = WooriAppCommands.cmdOf(acId);
+            var acMsg = '';
+            try { acMsg = runQrAppCommand(acId); } catch (eAc) { acMsg = ''; }
+            if (acMsg) {
+              var acLearn = null;
+              try { if (acPhrase) acLearn = WooriAppCommands.learn(acPhrase, acId, { source: 'ai_auto' }); } catch (eAcL) {}
+              seq++;
+              QR.state = 'command_done';
+              QR.source = 'ai';
+              QR.commandResult = { id: acId, icon: acMeta.icon || '✨', label: acMeta.label || acId, message: acMsg, learned: !!acLearn, source: 'ai' };
+              QR.summary = acLearn ? 'AI가 알아듣고 실행했어요 · 이 표현을 기억해 둬서 다음부터는 0원으로 바로 실행돼요' : 'AI가 알아듣고 실행했어요';
+              QR.error = ''; QR.actions = []; QR.questions = [];
+              render();
+              if (acMsg) toast(acMsg);
+              return;
+            }
+          }
+        } catch (eAcAll) {}
         var qs = Array.isArray(d.questions) ? d.questions : [];
         QR.summary = d.summary || '';
         QR.previous = { summary: d.summary || '', questions: qs, actions: Array.isArray(d.actions) ? d.actions : [] };
@@ -568,7 +744,9 @@
     sub_item: { icon: '🔁', label: '구독·고정비' },
     asset_item: { icon: '💼', label: '자산' },
     event_item: { icon: '🎁', label: '경조사·일정' },
-    parent_birthday: { icon: '🎂', label: '가족 생신' }
+    parent_birthday: { icon: '🎂', label: '가족 생신' },
+    card_target: { icon: '💳', label: '카드 월 실적' },
+    interest_account: { icon: '💰', label: '파킹통장·예적금 이자' }
   };
 
   function actionLine(a) {
@@ -580,6 +758,11 @@
     if (k === 'tx') {
       var type = d.type && d.type !== '지출' ? d.type + ' · ' : '지출 · ';
       text = type + (d.title || '내역') + ' · ' + amt(d.amount) + (d.category ? ' (' + d.category + ')' : '');
+      if (Number(d.installmentMonths) >= 2) text += ' · 🔁 ' + Number(d.installmentMonths) + '개월 할부' + (d.instFree ? ' 무이자' : '');
+      try {
+        var tgs = (window.WooriTxUtil && window.WooriTxUtil.mergeTags) ? window.WooriTxUtil.mergeTags(d.tags || [], window.WooriTxUtil.extractTags(d.note || '')) : (d.tags || []);
+        if (tgs && tgs.length) text += ' · ' + tgs.map(function (x) { return '#' + x; }).join(' ');
+      } catch (eTg) {}
     } else if (k === 'fridge_item') {
       var loc = '';
       try { if (window.WooriFridgeZones && typeof window.WooriFridgeZones.label === 'function' && d.loc) loc = window.WooriFridgeZones.label(d.loc); } catch (e) {}
@@ -592,6 +775,11 @@
       text = (d.walletName || '페이') + ' 잔액 ' + amt(d.amount) + ' 차감';
     } else if (k === 'wallet_topup') {
       text = (d.walletName || '페이') + ' ' + amt(d.amount) + ' 충전';
+    } else if (k === 'card_target') {
+      text = (d.name || '카드') + ' 월 실적 목표 ' + amt(d.target) + (d.kind ? ' (' + d.kind + ')' : '') + ' — 가계부 해당 카드 지출 자동 합산';
+    } else if (k === 'interest_account') {
+      var _typeLbl = d.type === 'deposit' ? '정기예금·거치식' : (d.type === 'installment' ? '적금·월 적립식' : '파킹통장');
+      text = (d.name || '이자 통장') + ' · ' + _typeLbl + ' · ' + (d.type === 'installment' ? '월 적립액 ' : '예치금 ') + amt(d.principal) + ' · 연 ' + d.rate + '%' + (d.type === 'parking' ? (' · ' + (d.cycle === 'daily' ? '매일' : ('매달 ' + (d.day || 1) + '일')) + ' 지급') : (' · 만기 ' + (d.maturityDate || '미입력'))) + (d.taxMode === 'before' ? ' · 세전' : ' · 세후 15.4%');
     } else if (k === 'event_item' || k === 'parent_birthday' || k === 'asset_item' || k === 'sub_item' || k === 'insurance' || k === 'pet_log' || k === 'car_info' || k === 'home_contract') {
       text = info.label + ' · ' + (d.name || d.title || d.address || d.petName || '') + (d.amount ? ' · ' + amt(d.amount) : '');
     }
@@ -644,10 +832,27 @@
         '</div>' +
         (QR.summary ? '<div class="qr-hint">' + esc(QR.summary) + '</div>' : '') +
       '</div>';
+    } else if (QR.state === 'ai_confirm') {
+      var hasLocal = !!(QR.pendingActions && QR.pendingActions.length);
+      var cInfo = null; try { if (window.WooriAssistant && typeof window.WooriAssistant.creditsSnapshot === 'function') cInfo = window.WooriAssistant.creditsSnapshot(); } catch (_) {}
+      var cLine = (cInfo && !cInfo.personal) ? ('남은 AI 크레딧 ' + cInfo.balance + '장 · 오늘 ' + cInfo.dailyUsed + '/' + cInfo.dailyLimit + '장 사용 · 이번 분석 1장 차감') : '🏠 전용판 · ♾️ AI 무제한';
+      html = '<div class="qr-result" id="qrAiConfirm">' +
+        '<div class="qr-result-head"><span id="qrAiConfirmTitle">🤖 AI로 분석해 볼까요?</span><span class="qr-badge">AI 확인</span></div>' +
+        '<div class="qr-hint" id="qrAiConfirmLead">' + esc(QR.aiConfirmLead || '0원 로컬 파서가 이 내용을 확실히 이해하지 못했어요. AI 정밀 분석으로 정리해 볼까요?') + '</div>' +
+        '<div class="qr-hint" id="qrAiConfirmCredit" style="font-weight:700;color:var(--p1);">' + esc(cLine) + '</div>' +
+        '<button type="button" class="btn-primary" id="qrAiConfirmYes" style="height:40px;font-size:13px;">🤖 AI로 분석하기' + ((cInfo && !cInfo.personal) ? ' (크레딧 1장)' : '') + '</button>' +
+        (hasLocal ? '<button type="button" class="btn-soft accent" id="qrAiConfirmLocal" style="height:36px;font-size:12.5px;">⚡ 0원 결과 그대로 수정해서 저장 (0원)</button>' : '') +
+        '<button type="button" class="btn-soft" id="qrAiConfirmNo" style="height:36px;font-size:12.5px;">취소 (AI 사용 안 함)</button>' +
+      '</div>';
+    } else if (QR.state === 'cancel') {
+      html = '<div class="qr-result" id="qrCancelCard">' +
+        '<div class="qr-result-head"><span>↩️ 취소·환불 안내</span><span class="qr-badge free">기록 안 함</span></div>' +
+        '<div class="qr-hint" id="qrCancelHint">' + esc(QR.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') + '</div>' +
+      '</div>';
     } else if (QR.state === 'local_fail') {
       html = '<div class="qr-result">' +
-        '<div class="qr-hint" id="qrLocalFailHint">금액·가게 이름을 못 찾았어요. 다른 탭(냉장고·약 등) 내용이거나 복합 문장이면 AI로 인식해요. (전용판 무제한)</div>' +
-        '<button type="button" class="btn-soft accent" id="qrAiTryBtn" style="height:38px;font-size:12.5px;">✨ AI로 인식해 보기</button>' +
+        '<div class="qr-hint" id="qrLocalFailHint">금액·가게 이름을 못 찾았어요. 다른 탭(냉장고·약 등) 내용이거나 복합 문장이면 AI 정밀 분석이 정리해요.</div>' +
+        '<button type="button" class="btn-soft accent" id="qrAiTryBtn" style="height:38px;font-size:12.5px;">🤖 AI로 분석해 볼까요?</button>' +
       '</div>';
     } else if (QR.state === 'empty') {
       html = '<div class="qr-result"><div class="qr-hint" id="qrEmptyHint">' + esc(QR.summary || '기록할 항목을 찾지 못했어요. 내용을 조금 더 구체적으로 적어 주세요.') + '</div></div>';
@@ -656,6 +861,23 @@
     } else if (QR.state === 'saved') {
       html = '<div class="qr-ok" id="qrSaved">✅ ' + esc(String((QR.saved && QR.saved.length) || 0)) + '개 항목을 포켓집사에 기록했어요.</div>' +
         '<div class="qr-lines">' + (QR.saved || []).map(function (s) { return '<div class="qr-line"><span class="qr-ico">✅</span><span>' + esc(s) + '</span></div>'; }).join('') + '</div>';
+    } else if (QR.state === 'command_confirm') {
+      html = '<div class="qr-result" id="qrCommandConfirm">' +
+        '<div class="qr-result-head"><span id="qrCommandConfirmTitle">혹시 이 기능을 실행할까요?</span><span class="qr-badge">확인</span></div>' +
+        '<div class="qr-hint" id="qrCommandConfirmLead">말씀하신 “' + esc(String(QR.commandPhrase || '').slice(0, 40)) + '”에 맞는 기능을 골라 주세요. 고른 표현은 기억해서 다음부터는 바로 실행해요.</div>' +
+        (QR.commandCandidates || []).map(function (c, i) {
+          return '<button type="button" class="qr-q-opt" data-qr-cmd="' + i + '" style="min-height:50px;font-size:13.5px;font-weight:800;text-align:left;line-height:1.35;">' + esc((c.icon || '✨') + ' ' + c.label) + (c.detail ? '<br><span style="font-size:11px;font-weight:600;opacity:.75;">' + esc(c.detail) + '</span>' : '') + '</button>';
+        }).join('') +
+        '<button type="button" class="btn-soft" id="qrCommandCancel" style="height:40px;font-size:13px;">취소</button>' +
+      '</div>';
+    } else if (QR.state === 'command_done') {
+      var cr = QR.commandResult || {};
+      html = '<div class="qr-result" id="qrCommandCard">' +
+        '<div class="qr-result-head"><span>🗣️ 말로 실행했어요</span>' + ((cr.source === 'ai' || QR.source === 'ai') ? '<span class="qr-badge">✨ AI가 알아듣고 실행</span>' : '<span class="qr-badge free">0원 로컬</span>') + '</div>' +
+        '<div class="qr-lines"><div class="qr-line"><span class="qr-ico" aria-hidden="true">' + esc(cr.icon || '✨') + '</span><span id="qrCommandLabel">' + esc(cr.label || '') + '</span></div></div>' +
+        (cr.message ? '<div class="qr-hint" id="qrCommandMsg">' + esc(cr.message) + '</div>' : '') +
+        (QR.summary ? '<div class="qr-hint" id="qrCommandNote">' + esc(QR.summary) + '</div>' : '') +
+      '</div>';
     } else if (QR.state === 'idle') {
       hint.textContent = (sessionStart === 'ai')
         ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 AI가 자동으로 읽어요. 한 줄로 적어도 AI가 정리해요.'
@@ -674,7 +896,18 @@
       save.textContent = (QR.state === 'loading') ? '인식 중…' : '기록하기';
     }
     // 이벤트
-    var aiTry = $('qrAiTryBtn'); if (aiTry) aiTry.onclick = function () { analyzeByAi(false); };
+    var aiTry = $('qrAiTryBtn'); if (aiTry) aiTry.onclick = function () {
+      try { if (window.WooriAssistant && typeof window.WooriAssistant.confirmAi === 'function') { window.WooriAssistant.confirmAi({ showLocal: false, onYes: function () { analyzeByAi(false); } }); return; } } catch (_) {}
+      analyzeByAi(false);
+    };
+    var aiYes = $('qrAiConfirmYes'); if (aiYes) aiYes.onclick = function () { analyzeByAi(false); };
+    var aiLoc = $('qrAiConfirmLocal'); if (aiLoc) aiLoc.onclick = function () {
+      QR.state = 'preview'; QR.source = 'free'; QR.actions = QR.pendingActions || []; QR.summary = QR.pendingSummary || ''; QR.error = ''; render();
+    };
+    var aiNo = $('qrAiConfirmNo'); if (aiNo) aiNo.onclick = function () {
+      QR.state = 'idle'; QR.error = ''; QR.actions = []; QR.pendingActions = null; render();
+      try { $('qrText').focus(); } catch (e) {}
+    };
     body.querySelectorAll('[data-qr-qopt]').forEach(function (b) {
       b.onclick = function () {
         var q = QR.questions[0];
@@ -682,6 +915,11 @@
         if (opt != null) answerQuestion(q, opt);
       };
     });
+    body.querySelectorAll('[data-qr-cmd]').forEach(function (b) {
+      b.onclick = function () { chooseCommandCandidate((QR.commandCandidates || [])[Number(b.dataset.qrCmd)]); };
+    });
+    var cmdCancel = $('qrCommandCancel');
+    if (cmdCancel) cmdCancel.onclick = function () { QR.state = 'idle'; QR.actions = []; QR.commandCandidates = null; QR.commandResult = null; render(); };
   }
 
   function save() {
@@ -700,6 +938,10 @@
         var a = acts[i];
         if (typeof internals.applyOne !== 'function') throw new Error('적용 모듈을 불러오지 못했어요.');
         var r = internals.applyOne(a, 'qr' + i);
+        // 🧾 사진으로 읽은 지출에는 올린 영수증·캡처 사진을 지출 ID와 연결
+        if (a && a.kind === 'tx' && r && typeof r === 'object' && window.WooriReceipts && QR.image) {
+          try { var rcKey = window.WooriReceipts.keyOf(r); if (rcKey) window.WooriReceipts.attach(rcKey, QR.image); } catch (eRc) {}
+        }
         var ln = actionLine(a);
         saved.push(ln.text + (r === 'update' ? ' (기존 항목에 합침)' : ''));
       }
@@ -788,6 +1030,15 @@
     pollTimer = setInterval(handlePendingAction, 1500);
   }
 
+  /** 🗣️ 말로 제어 — 상단 알림 퀵 바 켜기/끄기 (네이티브 · 웹 설정 공용) */
+  function setQuickBarEnabled(on) {
+    var cb = $('quickBarToggle');
+    if (cb) cb.checked = !!on;
+    if (nativePlugin()) return callNative('setEnabled', { enabled: !!on });
+    try { localStorage.setItem('pocket_quickbar_setting', on ? '1' : '0'); } catch (e) {}
+    return Promise.resolve(null);
+  }
+
   window.WooriQuickRecord = {
     open: open,
     openFromNative: openFromNative,
@@ -797,6 +1048,7 @@
     analyzeNow: analyzeNow,
     save: save,
     isComplexText: isComplexText,
+    setQuickBarEnabled: setQuickBarEnabled,
     _localParse: localParse,
     _actionLine: actionLine,
     handlePendingAction: handlePendingAction

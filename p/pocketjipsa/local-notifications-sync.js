@@ -424,7 +424,10 @@
             clearCooldown(k);
             return;
           }
-          if (!d || d.at !== old.at || d.title !== old.title || d.body !== old.body) {
+          // 곧 울릴 예정(과거 시각 → now+3초) 항목은 sync 가 곧바로 다시 돌 때 at 이 몇 초 밀릴 수 있으므로
+          // 15초 이내 차이면 같은 예약으로 본다 (불필요한 취소·재예약 방지)
+          var sameAt = !!d && (d.at === old.at || (!old.delivered && Math.abs(d.at - old.at) <= 15000 && old.at >= nowMs - 1000));
+          if (!d || !sameAt || d.title !== old.title || d.body !== old.body) {
             cancelIds.push(old.id);
             // 알림이 사라졌으면(처리 완료·[다시 안 삼]) 이 알림의 쿨타임도 해제한다
             if (!d && !alertKeysNow[k]) clearCooldown(k);
