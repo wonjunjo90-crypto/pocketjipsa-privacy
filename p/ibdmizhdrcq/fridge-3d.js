@@ -17,7 +17,8 @@
   var RAW_KEY = 'fridge_3d_ai_raw_v1';
   var STYLE_ID = 'fridge3dStyle';
   var GROUPS = ['main', 'door', 'freezer', 'drawer'];
-  var MAX_EXTRA = 6;
+  var MAX_EXTRA = 6;        // 사용자가 +칸으로 직접 늘릴 수 있는 그룹당 최대 칸
+  var AI_MAX_EXTRA = 4;     // 🤖 AI(Gemini) 자동 배치 상한선(Sanity Cap) — 엉뚱한 큰 숫자가 와도 도면이 깨지지 않게 +4칸/그룹 제한
   var GROUP_LABEL = { main: '본실 선반', door: '문짝 칸', freezer: '냉동실 칸', drawer: '서랍' };
 
   function clampN(v) { v = Math.round(Number(v) || 0); return Math.max(0, Math.min(MAX_EXTRA, v)); }
@@ -154,6 +155,12 @@
       '#fridgeZoneMap.fz-3d .fz-door-l::before{left:-4px;}' +
       '#fridgeZoneMap.fz-3d .fz-door-r::before{right:-4px;}' +
       '#fridgeZoneMap.fz-3d .fz-door::after{background:linear-gradient(180deg,#F8FAFC,#CBD5E1 45%,#64748B 55%,#F1F5F9);box-shadow:0 1px 3px rgba(2,6,23,.6);}' +
+      /* 🚪 4도어 문짝 세로 컬럼 — 맞춤 문짝 칸이 옆으로 삐져나오지 않고 세로로 차곡차곡 쌓인다 */
+      '#fridgeZoneMap.fz-3d .fz-door-col{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;}' +
+      '#fridgeZoneMap.fz-3d .fz-door-col > .fz-block{flex:1 1 0;width:100%;min-width:0;height:auto;}' +
+      /* 📐 냉장고 외곽 밖으로 절대 삐져나오지 않도록 모든 3D 컬럼에 min-width:0 + overflow:hidden */
+      '#fridgeZoneMap.fz-3d .fz-4d-top,#fridgeZoneMap.fz-3d .fz-4d-bottom,#fridgeZoneMap.fz-3d .fz-side-grid,#fridgeZoneMap.fz-3d .fz-2d-grid{min-width:0;overflow:hidden;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp,#fridgeZoneMap.fz-3d .fz-shelves,#fridgeZoneMap.fz-3d .fz-drawers,#fridgeZoneMap.fz-3d .fz-side-body,#fridgeZoneMap.fz-3d .fz-mini-fridge,#fridgeZoneMap.fz-3d .fz-mini-freezer{min-width:0;overflow:hidden;}' +
       '#fridgeZoneMap.fz-3d .fz-block.fz-door-block{border-radius:16px;color:#0C2A46;' +
         'background:linear-gradient(150deg,rgba(224,242,254,.94) 0%,rgba(186,230,253,.74) 48%,rgba(224,242,254,.92) 100%);' +
         'border-color:rgba(125,211,252,.85);border-bottom-color:rgba(56,189,248,.6);' +
@@ -162,6 +169,14 @@
       /* 🧊 내벽 유리 선반 영역 — 상단 깊이 그림자 */
       '#fridgeZoneMap.fz-3d .fz-shelves{position:relative;border-radius:14px;box-shadow:inset 0 8px 12px -10px rgba(0,0,0,.55);}' +
       '#fridgeZoneMap.fz-3d .fz-drawers{perspective:700px;}' +
+      /* 🥚 계란·멀티수납 트레이 — 신선야채실 아래 얇고 가로로 넓은 계란 트레이 (선반 타일과 다른 생김새) */
+      '#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray{padding:5px 10px;min-height:32px;border-radius:12px;transform:translateZ(4px);' +
+        'background:linear-gradient(180deg,rgba(255,253,244,.97) 0%,rgba(255,243,209,.94) 55%,rgba(247,229,178,.92) 100%);' +
+        'border:1px solid rgba(226,192,118,.85);border-bottom:3px solid rgba(203,166,88,.85);' +
+        'box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(181,145,66,.22),0 5px 0 -3px rgba(190,158,86,.55),0 10px 16px -10px rgba(80,60,10,.45);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:2px;border-radius:2px;' +
+        'background:repeating-linear-gradient(90deg,rgba(190,158,86,.55) 0 6px,transparent 6px 12px);pointer-events:none;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray:active,#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray.fz-tap-on{transform:translateY(-2px) translateZ(8px);}' +
       '#fridgeZoneMap.fz-3d .fz-2d-grid,#fridgeZoneMap.fz-3d .fz-side-grid{filter:drop-shadow(0 12px 16px rgba(2,6,23,.32));}' +
       /* 👆 터치 입체 반응 — 살짝 떠오르며 발광 */
       '#fridgeZoneMap.fz-3d .fz-block:active,#fridgeZoneMap.fz-3d .fz-block.fz-tap-on{' +
@@ -184,8 +199,11 @@
       '.fz3-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,#F7FAF9,#EBF2EF);border:1px solid #D8E4DF;box-shadow:0 3px 0 #D2DFDA,inset 0 1px 0 #fff;font-size:11.5px;font-weight:800;color:#1E3A32;}' +
       '.fz3-toolbar .fz3-tb-label{display:inline-flex;align-items:center;gap:4px;color:#2E6E5C;}' +
       '.fz3-toolbar .fz3-select{height:32px;border-radius:10px;border:1px solid #CBDAD4;background:#fff;font-family:inherit;font-size:11.5px;font-weight:800;padding:0 6px;color:#173029;}' +
-      '.fz3-toolbar .fz3-btn{height:32px;padding:0 11px;border-radius:10px;border:1px solid #C9DDD5;background:linear-gradient(180deg,#FFFFFF,#E9F3EE);color:#173029;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #C9DBD4,inset 0 1px 0 #fff;}' +
+      '.fz3-toolbar .fz3-btn{height:32px;padding:0 11px;border-radius:10px;border:1px solid #C9DDD5;background:linear-gradient(180deg,#FFFFFF,#E9F3EE);color:#173029;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #C9DBD4,inset 0 1px 0 #fff;white-space:nowrap;}' +
       '.fz3-toolbar .fz3-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #C9DBD4;}' +
+      '.fz3-toolbar .fz3-btn.fz3-reset{background:linear-gradient(180deg,#FFF9F0,#FFEDD5);border-color:#F2C58C;color:#9A4A0B;box-shadow:0 3px 0 #E8BC86,inset 0 1px 0 #fff;}' +
+      '.fz3-toolbar .fz3-btn:disabled{opacity:.42;cursor:default;box-shadow:0 3px 0 #D9D6CF;}' +
+      '.fz3-toolbar .fz3-btn:disabled:active{transform:none;box-shadow:0 3px 0 #D9D6CF;}' +
       '.fz3-toolbar .fz3-count{margin-left:auto;font-size:11px;color:#4F7B6C;font-weight:800;}' +
       '.fz-3d-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#E6F4EE;border:1px solid #C7E2D6;color:#1E6B51;font-size:10.5px;font-weight:800;}';
     document.head.appendChild(st);
@@ -206,6 +224,23 @@
         setTimeout(function () { try { b.classList.remove('fz-tap-on'); } catch (err) {} }, 220);
       });
     }
+  }
+
+  /** 4도어 문짝 래퍼(.fz-door) 안에 세로 컬럼(.fz-door-col)을 만들어 문짝 블록을 세로로 쌓을 준비 */
+  function ensureDoorCol(baseBlock) {
+    var wrap = baseBlock && baseBlock.parentNode;
+    if (!wrap) return null;
+    var col = null;
+    for (var c = wrap.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.classList && c.classList.contains('fz-door-col')) { col = c; break; }
+    }
+    if (!col) {
+      col = document.createElement('div');
+      col.className = 'fz-door-col';
+      while (wrap.firstChild) col.appendChild(wrap.firstChild);
+      wrap.appendChild(col);
+    }
+    return col;
   }
 
   /** 사용자 맞춤 칸(+/−)을 각 구역 컨테이너에 삽입 */
@@ -229,13 +264,30 @@
         if (veg && veg.parentNode === shelves) shelves.insertBefore(n1, veg); else shelves.appendChild(n1);
       }
     }
-    // 문짝 칸: 기존 문짝 블록 뒤에
-    var doorBase = mapEl.querySelector('[data-fz-slot="fridge_door_r"]') || mapEl.querySelector('[data-fz-slot="fridge_door"]');
-    if (doorBase && doorBase.parentNode) {
-      var dp = doorBase.parentNode, anchor = doorBase;
-      for (var j = 1; j <= l.door; j++) {
-        var n2 = makeNode('door', j); if (!n2) continue;
-        dp.insertBefore(n2, anchor.nextSibling); anchor = n2;
+    // 문짝 칸
+    var doorL = mapEl.querySelector('[data-fz-slot="fridge_door_l"]');
+    var doorR = mapEl.querySelector('[data-fz-slot="fridge_door_r"]');
+    var doorS = mapEl.querySelector('[data-fz-slot="fridge_door"]');
+    if (l.door > 0) {
+      if (doorL && doorR && doorL.parentNode !== doorR.parentNode) {
+        // 4도어: 왼쪽·오른쪽 문짝을 각각 세로 컬럼(.fz-door-col)으로 감싸고 맞춤 칸을 균등 분배(홀수 → 왼쪽, 짝수 → 오른쪽)
+        var colL = ensureDoorCol(doorL), colR = ensureDoorCol(doorR);
+        if (colL && colR) {
+          for (var j = 1; j <= l.door; j++) {
+            var n2 = makeNode('door', j); if (!n2) continue;
+            (j % 2 === 1 ? colL : colR).appendChild(n2);
+          }
+        }
+      } else {
+        // 양문형·2도어·1도어: 기존 문짝 블록이 이미 세로로 쌓이는 컨테이너 안에 있으므로 바로 뒤에 추가
+        var doorBase = doorR || doorS || doorL;
+        if (doorBase && doorBase.parentNode) {
+          var dp = doorBase.parentNode, anchor = doorBase;
+          for (var j2 = 1; j2 <= l.door; j2++) {
+            var n2b = makeNode('door', j2); if (!n2b) continue;
+            dp.insertBefore(n2b, anchor.nextSibling); anchor = n2b;
+          }
+        }
       }
     }
     // 냉동실 칸
@@ -244,8 +296,8 @@
       var fp = frz.parentNode;
       for (var k = 1; k <= l.freezer; k++) { var n3 = makeNode('freezer', k); if (n3) fp.appendChild(n3); }
     }
-    // 서랍
-    var drawerHost = shelves || (frz && frz.parentNode) || null;
+    // 서랍 — 4도어는 하단 맞춤보관실(.fz-comp-custom .fz-drawers)에, 나머지는 냉장실 선반 아래에
+    var drawerHost = mapEl.querySelector('.fz-comp-custom .fz-drawers') || shelves || (frz && frz.parentNode) || null;
     if (drawerHost) {
       for (var m = 1; m <= l.drawer; m++) { var n4 = makeNode('drawer', m); if (n4) drawerHost.appendChild(n4); }
     }
@@ -259,12 +311,24 @@
     var typeMap = { '4도어': '4door', '양문형': 'sidemount', '2도어': 'twodoor', '1도어': 'minidoor', '4door': '4door', 'sidemount': 'sidemount', 'twodoor': 'twodoor', 'minidoor': 'minidoor' };
     var t = typeMap[tRaw] || (Number(json.doors) >= 2 ? '4door' : 'twodoor');
     try { localStorage.setItem('fridge_type_v1', t); } catch (e) {}
-    var base = { '4door': { main: 2, door: 1, freezer: 1, drawer: 2 }, 'sidemount': { main: 2, door: 1, freezer: 1, drawer: 0 }, 'twodoor': { main: 1, door: 1, freezer: 1, drawer: 0 }, 'minidoor': { main: 1, door: 1, freezer: 1, drawer: 0 } }[t];
+    // 4도어 기본 칸 수: 본실 3(상단·중단·신선야채실) · 문짝 좌/우 총 2 · 냉동 2 · 맞춤 2
+    var base = { '4door': { main: 3, door: 2, freezer: 2, drawer: 2 }, 'sidemount': { main: 2, door: 1, freezer: 1, drawer: 0 }, 'twodoor': { main: 1, door: 1, freezer: 1, drawer: 0 }, 'minidoor': { main: 1, door: 1, freezer: 1, drawer: 0 } }[t];
+    // 🤖 Sanity Cap: AI 가 뽑은 총 칸 수 − 기본 칸 수 = 추가 칸, 그룹당 0~+4칸으로 제한하고 음수·NaN·Infinity 는 0
+    //   · 4도어 하단은 Gemini 가 좌·우(냉동실+맞춤보관실)를 합쳐 6처럼 크게 주므로 Math.ceil(val/2) 로 한쪽당 칸 수를 계산
+    function aiExtra(want, have, halfFor4door) {
+      var v = Number(want);
+      if (!isFinite(v) || v < 0) v = 0;
+      if (halfFor4door) v = Math.ceil(v / 2);
+      var d = (Math.round(v) || 0) - (Number(have) || 0);
+      if (!isFinite(d) || d < 0) d = 0;
+      return Math.min(AI_MAX_EXTRA, d);
+    }
+    var is4d = (t === '4door');
     var l = {
-      main: clampN((Number(json.mainShelves) || 0) - base.main),
-      door: clampN((Number(json.doorShelves) || 0) - base.door),
-      freezer: clampN((Number(json.freezer) || 0) - base.freezer),
-      drawer: clampN((Number(json.drawers) || 0) - base.drawer)
+      main: aiExtra(json.mainShelves, base.main),
+      door: aiExtra(json.doorShelves, base.door),
+      freezer: aiExtra(json.freezer, base.freezer, is4d),
+      drawer: aiExtra(json.drawers, base.drawer, is4d)
     };
     write(l);
     if (Array.isArray(json.zones)) {
@@ -284,6 +348,26 @@
     return { type: t, layout: l, raw: json };
   }
 
+  /** ↺ 기본 도면 — AI 맞춤(RAW_KEY)과 맞춤 칸 추가분만 0으로 초기화 (식재료 데이터는 그대로 보존) */
+  function resetLayout() {
+    var before = read();
+    var hadCustom = (before.main + before.door + before.freezer + before.drawer) > 0;
+    var hadRaw = false;
+    try { hadRaw = !!localStorage.getItem(RAW_KEY); localStorage.removeItem(RAW_KEY); } catch (e) {}
+    write({ main: 0, door: 0, freezer: 0, drawer: 0 });
+    try {
+      var FZ = window.WooriFridgeZones;
+      var lab = JSON.parse(localStorage.getItem('fridge_zone_labels_v1') || '{}') || {};
+      var modes = JSON.parse(localStorage.getItem('fridge_slot_modes_v1') || '{}') || {};
+      Object.keys(lab).forEach(function (k) { if (/^fz3_/.test(k)) delete lab[k]; });
+      Object.keys(modes).forEach(function (k) { if (/^fz3_/.test(k)) delete modes[k]; });
+      localStorage.setItem('fridge_zone_labels_v1', JSON.stringify(lab));
+      localStorage.setItem('fridge_slot_modes_v1', JSON.stringify(modes));
+      if (FZ && FZ.SLOTS) Object.keys(FZ.SLOTS).forEach(function (k) { if (/^fz3_/.test(k)) delete FZ.SLOTS[k]; });
+    } catch (e) {}
+    return { ok: true, changed: hadCustom || hadRaw };
+  }
+
   function layoutSummary() {
     var l = read();
     var bits = GROUPS.filter(function (g) { return l[g] > 0; }).map(function (g) { return GROUP_LABEL[g] + ' +' + l[g]; });
@@ -293,11 +377,13 @@
   }
 
   window.WooriFridge3D = {
-    version: '1.1.0',
+    version: '1.2.0',
     KEY: KEY,
     RAW_KEY: RAW_KEY,
     GROUPS: GROUPS,
     GROUP_LABEL: GROUP_LABEL,
+    MAX_EXTRA: MAX_EXTRA,
+    AI_MAX_EXTRA: AI_MAX_EXTRA,
     read: read,
     write: write,
     slotId: slotId,
@@ -308,6 +394,7 @@
     decorate: decorate,
     applyCustom: applyCustom,
     applyAiLayout: applyAiLayout,
+    resetLayout: resetLayout,
     layoutSummary: layoutSummary,
     injectStyle: injectStyle
   };
