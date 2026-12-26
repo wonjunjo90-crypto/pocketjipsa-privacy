@@ -205,7 +205,82 @@
       '.fz3-toolbar .fz3-btn:disabled{opacity:.42;cursor:default;box-shadow:0 3px 0 #D9D6CF;}' +
       '.fz3-toolbar .fz3-btn:disabled:active{transform:none;box-shadow:0 3px 0 #D9D6CF;}' +
       '.fz3-toolbar .fz3-count{margin-left:auto;font-size:11px;color:#4F7B6C;font-weight:800;}' +
-      '.fz-3d-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#E6F4EE;border:1px solid #C7E2D6;color:#1E6B51;font-size:10.5px;font-weight:800;}';
+      '.fz-3d-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#E6F4EE;border:1px solid #C7E2D6;color:#1E6B51;font-size:10.5px;font-weight:800;}'+
+      /* ===== ✨ 2026-12-27 — 시안(dark navy-slate 3D · 네온 블루 선택 칸 · 하단 문짝) 마감 ===== */
+      '#fridgeZoneMap.fz-3d{background:radial-gradient(120% 70% at 50% 0%,#1B2940 0%,#0D1522 55%,#182334 100%);border-radius:24px;padding:14px 12px 12px;border:1px solid #223247;box-shadow:0 18px 40px -18px rgba(2,6,23,.78),inset 0 1px 0 rgba(148,163,184,.2);}' +
+      '#fridgeZoneMap.fz-3d .fz-fridge-unit{gap:10px;}' +
+      '#fridgeZoneMap.fz-3d .fz-shell{border-radius:28px;padding:12px;border:1px solid #0B1220;' +
+        'background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(255,255,255,0) 1px 5px),linear-gradient(158deg,#3E4C60 0%,#1E293B 24%,#0F172A 54%,#1E293B 78%,#334155 100%);' +
+        'box-shadow:0 26px 46px -20px rgba(2,6,23,.85),0 10px 18px -10px rgba(2,6,23,.65),inset 0 2px 0 rgba(226,232,240,.42),inset 0 -3px 0 rgba(2,6,23,.9),inset 3px 0 0 rgba(148,163,184,.16),inset -3px 0 0 rgba(2,6,23,.6);' +
+        'transform:perspective(1200px) rotateX(1.6deg);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp{border-radius:18px;padding:22px 7px 9px;border:1px solid #0A1220;' +
+        'background:radial-gradient(130% 55% at 50% 0%,rgba(167,243,208,.18) 0%,rgba(167,243,208,0) 62%),linear-gradient(180deg,#2A3B50 0%,#182535 48%,#101A28 100%);' +
+        'box-shadow:inset 0 14px 22px -8px rgba(0,0,0,.72),inset 12px 0 18px -8px rgba(0,0,0,.6),inset -12px 0 18px -8px rgba(0,0,0,.6),inset 0 -12px 16px -8px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.22);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-freezer{background:radial-gradient(130% 55% at 50% 0%,rgba(125,211,252,.22) 0%,rgba(125,211,252,0) 62%),linear-gradient(180deg,#223D5E 0%,#142944 48%,#0C1B30 100%);border-color:#081525;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-custom{background:radial-gradient(130% 55% at 50% 0%,rgba(196,181,253,.2) 0%,rgba(196,181,253,0) 62%),linear-gradient(180deg,#342A55 0%,#221A3D 48%,#15102A 100%);border-color:#130D24;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp::before{top:6px;left:20%;right:20%;height:4px;background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 22%,#BAE6FD 55%,#38BDF8 78%,rgba(56,189,248,0));box-shadow:0 0 10px 2px rgba(125,211,252,.9),0 0 24px 4px rgba(56,189,248,.42);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-freezer::before{background:linear-gradient(90deg,rgba(255,255,255,0),#E0F2FE 22%,#7DD3FC 55%,#0EA5E9 78%,rgba(14,165,233,0));box-shadow:0 0 10px 2px rgba(125,211,252,.9),0 0 24px 4px rgba(14,165,233,.42);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-custom::before{background:linear-gradient(90deg,rgba(255,255,255,0),#F3E8FF 22%,#D8B4FE 55%,#A855F7 78%,rgba(168,85,247,0));box-shadow:0 0 10px 2px rgba(216,180,254,.85),0 0 24px 4px rgba(168,85,247,.36);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-head{padding:3px 10px;font-size:10.5px;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#E9F2F8 100%);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 0 rgba(2,6,23,.55),0 6px 12px -6px rgba(0,0,0,.55);font-weight:900;color:#0F172A !important;opacity:1 !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-freezer .fz-comp-head{background:linear-gradient(180deg,#FFFFFF 0%,#DCEBFB 100%);border-color:#C9DCF4;color:#123A6B !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-custom .fz-comp-head{background:linear-gradient(180deg,#FFFFFF 0%,#ECE4FA 100%);border-color:#DCCFF2;color:#3B2A66 !important;}' +
+      /* 어두운 반투명 유리 선반 — 하늘빛 유리 엣지 + 아래쪽 하이라이트 */
+      '#fridgeZoneMap.fz-3d .fz-block{border-radius:14px;color:#E8F1FF;' +
+        'background:linear-gradient(180deg,rgba(71,85,105,.94) 0%,rgba(30,41,59,.92) 55%,rgba(15,23,42,.95) 100%);' +
+        'border:1px solid rgba(125,211,252,.38);border-bottom:4px solid rgba(125,211,252,.56);' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 4px rgba(56,189,248,.2),0 7px 0 -3px rgba(15,23,42,.72),0 14px 18px -12px rgba(2,6,23,.85);}' +
+      '#fridgeZoneMap.fz-3d .fz-block-name{color:inherit;text-shadow:0 1px 1px rgba(2,6,23,.45);}' +
+      '#fridgeZoneMap.fz-3d .fz-block-count{background:linear-gradient(180deg,#60A5FA,#2563EB);box-shadow:0 2px 0 rgba(2,6,23,.45),inset 0 1px 0 rgba(255,255,255,.45);}' +
+      '#fridgeZoneMap.fz-3d .fz-block-count[data-empty=\"1\"]{background:rgba(148,163,184,.24);color:#CBD5E1;box-shadow:none;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-kind-freezer .fz-block-count{background:linear-gradient(180deg,#7DD3FC,#0284C7);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-kind-pantry .fz-block-count{background:linear-gradient(180deg,#FCD34D,#D97706);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-kimchi{background:linear-gradient(180deg,rgba(104,58,44,.94) 0%,rgba(66,32,26,.95) 55%,rgba(42,20,18,.96) 100%);border-color:rgba(251,146,60,.52);border-bottom-color:rgba(234,88,12,.76);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 4px rgba(251,146,60,.22),0 7px 0 -3px rgba(60,20,10,.72),0 14px 18px -12px rgba(2,6,23,.85);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-fridge{background:linear-gradient(180deg,rgba(52,94,80,.94) 0%,rgba(24,58,48,.95) 55%,rgba(14,40,32,.96) 100%);border-color:rgba(110,231,183,.5);border-bottom-color:rgba(52,211,153,.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 4px rgba(52,211,153,.2),0 7px 0 -3px rgba(10,40,30,.72),0 14px 18px -12px rgba(2,6,23,.85);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-freezer{background:linear-gradient(180deg,rgba(40,72,110,.94) 0%,rgba(18,38,66,.95) 55%,rgba(10,24,44,.96) 100%);border-color:rgba(96,165,250,.52);border-bottom-color:rgba(56,189,248,.76);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 4px rgba(56,189,248,.22),0 7px 0 -3px rgba(8,20,40,.74),0 14px 18px -12px rgba(2,6,23,.85);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-3d-custom{background:linear-gradient(180deg,rgba(74,58,120,.94) 0%,rgba(40,30,74,.95) 55%,rgba(24,18,48,.96) 100%);border-style:dashed;border-color:rgba(196,181,253,.55);border-bottom-color:rgba(167,139,250,.78);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-door-block{border-radius:16px;color:#DCEBFF;' +
+        'background:linear-gradient(150deg,rgba(74,104,142,.92) 0%,rgba(36,64,104,.9) 48%,rgba(60,92,130,.88) 100%);' +
+        'border-color:rgba(125,211,252,.55);border-bottom-color:rgba(56,189,248,.6);' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 2px rgba(255,255,255,.08),0 9px 16px -8px rgba(2,6,23,.75);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-door-block::before{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,0));}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-door-block .fz-block-count[data-empty=\"1\"]{background:rgba(148,163,184,.28);color:#DCEBFF;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray{background:linear-gradient(180deg,rgba(122,84,24,.94) 0%,rgba(84,54,12,.95) 55%,rgba(58,36,8,.96) 100%);border-color:rgba(251,191,36,.55);border-bottom:3px solid rgba(245,158,11,.78);color:#FFF4D6;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -2px 4px rgba(245,158,11,.2),0 5px 0 -3px rgba(40,26,6,.72),0 10px 16px -10px rgba(2,6,23,.8);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-egg-tray .fz-block-count{background:linear-gradient(180deg,#FCD34D,#D97706);color:#fff;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block::after{background:linear-gradient(180deg,#F8FAFC,#CBD5E1 45%,#64748B 55%,#E2E8F0);box-shadow:0 1px 3px rgba(2,6,23,.7);}' +
+      '#fridgeZoneMap.fz-3d .fz-door::after{top:12%;bottom:12%;width:5px;border-radius:999px;background:linear-gradient(180deg,#F8FAFC,#CBD5E1 42%,#64748B 56%,#E2E8F0);box-shadow:0 1px 3px rgba(2,6,23,.7);}' +
+      /* 하단 좌/우 장식 문짝 (4도어) */
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom{grid-template-columns:minmax(0,.56fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.56fr);gap:6px;}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:14px;' +
+        'background:linear-gradient(150deg,rgba(74,104,142,.85) 0%,rgba(30,52,84,.9) 55%,rgba(52,80,116,.85) 100%);' +
+        'border:1px solid rgba(125,211,252,.42);border-bottom:4px solid rgba(56,189,248,.48);' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 14px -8px rgba(2,6,23,.8);' +
+        'color:#BFD7F2;font-size:9.5px;font-weight:800;line-height:1.2;text-align:center;letter-spacing:-.03em;' +
+        'padding:6px 4px;white-space:normal;word-break:keep-all;pointer-events:none;user-select:none;}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor-l{transform:perspective(600px) rotateY(14deg);transform-origin:right center;}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor-r{transform:perspective(600px) rotateY(-14deg);transform-origin:left center;}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor::before{content:\"\";position:absolute;top:14%;bottom:14%;width:4px;border-radius:999px;' +
+        'background:linear-gradient(180deg,#F8FAFC,#94A3B8 48%,#334155);box-shadow:0 1px 3px rgba(2,6,23,.6);}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor-l::before{right:4px;}' +
+      '#fridgeZoneMap.fz-3d .fz-bdoor-r::before{left:4px;}' +
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom .fz-drawers{gap:6px;}' +
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom .fz-block.fz-row-block{flex-direction:column;justify-content:center;gap:2px;padding:8px 3px 5px;text-align:center;}' +
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom .fz-block.fz-row-block .fz-block-ic{font-size:17px;}' +
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom .fz-block.fz-row-block .fz-block-name{font-size:10px;line-height:1.18;white-space:normal;overflow:visible;text-overflow:clip;flex:0 0 auto;}' +
+      '#fridgeZoneMap.fz-3d .fz-4d-bottom .fz-block.fz-row-block .fz-block-count{margin-left:0;min-width:19px;padding:0 5px;font-size:10px;line-height:1.5;}' +
+      /* 선택/활성 칸 — 시안처럼 선명한 블루 네온 글로우 테두리 */
+      '#fridgeZoneMap.fz-3d .fz-block.fz-slot-on{border:1.5px solid #3B82F6 !important;box-shadow:0 0 14px rgba(59,130,246,.45),0 0 0 2px rgba(59,130,246,.35),inset 0 1px 0 rgba(255,255,255,.2) !important;}' +
+      /* 하단 상온·양념장 바 — 앰버/우드 톤 */
+      '#fridgeZoneMap.fz-3d .fz-room-temp .fz-block{background:linear-gradient(135deg,rgba(120,78,28,.95) 0%,rgba(84,52,18,.96) 100%);border-color:rgba(251,191,36,.55);border-bottom-color:rgba(245,158,11,.72);color:#FFE9C2;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 7px 0 -3px rgba(40,26,6,.72),0 14px 18px -12px rgba(2,6,23,.8);}' +
+      '#fridgeZoneMap.fz-3d .fz-room-temp .fz-block .fz-block-count{background:linear-gradient(180deg,#FCD34D,#D97706);color:#fff;}' +
+      '#fridgeZoneMap.fz-3d .fz-room-temp .fz-block .fz-block-count[data-empty=\"1\"]{background:rgba(120,72,15,.35);color:#FDE68A;}' +
+      /* 김치냉장고 패널 — 어두운 김치 톤 */
+      '#fridgeZoneMap.fz-3d .fz-kimchi-panel{border-radius:22px;padding:12px;border:1px solid rgba(251,146,60,.42);' +
+        'background:linear-gradient(160deg,rgba(74,42,32,.92) 0%,rgba(44,26,22,.94) 55%,rgba(30,18,16,.95) 100%);' +
+        'box-shadow:0 22px 34px -20px rgba(2,6,23,.8),inset 0 2px 0 rgba(255,255,255,.14),inset 0 -3px 0 rgba(0,0,0,.4);}' +
+      '#fridgeZoneMap.fz-3d .fz-kimchi-panel .fz-comp-title{color:#FED7AA !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-map-caption{color:#A9BDD6;}' +
+      '#fridgeZoneMap.fz-3d .fz-mode-row .fz-mode-btn{background:rgba(15,23,42,.55);border-color:rgba(148,163,184,.35);color:#CBD5E1;}' +
+      '#fridgeZoneMap.fz-3d .fz-mode-row .fz-mode-btn.active{background:#3B82F6;border-color:#3B82F6;color:#fff;}';
     document.head.appendChild(st);
   }
 

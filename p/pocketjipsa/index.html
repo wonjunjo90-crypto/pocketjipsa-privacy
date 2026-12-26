@@ -2640,9 +2640,132 @@ body { overscroll-behavior-x: none; }
   max-width: 100%; min-width: 0; overscroll-behavior-x: contain;
 }
 </style>
+<style id="btnKeyStyle">
+/* ==========================================================================
+   🎨 2026-12-27 — 앱 전체 버튼 표면 통일 + 눌리는 키감(입체 하단 그림자 · 80ms 쏙)
+   · 비활성 기본 버튼도 배경·테두리가 있어 맨글자처럼 보이지 않는다
+   · 활성/강조는 선명한 대비 + 일관된 라운드(알약 999px · 시트·폼 12px)
+   ========================================================================== */
+:root {
+  --btn-face: #f4f6f9;
+  --btn-edge: #d5dde6;
+  --btn-key-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+  --btn-key-shadow-strong: 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+.pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn,
+.add-btn, .cal-add-mini, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn,
+.fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-tab, #editHubNamesBtn, .hub-all-menu-btn, .hub-all-card,
+.qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn {
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 80ms ease-out,
+              background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+/* ── 기본(비활성) 버튼 표면 ── */
+.pill-chip, .seg-btn, .btn-soft, .btn-danger, .ghost-btn, .cal-add-mini,
+.fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: var(--btn-key-shadow);
+}
+.pill-chip, .chip, .ghost-btn, .cal-add-mini, .fz-zoom-close, .fz-zi-media, .fz-move-chip { border-radius: 999px; }
+/* 시트·폼 실행 버튼은 12px 라운드 (seg-btn은 폼 세그먼트) */
+.btn-soft, .btn-danger, .btn-primary { border-radius: 12px; }
+.seg-btn { border-radius: 12px; }
+#whoSeg .seg-btn, #whoSeg #whoAddBtn { border-radius: 999px; }
+.hero-help-btn, .tab-help-btn {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  color: var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: var(--btn-key-shadow);
+}
+.hero-help-btn { background: rgb(255 255 255 / .82) !important; border-color: #D2E3DB !important; color: #39534A !important; }
+/* ── 활성·강조 — 진한 대비 + 더 짙은 하단 그림자 ── */
+.btn-primary, .seg-btn.active, .pill-chip.active, .chip.active, .cat-chip.active,
+.fz-zoom-add, .add-btn, .hub-tab.active, .fz-zi-btn.move.on {
+  box-shadow: var(--btn-key-shadow-strong);
+}
+.btn-primary { border: 1px solid transparent; }
+.seg-btn.active, .pill-chip.active, .chip.active { border-color: transparent; }
+.btn-soft.accent { background: #E6F4EC; border-color: #BFE0CD; color: var(--green); box-shadow: var(--btn-key-shadow); }
+.btn-soft.danger, .btn-danger { color: var(--red); }
+.btn-danger.confirming { background: var(--red); border-color: var(--red); color: #fff; box-shadow: var(--btn-key-shadow-strong); }
+.fz-zi-btn.consume { border-color: rgb(37 99 235 / .45); color: var(--accent); }
+.fz-zi-btn.move.on { border-color: var(--accent); }
+.cal-add-mini { height: 32px; }
+#editHubNamesBtn {
+  background: var(--btn-face) !important;
+  border: 1px solid var(--btn-edge) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--btn-key-shadow);
+}
+#hubNav .hub-tab { box-shadow: var(--btn-key-shadow); }
+#hubNav .hub-tab.active { box-shadow: var(--btn-key-shadow-strong); }
+.hub-tabs-wrap { display: flex; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; }
+.hub-tabs-wrap .hub-nav { flex: 1 1 auto; min-width: 0; }
+.hub-all-menu-btn {
+  flex: 0 0 auto; appearance: none; height: 44px; padding: 0 12px; margin: 4px 0 6px;
+  border-radius: 999px; border: 1px solid var(--btn-edge); background: var(--btn-face); color: var(--ink);
+  font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  box-shadow: var(--btn-key-shadow);
+}
+/* ── 눌리는 키감: 80ms 쏙 들어가기 ── */
+.pill-chip:active:not(.tab-longpress-lift), .seg-btn:active, .btn-soft:active, .btn-primary:active, .btn-danger:active,
+.ghost-btn:active, .hero-help-btn:active, .tab-help-btn:active, .add-btn:active, .cal-add-mini:active,
+.fz-zoom-add:active, .fz-zoom-list:active, .fz-zoom-rename:active, .fz-zoom-close:active, .fz-zi-btn:active,
+.fz-zi-media:active, .fz-move-chip:active, .chip:active, .cat-chip:active, .hub-tab:active:not(.tab-longpress-lift),
+#editHubNamesBtn:active, .hub-all-menu-btn:active, .hub-all-card:active, .qr-chip:active, .qr-q-opt:active,
+.qr-method-chip:active, .vi-bar-btn:active,
+.pill-chip.is-pressed, .seg-btn.is-pressed, .btn-soft.is-pressed, .btn-primary.is-pressed, .btn-danger.is-pressed,
+.ghost-btn.is-pressed, .hero-help-btn.is-pressed, .tab-help-btn.is-pressed, .add-btn.is-pressed, .cal-add-mini.is-pressed,
+.fz-zoom-add.is-pressed, .fz-zoom-list.is-pressed, .fz-zoom-rename.is-pressed, .fz-zoom-close.is-pressed, .fz-zi-btn.is-pressed,
+.fz-zi-media.is-pressed, .fz-move-chip.is-pressed, .chip.is-pressed, .cat-chip.is-pressed, .hub-tab.is-pressed:not(.tab-longpress-lift),
+#editHubNamesBtn.is-pressed, .hub-all-menu-btn.is-pressed, .hub-all-card.is-pressed, .qr-chip.is-pressed, .qr-q-opt.is-pressed,
+.qr-method-chip.is-pressed, .vi-bar-btn.is-pressed {
+  transform: translateY(1.5px) scale(0.965);
+  box-shadow: 0 0 0 transparent;
+  filter: brightness(0.94);
+}
+/* ── ☰ 전체 메뉴 그리드 시트 ── */
+.hub-all-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hub-all-grid > .hub-all-card { min-width: 0; }
+.hub-all-card {
+  appearance: none; width: 100%; min-height: 82px; padding: 10px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 16px; border: 1px solid var(--btn-edge); background: var(--btn-face); color: var(--ink);
+  font-family: inherit; font-size: 12.5px; font-weight: 800; text-align: center; cursor: pointer;
+  box-shadow: var(--btn-key-shadow);
+}
+.hub-all-card.active { background: #E6F4EC; border-color: #BFE0CD; color: #1C6B49; box-shadow: var(--btn-key-shadow-strong); }
+.hub-all-lbl { display: block; line-height: 1.25; word-break: keep-all; white-space: normal; max-width: 100%; }
+.hub-all-on { display: inline-block; font-size: 10px; font-weight: 800; color: #1C6B49; background: #fff; border-radius: 999px; padding: 1px 6px; }
+/* ── 📸 성적표 미리보기 모달 ── */
+#houseReportPreviewImg { max-height: 58vh; object-fit: contain; }
+/* ── 연말정산 연도 컨트롤 ── */
+#taxYearPills { align-items: center; }
+#taxYearPills .tax-year-nav { padding: 0 10px; min-width: 34px; font-weight: 800; }
+/* ── 🖼️ 기본 4도어 3D 냉장고 이미지 맵(시안 그대로) + 투명 히트박스·실시간 배지 ── */
+.fz-imgwrap { position: relative; width: 100%; border-radius: 22px; overflow: hidden; background: #0d1522; line-height: 0; box-shadow: 0 18px 36px -18px rgba(2, 6, 23, .72); }
+.fz-imgbase { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.fz-img-hit { position: absolute; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; border-radius: 10px; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; transition: box-shadow 80ms ease-out, background-color 80ms ease-out; }
+.fz-img-hit:active { background: rgba(59, 130, 246, .14); box-shadow: 0 0 0 1.5px rgba(59, 130, 246, .72), 0 0 14px rgba(59, 130, 246, .45); }
+.fz-img-hit.fz-img-sel { box-shadow: 0 0 0 1.5px #3b82f6, 0 0 14px rgba(59, 130, 246, .55); background: rgba(59, 130, 246, .1); }
+.fz-img-badge { position: absolute; transform: translate(-50%, -50%); width: 5.3%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(180deg, #44556b, #2c3a4d); color: #CBD5E1; font-family: var(--font-num, system-ui); font-size: clamp(8px, 2.6vw, 14px); font-weight: 800; line-height: 1; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.fz-img-badge.on { background: linear-gradient(180deg, #60A5FA, #2563EB); color: #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, .5), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.fz-img-badge.fz-tone-amber.on { background: linear-gradient(180deg, #FBBF24, #D97706); box-shadow: 0 2px 6px rgba(217, 119, 6, .5), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.fz-img-eggtxt { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #FDE68A; font-size: clamp(6.5px, 1.95vw, 11px); font-weight: 800; line-height: 1; pointer-events: none; z-index: 3; white-space: nowrap; }
+.fz-img-capline { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; z-index: 4; pointer-events: none; color: #B7C7DA; font-size: clamp(6.5px, 1.95vw, 11px); font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.fz-img-capbtn { pointer-events: auto; appearance: none; border: 0; background: transparent; padding: 2px 1px; margin: 0; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: 1; white-space: nowrap; cursor: pointer; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
+.fz-img-capbtn:active { background: rgba(59, 130, 246, .28); color: #fff; }
+</style>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
+  <div class="hub-tabs-wrap">
   <nav class="hub-nav" id="hubNav" aria-label="포켓집사 메뉴">
     <button type="button" class="hub-tab active" data-hub="ledger">📒 가계부</button>
     <button type="button" class="hub-tab" data-hub="fridge">🧊 냉장·식재료</button>
@@ -2659,6 +2782,8 @@ body { overscroll-behavior-x: none; }
     <button type="button" class="hub-tab" id="smartAlertBellBtn" style="padding:7px 10px;" title="오늘의 자동 알림"><span data-uic="tab_alerts" data-uic-size="18"></span> <span id="smartAlertBadge" style="font-size:11px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--red);color:#fff;margin-left:2px;display:none;">0</span></button>
     <button type="button" class="hub-tab" id="editHubNamesBtn" title="메뉴 이름·이모지·순서·구성원 이름 편집">⚙️ 메뉴 편집</button>
   </nav>
+  <button type="button" id="hubAllMenuBtn" class="hub-all-menu-btn" aria-haspopup="dialog" aria-controls="hubAllMenuBackdrop" title="전체 메뉴 한눈에 보기">☰ 전체</button>
+  </div>
   <div id="smartAlertPanel" style="display:none;margin-bottom:12px;"></div>
   <!-- 🎂 생일 당일 헤더 배너 (치즈 태비 생일 고양이와 함께 표시) -->
   <div id="heroBdayBanner" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#FFE7F0,#FFF3D6);border:1px solid #FFD0E0;color:#8A3B5C;font-size:14px;font-weight:800;text-align:center;box-shadow:0 4px 12px rgb(0 0 0 / .06);"></div>
@@ -2727,9 +2852,12 @@ body { overscroll-behavior-x: none; }
       </div>
     </div>
 
-    <button type="button" id="openNotificationLedgerBtn" style="appearance:none;width:100%;margin-top:10px;border:1px solid #D2E4DC;background:#ECF5F1;color:#17231D;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <span>🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;">설정 ▸</span>
-    </button>
+    <div style="display:flex;gap:6px;margin-top:10px;align-items:stretch;">
+      <button type="button" id="openNotificationLedgerBtn" style="appearance:none;flex:1;min-width:0;border:1px solid #D2E4DC;background:#ECF5F1;color:#17231D;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 0 rgba(15,23,42,.08);">
+        <span>🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;">설정 ▸</span>
+      </button>
+      <button type="button" id="openHouseReportBtn" class="btn-soft accent" title="이번 달 살림 성적표 이미지로 저장·공유" style="flex:0 0 auto;min-height:40px;padding:0 12px;font-size:12px;font-weight:800;border-radius:12px;white-space:nowrap;">📸 성적표 공유</button>
+    </div>
   </div>
 
   <!-- 📌 오늘 챙길 일 — 오늘 당장 챙길 항목만 최대 4개 가로 스크롤 칩 -->
@@ -3213,7 +3341,7 @@ body { overscroll-behavior-x: none; }
         <div style="font-size:11.5px;color:var(--quiet);margin-top:8px;line-height:1.45;" id="efundBreakdown">
           설·추석 등 명절 용돈·선물 지출을 1년 동안 나눠 모아요 (연간 목표는 아래에서 조정)
         </div>
-        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 2027년 월별 달성 현황 (성공 · 실패 · 대기)</div><div id="efundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="efundMonthGridLabel">2027년 월별 달성 현황 (성공 · 실패 · 대기)</span></div><div id="efundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
         <div class="inline-form" style="margin-top:8px;align-items:center;">
           <input class="input" id="efundMonthlyInput" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="명절 월 적립액 (원)" style="flex:1;min-width:120px;height:38px;">
           <button type="button" class="seg-btn active" id="saveEfundMonthlyBtn" style="width:88px;height:38px;font-size:12px;">월 금액 저장</button>
@@ -3267,7 +3395,7 @@ body { overscroll-behavior-x: none; }
         <div style="font-size:11.5px;color:var(--quiet);margin-top:8px;line-height:1.45;" id="bfundBreakdown">
           가족 생신 선물·용돈 지출을 1년 동안 나눠 모아요 (연간 목표는 아래에서 조정)
         </div>
-        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 2027년 월별 달성 현황 (성공 · 실패 · 대기)</div><div id="bfundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="bfundMonthGridLabel">2027년 월별 달성 현황 (성공 · 실패 · 대기)</span></div><div id="bfundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
         <div class="inline-form" style="margin-top:8px;align-items:center;">
           <input class="input" id="bfundMonthlyInput" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="생신 월 적립액 (원)" style="flex:1;min-width:120px;height:38px;">
           <button type="button" class="seg-btn active" id="saveBfundMonthlyBtn" style="width:88px;height:38px;font-size:12px;">월 금액 저장</button>
@@ -3677,9 +3805,17 @@ body { overscroll-behavior-x: none; }
           <div style="font-size:11.5px;opacity:.82;margin-top:3px;" id="taxHeroSub">가계부 + 보험 + 원천징수영수증 → 예상 환급액 (참고용 모의 계산)</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="tax" title="연말정산 사용법 다시 보기" aria-label="연말정산 사용법 다시 보기">❓ 사용법</button>
-        <div style="display:flex;gap:6px;" id="taxYearPills">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;" id="taxYearPills" role="group" aria-label="연말정산 연도 선택">
+          <button type="button" class="pill-chip tax-year-nav" id="taxYearPrev" data-tyear-nav="-1" aria-label="이전 연도">◀</button>
           <button type="button" class="pill-chip active" data-tyear="2026">2026년</button>
-          <button type="button" class="pill-chip" data-tyear="2027">2027년</button>
+          <button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>
+        </div>
+      </div>
+      <div id="taxQuickSalaryBar" style="display:none;flex-direction:column;gap:6px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgb(255 255 255 / .72);border:1px solid #D2E3DB;">
+        <div id="taxQuickSalaryWho" style="font-size:12px;font-weight:800;color:#1E5B46;">👨 원준 · 세전 연봉 바로 입력</div>
+        <div style="display:flex;gap:6px;align-items:stretch;">
+          <input class="input" id="taxQuickSalaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="만원 단위 또는 원 (예: 5200 또는 52,000,000원)" aria-label="세전 연봉 입력" style="flex:1;min-width:0;height:42px;font-size:13.5px;">
+          <button type="button" class="btn-primary" id="taxQuickSalaryApply" style="flex:0 0 auto;width:auto;height:42px;padding:0 16px;font-size:13.5px;">계산</button>
         </div>
       </div>
       <div id="taxOwnerBadge" style="font-size:11.5px;opacity:.85;margin-top:8px;">⚠️ 참고용 모의 계산입니다 — 국세청 공식 신고·대행이 아니에요. 주민등록번호·홈택스 인증서·공공기관 연동 없이 이 기기 안에서만 계산해요.<br>원천징수영수증·급여명세서는 0원으로 읽고, 가계부 수입에는 세후 실수령액만 기록해요.</div>
@@ -4587,6 +4723,39 @@ body { overscroll-behavior-x: none; }
       </div>
     </div>
   </div>
+<!-- ☰ 전체 메뉴 그리드 시트 (2026-12-27) -->
+  <div class="sheet-backdrop" id="hubAllMenuBackdrop" role="dialog" aria-modal="true" aria-labelledby="hubAllMenuTitle" style="z-index:135;">
+    <div class="sheet" style="max-width:460px;">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 class="sheet-title" id="hubAllMenuTitle">☰ 전체 메뉴</h3>
+        <button type="button" class="btn-soft" id="closeHubAllMenuBtn" style="flex:0 0 auto;height:36px;padding:0 12px;font-size:12px;">닫기</button>
+      </div>
+      <div class="hub-all-grid" id="hubAllMenuGrid" role="list" aria-label="포켓집사 탭 전체 메뉴"></div>
+      <button type="button" class="btn-soft" id="hubAllMenuEditBtn" style="height:44px;font-size:13px;">⚙️ 메뉴 편집</button>
+    </div>
+  </div>
+
+  <!-- 📸 이번 달 살림 성적표 미리보기 · 저장 · 공유 (2026-12-27) -->
+  <div class="sheet-backdrop" id="houseReportBackdrop" role="dialog" aria-modal="true" aria-labelledby="houseReportTitle" style="z-index:150;">
+    <div class="sheet" style="max-width:440px;">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 class="sheet-title" id="houseReportTitle">📸 이번 달 살림 성적표</h3>
+        <span class="section-meta" id="houseReportMonthLabel"></span>
+      </div>
+      <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--fill);display:flex;justify-content:center;">
+        <img id="houseReportPreviewImg" alt="이번 달 살림 성적표 미리보기" style="display:block;width:100%;height:auto;">
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-soft" id="closeHouseReportBtn" style="flex:1 1 0;min-width:0;height:46px;">닫기</button>
+        <button type="button" class="btn-soft accent" id="saveHouseReportBtn" style="flex:1 1 0;min-width:0;height:46px;">💾 저장</button>
+        <button type="button" class="btn-primary" id="shareHouseReportBtn" style="flex:1 1 0;min-width:0;">📤 공유</button>
+      </div>
+      <div id="houseReportHint" style="font-size:11.5px;color:var(--quiet);line-height:1.5;">이미지로 저장하거나 카카오톡·문자·가족에게 바로 공유할 수 있어요.</div>
+    </div>
+  </div>
+
 <!-- 🛒 최저가 찾기 선택 팝업 (AI 비용 0원 — 네이버 쇼핑/쿠팡 가격낮은순) -->
   <div class="sheet-backdrop" id="lowestPriceBackdrop" style="z-index:660;">
     <div class="sheet" style="max-width:400px;">
@@ -8794,7 +8963,7 @@ body { overscroll-behavior-x: none; }
     const km = kimchiOn === undefined ? getFridgeKimchiOn() : !!kimchiOn;
     let slots;
     if (t === 'sidemount') slots = ['freezer', 'freezer_door', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_door_r'];
-    else if (t === 'twodoor') slots = fl ? ['fridge_shelf_top', 'fridge_veg', 'fridge_door', 'freezer'] : ['freezer', 'fridge_shelf_top', 'fridge_veg', 'fridge_door'];
+    else if (t === 'twodoor') slots = fl ? ['fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_door', 'freezer', 'freezer_door'] : ['freezer', 'freezer_door', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_door'];
     else if (t === 'minidoor') slots = ['freezer', 'fridge_shelf_top', 'fridge_veg', 'fridge_door'];
     else slots = ['fridge_door_l', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_egg', 'fridge_door_r', 'freezer', 'freezer_door', 'custom_zone', 'custom_door'];
     if (km) slots = slots.concat(fridgeKimchiSlots(getFridgeKimchiForm()));
@@ -8933,7 +9102,8 @@ body { overscroll-behavior-x: none; }
       const ic = (hasEmoji || modeInfo) ? '' : `<span class="fz-block-ic" aria-hidden="true">${def.icon || '📍'}</span>`;
       const shownLabel = modeInfo && !hasEmoji ? (modeInfo.icon + ' ' + label) : label;
       const kindCls = 'fz-kind-' + fridgeSlotKind(slot);
-      const cls = ['fz-block', kindCls].concat(modeInfo ? ['fz-mode-' + mode] : []).concat(extraCls ? extraCls.split(' ') : []).join(' ');
+      const cls = ['fz-block', kindCls].concat(modeInfo ? ['fz-mode-' + mode] : []).concat(extraCls ? extraCls.split(' ') : [])
+        .concat((slot === fridgeZoomSlot || slot === fridgeSlotFilter) ? ['fz-slot-on'] : []).join(' ');
       const block = `<button type="button" class="${cls}" data-fz-slot="${slot}"${mode ? ` data-fz-mode="${mode}"` : ''} aria-label="${esc(label)} ${items.length}개${modeInfo ? ' · ' + modeInfo.label + ' 모드' : ''}">
         ${ic}<span class="fz-block-name" data-fz-name="${slot}">${esc(shownLabel)}</span><span class="fz-block-count" data-fz-count="${slot}"${items.length ? '' : ' data-empty="1"'}>${items.length}</span>
       </button>`;
@@ -8944,8 +9114,43 @@ body { overscroll-behavior-x: none; }
     }
 
     let html = '';
+    let useImgMap = false;
+    // 🖼️ 시안 이미지 맵 공용 헬퍼 (기본 상태: 4도어 · 양문형 · 2도어)
+    const cOf = (s) => (itemsBySlot[s] || []).length;
+    const imgHit = (slot, st) => {
+      const sel = (slot === fridgeZoomSlot || slot === fridgeSlotFilter) ? ' fz-img-sel' : '';
+      return `<button type="button" class="fz-img-hit${sel}" style="${st}" data-fz-slot="${slot}" aria-label="${esc(fridgeSlotLabel(slot))} ${cOf(slot)}개"></button>`;
+    };
+    const imgBadge = (slot, st, tone, w) => {
+      const n = cOf(slot);
+      return `<span class="fz-img-badge${n ? ' on' : ''}${tone ? ' ' + tone : ''}" style="${st}${w ? 'width:' + w + ';' : ''}" data-fz-badge="${slot}" data-empty="${n ? '0' : '1'}">${n}</span>`;
+    };
+    const L3i = (window.WooriFridge3D && typeof window.WooriFridge3D.read === 'function') ? window.WooriFridge3D.read() : { main: 0, door: 0, freezer: 0, drawer: 0 };
+    const hasCustom3d = !!(L3i.main || L3i.door || L3i.freezer || L3i.drawer);
     if (type === 'sidemount') {
-      html = `<div class="fz-fridge-unit"><div class="fz-shell">
+      useImgMap = !kimchiOn && !hasCustom3d;
+      if (useImgMap) {
+        // 🖼️ 양문형 기본 — 시안 이미지(fridge-sbs-v2.png 636×684) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="sidemount">
+          <img class="fz-imgbase" src="assets/fridge-sbs-v2.png" alt="우리집 양문형 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
+          ${imgHit('freezer', 'left:24.53%;top:25.29%;width:22.64%;height:35.53%;')}
+          ${imgHit('freezer_door', 'left:24.53%;top:62.28%;width:22.64%;height:20.76%;')}
+          ${imgHit('fridge_shelf_top', 'left:50.63%;top:25.29%;width:24.53%;height:16.52%;')}
+          ${imgHit('fridge_shelf_mid', 'left:50.63%;top:42.11%;width:24.53%;height:18.71%;')}
+          ${imgHit('fridge_veg', 'left:50.63%;top:62.28%;width:24.53%;height:20.76%;')}
+          ${imgHit('fridge_door_r', 'left:76.10%;top:5.56%;width:21.38%;height:81.14%;')}
+          ${imgHit('room_temp', 'left:23.27%;top:88.3%;width:52.36%;height:9.94%;border-radius:12px;')}
+          ${imgBadge('freezer', 'left:36.64%;top:38.89%;', '', '5.8%')}
+          ${imgBadge('freezer', 'left:36.71%;top:57.40%;', '', '5.8%')}
+          ${imgBadge('freezer_door', 'left:36.79%;top:79.24%;', '', '5.8%')}
+          ${imgBadge('fridge_shelf_top', 'left:62.03%;top:38.89%;', '', '5.8%')}
+          ${imgBadge('fridge_shelf_mid', 'left:62.06%;top:57.40%;', '', '5.8%')}
+          ${imgBadge('fridge_veg', 'left:62.04%;top:77.37%;', '', '5.8%')}
+          ${imgBadge('fridge_door_r', 'left:83.65%;top:45.47%;', '', '5.8%')}
+          ${imgBadge('room_temp', 'left:69.86%;top:93.27%;', 'fz-tone-amber', '5.8%')}
+        </div></div>`;
+      } else {
+        html = `<div class="fz-fridge-unit"><div class="fz-shell">
         <div class="fz-side-grid">
           <div class="fz-comp fz-comp-freezer">
             <div class="fz-comp-head">❄️ 냉동실</div>
@@ -8963,22 +9168,45 @@ body { overscroll-behavior-x: none; }
           </div>
         </div>
       </div></div>`;
+      }
     } else if (type === 'twodoor') {
-      const freezerPart = `<div class="fz-comp fz-comp-freezer fz-2d-freezer">
+      useImgMap = !kimchiOn && !hasCustom3d && !flip;
+      if (useImgMap) {
+        // 🖼️ 2도어 기본 — 시안 이미지(fridge-2door-v2.png 552×876) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="twodoor">
+          <img class="fz-imgbase" src="assets/fridge-2door-v2.png" alt="우리집 2도어 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
+          ${imgHit('freezer', 'left:1.09%;top:12.79%;width:64.86%;height:8.68%;')}
+          ${imgHit('freezer_door', 'left:1.09%;top:21.92%;width:64.86%;height:10.62%;')}
+          ${imgHit('fridge_shelf_top', 'left:1.09%;top:44.52%;width:64.86%;height:7.65%;')}
+          ${imgHit('fridge_shelf_mid', 'left:1.09%;top:52.74%;width:64.86%;height:9.36%;')}
+          ${imgHit('fridge_veg', 'left:1.09%;top:62.56%;width:64.86%;height:9.36%;')}
+          ${imgHit('fridge_door', 'left:1.09%;top:73.06%;width:64.86%;height:9.70%;')}
+          ${imgHit('room_temp', 'left:1.09%;top:90.75%;width:65.58%;height:8.79%;border-radius:12px;')}
+          ${imgBadge('freezer', 'left:55.71%;top:16.78%;', '', '6.5%')}
+          ${imgBadge('freezer_door', 'left:55.71%;top:26.71%;', '', '6.5%')}
+          ${imgBadge('fridge_shelf_top', 'left:55.71%;top:48.34%;', '', '6.5%')}
+          ${imgBadge('fridge_shelf_mid', 'left:55.71%;top:58.22%;', '', '6.5%')}
+          ${imgBadge('fridge_veg', 'left:55.72%;top:68.15%;', '', '6.5%')}
+          ${imgBadge('fridge_door', 'left:55.71%;top:77.97%;', '', '6.5%')}
+          ${imgBadge('room_temp', 'left:59.02%;top:95.03%;', 'fz-tone-amber', '6.5%')}
+        </div></div>`;
+      } else {
+        const freezerPart = `<div class="fz-comp fz-comp-freezer fz-2d-freezer">
           <div class="fz-comp-head">❄️ 냉동실</div>
           <div class="fz-shelves">${blockHtml('freezer', 'fz-row-block')}</div>
         </div>`;
-      const fridgePart = `<div class="fz-comp">
+        const fridgePart = `<div class="fz-comp">
           <div class="fz-comp-head">🧊 냉장실</div>
           <div class="fz-shelves">${blockHtml('fridge_shelf_top', 'fz-row-block')}${blockHtml('fridge_veg', 'fz-row-block fz-drawer-block')}</div>
           ${blockHtml('fridge_door', 'fz-row-block fz-door-block')}
         </div>`;
-      html = `<div class="fz-fridge-unit"><div class="fz-shell">
-        <div class="fz-2d-grid ${flip ? 'fz-2d-flip' : 'fz-2d-normal'}">
-          ${flip ? fridgePart + freezerPart : freezerPart + fridgePart}
+        html = `<div class="fz-fridge-unit"><div class="fz-shell">
+          <div class="fz-2d-grid ${flip ? 'fz-2d-flip' : 'fz-2d-normal'}">
+            ${flip ? fridgePart + freezerPart : freezerPart + fridgePart}
+          </div>
         </div>
-      </div>
-      <div class="fz-map-caption" id="fridgeMapCaption">${flip ? '위 냉장실 · 아래 냉동실' : '위 냉동실 · 아래 냉장실'}</div></div>`;
+        <div class="fz-map-caption" id="fridgeMapCaption">${flip ? '위 냉장실 · 아래 냉동실' : '위 냉동실 · 아래 냉장실'}</div></div>`;
+      }
     } else if (type === 'minidoor') {
       html = `<div class="fz-fridge-unit"><div class="fz-mini-wrap"><div class="fz-shell fz-shell-mini">
         <div class="fz-mini-freezer">
@@ -8992,7 +9220,33 @@ body { overscroll-behavior-x: none; }
         </div>
       </div></div></div>`;
     } else {
-      html = `<div class="fz-fridge-unit"><div class="fz-shell">
+      useImgMap = !kimchiOn && !hasCustom3d;
+      if (useImgMap) {
+        // 🖼️ 기본 4도어 — 시안 이미지(fridge-4door-v2.png) 그대로 + 투명 히트박스·실시간 개수 배지 (2026-12-27)
+        const capline = (aSlot, bSlot, st) => `<div class="fz-img-capline" style="${st}"><button type="button" class="fz-img-capbtn" data-fz-slot="${aSlot}" aria-label="${esc(fridgeSlotLabel(aSlot))} ${cOf(aSlot)}개">선반·서랍 ${cOf(aSlot)}</button><span>·</span><button type="button" class="fz-img-capbtn" data-fz-slot="${bSlot}" aria-label="${esc(fridgeSlotLabel(bSlot))} ${cOf(bSlot)}개">문짝 ${cOf(bSlot)}</button></div>`;
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1">
+          <img class="fz-imgbase" src="assets/fridge-4door-v2.png" alt="우리집 4도어 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
+          ${imgHit('fridge_door_l', 'left:4.22%;top:8.33%;width:21.75%;height:43%;')}
+          ${imgHit('fridge_door_r', 'left:74.03%;top:8.33%;width:19.16%;height:43%;')}
+          ${imgHit('fridge_shelf_top', 'left:28.57%;top:13.33%;width:43.83%;height:10%;')}
+          ${imgHit('fridge_shelf_mid', 'left:28.57%;top:23.67%;width:43.83%;height:11%;')}
+          ${imgHit('fridge_veg', 'left:28.57%;top:37.33%;width:43.83%;height:11.83%;')}
+          ${imgHit('freezer', 'left:26.95%;top:53.33%;width:20.45%;height:30%;')}
+          ${imgHit('custom_zone', 'left:51.62%;top:53.33%;width:20.45%;height:30%;')}
+          ${imgHit('room_temp', 'left:25%;top:88.5%;width:49.68%;height:9.5%;border-radius:12px;')}
+          ${imgHit('fridge_egg', 'left:51.95%;top:41.33%;width:11.36%;height:4%;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(251,191,36,.38);')}
+          <span class="fz-img-eggtxt" style="left:51.95%;top:41.33%;width:11.36%;height:4%;" aria-hidden="true">🥚 ${cOf('fridge_egg')}</span>
+          ${imgBadge('fridge_door_l', 'left:16.56%;top:35.83%;', '')}
+          ${imgBadge('fridge_shelf_top', 'left:66.72%;top:18%;', '')}
+          ${imgBadge('fridge_shelf_mid', 'left:66.72%;top:30.17%;', '')}
+          ${imgBadge('fridge_veg', 'left:66.72%;top:43.83%;', '')}
+          ${imgBadge('fridge_door_r', 'left:82.47%;top:36%;', '')}
+          ${imgBadge('room_temp', 'left:69.16%;top:93%;', 'fz-tone-amber')}
+          ${capline('freezer', 'freezer_door', 'left:28.25%;top:71.3%;width:18.5%;height:3.7%;')}
+          ${capline('custom_zone', 'custom_door', 'left:52.92%;top:71.3%;width:18.5%;height:3.7%;')}
+        </div></div>`;
+      } else {
+        html = `<div class="fz-fridge-unit"><div class="fz-shell">
         <div class="fz-4d-top">
           <div class="fz-door fz-door-l">${blockHtml('fridge_door_l', 'fz-door-block')}</div>
           <div class="fz-comp">
@@ -9003,6 +9257,7 @@ body { overscroll-behavior-x: none; }
           <div class="fz-door fz-door-r">${blockHtml('fridge_door_r', 'fz-door-block')}</div>
         </div>
         <div class="fz-4d-bottom">
+          <div class="fz-bdoor fz-bdoor-l" aria-hidden="true"><span>❄️<br>냉동<br>문짝</span></div>
           <div class="fz-comp fz-comp-freezer">
             <div class="fz-comp-head">❄️ 냉동실</div>
             <div class="fz-drawers">${blockHtml('freezer', 'fz-row-block fz-drawer-block')}${blockHtml('freezer_door', 'fz-row-block fz-drawer-block')}</div>
@@ -9011,8 +9266,10 @@ body { overscroll-behavior-x: none; }
             <div class="fz-comp-head">🌡️ 맞춤보관실</div>
             <div class="fz-drawers">${blockHtml('custom_zone', 'fz-row-block fz-drawer-block')}${blockHtml('custom_door', 'fz-row-block fz-drawer-block')}</div>
           </div>
+          <div class="fz-bdoor fz-bdoor-r" aria-hidden="true"><span>🌡️<br>맞춤<br>문짝</span></div>
         </div>
       </div></div>`;
+      }
     }
     if (kimchiOn) {
       const kslots = fridgeKimchiSlots(kimchiForm);
@@ -9028,11 +9285,13 @@ body { overscroll-behavior-x: none; }
         ${kimBody}
       </div>`;
     }
-    html += `<div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div>`;
+    if (!useImgMap) html += `<div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div>`;
     mapEl.innerHTML = html;
+    mapEl.classList.toggle('fz-3d', !useImgMap);
+    mapEl.classList.toggle('fz-imgmap-on', !!useImgMap);
 
-    // 🧊 3D 입체 단면 냉장고 도면 + 사용자가 +칸으로 추가한 맞춤 칸 삽입
-    if (window.WooriFridge3D) {
+    // 🧊 3D 입체 단면 냉장고 도면 + 사용자가 +칸으로 추가한 맞춤 칸 삽입 (이미지 맵일 때는 생략)
+    if (window.WooriFridge3D && !useImgMap) {
       try {
         window.WooriFridge3D.decorate(mapEl);
         window.WooriFridge3D.applyCustom(mapEl, (slot) => {
@@ -12823,6 +13082,8 @@ body { overscroll-behavior-x: none; }
 
   function renderParentsAndFund() {
     const targetYear = Math.max(2027, currentYear);
+    if ($('efundMonthGridLabel')) $('efundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황 (성공 · 실패 · 대기)';
+    if ($('bfundMonthGridLabel')) $('bfundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황 (성공 · 실패 · 대기)';
     const hm = getHolidayFundMonthly();
     setCommaVal($('efundMonthlyInput'), hm);
     const hGoal = hm <= 0 ? 0 : (hm === 116667 ? 1400000 : Math.max(1, hm * 12));
@@ -19795,7 +20056,9 @@ body { overscroll-behavior-x: none; }
     fixedBudgetBackdrop: () => { const b = document.getElementById('closeFixedBudgetBtn'); if (b) b.click(); else document.getElementById('fixedBudgetBackdrop').classList.remove('open'); }, // 🔁 고정비 설정
     saveBudgetBackdrop: () => { const b = document.getElementById('closeSaveBudgetBtn'); if (b) b.click(); else document.getElementById('saveBudgetBackdrop').classList.remove('open'); }, // 저축·예산 설정
     budgetPlannerBackdrop: () => { const b = document.getElementById('closeBudgetPlannerBtn'); if (b) b.click(); else document.getElementById('budgetPlannerBackdrop').classList.remove('open'); }, // 예산 플래너
-    lowestPriceBackdrop: () => { const b = document.getElementById('closeLowestPriceBtn'); if (b) b.click(); else document.getElementById('lowestPriceBackdrop').classList.remove('open'); } // 🛒 최저가 찾기 선택 팝업
+    lowestPriceBackdrop: () => { const b = document.getElementById('closeLowestPriceBtn'); if (b) b.click(); else document.getElementById('lowestPriceBackdrop').classList.remove('open'); }, // 🛒 최저가 찾기 선택 팝업
+    hubAllMenuBackdrop: () => closeHubAllMenu(),
+    houseReportBackdrop: () => closeHouseReport()
   };
 
   // 지금 보이는 것 중 "가장 위"에 열린 오버레이 한 개 (z-index 가 가장 큰 것, 같으면 DOM 에서 뒤에 있는 것)
@@ -21129,14 +21392,13 @@ body { overscroll-behavior-x: none; }
   if ($('addCardTargetBtn')) $('addCardTargetBtn').onclick = () => cardTargetEditModal(null);
 
   /* ---------- 🧾 연말정산 ---------- */
-  let taxSelectedYear = String(new Date().getFullYear()) === '2027' ? 2027 : 2026;
+  let taxSelectedYear = new Date().getFullYear();
   let taxDocWho = 'A';
   let taxDocPendingFile = null;
 
   function taxYearsList() {
-    const y = new Date().getFullYear();
-    const base = (y >= 2027) ? 2027 : 2026;
-    return [base, base + 1];
+    const yr = Number(taxSelectedYear) || new Date().getFullYear();
+    return [yr - 1, yr, yr + 1];
   }
 
   function taxInsuranceYear() {
@@ -21436,16 +21698,26 @@ body { overscroll-behavior-x: none; }
     if (!root) return;
     const yr = taxSelectedYear;
     const years = taxYearsList();
-    document.querySelectorAll('#taxYearPills [data-tyear]').forEach(b => {
-      const active = String(b.dataset.tyear) === String(yr);
-      b.classList.toggle('active', active);
-      b.style.background = active ? 'rgba(23,35,29,.12)' : 'transparent';
-      b.style.borderColor = active ? 'rgba(23,35,29,.35)' : 'rgba(23,35,29,.18)';
-      b.style.color = '#17231D';
-    });
+    const pillWrap = $('taxYearPills');
+    if (pillWrap) {
+      pillWrap.innerHTML =
+        `<button type="button" class="pill-chip tax-year-nav" id="taxYearPrev" data-tyear-nav="-1" aria-label="이전 연도">◀</button>` +
+        years.map(y => `<button type="button" class="pill-chip${y === yr ? ' active' : ''}" data-tyear="${y}" aria-pressed="${y === yr}">${y}년</button>`).join('') +
+        `<button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>`;
+    }
     const data = taxBuildInput(yr);
     const { yd, result, plan, names, input } = data;
     const names2 = names.map((n, i) => i === 0 ? P_A : P_B);
+
+    // 💰 연봉 바로 입력 바 — 세전 총급여가 아직 0원일 때만 표시
+    const quickBar = $('taxQuickSalaryBar');
+    if (quickBar) {
+      const qKey = taxDocWho === 'B' ? 'B' : 'A';
+      const qGross = Number(yd.gross && yd.gross[qKey]) || 0;
+      quickBar.style.display = qGross > 0 ? 'none' : 'flex';
+      const qWho = $('taxQuickSalaryWho');
+      if (qWho) qWho.textContent = (qKey === 'B' ? '👩 ' : '👨 ') + (qKey === 'B' ? P_B : P_A) + ' · 세전 연봉 바로 입력';
+    }
 
     // Hero
     const tot = result.totals;
@@ -21585,11 +21857,63 @@ body { overscroll-behavior-x: none; }
     }
   }
 
+  function parseQuickSalaryInput(raw) {
+    const s = String(raw || '').replace(/[,\s]/g, '');
+    const m = s.match(/(\d+(?:\.\d+)?)(억|만원|만|원)?/);
+    if (!m) return 0;
+    let n = Number(m[1]);
+    if (!(n > 0)) return 0;
+    const unit = m[2] || '';
+    if (unit === '억') n = n * 100000000;
+    else if (unit === '만원' || unit === '만') n = n * 10000;
+    else if (unit === '원') { /* 그대로 */ }
+    else if (n < 100000) n = n * 10000;
+    return Math.round(n);
+  }
+  function applyTaxQuickSalary() {
+    const Y = window.WooriYearend;
+    const inp = $('taxQuickSalaryInput');
+    if (!Y || !inp) return;
+    const key = taxDocWho === 'B' ? 'B' : 'A';
+    const nm = key === 'B' ? P_B : P_A;
+    const amt = parseQuickSalaryInput(inp.value);
+    if (!(amt >= 1000000 && amt <= 5000000000)) {
+      try { inp.focus(); } catch (e) {}
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('연봉을 숫자로 입력해 주세요 (예: 5200 = 5,200만 원)');
+      return;
+    }
+    const yr = taxSelectedYear;
+    const next = Y.getYearData(yr);
+    next.gross[key] = amt;
+    Y.saveYearData(yr, next);
+    inp.value = '';
+    renderTaxHub();
+    if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('🧾 ' + nm + ' ' + yr + '년 세전 총급여 ' + fmt(amt) + '원 저장 · 바로 계산했어요');
+  }
+
   function bindTaxHubUi() {
     const pills = $('taxYearPills');
     if (pills && !pills.dataset.bound) {
       pills.dataset.bound = '1';
-      pills.querySelectorAll('[data-tyear]').forEach(b => { b.onclick = () => { taxSelectedYear = Number(b.dataset.tyear); renderTaxHub(); }; });
+      pills.addEventListener('click', (e) => {
+        const navBtn = e.target && e.target.closest ? e.target.closest('[data-tyear-nav]') : null;
+        const yrBtn = e.target && e.target.closest ? e.target.closest('[data-tyear]') : null;
+        if (navBtn) {
+          const step = Number(navBtn.dataset.tyearNav) || 0;
+          const nextY = Math.max(2000, Math.min(2099, (Number(taxSelectedYear) || new Date().getFullYear()) + step));
+          if (nextY !== taxSelectedYear) { taxSelectedYear = nextY; renderTaxHub(); }
+        } else if (yrBtn) {
+          const y = Number(yrBtn.dataset.tyear);
+          if (y && y !== taxSelectedYear) { taxSelectedYear = y; renderTaxHub(); }
+        }
+      });
+    }
+    const qsApply = $('taxQuickSalaryApply');
+    if (qsApply && !qsApply.dataset.bound) { qsApply.dataset.bound = '1'; qsApply.onclick = applyTaxQuickSalary; }
+    const qsInput = $('taxQuickSalaryInput');
+    if (qsInput && !qsInput.dataset.bound) {
+      qsInput.dataset.bound = '1';
+      qsInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); applyTaxQuickSalary(); } };
     }
     const sb = $('taxSalaryEditBtn');
     if (sb && !sb.dataset.bound) { sb.dataset.bound = '1'; sb.onclick = () => taxPersonEditModal(taxDocWho === 'B' ? 'B' : 'A'); }
@@ -21737,6 +22061,289 @@ body { overscroll-behavior-x: none; }
   bindInterestUi();
 
   // AI 입력 모듈이 앱의 렌더링 함수와 현재 데이터를 사용할 수 있도록 공개한다.
+  /* ============================================================
+   * ☰ 전체 메뉴 그리드 · 📸 이번 달 살림 성적표 · 🎨 버튼 키감 (2026-12-27)
+   * ============================================================ */
+  function renderHubAllMenu() {
+    const grid = $('hubAllMenuGrid');
+    if (!grid) return;
+    const names = getHubNames();
+    const hidden = getHubHidden();
+    const order = getHubOrder();
+    const UC = window.WooriUiChips;
+    const keys = order.filter(k => k !== 'alerts' && HUB_VIEWS[k] && !hidden.includes(k));
+    grid.innerHTML = keys.map(k => {
+      const raw = names[k] || DEFAULT_HUB_NAMES[k] || k;
+      const part = splitHubEmojiTitle(raw, DEFAULT_HUB_NAMES[k]);
+      const iconKey = UC && typeof UC.tabIconKey === 'function' ? UC.tabIconKey(k) : 'zone_all';
+      const iconHtml = (UC && typeof UC.icon === 'function') ? UC.icon(iconKey, { size: 26 }) : '<span style="font-size:24px;line-height:1;">' + esc(part.emoji) + '</span>';
+      const on = k === activeHub;
+      return '<button type="button" class="hub-all-card' + (on ? ' active' : '') + '" data-hub-all="' + esc(k) + '" role="listitem" aria-current="' + (on ? 'page' : 'false') + '">' +
+        iconHtml + '<span class="hub-all-lbl">' + esc(part.title || raw) + '</span>' + (on ? '<span class="hub-all-on">지금 탭</span>' : '') + '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-hub-all]').forEach(b => {
+      b.onclick = () => { closeHubAllMenu(); switchHub(b.dataset.hubAll); };
+    });
+  }
+  function openHubAllMenu() {
+    renderHubAllMenu();
+    const bd = $('hubAllMenuBackdrop');
+    if (bd) bd.classList.add('open');
+  }
+  function closeHubAllMenu() {
+    const bd = $('hubAllMenuBackdrop');
+    if (bd) bd.classList.remove('open');
+  }
+
+  /* 📸 이번 달 살림 성적표 — Canvas 1080×1350 고해상도 PNG */
+  let lastHouseReport = null;
+  function houseReportSnapshot() {
+    const ym = ymStr(currentYear, currentMonth);
+    const all = loadAllTx();
+    const monthAll = all.filter(t => String(t.date || '').startsWith(ym));
+    const monthTx = monthAll.filter(t => txType(t) === '지출');
+    const monthFixedTx = monthTx.filter(t => txFixed(t));
+    const monthVarTx = monthTx.filter(t => !txFixed(t));
+    const total = monthTx.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const fixedSpent = monthFixedTx.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const varSpent = monthVarTx.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalInc = monthAll.filter(t => txType(t) === '수입').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalSave = monthAll.filter(t => txType(t) === '저축·투자').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const fixedInfo = getFixedBudgetInfo(all, currentYear, currentMonth);
+    const deductedFixed = Math.max(Number(fixedInfo.planned) || 0, fixedSpent);
+    const varBudget = Math.max(0, TOTAL_SPEND_BUDGET - deductedFixed);
+    const hasPlan = TOTAL_SPEND_BUDGET > 0 && varBudget > 0;
+    const budgetPct = hasPlan ? Math.round((varSpent / varBudget) * 100) : 0;
+    const remain = varBudget - varSpent;
+    let saveTarget = 0;
+    try { saveTarget = Number(getSaveTarget(ym)) || 0; } catch (e) {}
+    let fridgeActive = 0, fridgeConsumedMonth = 0, pantryActive = 0;
+    let wasteMonth = 0, wasteMonthCnt = 0;
+    try {
+      const fi = loadFridgeItems();
+      fridgeActive = fi.filter(x => x.status !== 'consumed' && x.status !== 'discarded' && x.status !== 'cleared').length;
+      fridgeConsumedMonth = fi.filter(x => x.status === 'consumed' && x.consumedYm === ym).length;
+    } catch (e) {}
+    try { pantryActive = loadPantryItems().filter(x => Number(x.qty == null ? 1 : x.qty) > 0).length; } catch (e) {}
+    try {
+      const wl = loadFridgeWasteLogs().filter(w => String(w.date || '').startsWith(ym));
+      wasteMonthCnt = wl.length;
+      wasteMonth = wl.reduce((s, w) => s + Number(w.price || 0), 0);
+    } catch (e) {}
+    const mood = ledgerMoodLevelOf(varBudget, varSpent);
+    return { ym, year: currentYear, month: currentMonth, total, fixedSpent, varSpent, totalInc, totalSave,
+      varBudget, hasPlan, budgetPct, remain, saveTarget, fridgeActive, fridgeConsumedMonth, pantryActive,
+      wasteMonth, wasteMonthCnt, mood, moodLabel: (LEDGER_MOODS[mood] && LEDGER_MOODS[mood].label) || '' };
+  }
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  function drawHouseReportCanvas(s) {
+    const W = 1080, H = 1350;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const won = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원';
+    const F = "Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif";
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#E5F4EC'); bg.addColorStop(0.5, '#F9FCFA'); bg.addColorStop(1, '#E3F1EA');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(31,122,92,.08)'; ctx.beginPath(); ctx.arc(980, 130, 240, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(62,134,204,.08)'; ctx.beginPath(); ctx.arc(90, 1220, 280, 0, Math.PI * 2); ctx.fill();
+    const card = (x, y, w, h, r) => {
+      ctx.save(); ctx.shadowColor = 'rgba(30,70,55,.14)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRectPath(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
+    };
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#1F7A5C'; ctx.font = '800 30px ' + F;
+    ctx.fillText('🐾 포켓집사 · 살림 성적표', 64, 104);
+    ctx.fillStyle = '#16241E'; ctx.font = '900 68px ' + F;
+    ctx.fillText(s.year + '년 ' + s.month + '월 살림 성적표', 64, 196);
+    const badge = '이번 달 분위기 · ' + s.moodLabel;
+    ctx.font = '800 28px ' + F;
+    const bw = ctx.measureText(badge).width + 52;
+    ctx.fillStyle = s.mood >= 4 ? '#FDE2E1' : (s.mood >= 3 ? '#FEF1D6' : '#DDF2E4');
+    roundRectPath(ctx, 64, 226, bw, 56, 28); ctx.fill();
+    ctx.fillStyle = s.mood >= 4 ? '#B91C1C' : (s.mood >= 3 ? '#B45309' : '#1C6B49');
+    ctx.fillText(badge, 90, 264);
+    try {
+      const im = window.__houseReportCatImg;
+      if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, W - 290, 60, 230, 230);
+    } catch (e) {}
+    card(56, 320, W - 112, 270, 40);
+    ctx.fillStyle = '#586B63'; ctx.font = '800 30px ' + F; ctx.fillText('이번 달 총 지출', 96, 392);
+    ctx.fillStyle = '#16241E'; ctx.font = '900 84px ' + F; ctx.fillText(won(s.total), 92, 490);
+    ctx.fillStyle = '#586B63'; ctx.font = '700 28px ' + F;
+    ctx.fillText('변동 소비 ' + won(s.varSpent) + '  ·  고정비 ' + won(s.fixedSpent), 96, 548);
+    card(56, 620, W - 112, 250, 40);
+    ctx.fillStyle = '#586B63'; ctx.font = '800 30px ' + F; ctx.fillText('변동 예산 달성률', 96, 690);
+    const pctTxt = s.hasPlan ? (s.budgetPct + '%') : '예산 미설정';
+    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#B91C1C' : '#1C6B49'; ctx.font = '900 64px ' + F; ctx.textAlign = 'right';
+    ctx.fillText(pctTxt, W - 96, 698); ctx.textAlign = 'left';
+    const barX = 96, barY = 730, barW = W - 192, barH = 34;
+    ctx.fillStyle = '#E1EFE8'; roundRectPath(ctx, barX, barY, barW, barH, 17); ctx.fill();
+    const fillW = s.hasPlan ? Math.max(0, Math.min(1, s.varSpent / Math.max(1, s.varBudget))) * barW : 0;
+    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#DC2626' : (s.budgetPct >= 80 ? '#D97706' : '#1C6B49');
+    if (fillW > 0) { roundRectPath(ctx, barX, barY, Math.max(barH, fillW), barH, 17); ctx.fill(); }
+    ctx.fillStyle = '#16241E'; ctx.font = '800 30px ' + F;
+    ctx.fillText(s.hasPlan ? ('변동 예산 ' + won(s.varBudget) + '  ·  ' + (s.remain >= 0 ? '남은 예산 ' + won(s.remain) : '초과 ' + won(Math.abs(s.remain)))) : '월 소비 목표를 설정하면 달성률이 보여요', 96, 828);
+    const tiles = [
+      { k: '이번 달 수입', v: won(s.totalInc), c: '#16241E' },
+      { k: '저축 · 투자', v: won(s.totalSave), c: '#1C6B49' },
+      { k: '필수 고정비', v: won(s.fixedSpent), c: '#16241E' }
+    ];
+    const tw = (W - 112 - 24) / 3;
+    tiles.forEach((t, i) => {
+      const x = 56 + i * (tw + 12);
+      card(x, 900, tw, 170, 32);
+      ctx.fillStyle = '#586B63'; ctx.font = '800 24px ' + F; ctx.textAlign = 'center';
+      ctx.fillText(t.k, x + tw / 2, 954);
+      ctx.fillStyle = t.c; ctx.font = '900 40px ' + F; ctx.fillText(t.v, x + tw / 2, 1016);
+    });
+    ctx.textAlign = 'left';
+    card(56, 1100, W - 112, 170, 40);
+    ctx.fillStyle = '#16241E'; ctx.font = '800 30px ' + F;
+    ctx.fillText('🧊 냉장·팬트리 보관 ' + (s.fridgeActive + s.pantryActive) + '품목  ·  이번 달 먹은 ' + s.fridgeConsumedMonth + '품목', 96, 1168);
+    ctx.fillStyle = s.wasteMonth > 0 ? '#B91C1C' : '#586B63'; ctx.font = '700 28px ' + F;
+    ctx.fillText(s.wasteMonthCnt > 0 ? ('버린 식재료 ' + s.wasteMonthCnt + '건 · 낭비 ' + won(s.wasteMonth)) : '버린 식재료 0건 · 낭비 0원', 96, 1228);
+    ctx.fillStyle = '#586B63'; ctx.font = '700 24px ' + F; ctx.textAlign = 'center';
+    ctx.fillText('포켓집사 · 이 기기 안에서 만든 이번 달 살림 성적표', W / 2, 1318);
+    return cv;
+  }
+  function preloadHouseReportCat() {
+    return new Promise((resolve) => {
+      try {
+        const s = houseReportSnapshot();
+        const src = (LEDGER_MOODS[s.mood] || LEDGER_MOODS[1]).src;
+        const im = new Image();
+        im.onload = () => { window.__houseReportCatImg = im; resolve(); };
+        im.onerror = () => resolve();
+        im.src = src;
+      } catch (e) { resolve(); }
+    });
+  }
+  function openHouseReport() {
+    const bd = $('houseReportBackdrop');
+    if (!bd) return;
+    lastHouseReport = null;
+    $('houseReportMonthLabel').textContent = currentYear + '년 ' + currentMonth + '월';
+    $('houseReportPreviewImg').removeAttribute('src');
+    $('houseReportHint').textContent = '성적표를 만드는 중…';
+    bd.classList.add('open');
+    (async () => {
+      try { if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} } } catch (e) {}
+      await preloadHouseReportCat();
+      const s = houseReportSnapshot();
+      const cv = drawHouseReportCanvas(s);
+      const dataUrl = cv.toDataURL('image/png');
+      let blob = null;
+      try { blob = await new Promise(r => cv.toBlob(b => r(b), 'image/png')); } catch (e) {}
+      const fileName = '포켓집사-살림성적표-' + s.year + '-' + String(s.month).padStart(2, '0') + '.png';
+      lastHouseReport = { dataUrl, blob, fileName, snapshot: s };
+      $('houseReportPreviewImg').src = dataUrl;
+      $('houseReportHint').textContent = '💾 저장은 갤러리·다운로드에 PNG로 저장하고, 📤 공유는 카카오톡·문자 등으로 바로 보내요. (1080×1350 고화질)';
+    })();
+  }
+  function closeHouseReport() {
+    const bd = $('houseReportBackdrop');
+    if (bd) bd.classList.remove('open');
+  }
+  function saveHouseReport() {
+    if (!lastHouseReport) return;
+    try {
+      const a = document.createElement('a');
+      a.href = lastHouseReport.dataUrl;
+      a.download = lastHouseReport.fileName;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { try { a.remove(); } catch (e) {} }, 400);
+      if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('💾 살림 성적표 이미지를 저장했어요');
+    } catch (e) {}
+  }
+  async function shareHouseReport() {
+    if (!lastHouseReport) return;
+    try {
+      const file = lastHouseReport.blob ? new File([lastHouseReport.blob], lastHouseReport.fileName, { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && typeof navigator.share === 'function') {
+        await navigator.share({ files: [file], title: '이번 달 살림 성적표', text: '포켓집사 이번 달 살림 성적표예요' });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    saveHouseReport();
+    if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('📤 공유를 지원하지 않아 이미지로 저장했어요');
+  }
+  window.WooriHouseReport = {
+    open: openHouseReport, close: closeHouseReport, snapshot: houseReportSnapshot, draw: drawHouseReportCanvas,
+    save: saveHouseReport, share: shareHouseReport,
+    get last() { return lastHouseReport; }
+  };
+  window.WooriHubAllMenu = { open: openHubAllMenu, close: closeHubAllMenu, render: renderHubAllMenu };
+
+  /* 🎨 버튼 키감 — 빠른 터치에도 .is-pressed 약 130ms 유지 + 가벼운 햅틱(지원 기기) */
+  (function initButtonKeyFeel() {
+    const SEL = '.hub-tab, .pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn, .add-btn, .cal-add-mini, .fab, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-all-menu-btn, .hub-all-card, .qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn, .icon-btn, .dn-nav-btn, .dn-kind-btn, .dn-clear-btn, .hub-stat, .cat-row-btn, .ls-filter-btn, #whoSeg .seg-btn';
+    let pressedEl = null, pressTimer = null, startX = 0, startY = 0, vibAt = 0;
+    function release() {
+      if (pressedEl) { try { pressedEl.classList.remove('is-pressed'); } catch (e) {} }
+      pressedEl = null;
+    }
+    document.addEventListener('pointerdown', function (e) {
+      try {
+        if (e.button != null && e.button !== 0) return;
+        const t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+        if (!t || t.disabled) return;
+        if (t.closest('.tab-longpress-lift, .hub-tab-dragging')) return;
+        release();
+        t.classList.add('is-pressed');
+        pressedEl = t; startX = e.clientX || 0; startY = e.clientY || 0;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(function () { if (pressedEl === t) release(); }, 135);
+        const now = Date.now();
+        if (navigator.vibrate && now - vibAt > 70) {
+          vibAt = now;
+          try { navigator.vibrate(8); } catch (e2) {}
+        }
+      } catch (err) {}
+    }, { passive: true });
+    document.addEventListener('pointermove', function (e) {
+      if (!pressedEl) return;
+      const dx = Math.abs((e.clientX || 0) - startX), dy = Math.abs((e.clientY || 0) - startY);
+      if (dx > 12 || dy > 12) release();
+    }, { passive: true });
+    document.addEventListener('pointercancel', release, { passive: true });
+  })();
+
+  (function initHubAllMenuAndReport() {
+    const allBtn = $('hubAllMenuBtn');
+    if (allBtn) allBtn.onclick = openHubAllMenu;
+    const closeAll = $('closeHubAllMenuBtn');
+    if (closeAll) closeAll.onclick = closeHubAllMenu;
+    const editBtn = $('hubAllMenuEditBtn');
+    if (editBtn) editBtn.onclick = () => { closeHubAllMenu(); const e = $('editHubNamesBtn'); if (e) e.click(); };
+    const allBd = $('hubAllMenuBackdrop');
+    if (allBd) allBd.onclick = (e) => { if (e.target === allBd) closeHubAllMenu(); };
+    const rptBtn = $('openHouseReportBtn');
+    if (rptBtn) rptBtn.onclick = openHouseReport;
+    const rptClose = $('closeHouseReportBtn');
+    if (rptClose) rptClose.onclick = closeHouseReport;
+    const rptSave = $('saveHouseReportBtn');
+    if (rptSave) rptSave.onclick = saveHouseReport;
+    const rptShare = $('shareHouseReportBtn');
+    if (rptShare) rptShare.onclick = shareHouseReport;
+    const rptBd = $('houseReportBackdrop');
+    if (rptBd) rptBd.onclick = (e) => { if (e.target === rptBd) closeHouseReport(); };
+  })();
+
   window.WooriAIApp = {
     render,
     focusDate: (dateStr) => {

@@ -96,6 +96,8 @@
       '.qr-chips{display:flex;gap:7px;flex-wrap:wrap;}',
       '.qr-chip{appearance:none;border:1.5px solid var(--line,#d7dce3);background:var(--card,#fff);color:var(--text,#14181F);border-radius:999px;height:38px;padding:0 13px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}',
       '.qr-chip:active{transform:scale(.97);}',
+      '.qr-method-chip{flex:0 0 auto;appearance:none;border:1px solid #d5dde6;background:#f4f6f9;color:#16241E;border-radius:999px;height:30px;padding:0 9px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 2px 0 rgba(15,23,42,.08);transition:transform 80ms ease-out,box-shadow 80ms ease-out,filter 80ms ease-out;}',
+      '.qr-method-chip:active,.qr-method-chip.is-pressed{transform:translateY(1.5px) scale(.965);box-shadow:0 0 0 transparent;filter:brightness(.94);}',
       '.qr-chip.on{border-color:var(--key,#2563eb);background:rgb(37 99 235 / .1);color:var(--key,#2563eb);}',
       '.qr-input{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--line,#d7dce3);border-radius:14px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);padding:13px 14px;font:inherit;font-size:15px;line-height:1.45;resize:none;outline:none;}',
       '.qr-input:focus{box-shadow:0 0 0 2px var(--key,#2563eb);}',
@@ -175,7 +177,7 @@
           '<span class="qr-photo-prev" id="qrPhotoPrev">🖼️</span>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.45;color:var(--quiet);" id="qrPhotoNote">사진을 고르면 AI가 영수증·제품·약통을 읽어요.</div>' +
         '</div>' +
-        '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="예: 스타벅스 아아 4,500원, 계란 1판 냉장고"></textarea>' +
+        '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="예: 스타벅스 4,500원 롯데카드 · 이마트 장보기 32,000원 체크카드"></textarea>' +
         '<div id="qrAiPhotoBox" class="qr-ai-photo" aria-label="AI 자동 사진 입력">' +
           '<button type="button" class="qr-ai-big qr-ai-receipt" id="qrAiReceiptBtn"><span class="qr-ai-ico">📷</span><span class="qr-ai-txt"><strong>영수증 바로 촬영</strong><small>카메라로 영수증을 찍으면 AI가 항목을 자동으로 읽어요</small></span></button>' +
           '<button type="button" class="qr-ai-big" id="qrAiPhotoBtn"><span class="qr-ai-ico">🖼️</span><span class="qr-ai-txt"><strong>사진/캡처 불러오기</strong><small>앨범의 영수증·제품·약통 사진을 고르면 AI가 읽어요</small></span></button>' +
@@ -826,6 +828,31 @@
     interest_account: { icon: '💰', label: '파킹통장·예적금 이자' }
   };
 
+  function qrMethodList() {
+    var list = [];
+    try {
+      var src = null;
+      if (window.WooriAppHooks && Array.isArray(window.WooriAppHooks.methods) && window.WooriAppHooks.methods.length) src = window.WooriAppHooks.methods;
+      else if (window.WooriAIApp && Array.isArray(window.WooriAIApp.methods) && window.WooriAIApp.methods.length) src = window.WooriAIApp.methods;
+      if (src) list = src.map(function (m) { return typeof m === 'string' ? m : (m && m.name ? m.name : ''); }).filter(Boolean);
+    } catch (e) {}
+    if (!list.length) list = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
+    return list;
+  }
+  /** 💳 미리보기 줄의 결제수단 칩 탭 → 다음 결제수단으로 순환 (즉시 변경) */
+  function cycleQrMethod(idx) {
+    var a = QR && QR.actions && QR.actions[idx];
+    if (!a || a.kind !== 'tx' || !a.data) return;
+    var list = qrMethodList();
+    var cur = String(a.data.method || '신용카드');
+    var pos = list.indexOf(cur);
+    var next = list[(pos + 1 + list.length) % list.length];
+    a.data.method = next;
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    render();
+    try { if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('💳 결제수단 → ' + next); } catch (e2) {}
+  }
+
   function actionLine(a) {
     var d = a.data || {};
     var k = a.kind || '';
@@ -929,7 +956,9 @@
           var off = !!un[idx];
           return '<div class="qr-line qr-select-line' + (off ? ' qr-off' : '') + '" data-qr-idx="' + idx + '" role="checkbox" aria-checked="' + (off ? 'false' : 'true') + '" tabindex="0">' +
             '<input type="checkbox" class="qr-check" data-qr-check="' + idx + '"' + (off ? '' : ' checked') + ' aria-label="이 항목 저장">' +
-            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + '</span></div>';
+            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + '</span>' +
+            (a && a.kind === 'tx' && a.data ? ('<button type="button" class="qr-method-chip" data-qr-method="' + idx + '" title="탭해서 결제수단 바꾸기" aria-label="결제수단 ' + esc(String(a.data.method || '신용카드')) + ' · 탭해서 바꾸기">💳 ' + esc(String(a.data.method || '신용카드')) + ' ⇄</button>') : '') +
+            '</div>';
         }).join('') + rulePendingHtml + '</div>' +
         '<div class="qr-hint">' + (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.') + '</div>' +
       '</div>';
@@ -1002,7 +1031,7 @@
     } else if (QR.state === 'idle') {
       hint.textContent = (sessionStart === 'ai')
         ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 AI가 자동으로 읽어요. 한 줄로 적어도 AI가 정리해요.'
-        : '💬 "스타벅스 아아 4,500원" 같은 한 줄은 0원으로 바로 인식 · 사진·복합 문장(냉장고+약+가계부)은 AI로 인식해요.';
+        : '💬 "스타벅스 4,500원 롯데카드" 같은 한 줄은 0원으로 바로 인식 · 사진·복합 문장(냉장고+약+가계부)은 AI로 인식해요.';
     }
     body.innerHTML = html;
     // 버튼 상태
@@ -1022,6 +1051,18 @@
     Array.prototype.forEach.call(body.querySelectorAll('#qrLines .qr-select-line'), function (row) {
       row.onclick = function () { toggleQrLine(Number(row.dataset.qrIdx)); };
       row.onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleQrLine(Number(row.dataset.qrIdx)); } };
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('[data-qr-method]'), function (ch) {
+      ch.onclick = function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+        cycleQrMethod(Number(ch.dataset.qrMethod));
+      };
+      ch.onkeydown = function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+          cycleQrMethod(Number(ch.dataset.qrMethod));
+        }
+      };
     });
     var aiTry = $('qrAiTryBtn'); if (aiTry) aiTry.onclick = function () {
       try { if (window.WooriAssistant && typeof window.WooriAssistant.confirmAi === 'function') { window.WooriAssistant.confirmAi({ showLocal: false, onYes: function () { analyzeByAi(false); } }); return; } } catch (_) {}

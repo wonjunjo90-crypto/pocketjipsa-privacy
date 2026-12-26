@@ -666,7 +666,7 @@
     bar.setAttribute('aria-label', '포켓집사 음성 입력');
     bar.setAttribute('aria-live', 'polite');
     bar.innerHTML =
-      '<div class="vi-example" id="viBarExample"><span aria-hidden="true">📝</span><span id="viBarHint">예: “스타벅스 아아 4,500원”</span></div>' +
+      '<div class="vi-example" id="viBarExample"><span aria-hidden="true">📝</span><span id="viBarHint">예: “스타벅스 4,500원 롯데카드”</span></div>' +
       '<div class="vi-mic-row">' +
         '<span class="vi-bar-main">' +
           '<span class="vi-bar-text" id="viBarText">' +
@@ -772,7 +772,7 @@
       var id = el && el.id ? String(el.id) : '';
       // 🎙️✨ 말로 자동 기록(#qrText) · AI 입력창(#aiNoteInput) — 기록·할부·말로 기능 실행까지 한 줄 예시
       if (id === 'qrText' || id === 'aiNoteInput' || (el && el.hasAttribute && el.hasAttribute('data-vi-force'))) {
-        return '예: “스타벅스 아아 4,500원” · “삼성전자 60만 원 3개월 할부” · “위 바 꺼 줘”';
+        return '예: “스타벅스 4,500원 롯데카드” · “이마트 장보기 32,000원 체크카드” · “위 바 꺼 줘”';
       }
       // 열려 있는 탭에 맞는 생활 말하기 예시
       var hub = '';
@@ -790,7 +790,7 @@
       if (hub === 'hubIns' || /보험/.test(ctx)) return '예: “삼성생명 보험료 85,000원”';
       if (hub === 'hubEvents' || /경조사|축의금|모임/.test(ctx)) return '예: “축의금 100,000원”';
       if (hub === 'hubHome' || /관리비|전기세|가스비/.test(ctx)) return '예: “전기세 42,000원”';
-      return '예: “스타벅스 아아 4,500원” · “60만 원 3개월 할부” · “위 바 꺼 줘”';
+      return '예: “스타벅스 4,500원 롯데카드” · “이마트 장보기 32,000원 체크카드” · “위 바 꺼 줘”';
     } catch (e) { return ''; }
   }
 
