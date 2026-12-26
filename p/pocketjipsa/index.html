@@ -2814,6 +2814,9 @@
         <h3 class="section-title"><span data-uic="tool_map" data-uic-size="20"></span> 우리집 냉장·식재료 구역 맵</h3>
         <span class="section-meta" id="fridgeZoneMapMeta">칸 탭 = 확대해서 보기 · 빠른 두 번 탭 = 이름 변경</span>
       </div>
+      <!-- 📷 사진으로 3D 맵 만들기 — 냉장고 문 연 사진 한 장 → fridge_layout 전용 모드로 3D 맞춤 도면 생성 -->
+      <button type="button" id="fridge3dPhotoBtn" style="width:100%;height:44px;margin:0 0 10px;border-radius:13px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E7F4EF);color:#173029;font-family:inherit;font-size:13px;font-weight:800;box-shadow:0 3px 0 #CFE0D8;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 사진으로 3D 맵 만들기 <span style="font-weight:700;font-size:11.5px;color:#4F7B6C;">· 냉장고 문 연 사진 한 장</span></button>
+      <input type="file" id="fridge3dPhotoBtnInput" accept="image/*" capture="environment" hidden>
       <div class="fz-type-chips" id="fridgeTypeChips">
         <button type="button" class="fz-type-chip active" data-ftype="4door">4도어</button>
         <button type="button" class="fz-type-chip" data-ftype="sidemount">양문형</button>
@@ -10139,9 +10142,28 @@
         closeFridge3dSuggest();
         if (!f) return;
         try {
-          if (window.WooriAssistant && typeof window.WooriAssistant.openWithNoteAndFile === 'function') window.WooriAssistant.openWithNoteAndFile(f, '우리 집 냉장고 문을 연 전체 구조 사진이에요. 냉장고 칸 구조(fridgeLayout)를 읽어서 3D 입체 도면으로 만들어 주세요.');
+          if (window.WooriAssistant && typeof window.WooriAssistant.openWithNoteAndFile === 'function') window.WooriAssistant.openWithNoteAndFile(f, '우리 집 냉장고 문을 연 전체 구조 사진이에요. 냉장고 칸 구조(fridgeLayout)를 읽어서 3D 입체 도면으로 만들어 주세요.', { forceMode: 'fridge_layout' });
           else if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(f);
         } catch (e) {}
+      };
+    }
+    // 📷 사진으로 3D 맵 만들기 버튼 (구역 맵 카드 안) — fridge_layout 전용 모드로 강제 호출
+    const b3d = $('fridge3dPhotoBtn'), b3dInput = $('fridge3dPhotoBtnInput');
+    if (b3d && b3dInput && !b3d.dataset.bound) {
+      b3d.dataset.bound = '1';
+      b3d.onclick = () => { try { b3dInput.click(); } catch (e) {} };
+      b3dInput.onchange = () => {
+        const f = b3dInput.files && b3dInput.files[0];
+        try { b3dInput.value = ''; } catch (e) {}
+        if (!f) return;
+        try { localStorage.setItem(FRIDGE_3D_OFFER_KEY, '1'); } catch (e0) {}
+        try {
+          if (window.WooriAssistant && typeof window.WooriAssistant.openWithNoteAndFile === 'function') {
+            window.WooriAssistant.openWithNoteAndFile(f, '우리 집 냉장고 문을 연 전체 구조 사진이에요. 냉장고 칸 구조(fridgeLayout)만 읽어서 3D 입체 도면으로 만들어 주세요. 식재료 목록은 필요 없어요.', { forceMode: 'fridge_layout' });
+          } else if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') {
+            window.WooriAssistant.openWithFile(f);
+          }
+        } catch (e1) {}
       };
     }
     if (no && !no.dataset.bound) {
@@ -17765,8 +17787,8 @@
       btn.type = 'button';
       btn.className = 'hero-ai-hint';
       btn.dataset.aiHint = k;
-      btn.title = '사진·PDF 서류를 AI가 알아서 정리해요';
-      btn.innerHTML = '✨ 사진·PDF 서류는 <b>📸 AI 사진·캡처 자동 입력</b>에 올리면 AI가 알아서 채워 줘요';
+      btn.title = '사진·PDF 서류는 📷 사진 버튼이나 + 빠른 기록에 올리면 AI가 알아서 정리해요';
+      btn.innerHTML = '✨ 사진·PDF 서류는 <b>📷 사진</b> 버튼이나 <b>+ 빠른 기록</b>에 올리면 AI가 알아서 정리해 줘요';
       btn.addEventListener('click', () => {
         const ai = window.WooriAssistant;
         if (ai && typeof ai.open === 'function') ai.open();

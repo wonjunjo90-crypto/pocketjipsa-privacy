@@ -132,7 +132,9 @@
       result: null, questions: [], answerMap: {}, answerLog: [],
       actions: [], viewHistory: [], applied: null, busy: false,
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
-      needCredits: 0, lastAdReward: null, serverUsage: null, progress: null
+      needCredits: 0, lastAdReward: null, serverUsage: null, progress: null,
+      // 🧊 'fridge_layout' = 냉장고 문 연 구조 사진 전용 모드 (식재료 actions 무시 · fridgeLayout만 적용)
+      forceMode: ''
     };
   }
 
@@ -831,9 +833,10 @@
       renderModal();
     });
   }
-  function openAssistantWithNoteAndFile(file, note) {
+  function openAssistantWithNoteAndFile(file, note, opts) {
     openAssistantWithFile(file);
     S.note = String(note || '');
+    try { S.forceMode = (opts && opts.forceMode) ? String(opts.forceMode) : ''; } catch (e0) {}
     try { if (S && S.view === 'input') renderModal(); } catch (e) {}
   }
   function resetToInput() {
@@ -1934,6 +1937,11 @@
     var staticNote = String(S.note || '').trim();
 
     function buildPayload(imagesList, noteSuffix) {
+      var forceMode = String(S.forceMode || '');
+      var fmNote = '';
+      if (forceMode === 'fridge_layout') {
+        fmNote = '\n\n[forceMode: fridge_layout] 이 사진은 냉장고 문을 활짝 연 전체 구조 사진이에요. 안에 식재료가 가득 보여도 fridge_item·tx 같은 actions 는 절대 만들지 말고 actions 는 빈 배열로 둔 채, 오직 냉장고 칸 구조(fridgeLayout: type·doors·doorShelves·mainShelves·drawers·freezer·zones)만 반환해 주세요. 구조를 전혀 알아볼 수 없을 때만 questions 로 다시 찍어 달라고 물어 주세요.';
+      }
       return {
         images: imagesList,
         imageBase64: imagesList[0] ? imagesList[0].imageBase64 : '',
@@ -1942,7 +1950,8 @@
         trialUse: trialUse,
         personal: personal || undefined,
         personalKey: personal ? personalKey() : undefined,
-        note: (staticNote + (noteSuffix || '')).trim(),
+        forceMode: forceMode || undefined,
+        note: (staticNote + (noteSuffix || '') + fmNote).trim(),
         rules: readRulesForPrompt(),
         context: buildContext(),
         answers: answers,
@@ -2039,7 +2048,7 @@
     var chargedThisRequest = true;
     function applyAnalysisSuccess(d) {
       chargedThisRequest = false;
-      if (handleAiAppCommand(d)) return;
+      if (S.forceMode !== 'fridge_layout' && handleAiAppCommand(d)) return;
       // 서버가 알려 준 평생 체험 잔여량으로 맞춘다 (같은 기기 재설치 시 서버 0장 → 화면도 0장)
       if (d && d.trial && typeof d.trial.remaining === 'number') {
         try { adoptTrialFromServer(d.trial); } catch (_) {}
@@ -2052,6 +2061,17 @@
           d.fridgeLayoutApplied = made || true;
           d.summary = '🧊 우리 집 냉장고 3D 입체 도면을 만들었어요! ' + (d.summary || '');
         } catch (eFL) {}
+      }
+      // 🧊 forceMode 'fridge_layout': 식재료·거래 actions 는 버리고 3D 도면(fridgeLayout)만 반영한다.
+      if (S.forceMode === 'fridge_layout') {
+        d.actions = []; d.rules = [];
+        if (!d.fridgeLayoutApplied) {
+          S.result = d; S.busy = false; S.progress = null; S.questions = [];
+          S.error = '🧊 냉장고 칸 구조를 읽지 못했어요. 냉장고 문을 활짝 연 정면 사진으로 다시 찍어 주세요.';
+          S.view = 'input';
+          renderModal();
+          return;
+        }
       }
       S.result = d;
       S.serverUsage = d.usage || null;
