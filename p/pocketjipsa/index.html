@@ -2576,6 +2576,31 @@
 <script src="interest-calc.js"></script>
 <script src="ui-chips.js"></script>
 <script src="category-chips.js"></script>
+<style id="noHScrollStyle">
+/* 🔒 2026-12-26 좌우 밀림(가로 스크롤) 방지
+   ① 페이지 뿌리 폭을 화면에 고정 — 넘치면 잘라내고 페이지 가로 스크롤 자체를 만들지 않는다
+   ② 냉장·팬트리 목록(.fridge-grid)은 minmax(0,1fr) + min-width:0 으로 칸 안에 가둠 — 이름이 길어도 카드가 밖으로 밀리지 않고 말줄임
+   ③ 가로 스크롤 띠(상단 탭·칩·오늘 챙길 일·태그)는 넘침을 페이지로 넘기지 않음(세로 스크롤은 그대로) */
+html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+body { overscroll-behavior-x: none; }
+.wrap { width: 100%; max-width: 820px; min-width: 0; overflow-x: clip; }
+.hub-view, .hub-hero, .hero, .card, .hub-card, .hub-row, .hub-stat,
+.fridge-grid, .f-grid, .f-card, .f-card-top, .fgroup, .fgroup-list, .fitem {
+  max-width: 100%; min-width: 0; box-sizing: border-box;
+}
+.fridge-grid { width: 100%; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 680px) { .fridge-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.fridge-grid > * { min-width: 0; max-width: 100%; }
+.f-grid { width: 100%; }
+.f-card { width: 100%; }
+.f-card-top { width: 100%; }
+.f-card-top .f-top { min-width: 0; max-width: 100%; }
+.f-acc-line { min-width: 0; max-width: 100%; overflow: hidden; }
+.f-acc-line .f-name { flex: 0 1 auto; min-width: 0; }
+.hub-nav, .chips, .pill-row, .today-action-bar, .ls-tag-row, .ob-households {
+  max-width: 100%; min-width: 0; overscroll-behavior-x: contain;
+}
+</style>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
