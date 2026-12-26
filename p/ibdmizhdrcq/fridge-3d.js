@@ -87,30 +87,99 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent = '' +
-      /* 3D 단면 냉장고 셸 — 문짝 깊이감 · 스틸 광택 */
+      /* 🧊 3D 프리미엄 냉장고 셸 — 다크 메탈/티타늄 베젤 · 깊이감 있는 그림자 (2026-12-26 세련된 3D 개편) */
       '#fridgeZoneMap.fz-3d .fz-fridge-unit{perspective:1200px;}' +
-      '#fridgeZoneMap.fz-3d .fz-shell{position:relative;border-radius:24px;padding:12px;background:linear-gradient(150deg,#F7F9F8 0%,#E7EFEC 48%,#D6E3DE 100%);border:1px solid #C9D8D2;box-shadow:0 26px 44px -20px rgba(27,59,49,.45),0 10px 18px -12px rgba(27,59,49,.28),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 6px rgba(27,59,49,.10);transform:rotateX(2deg);}' +
-      '#fridgeZoneMap.fz-3d .fz-shell::before{content:"";position:absolute;inset:6px;border-radius:19px;background:linear-gradient(115deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,rgba(255,255,255,.32) 100%);pointer-events:none;}' +
-      /* 칸 블록 — 작은 3D 서랍/선반 타일 */
-      '#fridgeZoneMap.fz-3d .fz-block{position:relative;background:linear-gradient(165deg,#FFFFFF 0%,#F8FBFA 42%,#E9F1EE 100%);border:1px solid #D5E1DC;border-radius:14px;box-shadow:0 7px 0 -2px #C6D5CF,0 14px 20px -12px rgba(27,59,49,.42),inset 0 1px 0 #FFFFFF,inset 0 -2px 4px rgba(27,59,49,.08);transition:transform .14s ease,box-shadow .14s ease;}' +
-      '#fridgeZoneMap.fz-3d .fz-block:active{transform:translateY(3px) scale(.985);box-shadow:0 3px 0 -2px #C6D5CF,0 6px 10px -8px rgba(27,59,49,.35),inset 0 1px 0 #FFFFFF;}' +
-      '#fridgeZoneMap.fz-3d .fz-block.fz-kind-freezer{background:linear-gradient(165deg,#F4F8FF 0%,#EAF1FB 48%,#DCE7F6 100%);border-color:#CBD9EE;box-shadow:0 7px 0 -2px #BECFE6,0 14px 20px -12px rgba(30,60,110,.32),inset 0 1px 0 #FFFFFF;}' +
-      '#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block{background:linear-gradient(180deg,#FFFFFF 0%,#F2F8F5 55%,#DFEBE6 100%);box-shadow:0 9px 0 -2px #BCCFC8,0 16px 22px -12px rgba(27,59,49,.45),inset 0 1px 0 #FFFFFF;}' +
-      '#fridgeZoneMap.fz-3d .fz-block.fz-3d-custom{border-style:dashed;background:linear-gradient(165deg,#FFFDF7 0%,#FBF6E9 55%,#F3EAD4 100%);border-color:#E2D3B0;box-shadow:0 7px 0 -2px #DCCBA8,0 14px 20px -12px rgba(120,90,30,.28),inset 0 1px 0 #FFFFFF;}' +
-      /* 유리 선반 광택 + 내부 깊이 그림자 */
-      '#fridgeZoneMap.fz-3d .fz-shelves{position:relative;border-radius:16px;padding:10px 8px;background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(232,242,238,.42) 45%,rgba(214,228,222,.30) 100%);box-shadow:inset 0 12px 18px -14px rgba(27,59,49,.42),inset 0 -8px 14px -10px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.7);border:1px solid rgba(190,208,200,.55);}' +
-      '#fridgeZoneMap.fz-3d .fz-shelves::before{content:"";position:absolute;left:12px;right:12px;top:4px;height:7px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.25) 55%,rgba(255,255,255,.8));pointer-events:none;}' +
-      /* 문짝(도어) 입체감 */
-      '#fridgeZoneMap.fz-3d .fz-door{filter:drop-shadow(5px 7px 8px rgba(27,59,49,.24));}' +
-      '#fridgeZoneMap.fz-3d .fz-door-block{border-radius:16px;background:linear-gradient(180deg,#FFFFFF 0%,#EEF5F2 50%,#DCE8E3 100%);}' +
-      '#fridgeZoneMap.fz-3d .fz-comp{border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(240,247,244,.35));box-shadow:inset 0 2px 5px rgba(27,59,49,.08),0 1px 0 rgba(255,255,255,.7);padding:8px;}' +
-      '#fridgeZoneMap.fz-3d .fz-comp-head{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#F4F8F6;border:1px solid #DDE8E3;box-shadow:0 2px 0 #D3E0DA;font-weight:800;}' +
-      '#fridgeZoneMap.fz-3d .fz-2d-grid,#fridgeZoneMap.fz-3d .fz-side-grid{filter:drop-shadow(0 10px 16px rgba(27,59,49,.16));}' +
+      '#fridgeZoneMap.fz-3d .fz-shell{position:relative;border-radius:26px;padding:13px;' +
+        'background:linear-gradient(158deg,#475569 0%,#1E293B 22%,#0F172A 52%,#1E293B 76%,#334155 100%);' +
+        'border:1px solid #0B1220;' +
+        'box-shadow:0 32px 52px -22px rgba(15,23,42,.62),0 16px 24px -14px rgba(15,23,42,.48),' +
+        'inset 0 2px 0 rgba(226,232,240,.5),inset 0 -3px 0 rgba(2,6,23,.85),' +
+        'inset 3px 0 0 rgba(148,163,184,.22),inset -3px 0 0 rgba(2,6,23,.55);' +
+        'transform:perspective(1200px) rotateX(2.4deg);}' +
+      '#fridgeZoneMap.fz-3d .fz-shell::before{content:"";position:absolute;inset:5px;border-radius:21px;pointer-events:none;' +
+        'border:1px solid rgba(203,213,225,.28);' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 5px rgba(0,0,0,.6);' +
+        'background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 20%,rgba(255,255,255,0) 78%,rgba(255,255,255,.12) 100%);}' +
+      '#fridgeZoneMap.fz-3d .fz-shell::after{content:"";position:absolute;left:14px;right:14px;bottom:-9px;height:11px;border-radius:0 0 18px 18px;' +
+        'background:linear-gradient(180deg,rgba(15,23,42,.55),rgba(15,23,42,0));pointer-events:none;}' +
+      /* 📐 본실 내벽 깊이감 — 좌·우·상단 깊은 inset 그림자 + 천장 LED 바 */
+      '#fridgeZoneMap.fz-3d .fz-comp{position:relative;border-radius:18px;padding:21px 8px 9px;' +
+        'background:radial-gradient(130% 55% at 50% 0%,rgba(125,211,252,.20) 0%,rgba(125,211,252,0) 62%),' +
+        'linear-gradient(180deg,#31435C 0%,#1D2B40 46%,#111B2B 100%);' +
+        'border:1px solid #0A1220;' +
+        'box-shadow:inset 0 14px 22px -8px rgba(0,0,0,.72),inset 12px 0 18px -8px rgba(0,0,0,.6),' +
+        'inset -12px 0 18px -8px rgba(0,0,0,.6),inset 0 -12px 16px -8px rgba(0,0,0,.5),' +
+        '0 1px 0 rgba(255,255,255,.3);}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-freezer{background:radial-gradient(130% 55% at 50% 0%,rgba(125,211,252,.24) 0%,rgba(125,211,252,0) 62%),linear-gradient(180deg,#2C4A72 0%,#182F4C 48%,#0D1E33 100%);border-color:#081525;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp.fz-comp-custom{background:radial-gradient(130% 55% at 50% 0%,rgba(196,181,253,.22) 0%,rgba(196,181,253,0) 62%),linear-gradient(180deg,#3D3163 0%,#261E43 48%,#17102C 100%);border-color:#130D24;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp::before{content:"";position:absolute;top:6px;left:17%;right:17%;height:5px;border-radius:999px;z-index:2;' +
+        'background:linear-gradient(180deg,#FFFFFF 0%,#BAE6FD 52%,#38BDF8 100%);' +
+        'box-shadow:0 0 9px 2px rgba(125,211,252,.95),0 0 24px 4px rgba(56,189,248,.5);pointer-events:none;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp::after{content:"";position:absolute;top:10px;left:10%;right:10%;height:46px;border-radius:0 0 58% 58%;z-index:1;' +
+        'background:linear-gradient(180deg,rgba(186,230,253,.34) 0%,rgba(125,211,252,.13) 42%,rgba(125,211,252,0) 100%);' +
+        'filter:blur(1.5px);pointer-events:none;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-head{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;position:relative;z-index:3;' +
+        'padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#E9F2F8 100%);' +
+        'border:1px solid rgba(255,255,255,.85);' +
+        'box-shadow:0 2px 0 rgba(2,6,23,.55),0 6px 12px -6px rgba(0,0,0,.55);' +
+        'font-weight:900;color:#0F172A !important;text-shadow:none;opacity:1 !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-freezer .fz-comp-head{background:linear-gradient(180deg,#FFFFFF 0%,#DCEBFB 100%);border-color:#C9DCF4;color:#123A6B !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-custom .fz-comp-head{background:linear-gradient(180deg,#FFFFFF 0%,#ECE4FA 100%);border-color:#DCCFF2;color:#3B2A66 !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-comp-title{color:#0F172A !important;opacity:1 !important;}' +
+      /* 🪟 유리 선반 타일 — 반투명 글래스 + 하늘빛 유리 엣지(#7DD3FC) + 3~4px 유리 두께 단면 + 입체 그림자 */
+      '#fridgeZoneMap.fz-3d .fz-block{position:relative;z-index:2;border-radius:14px;' +
+        'background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(240,248,252,.86) 52%,rgba(214,233,244,.84) 100%);' +
+        'border:1px solid rgba(125,211,252,.62);border-bottom:4px solid rgba(125,211,252,.8);color:#0F172A;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -2px 4px rgba(56,189,248,.28),' +
+        '0 9px 0 -4px rgba(148,197,222,.6),0 18px 22px -14px rgba(2,6,23,.62);' +
+        'transform:translateZ(8px);' +
+        'transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,filter .16s ease;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-kimchi{background:linear-gradient(180deg,rgba(247,253,249,.96) 0%,rgba(222,247,232,.88) 52%,rgba(193,235,213,.86) 100%);border-color:rgba(74,222,128,.65);border-bottom-color:rgba(34,197,94,.78);box-shadow:inset 0 1px 0 #FFFFFF,inset 0 -2px 4px rgba(34,197,94,.24),0 9px 0 -4px rgba(134,199,160,.62),0 18px 22px -14px rgba(20,83,45,.55);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-fridge{background:linear-gradient(180deg,rgba(249,253,255,.96) 0%,rgba(228,244,253,.88) 52%,rgba(200,228,247,.86) 100%);border-color:rgba(125,211,252,.68);border-bottom-color:rgba(56,189,248,.8);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-mode-freezer{background:linear-gradient(180deg,rgba(244,248,255,.96) 0%,rgba(218,232,249,.88) 52%,rgba(186,208,240,.86) 100%);border-color:rgba(147,180,236,.72);border-bottom-color:rgba(96,140,220,.82);box-shadow:inset 0 1px 0 #FFFFFF,inset 0 -2px 4px rgba(59,104,190,.24),0 9px 0 -4px rgba(124,153,206,.66),0 18px 22px -14px rgba(2,6,23,.6);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-3d-custom{border-style:dashed;background:linear-gradient(180deg,rgba(255,253,247,.96) 0%,rgba(250,243,226,.9) 52%,rgba(240,229,200,.88) 100%);border-color:#E2C58F;border-bottom-color:#D9B36E;}' +
+      /* 🗄️ 서랍 — 살짝 앞쪽으로 돌출된 입체 카드 + 상단 메탈 손잡이 바 */
+      '#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block{padding-top:12px;transform:perspective(600px) translateZ(14px) rotateX(3deg);' +
+        'border-radius:12px 12px 16px 16px;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -2px 4px rgba(56,189,248,.26),' +
+        '0 11px 0 -4px rgba(148,197,222,.66),0 20px 24px -14px rgba(2,6,23,.66);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block::after{content:"";position:absolute;left:30%;right:30%;top:4px;height:3px;border-radius:999px;' +
+        'background:linear-gradient(180deg,#F8FAFC,#94A3B8 55%,#475569);box-shadow:0 1px 2px rgba(2,6,23,.55);pointer-events:none;}' +
+      /* 🚪 입체 열린 문짝 — 안전한 16도 원근 + 바깥쪽 두께 엣지 */
+      '#fridgeZoneMap.fz-3d .fz-door{filter:drop-shadow(6px 9px 10px rgba(2,6,23,.42));}' +
+      '#fridgeZoneMap.fz-3d .fz-door-l{transform:perspective(600px) rotateY(16deg);transform-origin:right center;}' +
+      '#fridgeZoneMap.fz-3d .fz-door-r{transform:perspective(600px) rotateY(-16deg);transform-origin:left center;}' +
+      '#fridgeZoneMap.fz-3d .fz-door::before{content:"";position:absolute;top:7px;bottom:7px;width:5px;border-radius:4px;pointer-events:none;' +
+        'background:linear-gradient(180deg,#CBD5E1,#64748B 48%,#1E293B);box-shadow:2px 2px 6px rgba(2,6,23,.55);}' +
+      '#fridgeZoneMap.fz-3d .fz-door-l::before{left:-4px;}' +
+      '#fridgeZoneMap.fz-3d .fz-door-r::before{right:-4px;}' +
+      '#fridgeZoneMap.fz-3d .fz-door::after{background:linear-gradient(180deg,#F8FAFC,#CBD5E1 45%,#64748B 55%,#F1F5F9);box-shadow:0 1px 3px rgba(2,6,23,.6);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-door-block{border-radius:16px;color:#0C2A46;' +
+        'background:linear-gradient(150deg,rgba(224,242,254,.94) 0%,rgba(186,230,253,.74) 48%,rgba(224,242,254,.92) 100%);' +
+        'border-color:rgba(125,211,252,.85);border-bottom-color:rgba(56,189,248,.6);' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 2px rgba(255,255,255,.22),0 10px 18px -8px rgba(2,6,23,.6);}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-door-block::before{background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,0));}' +
+      /* 🧊 내벽 유리 선반 영역 — 상단 깊이 그림자 */
+      '#fridgeZoneMap.fz-3d .fz-shelves{position:relative;border-radius:14px;box-shadow:inset 0 8px 12px -10px rgba(0,0,0,.55);}' +
       '#fridgeZoneMap.fz-3d .fz-drawers{perspective:700px;}' +
-      '#fridgeZoneMap.fz-3d .fz-drawers .fz-block{transform:perspective(600px) rotateX(4deg);}' +
-      '#fridgeZoneMap.fz-3d .fz-drawers .fz-block:active{transform:perspective(600px) rotateX(4deg) translateY(3px) scale(.985);}' +
-      '#fridgeZoneMap.fz-3d .fz-block-ic{filter:drop-shadow(0 2px 1px rgba(27,59,49,.18));}' +
-      '#fridgeZoneMap.fz-3d .fz-block-count{box-shadow:0 2px 0 rgba(27,59,49,.18),inset 0 1px 0 rgba(255,255,255,.7);}' +
+      '#fridgeZoneMap.fz-3d .fz-2d-grid,#fridgeZoneMap.fz-3d .fz-side-grid{filter:drop-shadow(0 12px 16px rgba(2,6,23,.32));}' +
+      /* 👆 터치 입체 반응 — 살짝 떠오르며 발광 */
+      '#fridgeZoneMap.fz-3d .fz-block:active,#fridgeZoneMap.fz-3d .fz-block.fz-tap-on{' +
+        'transform:translateY(-2px) scale(1.01) translateZ(10px);border-color:#7DD3FC;z-index:4;' +
+        'box-shadow:0 12px 0 -4px rgba(125,211,252,.55),0 22px 28px -12px rgba(56,189,248,.65),' +
+        '0 0 0 2px rgba(125,211,252,.85),0 0 22px rgba(125,211,252,.75),inset 0 1px 0 #FFFFFF;}' +
+      '#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block:active,#fridgeZoneMap.fz-3d .fz-block.fz-drawer-block.fz-tap-on{' +
+        'transform:perspective(600px) rotateX(3deg) translateY(-2px) scale(1.01) translateZ(16px);}' +
+      /* 미니(1도어) 냉동칸 · 상온 앰버 글래스 · 김치냉장고 패널 */
+      '#fridgeZoneMap.fz-3d .fz-mini-freezer{position:relative;border-radius:16px;padding:20px 7px 8px;border:1px solid #0A1220;' +
+        'background:radial-gradient(130% 55% at 50% 0%,rgba(125,211,252,.24) 0%,rgba(125,211,252,0) 62%),linear-gradient(180deg,#2C4A72 0%,#182F4C 48%,#0D1E33 100%);' +
+        'box-shadow:inset 0 12px 18px -8px rgba(0,0,0,.7),inset 10px 0 14px -8px rgba(0,0,0,.55),inset -10px 0 14px -8px rgba(0,0,0,.55);}' +
+      '#fridgeZoneMap.fz-3d .fz-room-temp .fz-block{background:linear-gradient(135deg,#FFF7E6 0%,#FFE6B8 52%,#F8D08C 100%);border-color:#E0A045;border-bottom-color:#C9832A;color:#5B3410;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 9px 0 -4px rgba(201,131,42,.5),0 16px 20px -12px rgba(120,70,10,.5);}' +
+      '#fridgeZoneMap.fz-3d .fz-kimchi-panel{position:relative;border-radius:22px;padding:12px;border:1px solid #7FD3A6;' +
+        'background:linear-gradient(160deg,#F2FDF6 0%,#D3F4E1 48%,#B7E9CC 100%);' +
+        'box-shadow:0 24px 36px -20px rgba(15,61,36,.55),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 0 rgba(20,83,45,.22);}' +
+      '#fridgeZoneMap.fz-3d .fz-block-ic{filter:drop-shadow(0 2px 1px rgba(2,6,23,.28));}' +
+      '#fridgeZoneMap.fz-3d .fz-block-count{box-shadow:0 2px 0 rgba(2,6,23,.32),inset 0 1px 0 rgba(255,255,255,.7);}' +
       /* 3D 칸 편집 툴바 */
       '.fz3-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,#F7FAF9,#EBF2EF);border:1px solid #D8E4DF;box-shadow:0 3px 0 #D2DFDA,inset 0 1px 0 #fff;font-size:11.5px;font-weight:800;color:#1E3A32;}' +
       '.fz3-toolbar .fz3-tb-label{display:inline-flex;align-items:center;gap:4px;color:#2E6E5C;}' +
@@ -127,6 +196,16 @@
     if (!mapEl) return;
     injectStyle();
     mapEl.classList.add('fz-3d');
+    // 👆 터치 입체 반응 — 누른 칸이 살짝 떠오르며 하늘빛으로 발광 (180ms)
+    if (!mapEl.dataset.fz3TapBound) {
+      mapEl.dataset.fz3TapBound = '1';
+      mapEl.addEventListener('pointerdown', function (e) {
+        var b = (e.target && e.target.closest) ? e.target.closest('.fz-block') : null;
+        if (!b) return;
+        b.classList.add('fz-tap-on');
+        setTimeout(function () { try { b.classList.remove('fz-tap-on'); } catch (err) {} }, 220);
+      });
+    }
   }
 
   /** 사용자 맞춤 칸(+/−)을 각 구역 컨테이너에 삽입 */
@@ -214,7 +293,7 @@
   }
 
   window.WooriFridge3D = {
-    version: '1.0.0',
+    version: '1.1.0',
     KEY: KEY,
     RAW_KEY: RAW_KEY,
     GROUPS: GROUPS,

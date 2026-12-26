@@ -742,7 +742,7 @@
               seq++;
               QR.state = 'command_done';
               QR.source = 'ai';
-              QR.commandResult = { id: acId, icon: acMeta.icon || '✨', label: acMeta.label || acId, message: acMsg, learned: !!acLearn };
+              QR.commandResult = { id: acId, icon: acMeta.icon || '✨', label: acMeta.label || acId, message: acMsg, learned: !!acLearn, source: 'ai' };
               QR.summary = acLearn ? 'AI가 알아듣고 실행했어요 · 이 표현을 기억해 둬서 다음부터는 0원으로 바로 실행돼요' : 'AI가 알아듣고 실행했어요';
               QR.error = ''; QR.actions = []; QR.questions = [];
               render();
@@ -816,7 +816,8 @@
     asset_item: { icon: '💼', label: '자산' },
     event_item: { icon: '🎁', label: '경조사·일정' },
     parent_birthday: { icon: '🎂', label: '가족 생신' },
-    card_target: { icon: '💳', label: '카드 월 실적' }
+    card_target: { icon: '💳', label: '카드 월 실적' },
+    interest_account: { icon: '💰', label: '파킹통장·예적금 이자' }
   };
 
   function actionLine(a) {
@@ -847,6 +848,9 @@
       text = (d.walletName || '페이') + ' ' + amt(d.amount) + ' 충전';
     } else if (k === 'card_target') {
       text = (d.name || '카드') + ' 월 실적 목표 ' + amt(d.target) + (d.kind ? ' (' + d.kind + ')' : '') + ' — 가계부 해당 카드 지출 자동 합산';
+    } else if (k === 'interest_account') {
+      var _typeLbl = d.type === 'deposit' ? '정기예금·거치식' : (d.type === 'installment' ? '적금·월 적립식' : '파킹통장');
+      text = (d.name || '이자 통장') + ' · ' + _typeLbl + ' · ' + (d.type === 'installment' ? '월 적립액 ' : '예치금 ') + amt(d.principal) + ' · 연 ' + d.rate + '%' + (d.type === 'parking' ? (' · ' + (d.cycle === 'daily' ? '매일' : ('매달 ' + (d.day || 1) + '일')) + ' 지급') : (' · 만기 ' + (d.maturityDate || '미입력'))) + (d.taxMode === 'before' ? ' · 세전' : ' · 세후 15.4%');
     } else if (k === 'event_item' || k === 'parent_birthday' || k === 'asset_item' || k === 'sub_item' || k === 'insurance' || k === 'pet_log' || k === 'car_info' || k === 'home_contract') {
       text = info.label + ' · ' + (d.name || d.title || d.address || d.petName || '') + (d.amount ? ' · ' + amt(d.amount) : '');
     }
@@ -954,7 +958,7 @@
     } else if (QR.state === 'command_done') {
       var cr = QR.commandResult || {};
       html = '<div class="qr-result" id="qrCommandCard">' +
-        '<div class="qr-result-head"><span>🗣️ 말로 실행했어요</span><span class="qr-badge free">0원 로컬</span></div>' +
+        '<div class="qr-result-head"><span>🗣️ 말로 실행했어요</span>' + ((cr.source === 'ai' || QR.source === 'ai') ? '<span class="qr-badge">✨ AI가 알아듣고 실행</span>' : '<span class="qr-badge free">0원 로컬</span>') + '</div>' +
         '<div class="qr-lines"><div class="qr-line"><span class="qr-ico" aria-hidden="true">' + esc(cr.icon || '✨') + '</span><span id="qrCommandLabel">' + esc(cr.label || '') + '</span></div></div>' +
         (cr.message ? '<div class="qr-hint" id="qrCommandMsg">' + esc(cr.message) + '</div>' : '') +
         (QR.summary ? '<div class="qr-hint" id="qrCommandNote">' + esc(QR.summary) + '</div>' : '') +

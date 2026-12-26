@@ -58,7 +58,7 @@
     wallet_topup: '페이 충전', insurance: '보험', car_info: '차량 정보',
     pet_log: '체중·병원·접종 기록', home_contract: '집 계약서',
     sub_item: '구독·고정비', asset_item: '자산 스냅샷', event_item: '경조사·일정',
-    parent_birthday: '가족 생신 D-day', card_target: '💳 카드 월 실적'
+    parent_birthday: '가족 생신 D-day', card_target: '💳 카드 월 실적', interest_account: '💰 파킹통장·예적금 이자'
   };
   // 📄 PDF 서류 첨부: 무료 OCR은 이미지 전용이라 PDF가 담기면 자동으로 AI 정밀 분석으로 보낸다.
   //   · 스토어판: 비용 방어 — 사진 1장 = 1장, PDF 1쪽 = 1장 (총 3장 초과 시 선택 차단 · 1쪽당 크레딧 1장 차감 · PDF 3MB 이하)
@@ -133,7 +133,9 @@
       actions: [], viewHistory: [], applied: null, busy: false,
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
       needCredits: 0, lastAdReward: null, serverUsage: null, progress: null,
-      ruleCommands: null, aiRuleCommands: null, ruleResults: null
+      ruleCommands: null, aiRuleCommands: null, ruleResults: null,
+      // 🧊 'fridge_layout' = 냉장고 문 연 구조 사진 전용 모드 (식재료 actions 무시 · fridgeLayout만 적용)
+      forceMode: ''
     };
   }
 
@@ -832,9 +834,10 @@
       renderModal();
     });
   }
-  function openAssistantWithNoteAndFile(file, note) {
+  function openAssistantWithNoteAndFile(file, note, opts) {
     openAssistantWithFile(file);
     S.note = String(note || '');
+    try { S.forceMode = (opts && opts.forceMode) ? String(opts.forceMode) : ''; } catch (e0) {}
     try { if (S && S.view === 'input') renderModal(); } catch (e) {}
   }
   function resetToInput() {
@@ -2046,6 +2049,11 @@
     var staticNote = String(S.note || '').trim();
 
     function buildPayload(imagesList, noteSuffix) {
+      var forceMode = String(S.forceMode || '');
+      var fmNote = '';
+      if (forceMode === 'fridge_layout') {
+        fmNote = '\n\n[forceMode: fridge_layout] 이 사진은 냉장고 문을 활짝 연 전체 구조 사진이에요. 안에 식재료가 가득 보여도 fridge_item·tx 같은 actions 는 절대 만들지 말고 actions 는 빈 배열로 둔 채, 오직 냉장고 칸 구조(fridgeLayout: type·doors·doorShelves·mainShelves·drawers·freezer·zones)만 반환해 주세요. 구조를 전혀 알아볼 수 없을 때만 questions 로 다시 찍어 달라고 물어 주세요.';
+      }
       return {
         images: imagesList,
         imageBase64: imagesList[0] ? imagesList[0].imageBase64 : '',
@@ -2054,7 +2062,8 @@
         trialUse: trialUse,
         personal: personal || undefined,
         personalKey: personal ? personalKey() : undefined,
-        note: (staticNote + (noteSuffix || '')).trim(),
+        forceMode: forceMode || undefined,
+        note: (staticNote + (noteSuffix || '') + fmNote).trim(),
         rules: readRulesForPrompt(),
         context: buildContext(),
         answers: answers,
@@ -2151,7 +2160,7 @@
     var chargedThisRequest = true;
     function applyAnalysisSuccess(d) {
       chargedThisRequest = false;
-      if (handleAiAppCommand(d)) return;
+      if (S.forceMode !== 'fridge_layout' && handleAiAppCommand(d)) return;
       // 서버가 알려 준 평생 체험 잔여량으로 맞춘다 (같은 기기 재설치 시 서버 0장 → 화면도 0장)
       if (d && d.trial && typeof d.trial.remaining === 'number') {
         try { adoptTrialFromServer(d.trial); } catch (_) {}
@@ -2164,6 +2173,17 @@
           d.fridgeLayoutApplied = made || true;
           d.summary = '🧊 우리 집 냉장고 3D 입체 도면을 만들었어요! ' + (d.summary || '');
         } catch (eFL) {}
+      }
+      // 🧊 forceMode 'fridge_layout': 식재료·거래 actions 는 버리고 3D 도면(fridgeLayout)만 반영한다.
+      if (S.forceMode === 'fridge_layout') {
+        d.actions = []; d.rules = [];
+        if (!d.fridgeLayoutApplied) {
+          S.result = d; S.busy = false; S.progress = null; S.questions = [];
+          S.error = '🧊 냉장고 칸 구조를 읽지 못했어요. 냉장고 문을 활짝 연 정면 사진으로 다시 찍어 주세요.';
+          S.view = 'input';
+          renderModal();
+          return;
+        }
       }
       S.result = d;
       S.serverUsage = d.usage || null;
@@ -2324,6 +2344,20 @@
         selectHtml('종류', 'kind', d.kind || '신용카드', ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '현금', '계좌이체', '기타']) +
         '</div>' +
         '<div class="ai-lead">💳 등록하면 가계부 해당 카드 지출을 자동 합산하고 <b>남은 실적</b>을 신호등 게이지로 보여 줘요. 실적을 채운 뒤 체크카드로 바꾸면 연말정산 30% 공제에 유리해요.</div>';
+    }
+    if (kind === 'interest_account') {
+      return '<div class="ai-grid-2">' +
+        inputHtml('통장 이름 (예: 카카오뱅크 세이프박스)', 'name', d.name || '', 'text', 'text') +
+        selectHtml('종류', 'type', d.type || 'parking', [['parking', '파킹통장 (무만기)'], ['deposit', '정기예금 (거치식)'], ['installment', '적금 (월 적립식)']]) +
+        selectHtml('상품', 'kind', d.kind || '파킹통장', ['세이프박스', '저금통', '플러스박스', '파킹통장', '정기예금', '적금', '기타']) +
+        inputHtml('예치금 (적금은 월 적립액, 원)', 'principal', d.principal || '', 'number', 'number') +
+        inputHtml('연이율 (%)', 'rate', d.rate || '', 'number', 'number') +
+        selectHtml('지급 주기 (파킹통장)', 'cycle', d.cycle || 'monthly', [['monthly', '매달 N일'], ['daily', '매일']]) +
+        inputHtml('매달 지급일 (1~31)', 'day', d.day || '', 'number', 'number') +
+        inputHtml('만기일 (YYYY-MM-DD · 정기예금·적금)', 'maturityDate', d.maturityDate || '', 'text', 'text') +
+        selectHtml('세전/세후', 'taxMode', d.taxMode || 'after', [['after', '세후 (15.4% 공제)'], ['before', '세전']]) +
+        '</div>' +
+        '<div class="ai-lead">💰 예상 이자(현재 잔액 기준)를 일·월·만기로 계산해요. 지급일·만기일이 도래하면 수입(이자)으로 자동 기입해요.</div>';
     }
     if (kind === 'tx') {
       return '<div class="ai-grid-2">' +
@@ -2528,7 +2562,7 @@
       tx: 'ledger', fridge_item: 'fridge', pantry_item: 'pantry', med_item: 'med',
       wallet_use: 'ledger', wallet_add: 'ledger', wallet_topup: 'ledger', insurance: 'ins',
       car_info: 'car', pet_log: 'gamja', home_contract: 'home', sub_item: 'subs',
-      asset_item: 'asset', event_item: 'events', parent_birthday: 'events', card_target: 'ledger'
+      asset_item: 'asset', event_item: 'events', parent_birthday: 'events', card_target: 'ledger', interest_account: 'asset'
     };
     var tab = tabMap[kind] || 'ledger';
     var d = {};
@@ -2548,6 +2582,7 @@
     else if (kind === 'event_item') d = { eventType: 'gift_sent', name: '', date: today, amount: 0, note: '' };
     else if (kind === 'parent_birthday') d = { name: '', birthYear: '', mmdd: '', calType: 'solar', note: '' };
     else if (kind === 'card_target') d = { name: '', target: 0, kind: '신용카드', keyword: '' };
+    else if (kind === 'interest_account') d = { name: '', kind: '파킹통장', type: 'parking', principal: 0, rate: 0, cycle: 'monthly', day: new Date().getDate(), startDate: today, maturityDate: '', taxMode: 'after', auto: true };
     return {
       _id: 'act_manual_' + base36(), kind: kind, tab: tab, title: '',
       _originKind: kind, _originTab: tab, _originData: clone(d), data: d
@@ -2561,7 +2596,8 @@
       ['wallet_topup', '💳 충전 페이 충전'], ['insurance', '🛡️ 보험'], ['car_info', '🚗 차량 정보'],
       ['pet_log', '🐱 반려동물 기록'], ['home_contract', '🏠 우리집·계약'], ['sub_item', '🔁 구독·고정비'],
       ['asset_item', '💼 자산·주식'], ['event_item', '🎁 경조사·모임'], ['parent_birthday', '🎂 가족 생신'],
-      ['card_target', '💳 카드 월 실적 목표']
+      ['card_target', '💳 카드 월 실적 목표'],
+      ['interest_account', '💰 파킹통장·예적금 이자 통장']
     ];
     return '<div class="ai-card" id="aiAddActionCard">' +
       '<div class="ai-card-title"><strong>＋ 항목 직접 추가</strong><span class="ai-badge">수동</span></div>' +
@@ -3353,6 +3389,7 @@
     }
     LS.setItem(id, JSON.stringify(obj));
     try { if (window.WooriTxUtil && typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(obj); } catch (eMk) {}
+    try { if (window.WooriInterest) { if (obj.type === '이체' && typeof window.WooriInterest.applyTransferTx === 'function') window.WooriInterest.applyTransferTx(obj); if (obj.type === '수입' && typeof window.WooriInterest.reconcileActual === 'function') window.WooriInterest.reconcileActual(obj); } } catch (eInt) {}
     return obj;
   }
 
@@ -3705,6 +3742,11 @@
       } else if (a.kind === 'card_target') {
         if (!String(d.name || '').trim()) return label + ': 카드·결제수단 이름을 입력해 주세요.';
         if (!(Number(d.target) > 0)) return label + ': 월 실적 목표를 1원 이상 입력해 주세요.';
+      } else if (a.kind === 'interest_account') {
+        if (!String(d.name || '').trim()) return label + ': 이자 통장 이름을 입력해 주세요.';
+        if (!(Number(d.principal) > 0)) return label + ': 예치금(적금은 월 적립액)을 1원 이상 입력해 주세요.';
+        if (!(Number(d.rate) > 0)) return label + ': 연이율을 입력해 주세요.';
+        if (d.type !== 'parking' && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.maturityDate || ''))) return label + ': 만기일을 YYYY-MM-DD 형식으로 넣어 주세요.';
       } else if (a.kind === 'parent_birthday') {
         if (!String(d.name || '').trim()) return label + ': 호칭·이름을 입력해 주세요.';
         var pby = Math.round(Number(d.birthYear) || 0);
@@ -3758,6 +3800,14 @@
       if (!ctRec) throw new Error('카드 실적 목표를 저장하지 못했어요.');
       try { if (window.WooriAppHooks && typeof window.WooriAppHooks.reloadAll === 'function') window.WooriAppHooks.reloadAll(); } catch (eCtRel) {}
       return ctBefore ? 'update' : 'insert';
+    }
+    if (action.kind === 'interest_account') {
+      if (!window.WooriInterest || typeof window.WooriInterest.upsert !== 'function') throw new Error('이자 모듈을 불러오지 못했어요.');
+      var iaBefore = window.WooriInterest.list().some(function (x) { return normalizeName(x.name) === normalizeName(d.name || ''); });
+      var iaRec = window.WooriInterest.upsert({ name: String(d.name || '').trim(), kind: d.kind || undefined, type: d.type || undefined, principal: Math.round(Number(d.principal) || 0), rate: Number(d.rate) || 0, cycle: d.cycle || 'monthly', day: d.day, startDate: d.startDate, maturityDate: d.type === 'parking' ? '' : (d.maturityDate || ''), taxMode: d.taxMode || 'after', auto: d.auto !== false });
+      if (!iaRec) throw new Error('이자 통장을 저장하지 못했어요.');
+      try { if (window.WooriAppHooks && typeof window.WooriAppHooks.reloadAll === 'function') window.WooriAppHooks.reloadAll(); } catch (eIaRel) {}
+      return iaBefore ? 'update' : 'insert';
     }
     throw new Error('지원하지 않는 항목: ' + action.kind);
   }

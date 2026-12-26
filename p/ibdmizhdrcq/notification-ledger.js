@@ -440,6 +440,27 @@
     // 🚫 일반 채팅·설명 문장은 금액이 보여도 결제로 오인식하지 않는다
     if (isChatLikeNotification(text)) { result.looksLikeChat = true; result.canAutoAdd = false; return result; }
 
+    // 💰 이자 입금(세이프박스·지금 이자 받기·예금이자·결산이자·배당금) → 수입(부수입·기타수입) 자동 기입
+    try {
+      var ITN = window.WooriInterest;
+      if (ITN && typeof ITN.parseInterestDeposit === 'function') {
+        var intrN = ITN.parseInterestDeposit(text, today);
+        if (intrN && intrN.ok && intrN.amount > 0) {
+          result.ok = true;
+          result.type = '수입'; result.direction = '수입';
+          result.category = intrN.category || '부수입·기타수입';
+          result.method = '계좌이체';
+          result.amount = intrN.amount; result.amountScore = 95;
+          result.merchant = intrN.title; result.title = intrN.title;
+          result.noteDraft = (opts.source || '문자·알림') + ' · 💰 이자 입금';
+          result.tags = ['이자']; result.canAutoAdd = true; result.notifKind = 'interest';
+          result.who = people[0] || '사용자 1';
+          result.date = today; result.hasDate = false;
+          return result;
+        }
+      }
+    } catch (eIntN) {}
+
     // 실제 알림 4종 전용 포맷(섬섬여수페이 · 삼성월렛 · 우리WON뱅킹 · 결제 취소) 먼저 확인
     var structured = parseStructuredNotification(text);
     var isCancel = detectCancel(text) || !!(structured && structured.cancel);
@@ -833,6 +854,13 @@
     if (type === '지출' && !opts.noWallet && parsed.wallet && !opts.skipWallet) {
       deductWallet(parsed.wallet, amount);
     }
+    // 💰 이자 입금 → 같은 기간 자동 추정 내역 교체(중복 방지) · 이체 → 파킹통장 잔액·일할 반영
+    try {
+      if (window.WooriInterest) {
+        if (type === '이체' && typeof window.WooriInterest.applyTransferTx === 'function') window.WooriInterest.applyTransferTx(tx);
+        if (type === '수입' && typeof window.WooriInterest.reconcileActual === 'function') window.WooriInterest.reconcileActual(tx);
+      }
+    } catch (eInt) {}
     if (!opts.skipMarkSeen) markSeen(parsed);
     reloadApp();
     return tx;

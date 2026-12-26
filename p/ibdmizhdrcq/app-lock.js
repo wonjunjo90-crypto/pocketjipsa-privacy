@@ -407,7 +407,7 @@
   }
 
   window.WooriAppLock = {
-    version: '1.1.0',
+    version: '1.2.0',
     isEnabled: isEnabled,
     isBioEnabled: isBioEnabled,
     hasPin: hasPin,
@@ -419,6 +419,8 @@
     hasRecovery: hasRecovery,
     verifyRecovery: verifyRecovery,
     biometricAvailable: biometricAvailable,
+    /** ☝️ Android OS BiometricPrompt(지문·얼굴·홍채) 호출 — 성공 시 true. 자산·주식 탭 잠금 화면에서도 쓴다. */
+    authenticateBiometric: biometricPrompt,
     lockNow: lockNow,
     unlock: unlock,
     isLocked: isLocked,

@@ -114,12 +114,13 @@
     [/(체크로\s*냈어|체크로\s*냄|체크카드로\s*냈어|체크로\s*결제)/g, '체크카드로 결제']
   ];
   function normalizeDialect(raw) {
-    var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    // ⚠️ 줄바꿈은 유지한다 — 영수증·명세서의 줄 단위 파서(상호·합계줄)가 깨지지 않게 가로 공백만 정리
+    var t = String(raw == null ? '' : raw).replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
     if (!t) return '';
     for (var i = 0; i < DIALECT_MAP.length; i++) {
       try { t = t.replace(DIALECT_MAP[i][0], DIALECT_MAP[i][1]); } catch (e) {}
     }
-    return t.replace(/\s+/g, ' ').trim();
+    return t.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
   }
 
   /* 한국 생활 브랜드·식재료(냉장/냉동/김치/상온)·생필품(팬트리)·약/영양제 기본 매핑 보강 */
@@ -1342,6 +1343,66 @@
         }
       };
     }
+
+    // 💰 파킹통장·예적금 이자 입금 (수입) — "카카오뱅크 세이프박스 이자 12,345원" · "토스뱅크 지금 이자 받기 1,234원" · "예금이자 8,200원 결산이자" · "배당금 5만원"
+    try {
+      var INT = window.WooriInterest;
+      if (INT && typeof INT.parseInterestDeposit === 'function') {
+        var intr = INT.parseInterestDeposit(combined, todayStr);
+        if (intr && intr.ok && intr.amount > 0) {
+          var intrNote = '💰 이자 입금 · ' + (intr.taxHint === 'before' ? '세전' : (intr.taxHint === 'after' ? '세후 15.4%' : '이자소득세 15.4% 기준')) + ' · 0원 OCR';
+          return {
+            ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+            summary: '💰 ' + intr.title + ' ' + intr.amount.toLocaleString('ko-KR') + '원 — 수입(부수입·기타수입)으로 기록할게요.',
+            confidence: 92, confidenceLevel: 'high', lowReason: '', needsAi: false,
+            actions: [{
+              kind: 'tx', tab: 'ledger', title: intr.title,
+              data: {
+                date: todayStr, type: '수입', fixed: false, category: intr.category, method: '계좌이체',
+                title: intr.title, amount: intr.amount, who: people[0] || '사용자 1', note: intrNote,
+                installmentMonths: 1, instFree: false, tags: ['이자'], _interestIncome: true
+              },
+              _originSource: 'free_ocr'
+            }],
+            questions: [], rules: [], sources: [],
+            ocrText: rawText, note: noteTxt,
+            parsed: {
+              amount: intr.amount, merchant: intr.title, date: todayStr, hasDate: false, method: '계좌이체',
+              payName: '', cardName: '', wallet: null, who: people[0] || '사용자 1', category: intr.category, categoryByRule: true,
+              matchedRule: null, matchedMethodRule: null, keywords: ['이자'], lowReason: '',
+              installmentMonths: 1, instFree: false, tags: ['이자'], learnedTag: null, learnedInstallment: null,
+              receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [], interestDeposit: intr
+            }
+          };
+        }
+        // 💰 파킹통장·예적금 이자 통장 등록 — "세이프박스 500만 원 2%" · "토스 파킹통장 300만 2.2%" · "정기예금 500만원 3.5% 만기 2027-06-30"
+        if (typeof INT.parseSetupText === 'function') {
+          var iset = INT.parseSetupText(combined);
+          if (iset && iset.ok && iset.account) {
+            var ia = iset.account;
+            var iaTxt = ia.name + ' · ' + (ia.type === 'installment' ? '월 적립액 ' : '예치금 ') + ia.principal.toLocaleString('ko-KR') + '원 · 연 ' + ia.rate + '%';
+            return {
+              ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+              summary: '💰 ' + iaTxt + (ia.type === 'parking' ? ' — 예상 이자를 자동 계산할게요.' : (' · 만기 ' + ia.maturityDate + ' 만기 이자를 계산할게요.')),
+              confidence: 92, confidenceLevel: 'high', lowReason: '', needsAi: false,
+              actions: [{
+                kind: 'interest_account', tab: 'asset', title: '💰 ' + ia.name + ' 이자 통장',
+                data: ia, _originSource: 'free_ocr'
+              }],
+              questions: [], rules: [], sources: [],
+              ocrText: rawText, note: noteTxt,
+              parsed: {
+                amount: ia.principal, merchant: ia.name, date: todayStr, hasDate: false, method: '계좌이체',
+                payName: '', cardName: '', wallet: null, who: people[0] || '사용자 1', category: '이자 통장', categoryByRule: true,
+                matchedRule: null, matchedMethodRule: null, keywords: ['이자통장'], lowReason: '',
+                installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null,
+                receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [], interestAccount: ia
+              }
+            };
+          }
+        }
+      }
+    } catch (eIntr) {}
 
     var parsed = parsePaymentText(combined, { today: todayStr, people: people, wallets: wallets });
     var merchantNorm = normKey(parsed.merchant || '');
@@ -2684,6 +2745,9 @@
     buildStatementActions: buildStatementActions,
     parseDocumentText: parseDocumentText,
     parseCardTarget: function (raw) { try { return window.WooriCardTargets && typeof window.WooriCardTargets.parseText === 'function' ? window.WooriCardTargets.parseText(raw) : null; } catch (e) { return null; } },
+    parseInterestDeposit: function (raw, today) { try { return window.WooriInterest && typeof window.WooriInterest.parseInterestDeposit === 'function' ? window.WooriInterest.parseInterestDeposit(raw, today) : null; } catch (e) { return null; } },
+    parseInterestSetup: function (raw) { try { return window.WooriInterest && typeof window.WooriInterest.parseSetupText === 'function' ? window.WooriInterest.parseSetupText(raw) : null; } catch (e) { return null; } },
+    INTEREST_DICT: (window.WooriInterest && window.WooriInterest.DICT) || null,
     addMonthsIso: addMonthsIso,
     DEFAULT_PET_VACCINE_RULES: DEFAULT_PET_VACCINE_RULES,
     keywordHits: keywordHits,
