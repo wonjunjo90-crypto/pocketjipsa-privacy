@@ -30,11 +30,11 @@
   var MAIN_STEPS = [
     {
       key: 'ai',
-      targets: ['#openAiAssistantBtn'],
-      // 상단 탭이 숨겨져 있으면 보이는 탭 또는 AI 기능 버튼으로 안전하게 폴백
-      fallback: ['#openAiHeroBtn', '#hubNav .hub-tab.active', '#hubNav'],
+      targets: ['#openAiHeroBtn'],
+      // 가계부 히어로의 [📸 AI 자동입력] 버튼(상단 탭에서는 AI 자동입력 버튼을 뺐다 · 2026-12-26)
+      fallback: ['#hubLedger .hero .add-btn', '#hubNav .hub-tab.active', '#hubNav'],
       title: '📸 사진·캡처로 한 번에 입력',
-      body: '👆 상단 <b>📸 AI 자동입력</b>·<b>📷 영수증</b> 버튼을 터치해 보세요. 결제 캡처는 AI 비용 0원 무제한! 실물 사진과 영수증은 냉장고·팬트리까지 알아서 채워 줘요. 📷 영수증(무료 OCR)은 금액·날짜·가게명만 빠르게 가계부에, 📸 AI 자동입력은 장보기·결제 캡처 1장으로 가계부 + 🧊 냉장·식재료(보관 위치 지정) + 📦 팬트리까지 동시 연동해요. 직접 치기 번거울 때는 <b>🎤 말 한 마디</b>로도 1초 기록돼요!'
+      body: '👆 히어로의 <b>📸 AI 자동입력</b>·<b>📷 영수증</b> 버튼을 터치해 보세요. 결제 캡처는 AI 비용 0원 무제한! 실물 사진과 영수증은 냉장고·팬트리까지 알아서 채워 줘요. 📷 영수증(무료 OCR)은 금액·날짜·가게명만 빠르게 가계부에, 📸 AI 자동입력은 장보기·결제 캡처 1장으로 가계부 + 🧊 냉장·식재료(보관 위치 지정) + 📦 팬트리까지 동시 연동해요. 직접 치기 번거울 때는 <b>🎤 말 한 마디</b>로도 1초 기록돼요!'
     },
     {
       key: 'notif',
@@ -44,12 +44,28 @@
       body: '카드 문자·카톡·페이 결제 알림을 [공유] → 포켓집사로 보내거나 붙여넣기만 하면 가계부에 자동으로 기록돼요. 결제는 지출, 가족 이체는 예산 제외 \'이체\'로 자동 구분!'
     },
     {
+      key: 'search_tags',
+      targets: ['#ledgerSearchBox'],
+      fallback: ['#ledgerSearchInput', '#txGroups', '#hubLedger .hero'],
+      scrollTarget: '#ledgerSearchBox',
+      title: '🔎 검색 · #태그로 한 번에 찾기',
+      body: '👆 가계부 목록 위 <b>돋보기 검색창</b>에 가게명·금액·#태그를 치면 전체 기간에서 바로 찾아요. <b>[필터]</b>로 기간·카테고리·금액 범위를 좁히고, <b>🏷️ 태그 칩</b>을 누르면 그 태그의 전체 합계와 내역만 모아 볼 수 있어요. 지출을 저장할 때 #제주여행 처럼 태그를 붙이면 🧠 학습 규칙으로 다음 0원 OCR·한 줄 입력에도 자동으로 붙어요!'
+    },
+    {
       key: 'donut',
       targets: ['#catList .dn-chart'],
       fallback: ['#catList', '#hubLedger .hero'],
       scrollTarget: '#catList',
       title: '🍩 28종 지출 카테고리 — 도넛 조각을 누르면 세부 막대!',
       body: '👆 도넛에는 큰 <b>대분류 8조각</b>만 보여요. <b>대분류 도넛 조각을 터치</b>하면 그 바로 아래에 중분류 <b>가로 막대</b>와 가게별·날짜별 내역이 펼쳐지고, <b>중분류 막대를 터치</b>하면 그 내역만 필터돼요. 지출 카테고리는 <b>28종</b>(식비·카페·배달·외식 / 주거·월세·공과금·관리비·보험 / 생활·구독 / 차량·유지·대중교통 / 쇼핑·미용 / 여가·여행 / 의료·운동 / 경조·금융·기타)이에요.'
+    },
+    {
+      key: 'trend_compare',
+      targets: ['#momCompareBadge', '#spendTrendCard'],
+      fallback: ['#spendTrendCard', '#hubLedger .hero'],
+      scrollTarget: '#spendTrendCard',
+      title: '📈 지난달 비교 · 📊 6개월 추이와 요일 패턴',
+      body: '요약 카드의 <b>📈 비교 배지</b>로 <b>“지난달 이맘때(1일~오늘)보다 OO원 덜/더 썼어요”</b>를 한눈에 보고, 아래 <b>📊 소비 추이</b> 카드에서 최근 6개월 막대그래프와 <b>“금·토요일에 지출의 OO%가 집중됐어요”</b> 요일 패턴을 확인해요. 막대를 누르면 그 달 가계부로 이동해요!'
     },
     {
       key: 'nav',
@@ -74,8 +90,16 @@
       // 🎤 마이크 버튼(.vi-btn)이 보이는 화면이면 그 버튼을, 가계부 첫 화면에는 입력칸이 없어 상단 바로 폴백
       targets: ['.vi-btn'],
       fallback: ['#hubLedger .hero-top', '#heroCatBadge', '#hubNav .hub-tab.active'],
-      title: '🎤 음성 입력 — 원하는 칸을 누르고 🎤!',
-      body: '👆 말을 시작하려면 <b>🎤 버튼을 터치</b>해 보세요. 원하는 입력칸에 커서를 두고 🎤을 누르면 숫자·글자가 바로 받아적혀요. <b>초록 테두리</b>로 강조된 그 칸에 받아적혀요! 몸무게 칸에 커서를 둔 채 메모 옆 🎤을 누르면 “오 점 이” → <b>5.2</b>처럼 숫자만 깔끔하게 들어가요.'
+      title: '🎙️ 자체 음성 입력 — 큰 자막 + 파형으로 받아 적어요!',
+      body: '👆 입력칸 옆 <b>🎤</b>을 누르면 구글 팝업 대신 <b>포켓집사만의 음성 창</b>이 떠요. 말하는 동안 <b>큰 실시간 자막 + 파형</b>이 보이고, 칸별 예시 문구는 가려지지 않고 그대로 보여요. 말이 끝나면 잠시 기다려 주면 받아 적고, <b>[🔄 다시 말하기]</b>로 바로 다시 말할 수 있어요. <b>🎙️✨ 말로 자동 기록</b>에서는 “위에 뜨는 알림 바 꺼 줘”, “비밀번호 걸어 줘”, “냉장고 보여 줘”처럼 <b>말로 앱 기능·화면 이동도 실행</b>돼요!' 
+    },
+    {
+      key: 'settings_backup',
+      targets: ['#editHubNamesBtn'],
+      fallback: ['#hubNav'],
+      scrollTarget: '#hubNav',
+      title: '⚙️ 설정 — 백업·CSV·앱 잠금',
+      body: '👆 <b>⚙️ 메뉴 편집(설정)</b>을 열면 <b>💾 JSON 백업·📥 복원 · 📄 가계부 CSV(엑셀) · 🔒 앱 잠금(4자리 PIN·지문 + 🔑 비상 복구 질문)</b>이 한 곳에 있어요. 🔁 할부·🏷️ #태그·🧾 영수증 사진은 <b>+ 지출 추가</b>와 내역 상세에서 바로 다뤄요.'
     }
   ];
   // 📱 스토어판(일반 부부·가족) 사용법 — 아이폰 공용 PWA 연결 안내 (전용판 personal 에서는 숨김)
@@ -102,7 +126,9 @@
         { targets: ['#hubFridge .hub-hero'], title: '🧊 냉장·식재료',
           body: '유통기한이 가까운 재료부터 알려 주고, 임박 재료로 만들 수 있는 레시피도 추천해 줘요! 실수로 <b>먹음</b>·<b>버림</b>을 눌러도 아래 <b>버려진 재료</b>에서 언제든 <b>복구</b>할 수 있어요.' },
         { targets: ['#fridgeTypeChips'], fallback: ['#fridgeZoneMapCard'], title: '🗺️ 우리집 냉장·식재료 구역 맵',
-          body: '4도어 / 양문형 / 2도어 (위아래) / 1도어 미니(원룸) 중 우리 집 냉장고 형태를 고르고, + 김치냉장고 칸도 켤 수 있어요. 2도어는 🔄 상·하 전환으로 위·아래를 바꿔요. 김치냉장고는 스탠드형(상·중·하) ↔ 뚜껑형(좌·우)으로도 바꿔요. 칸을 한 번 탭하면 확대 카드가 열려 수량 − + · 먹음 · 다른 칸으로 이동을 바로 하고, 칸을 빠르게 두 번 탭하면 맞춤보관실·김치냉장고 칸 이름을 냉동/냉장/김치 등으로 자유롭게 바꿀 수 있어요. 사진으로 등록한 재료는 <b>사진 ↔ 아이콘</b> 전환 버튼으로 보기 방식을 바꿔요.' },
+          body: '4도어 / 양문형 / 2도어 (위아래) / 1도어 미니(원룸) 중 우리 집 냉장고 형태를 고르고, + 김치냉장고 칸도 켤 수 있어요. 2도어는 🔄 상·하 전환으로 위·아래를 바꿔요. 칸을 한 번 탭하면 확대 카드가 열려 수량 − + · 먹음 · 다른 칸으로 이동을 바로 하고, 칸을 빠르게 두 번 탭하면 칸 이름을 자유롭게 바꿀 수 있어요.' },
+        { targets: ['#fridge3dToolbar'], fallback: ['#fridgeZoneMapCard'], title: '🧊 3D 입체 맞춤 냉장고 도면',
+          body: '우리 집 냉장고 문을 찍어 올리면 실제 칸 그대로 3D 입체 도면으로 만들어 드려요! 냉장고 도면의 <b>📷 사진</b> 버튼 하나로 냉장고 구조 사진(→3D 도면) · 식재료 사진(→자동 등록) · 마트 영수증/장보기 캡처(→냉장고+가계부)를 사진에 맞게 알아서 구분해요. <b>+칸 / -칸 / ✏️ 이름</b>으로 칸 구조와 이름도 언제든 직접 고칠 수 있어요.' },
         { targets: ['#fridgeWasteCard', '#fridgeConsumedCard'], fallback: ['#fridgeList'], title: '↩️ 먹음·버림 실수 복구',
           body: '재료를 <b>먹음</b>하거나 <b>버림</b> 처리하면 아래 <b>먹은 재료</b>·<b>버려진 재료</b> 목록에 남아요. 거기서 [복구]를 누르면 언제든 원래대로 되돌릴 수 있고, 버려진 재료의 금액은 ✏️로 나중에 고칠 수 있어요.' }
       ]
@@ -166,8 +192,17 @@
       steps: [
         { targets: ['#hubAsset .hub-hero'], title: '💼 자산·주식',
           body: '우리집 순자산과 보유 주식·배당·연금을 실시간 시세로 한 화면에서 확인해요!' },
-        { targets: ['#addStockBtn'], title: '📈 종목 추가',
-          body: '[＋ 종목 추가]로 주식·ETF·코인을 등록하면 평가금액과 예상 배당이 자동 계산돼요.' }
+        { targets: ['#addStockBtn'], title: '📈 종목 추가 · 🔒 지문/PIN 잠금',
+          body: '[＋ 종목 추가]로 주식·ETF·코인을 등록하면 평가금액과 예상 배당이 자동 계산돼요. 내 자산·주식·대출 정보는 카드 위 🔒 버튼이나 ⚙️ 설정의 앱 잠금(지문·PIN)으로 안전하게 잠글 수 있어요.' }
+      ]
+    },
+    tax: {
+      name: '🧾 연말정산', view: 'hubTax',
+      steps: [
+        { targets: ['#hubTax .hub-hero'], title: '🧾 연말정산 절세 작전표',
+          body: '원천징수영수증·급여명세서를 올리면 세전 총급여와 기납부세액을 0원으로 읽고, 카드 문턱 25%·연금저축 900만·월세·의료비·보험료 공제를 게이지로 보여 줘요.' },
+        { targets: ['#taxDocCard'], title: '📄 원천징수영수증 · 급여명세서 올리기',
+          body: 'PDF·HTML·HWPX·엑셀·사진 모두 0원으로 읽어요. 가계부 수입에는 세후 실수령액만 쓰고, 세전 총급여는 여기서만 계산해요.' }
       ]
     },
     ins: {
@@ -208,7 +243,7 @@
   var VIEW_TAB_MAP = {
     hubLedger: 'ledger', hubFridge: 'fridge', hubPantry: 'pantry', hubGamja: 'gamja',
     hubSubs: 'subs', hubEvents: 'events', hubCar: 'car', hubHome: 'home',
-    hubAsset: 'asset', hubIns: 'ins', hubMed: 'med'
+    hubAsset: 'asset', hubIns: 'ins', hubTax: 'tax', hubMed: 'med'
   };
 
   var isOpen = false;
@@ -595,6 +630,8 @@
     ensureStyle();
     ensureDom();
     if (isOpen) positionStep(false);
+    // 💼 자산·주식 탭 투어가 열리면 바로 뜨는 잠금 제안 타이머는 취소한다 (투어가 끝난 뒤에 뜨도록)
+    if (tabKey === 'asset') { try { window.__assetSuggestArm = false; } catch (e0) {} }
     // 1단계 대상이 하나도 안 보이면(잠긴 탭 등) 열지 않는다 — 완료 처리도 하지 않음
     if (!resolveTargets(def.steps[0]).length) return false;
     activeTab = tabKey;
@@ -633,6 +670,8 @@
     try {
       if (wasOpen && document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
     } catch (e) {}
+    // 💼 자산·주식 탭 투어가 끝나면 바로 이어서 잠금 제안 팝업을 띄울 수 있게 알린다
+    try { if (wasOpen && window.WooriAppHooks && typeof window.WooriAppHooks.onTabTourClosed === 'function') window.WooriAppHooks.onTabTourClosed(tab); } catch (e2) {}
   }
 
   /** 첫 실행 온보딩 완료 직후 가계부 4단계 투어를 1회만 자동 시작 */

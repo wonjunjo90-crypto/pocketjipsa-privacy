@@ -111,7 +111,7 @@
         out.push(ruleObj);
       }
       // 2) 예전 형식: slug '분류_<field>_<키워드>' + value의 "항상 ..."
-      var m = /^분류_(category|method|who|fixed)_(.+)$/.exec(slug);
+      var m = /^분류_(category|method|who|fixed|installment|tag)_(.+)$/.exec(slug);
       if (m) {
         var kw = m[2].replace(/_/g, ' ').trim();
         var res = result;
@@ -273,7 +273,7 @@
    * 기록 문장과 섞여 있으면("오늘 보람주유소 5만 원 주유했고 앞으로 …") 명령 부분만
    * 떼어내고 나머지(residualText)는 0원 기록 파서/AI 로 넘긴다.
    * ============================================================ */
-  var FALLBACK_CATEGORIES = ['식비', '카페·간식', '배달·외식', '주거·월세', '공과금·관리비', '보험', '생활·마트', '구독·OTT', '통신비', '육아·가족', '차량·유지', '대중교통·택시', '쇼핑', '미용·관리', '여가·문화', '취미·레저', '여행·숙박', '교육·자기계발', '의료·건강', '운동·헬스', '반려동물', '경조사·선물', '모임·회비', '기부·후원', '세금·금융', '업무·부업', '용돈', '기타'];
+  var FALLBACK_CATEGORIES = ['식비', '카페·간식', '배달·외식', '편의점', '술·유흥', '베이커리·디저트', '식재료·반찬', '주거·월세', '공과금·관리비', '통신비', '구독·OTT', '생필품·마트', '세탁·수선', '가구·인테리어', '가전·디지털', '식물·원예', '집수리·청소', '택배·우편', '육아·가족', '사진·인쇄', '주유·충전', '세차·정비', '주차', '통행료', '대중교통·택시', '항공·철도', '쇼핑', '의류·잡화', '화장품·뷰티', '미용·관리', '보험', '병원·진료', '약국', '치과', '영양제·건강식품', '안경·렌즈', '운동·헬스', '여가·문화', '영화·공연', '취미·레저', '캠핑·아웃도어', '게임·앱결제', '여행·숙박', '도서·문구', '교육·자기계발', '시험·자격증', '반려동물', '펫병원·미용', '경조사·선물', '축의·조의금', '모임·회비', '기부·후원', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '업무·부업', '용돈', '기타'];
   var FALLBACK_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
   var TAB_WORDS = [
     { re: /(냉동실|냉동고|냉동칸|냉동)/, result: 'fridge:freezer' },
@@ -312,13 +312,19 @@
     FALLBACK_METHODS.forEach(addMethod);
     return { cats: cats, methods: methods };
   }
+  // 🔁 예전 카테고리 이름으로 말해도 가장 가까운 새 60종 카테고리로 기억한다
+  var LEGACY_CAT_ALIAS = { '교통·주유': '주유·충전', '차량·유지': '세차·정비', '생활·마트': '생필품·마트', '의료·건강': '병원·진료' };
   function pickCategory(text, cats) {
     var s = String(text || ''), best = '';
     for (var i = 0; i < cats.length; i++) {
       var c = String(cats[i] || '');
       if (c.length >= 2 && s.indexOf(c) >= 0 && c.length > best.length) best = c;
     }
-    if (!best && /교통\s*[·\/]?\s*주유/.test(s)) best = '차량·유지';
+    if (!best) {
+      Object.keys(LEGACY_CAT_ALIAS).forEach(function (oldN) {
+        if (s.indexOf(oldN) >= 0 && cats.indexOf(LEGACY_CAT_ALIAS[oldN]) >= 0 && !best) best = LEGACY_CAT_ALIAS[oldN];
+      });
+    }
     return best;
   }
   function pickMethod(text, methods) {
@@ -352,6 +358,17 @@
     if (meth) out.method = meth;
     if (/고정\s*비|고정\s*지출/.test(val)) out.fixed = '1';
     else if (/변동\s*비|변동\s*지출/.test(val)) out.fixed = '0';
+    // 🔁 할부 개월수 — "3개월 할부" / "할부 6개월" / "일시불" → installment 규칙
+    var im = /(\d{1,2})\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/.exec(val) || /할부\s*(\d{1,2})\s*(?:개월|회)/.exec(val);
+    if (im) {
+      var inN = Number(im[1] || im[2]);
+      if (inN >= 1 && inN <= 24) out.installment = String(inN);
+    } else if (/일시불/.test(val)) {
+      out.installment = '1';
+    }
+    // 🏷️ #태그 — "#제주여행" → tag 규칙
+    var tgm = /#([0-9A-Za-z가-힣_]{1,20})/.exec(val);
+    if (tgm && !/^[0-9]+$/.test(tgm[1])) out.tag = tgm[1];
     for (var i = 0; i < TAB_WORDS.length; i++) { if (TAB_WORDS[i].re.test(val)) { out.tab = TAB_WORDS[i].result; break; } }
     return out;
   }
@@ -397,6 +414,8 @@
       if (parsedVal.category) commands.push({ action: 'upsert', field: 'category', keyword: krem, result: parsedVal.category });
       if (parsedVal.method) commands.push({ action: 'upsert', field: 'method', keyword: krem, result: parsedVal.method });
       if (parsedVal.fixed != null) commands.push({ action: 'upsert', field: 'fixed', keyword: krem, result: parsedVal.fixed });
+      if (parsedVal.installment) commands.push({ action: 'upsert', field: 'installment', keyword: krem, result: parsedVal.installment });
+      if (parsedVal.tag) commands.push({ action: 'upsert', field: 'tag', keyword: krem, result: parsedVal.tag });
       if (parsedVal.tab) commands.push({ action: 'upsert', field: 'tab', keyword: krem, result: parsedVal.tab });
       spans.push([m.index, m.index + m[0].length]);
     }
@@ -484,7 +503,7 @@
         if (o2.field === field && normKey(o2.keyword || '') === kwN) { found = entries2[e]; break; }
       }
       var slug = found ? String(found.key).slice(RULE_PREFIX.length) : ((field === 'no_stock' ? '명령_no_stock_' : '분류_' + field + '_') + slugify(kw));
-      var resTxt = field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : resultVal));
+      var resTxt = field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : (field === 'installment' ? (resultVal === '1' ? '일시불' : resultVal + '개월 할부') : (field === 'tag' ? '#' + resultVal : (field === 'app_cmd' ? (resultVal + ' 기능 실행') : resultVal)))));
       var objNew = {
         slug: slug,
         title: kw + ' → ' + resTxt + ' (말·글로 기억)',
