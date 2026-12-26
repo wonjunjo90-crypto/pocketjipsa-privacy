@@ -119,6 +119,13 @@
       '.qr-lines{display:flex;flex-direction:column;gap:6px;}',
       '.qr-line{display:flex;align-items:center;gap:8px;background:var(--card,#fff);border-radius:12px;padding:10px 11px;font-size:13.5px;font-weight:800;line-height:1.35;color:var(--text,#14181F);word-break:keep-all;overflow-wrap:anywhere;}',
       '.qr-line .qr-ico{flex:0 0 auto;font-size:18px;line-height:1;}',
+      /* ☑️ 저장 항목 체크박스 줄 — 탭하면 체크 토글(빠지면 저장에서 제외) */
+      '.qr-select-line{cursor:pointer;-webkit-tap-highlight-color:transparent;border:1.5px solid transparent;transition:opacity .12s ease,border-color .12s ease,background .12s ease;}',
+      '.qr-select-line .qr-check{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:#1C6B49;pointer-events:none;}',
+      '.qr-select-line .qr-line-text{flex:1 1 auto;min-width:0;}',
+      '.qr-select-line:active{transform:scale(.995);}',
+      '.qr-select-line.qr-off{opacity:.5;background:var(--fill,#f1f5f9);border-color:var(--line,#d7dce3);}',
+      '.qr-select-line.qr-off .qr-line-text{text-decoration:line-through;}',
       '.qr-hint{font-size:12px;line-height:1.5;color:var(--quiet,#5B6170);}',
       '.qr-error{font-size:12.5px;line-height:1.5;padding:10px 12px;border-radius:12px;background:rgb(217 56 58 / .1);color:var(--red,#d9383a);white-space:pre-line;}',
       '.qr-ok{font-size:13px;line-height:1.5;padding:11px 12px;border-radius:12px;background:rgb(24 134 75 / .12);color:var(--green,#18864b);font-weight:800;}',
@@ -135,7 +142,7 @@
       /* 🏠 네이티브 빠른 기록 Activity: 페이지 배경을 투명하게 (홈 화면 위에 바텀시트만) */
       'html.qr-native,html.qr-native body{background:transparent!important;}',
       'html.qr-native #quickRecordOverlay{background:rgb(15 23 42 / .42);}',
-      'html.qr-native .app-shell,html.qr-native > body > *:not(#quickRecordOverlay){visibility:hidden!important;}'
+      'html.qr-native .app-shell,html.qr-native > body > *:not(#quickRecordOverlay):not(#voiceInputBar){visibility:hidden!important;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -188,8 +195,8 @@
     // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 파서 → 못 읽으면 AI 확인창(크레딧 차감 전 사용자 확인)
     if ($('qrChipVoiceAuto')) $('qrChipVoiceAuto').onclick = function () {
       setMode('text');
-      try { var elv = $('qrText'); if (elv) elv.focus(); } catch (ev) {}
       try {
+        // ⌨️ 말로 기록할 때는 키보드를 올리지 않는다 (focus() 금지 — startOn 이 열린 키보드를 내리고 음성 바를 띄운다)
         if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn($('qrText'));
         else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor($('qrText'), { force: true });
       } catch (e2) {}
@@ -228,7 +235,7 @@
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '' };
+    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '' };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -254,8 +261,7 @@
     if (sessionStart === 'line') {
       setTimeout(function () { try { if ($('qrText') && mode === 'text') $('qrText').focus(); } catch (e) {} }, 60);
     } else if (sessionStart === 'voice') {
-      // 퀵 바 [음성] — #qrText에 먼저 포커스를 주고, 팝업이 뜨자마자 음성 입력 시작 (대상은 항상 #qrText)
-      try { $('qrText').focus(); } catch (e) {}
+      // 퀵 바 [음성] — 팝업이 뜨자마자 음성 입력 시작 (대상은 항상 #qrText · 키보드는 올리지 않는다)
       setTimeout(function () { startVoiceFromNative(0); }, 140);
     }
   }
@@ -276,7 +282,7 @@
     try {
       var el = $('qrText');
       if (el && window.WooriVoiceInput) {
-        try { el.focus(); } catch (e) {}
+        // ⌨️ focus() 하지 않는다 — startOn 이 타깃(#qrText)을 고정하고 열린 키보드를 blur() 로 내린다
         if (typeof window.WooriVoiceInput.startOn === 'function') {
           window.WooriVoiceInput.startOn(el);
           return;
@@ -786,16 +792,41 @@
     return { icon: info.icon, text: text };
   }
 
-  function saveLabel() {
+  function qrCheckedActions() {
     var acts = (QR && QR.actions) || [];
-    var hasFridge = acts.some(function (a) { return a && a.kind === 'fridge_item'; });
-    var hasOther = acts.some(function (a) { return a && a.kind !== 'tx' && a.kind !== 'wallet_use' && a.kind !== 'fridge_item'; });
-    var hasLedger = acts.some(function (a) { return a && (a.kind === 'tx' || a.kind === 'wallet_use' || a.kind === 'wallet_topup'); });
-    if (hasLedger && hasFridge) return '가계부·냉장고 기록하기';
-    if (hasLedger) return '가계부에 기록하기';
-    if (hasFridge) return '냉장고에 기록하기';
-    if (hasOther) return '기록하기';
-    return '기록하기';
+    var bad = (QR && QR.unchecked) || {};
+    return acts.filter(function (a, i) { return !bad[i]; });
+  }
+
+  /** ☑️ 미리보기 줄 탭 → 저장 포함/제외 토글 (해제한 항목은 저장 시 제외) */
+  function toggleQrLine(i) {
+    if (!QR || QR.state !== 'preview') return;
+    if (!QR.unchecked) QR.unchecked = {};
+    if (QR.unchecked[i]) delete QR.unchecked[i]; else QR.unchecked[i] = true;
+    syncQrSelectionUi();
+  }
+
+  function syncQrSelectionUi() {
+    var rows = document.querySelectorAll('#qrLines .qr-select-line');
+    Array.prototype.forEach.call(rows, function (row) {
+      var i = Number(row.dataset.qrIdx);
+      var off = !!(QR && QR.unchecked && QR.unchecked[i]);
+      row.classList.toggle('qr-off', off);
+      row.setAttribute('aria-checked', off ? 'false' : 'true');
+      var cb = row.querySelector('.qr-check');
+      if (cb) cb.checked = !off;
+    });
+    var save = $('qrSaveBtn');
+    if (save && QR && QR.state === 'preview') {
+      var n = qrCheckedActions().length;
+      save.disabled = (n === 0);
+      save.textContent = saveLabel();
+    }
+  }
+
+  function saveLabel() {
+    var n = qrCheckedActions().length;
+    return '✅ ' + n + (n > 1 ? '건 한꺼번에 기록하기' : '건 기록하기');
   }
 
   function render() {
@@ -809,14 +840,19 @@
     } else if (QR.state === 'loading') {
       html = '<div class="qr-hint" style="font-size:13px;font-weight:700;"><span class="qr-spin"></span> ' + esc(QR.loadingText || '인식하는 중…') + '</div>';
     } else if (QR.state === 'preview') {
+      if (QR._previewActsRef !== QR.actions) { QR._previewActsRef = QR.actions; QR.unchecked = {}; }
+      var un = QR.unchecked || {};
       var badge = QR.source === 'free'
         ? '<span class="qr-badge free" id="qrSourceBadge">⚡ 0원 로컬 인식 · AI 호출 0회</span>'
         : '<span class="qr-badge" id="qrSourceBadge">✨ AI 인식</span>';
       html = '<div class="qr-result" id="qrResult">' +
-        '<div class="qr-result-head"><span>인식 결과 (저장 전 확인)</span>' + badge + '</div>' +
-        '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a) {
+        '<div class="qr-result-head"><span>함께 저장될 항목 (빼려면 탭)</span>' + badge + '</div>' +
+        '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a, idx) {
           var ln = actionLine(a);
-          return '<div class="qr-line"><span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span>' + esc(ln.text) + '</span></div>';
+          var off = !!un[idx];
+          return '<div class="qr-line qr-select-line' + (off ? ' qr-off' : '') + '" data-qr-idx="' + idx + '" role="checkbox" aria-checked="' + (off ? 'false' : 'true') + '" tabindex="0">' +
+            '<input type="checkbox" class="qr-check" data-qr-check="' + idx + '"' + (off ? '' : ' checked') + ' aria-label="이 항목 저장">' +
+            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + '</span></div>';
         }).join('') + '</div>' +
         '<div class="qr-hint">' + (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.') + '</div>' +
       '</div>';
@@ -886,7 +922,8 @@
     body.innerHTML = html;
     // 버튼 상태
     if (QR.state === 'preview') {
-      save.disabled = false;
+      var checkedN = qrCheckedActions().length;
+      save.disabled = (checkedN === 0);
       save.textContent = saveLabel();
     } else if (QR.state === 'saved') {
       save.disabled = true;
@@ -896,6 +933,11 @@
       save.textContent = (QR.state === 'loading') ? '인식 중…' : '기록하기';
     }
     // 이벤트
+    // ☑️ 저장 항목 줄 탭 → 체크 토글 (체크박스는 pointer-events:none 이라 줄 클릭으로 들어온다)
+    Array.prototype.forEach.call(body.querySelectorAll('#qrLines .qr-select-line'), function (row) {
+      row.onclick = function () { toggleQrLine(Number(row.dataset.qrIdx)); };
+      row.onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleQrLine(Number(row.dataset.qrIdx)); } };
+    });
     var aiTry = $('qrAiTryBtn'); if (aiTry) aiTry.onclick = function () {
       try { if (window.WooriAssistant && typeof window.WooriAssistant.confirmAi === 'function') { window.WooriAssistant.confirmAi({ showLocal: false, onYes: function () { analyzeByAi(false); } }); return; } } catch (_) {}
       analyzeByAi(false);
@@ -924,7 +966,11 @@
 
   function save() {
     if (!QR || QR.state !== 'preview' || !QR.actions || !QR.actions.length) return;
-    var acts = QR.actions;
+    var bad = QR.unchecked || {};
+    var picked = [];
+    for (var pi = 0; pi < QR.actions.length; pi++) { if (!bad[pi]) picked.push({ a: QR.actions[pi], i: pi }); }
+    if (!picked.length) { try { toast('저장할 항목을 하나 이상 체크해 주세요'); } catch (ePk) {} return; }
+    var acts = picked.map(function (x) { return x.a; });
     var internals = (window.WooriAssistant && window.WooriAssistant._internals) || {};
     var invalid = (typeof internals.validateActions === 'function') ? internals.validateActions(acts) : '';
     if (invalid) { QR.state = 'error'; QR.error = invalid; render(); return; }
@@ -934,10 +980,10 @@
     }
     var saved = [];
     try {
-      for (var i = 0; i < acts.length; i++) {
-        var a = acts[i];
+      for (var i = 0; i < picked.length; i++) {
+        var a = picked[i].a;
         if (typeof internals.applyOne !== 'function') throw new Error('적용 모듈을 불러오지 못했어요.');
-        var r = internals.applyOne(a, 'qr' + i);
+        var r = internals.applyOne(a, 'qr' + picked[i].i);
         // 🧾 사진으로 읽은 지출에는 올린 영수증·캡처 사진을 지출 ID와 연결
         if (a && a.kind === 'tx' && r && typeof r === 'object' && window.WooriReceipts && QR.image) {
           try { var rcKey = window.WooriReceipts.keyOf(r); if (rcKey) window.WooriReceipts.attach(rcKey, QR.image); } catch (eRc) {}

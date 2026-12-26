@@ -1581,13 +1581,30 @@
   .fz-shelves > .fz-block, .fz-drawers > .fz-block { flex: 1 1 auto; }
   .fz-drawers { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
   .fz-block.fz-drawer-block { border-radius: 9px 9px 11px 11px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -3px 0 rgb(15 23 42 / .12), 0 3px 6px rgb(15 23 42 / .28); }
+  /* 🥚 계란·멀티수납 트레이 — 신선야채실 아래 납작하고 가로로 넓은 계란 트레이 (일반 선반 타일과 다른 생김새) */
+  .fz-block.fz-egg-tray { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 5px 10px; min-height: 32px; border-radius: 12px;
+    background: linear-gradient(180deg, #FFFEF7 0%, #FFF6DD 55%, #FBEBC4 100%); border-color: #E5CB8C; border-bottom-color: #D4B166;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -3px 0 rgb(181 145 66 / .18), 0 3px 6px rgb(120 90 20 / .16); }
+  .fz-block.fz-egg-tray .fz-block-ic { font-size: 16px; line-height: 1; }
+  .fz-block.fz-egg-tray .fz-block-name { flex: 1 1 auto; min-width: 0; font-size: 10.5px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fz-block.fz-egg-tray .fz-block-count { margin-left: auto; min-width: 19px; padding: 0 5px; font-size: 10px; line-height: 1.5; background: #D9A514; box-shadow: none; }
+  .fz-block.fz-egg-tray .fz-block-count[data-empty="1"] { background: rgb(120 90 20 / .16); color: #7c5a10; }
+  .fz-4d-top .fz-comp > .fz-block.fz-egg-tray { flex: 0 0 auto; }
 
   /* 4도어 */
-  .fz-4d-top { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.8fr) minmax(0, .8fr); gap: 5px; align-items: stretch; }
+  .fz-4d-top { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.8fr) minmax(0, .8fr); gap: 5px; align-items: stretch; min-width: 0; overflow: hidden; }
   .fz-4d-top .fz-comp { justify-content: flex-start; gap: 5px; }
   .fz-4d-top .fz-door .fz-block { height: 100%; }
-  .fz-4d-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
+  .fz-4d-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; min-width: 0; overflow: hidden; }
   .fz-4d-bottom .fz-comp { min-height: 132px; }
+  /* 🚪 4도어 문짝 세로 컬럼 — 맞춤 문짝 칸을 문짝 안에 세로로 쌓는다 (밖으로 삐져나옴 방지) */
+  .fz-door-col { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+  .fz-door-col > .fz-block { flex: 1 1 0; width: 100%; min-width: 0; height: auto; }
+  .fz-4d-top .fz-door .fz-door-col > .fz-block { height: auto; }
+  /* 📐 3D 컬럼은 절대 냉장고 외곽 밖으로 삐져나오지 않는다 */
+  .fz-4d-top > .fz-comp, .fz-4d-top > .fz-door, .fz-4d-bottom > .fz-comp,
+  .fz-side-grid > .fz-comp, .fz-side-body, .fz-shelves, .fz-drawers,
+  .fz-mini-fridge, .fz-mini-freezer, .fz-comp { min-width: 0; overflow: hidden; }
 
   /* 양문형 */
   .fz-side-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
@@ -2782,7 +2799,7 @@
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="fridge" title="냉장·식재료 사용법 다시 보기" aria-label="냉장·식재료 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="add-btn" id="fridgeUnifiedCameraBtn" style="background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;" title="냉장고 통합 카메라 — 구조 사진이면 3D 도면 · 식재료면 자동 등록 · 영수증이면 가계부+냉장고"><span data-uic="tool_camera" data-uic-size="16"></span> 사진</button>
+          <button type="button" class="add-btn" id="fridgeUnifiedCameraBtn" style="background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;" title="냉장고 사진 — 식재료면 자동 등록 · 영수증이면 가계부+냉장고"><span data-uic="tool_camera" data-uic-size="16"></span> 사진</button>
           <input type="file" id="fridgeUnifiedFileInput" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>
           <button type="button" class="add-btn" id="openFridgeAddBtn">+ 품목 추가</button>
         </div>
@@ -2814,9 +2831,6 @@
         <h3 class="section-title"><span data-uic="tool_map" data-uic-size="20"></span> 우리집 냉장·식재료 구역 맵</h3>
         <span class="section-meta" id="fridgeZoneMapMeta">칸 탭 = 확대해서 보기 · 빠른 두 번 탭 = 이름 변경</span>
       </div>
-      <!-- 📷 사진으로 3D 맵 만들기 — 냉장고 문 연 사진 한 장 → fridge_layout 전용 모드로 3D 맞춤 도면 생성 -->
-      <button type="button" id="fridge3dPhotoBtn" style="width:100%;height:44px;margin:0 0 10px;border-radius:13px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E7F4EF);color:#173029;font-family:inherit;font-size:13px;font-weight:800;box-shadow:0 3px 0 #CFE0D8;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 사진으로 3D 맵 만들기 <span style="font-weight:700;font-size:11.5px;color:#4F7B6C;">· 냉장고 문 연 사진 한 장</span></button>
-      <input type="file" id="fridge3dPhotoBtnInput" accept="image/*" hidden>
       <div class="fz-type-chips" id="fridgeTypeChips">
         <button type="button" class="fz-type-chip active" data-ftype="4door">4도어</button>
         <button type="button" class="fz-type-chip" data-ftype="sidemount">양문형</button>
@@ -2837,6 +2851,7 @@
         <button type="button" class="fz3-btn" id="fridge3dAddBtn">+칸</button>
         <button type="button" class="fz3-btn" id="fridge3dDelBtn">-칸</button>
         <button type="button" class="fz3-btn" id="fridge3dRenameBtn">✏️ 이름</button>
+        <button type="button" class="fz3-btn fz3-reset" id="fridge3dResetBtn" title="AI 맞춤 도면과 추가한 칸을 0으로 되돌려 기본 3D 도면으로 복원 (식재료는 그대로 보존)">↺ 기본 도면</button>
         <span class="fz3-count" id="fridge3dCount"></span>
       </div>
       <div class="fz-map" id="fridgeZoneMap"></div>
@@ -4442,18 +4457,6 @@
         <button type="button" class="btn-soft" id="closeHubQuickNameBtn" style="flex:1;height:42px;">취소</button>
         <button type="button" class="seg-btn active" id="saveHubQuickNameBtn" style="flex:1.4;height:42px;">저장</button>
       </div>
-    </div>
-  </div>
-
-  <!-- 🧊📸 냉장고 스포트라이트 완료 직후 1회 맞춤 3D 도면 제안 팝업 -->
-  <div class="sheet-backdrop" id="fridge3dSuggestBackdrop" role="dialog" aria-modal="true" aria-labelledby="fridge3dSuggestTitle" style="z-index:2147482500;">
-    <div class="sheet" style="max-width:382px;border-radius:20px;padding:18px 16px 14px;text-align:center;">
-      <div style="font-size:34px;line-height:1;">🧊📸</div>
-      <h3 id="fridge3dSuggestTitle" style="margin:8px 0 6px;font-size:16.5px;line-height:1.4;">📸 우리 집 냉장고 사진 찍어서<br>맞춤 3D 도면 만들까요?</h3>
-      <p style="font-size:12px;color:var(--quiet);line-height:1.55;margin:0 0 14px;">냉장고 문을 열고 전체 구조(선반·서랍·문짝)가 보이게 찍어 올리면, 실제 칸 그대로 3D 입체 도면으로 만들어 드려요. 나중에 냉장고 도면의 <b>📷 사진</b> 버튼으로 언제든 다시 만들 수 있어요.</p>
-      <button type="button" class="seg-btn active" id="fridge3dSuggestYes" style="width:100%;height:46px;border-radius:13px;">📸 사진 찍어 만들기</button>
-      <button type="button" class="btn-soft" id="fridge3dSuggestNo" style="width:100%;height:42px;margin-top:8px;font-size:13px;">기본 도면으로 쓸게요</button>
-      <input type="file" id="fridge3dPhotoInput" accept="image/*" hidden>
     </div>
   </div>
 
@@ -8544,8 +8547,9 @@
   const FRIDGE_ZONE_SLOTS = {
     fridge_door_l: { icon: '🚪', label: '왼쪽 문짝', hint: '소스·잼', kind: 'fridge' },
     fridge_shelf_top: { icon: '🍱', label: '상단 선반', short: '선반', hint: '반찬·두부', kind: 'fridge' },
-    fridge_shelf_mid: { icon: '🥚', label: '중단 선반', hint: '두부·계란', kind: 'fridge' },
+    fridge_shelf_mid: { icon: '🥫', label: '중단 선반', hint: '반찬·소스', kind: 'fridge' },
     fridge_veg: { icon: '🥬', label: '하단/야채칸', short: '야채칸', hint: '대파·양파', kind: 'fridge' },
+    fridge_egg: { icon: '🥚', label: '계란·멀티수납', short: '계란칸', hint: '계란·달걀·두부', kind: 'fridge' },
     fridge_door_r: { icon: '🥛', label: '오른쪽 문짝', hint: '우유·음료', kind: 'fridge' },
     fridge_door: { icon: '🚪', label: '문짝', hint: '음료·양념', kind: 'fridge' },
     freezer: { icon: '❄️', label: '냉동실', short: '냉동칸', label4: '냉동 선반·서랍', hint: '만두·닭가슴살', kind: 'freezer' },
@@ -8633,6 +8637,8 @@
     { re: /밥|쌀|현미|잡곡|빵|식빵|베이글|크루아상|토스트|떡|라면|국수|당면|파스타|면/, modes: ['fridge', 'freezer'], labels: ['밥', '빵', '면', '선반'] },
     { re: /간장|고추장|된장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|시럽|꿀|드레싱|잼/, modes: ['fridge'], labels: ['소스', '양념', '문짝', '도어'] }
   ];
+  // 🥚 칸 이름에 딱 맞는 대표 식재료 — 일반 선반·맞춤 칸보다 이 칸을 우선한다 (계란·달걀 → 계란·멀티수납)
+  const FRIDGE_ZONE_BOOST = { fridge_egg: /계란|달걀|에그|egg/i };
   /** 식재료 이름 → 사용자 맞춤 3D 냉장고 맵(칸 이름·김치/냉장/냉동 모드)에 맞는 칸 자동 매칭 */
   function fridgeMatchSlotForName(name, fallbackZone) {
     const nm = String(name || '').trim();
@@ -8668,6 +8674,9 @@
         // 힌트에 들어 있는 실제 식재료 단어와도 직접 대조
         const hintWords = String(def.hint || '').split(/[·,\/\s]+/).filter(w => w.length >= 2);
         if (hintWords.some(w => nm.indexOf(w) >= 0)) sc += 25;
+        // 칸에 딱 맞는 대표 식재료(예: 계란 → 계란·멀티수납)면 우선
+        const boostRe = FRIDGE_ZONE_BOOST[sid];
+        if (boostRe && boostRe.test(nm)) sc += 60;
         // 사용자가 이름을 붙인 맞춤 칸·3D 맞춤 칸 우선
         if (/^fz3_/.test(sid) || customLabels[sid]) sc += 20;
         if (sc > bestScore) { bestScore = sc; best = sid; }
@@ -8700,7 +8709,9 @@
     const mode = fridgeSlotMode(id);
     if (mode && FRIDGE_SLOT_MODES[mode]) {
       const base = fridgeSlotModeBaseName(id);
-      return FRIDGE_SLOT_MODES[mode].label + ' ' + base;
+      const ml = FRIDGE_SLOT_MODES[mode].label;
+      if (base.indexOf(ml) === 0) return base;   // '냉동' + '냉동칸 1' → '냉동 냉동칸 1' 중복 방지
+      return ml + ' ' + base;
     }
     return fridgeSlotDefaultLabel(id);
   }
@@ -8721,7 +8732,7 @@
     if (t === 'sidemount') slots = ['freezer', 'freezer_door', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_door_r'];
     else if (t === 'twodoor') slots = fl ? ['fridge_shelf_top', 'fridge_veg', 'fridge_door', 'freezer'] : ['freezer', 'fridge_shelf_top', 'fridge_veg', 'fridge_door'];
     else if (t === 'minidoor') slots = ['freezer', 'fridge_shelf_top', 'fridge_veg', 'fridge_door'];
-    else slots = ['fridge_door_l', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_door_r', 'freezer', 'freezer_door', 'custom_zone', 'custom_door'];
+    else slots = ['fridge_door_l', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_veg', 'fridge_egg', 'fridge_door_r', 'freezer', 'freezer_door', 'custom_zone', 'custom_door'];
     if (km) slots = slots.concat(fridgeKimchiSlots(getFridgeKimchiForm()));
     // 🧊 3D 맞춤 칸(+칸) — 사용자가 추가한 칸도 보관 위치 계산에 포함한다
     try {
@@ -8812,7 +8823,14 @@
     const kimchiOn = getFridgeKimchiOn();
     const slots = fridgeLayoutSlots(type, flip, kimchiOn);
     const cnt3d = $('fridge3dCount');
-    if (cnt3d && window.WooriFridge3D) { try { cnt3d.textContent = window.WooriFridge3D.layoutSummary(); } catch (e3s) {} }
+    if (cnt3d && window.WooriFridge3D) {
+      try {
+        const sum3d = window.WooriFridge3D.layoutSummary();
+        cnt3d.textContent = sum3d;
+        const rst3d = $('fridge3dResetBtn');
+        if (rst3d) rst3d.disabled = (sum3d === '기본 3D 도면');
+      } catch (e3s) {}
+    }
 
     document.querySelectorAll('#fridgeTypeChips [data-ftype]').forEach(b => b.classList.toggle('active', b.dataset.ftype === type));
     const kt = $('fridgeKimchiToggle');
@@ -8855,7 +8873,8 @@
       const block = `<button type="button" class="${cls}" data-fz-slot="${slot}"${mode ? ` data-fz-mode="${mode}"` : ''} aria-label="${esc(label)} ${items.length}개${modeInfo ? ' · ' + modeInfo.label + ' 모드' : ''}">
         ${ic}<span class="fz-block-name" data-fz-name="${slot}">${esc(shownLabel)}</span><span class="fz-block-count" data-fz-count="${slot}"${items.length ? '' : ' data-empty="1"'}>${items.length}</span>
       </button>`;
-      if (!isFridgeModeSlot(slot)) return block;
+      // 🥬 김치/냉장/냉동 모드 전환 칩은 김치냉장고 전용 칸(kimchi_*)에만 표시 — 일반 맞춤 칸(fz3_*)에는 붙이지 않는다
+      if (!/^kimchi_/.test(slot)) return block;
       const modeBtns = ['kimchi', 'fridge', 'freezer'].map(m => `<button type="button" class="fz-mode-btn${mode === m ? ' active' : ''}" data-fz-mode-slot="${slot}" data-fz-mode-set="${m}" aria-pressed="${mode === m}" title="${esc(label)} 모드를 ${FRIDGE_SLOT_MODES[m].label}로">${FRIDGE_SLOT_MODES[m].icon} ${FRIDGE_SLOT_MODES[m].label}</button>`).join('');
       return `<div class="fz-block-wrap fz-wrap-${slot}" data-fz-wrap="${slot}">${block}<div class="fz-mode-row" role="group" aria-label="${esc(label)} 모드 전환">${modeBtns}</div></div>`;
     }
@@ -8915,6 +8934,7 @@
           <div class="fz-comp">
             <div class="fz-comp-head">🧊 냉장실</div>
             <div class="fz-shelves">${blockHtml('fridge_shelf_top', 'fz-row-block')}${blockHtml('fridge_shelf_mid', 'fz-row-block')}${blockHtml('fridge_veg', 'fz-row-block fz-drawer-block')}</div>
+            ${blockHtml('fridge_egg', 'fz-row-block fz-egg-tray')}
           </div>
           <div class="fz-door fz-door-r">${blockHtml('fridge_door_r', 'fz-door-block')}</div>
         </div>
@@ -8949,7 +8969,15 @@
 
     // 🧊 3D 입체 단면 냉장고 도면 + 사용자가 +칸으로 추가한 맞춤 칸 삽입
     if (window.WooriFridge3D) {
-      try { window.WooriFridge3D.decorate(mapEl); window.WooriFridge3D.applyCustom(mapEl, (slot) => blockHtml(slot, 'fz-row-block')); } catch (e3c) {}
+      try {
+        window.WooriFridge3D.decorate(mapEl);
+        window.WooriFridge3D.applyCustom(mapEl, (slot) => {
+          // 맞춤 칸 모양을 제자리 기본 칸과 맞춘다: 문짝=유리문 타일 · 냉동·서랍=입체 서랍 타일 · 그 외=가로 선반 타일
+          if (/^fz3_door_/.test(slot)) return blockHtml(slot, 'fz-door-block');
+          if (/^fz3_(freezer|drawer)_/.test(slot)) return blockHtml(slot, 'fz-row-block fz-drawer-block');
+          return blockHtml(slot, 'fz-row-block');
+        });
+      } catch (e3c) {}
     }
 
     mapEl.querySelectorAll('[data-fz-slot]').forEach(btn => {
@@ -10105,6 +10133,13 @@
     if (!window.WooriFridge3D) return;
     openFridgeZoneRename(window.WooriFridge3D.renameTarget(fridge3dTargetGroup()));
   };
+  // ↺ 기본 도면 — AI 맞춤 도면(RAW_KEY)과 추가한 맞춤 칸을 0으로 초기화 (식재료는 보존)
+  if ($('fridge3dResetBtn')) $('fridge3dResetBtn').onclick = () => {
+    if (!window.WooriFridge3D) return;
+    const res = window.WooriFridge3D.resetLayout();
+    renderFridgeHub();
+    try { pocketBackShowToast(res && res.changed ? '↺ 기본 3D 도면으로 되돌렸어요 (식재료는 그대로 보존)' : '이미 기본 3D 도면이에요'); } catch (_) {}
+  };
   // 📷 냉장고 통합 카메라 버튼 1개 — 구조 사진(→3D 도면 JSON) · 식재료 · 영수증을 한 버튼으로
   if ($('fridgeUnifiedCameraBtn')) $('fridgeUnifiedCameraBtn').onclick = () => { if ($('fridgeUnifiedFileInput')) $('fridgeUnifiedFileInput').click(); };
   if ($('fridgeUnifiedFileInput')) $('fridgeUnifiedFileInput').onchange = function () {
@@ -10116,67 +10151,6 @@
       else if (window.WooriAssistant) window.WooriAssistant.open();
     } catch (_) {}
   };
-  // 🧊📸 냉장고 스포트라이트 완료 직후 1회 — 맞춤 3D 도면 사진 제안 팝업
-  const FRIDGE_3D_OFFER_KEY = 'pocketjipsa_fridge_3d_photo_offer_done_v1';
-  function maybeSuggestFridge3dPhoto() {
-    try {
-      if (localStorage.getItem(FRIDGE_3D_OFFER_KEY) === '1') return;
-      if (activeHub !== 'fridge') return;
-      if (window.WooriSpotlightTour && typeof window.WooriSpotlightTour.isOpen === 'function' && window.WooriSpotlightTour.isOpen()) return;
-      const bd = $('fridge3dSuggestBackdrop'); if (!bd) return;
-      bd.classList.add('open');
-    } catch (e) {}
-  }
-  function closeFridge3dSuggest() { const bd = $('fridge3dSuggestBackdrop'); if (bd) bd.classList.remove('open'); }
-  function initFridge3dSuggest() {
-    const yes = $('fridge3dSuggestYes'), no = $('fridge3dSuggestNo'), fi = $('fridge3dPhotoInput');
-    if (yes && fi && !yes.dataset.bound) {
-      yes.dataset.bound = '1';
-      yes.onclick = () => { try { localStorage.setItem(FRIDGE_3D_OFFER_KEY, '1'); } catch (e) {} fi.click(); };
-    }
-    if (fi && !fi.dataset.bound) {
-      fi.dataset.bound = '1';
-      fi.onchange = () => {
-        const f = fi.files && fi.files[0];
-        try { fi.value = ''; } catch (e) {}
-        closeFridge3dSuggest();
-        if (!f) return;
-        try {
-          if (window.WooriAssistant && typeof window.WooriAssistant.openWithNoteAndFile === 'function') window.WooriAssistant.openWithNoteAndFile(f, '우리 집 냉장고 문을 연 전체 구조 사진이에요. 냉장고 칸 구조(fridgeLayout)를 읽어서 3D 입체 도면으로 만들어 주세요.', { forceMode: 'fridge_layout' });
-          else if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(f);
-        } catch (e) {}
-      };
-    }
-    // 📷 사진으로 3D 맵 만들기 버튼 (구역 맵 카드 안) — fridge_layout 전용 모드로 강제 호출
-    const b3d = $('fridge3dPhotoBtn'), b3dInput = $('fridge3dPhotoBtnInput');
-    if (b3d && b3dInput && !b3d.dataset.bound) {
-      b3d.dataset.bound = '1';
-      b3d.onclick = () => { try { b3dInput.click(); } catch (e) {} };
-      b3dInput.onchange = () => {
-        const f = b3dInput.files && b3dInput.files[0];
-        try { b3dInput.value = ''; } catch (e) {}
-        if (!f) return;
-        try { localStorage.setItem(FRIDGE_3D_OFFER_KEY, '1'); } catch (e0) {}
-        try {
-          if (window.WooriAssistant && typeof window.WooriAssistant.openWithNoteAndFile === 'function') {
-            window.WooriAssistant.openWithNoteAndFile(f, '우리 집 냉장고 문을 연 전체 구조 사진이에요. 냉장고 칸 구조(fridgeLayout)만 읽어서 3D 입체 도면으로 만들어 주세요. 식재료 목록은 필요 없어요.', { forceMode: 'fridge_layout' });
-          } else if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') {
-            window.WooriAssistant.openWithFile(f);
-          }
-        } catch (e1) {}
-      };
-    }
-    if (no && !no.dataset.bound) {
-      no.dataset.bound = '1';
-      no.onclick = () => {
-        try { localStorage.setItem(FRIDGE_3D_OFFER_KEY, '1'); } catch (e) {}
-        closeFridge3dSuggest();
-        try { pocketBackShowToast('🧊 기본 3D 도면으로 시작해요 — 언제든 냉장고 도면의 📷 사진 버튼으로 맞춤 도면을 만들 수 있어요'); } catch (e) {}
-      };
-    }
-    const bd = $('fridge3dSuggestBackdrop');
-    if (bd && !bd.dataset.bound) { bd.dataset.bound = '1'; bd.onclick = (e) => { if (e.target === bd) closeFridge3dSuggest(); }; }
-  }
   if ($('fNewLocChips')) $('fNewLocChips').addEventListener('fzlocchange', (e) => { if ($('fNewLoc')) $('fNewLoc').value = e.detail.value; });
   $('fridgeConsumedToggle').onclick = () => { fridgeShowConsumed = !fridgeShowConsumed; renderFridgeHub(); };
   if ($('fridgeWasteToggle')) $('fridgeWasteToggle').onclick = () => { fridgeShowWaste = !fridgeShowWaste; renderFridgeHub(); };
@@ -21002,7 +20976,6 @@
     try { initSheetExtras(); } catch (e2) {}
     try { initBackupUI(); } catch (e3) {}
     try { initAppLockUI(); } catch (e4) {}
-    try { initFridge3dSuggest(); } catch (e7) {}
     try { initPjsFab(); } catch (e8) {}
     try { renderTodayActionBar(); } catch (e9) {}
     try { initAssetLockSuggest(); } catch (e5) {}
@@ -21742,7 +21715,7 @@
     toast: pocketBackShowToast,
     undoToast: showUndoToast,
     runCommand: runAppCommand,
-    onTabTourClosed: (tab) => { if (tab === 'asset') setTimeout(maybeSuggestAssetLock, 60); if (tab === 'fridge') setTimeout(() => { try { maybeSuggestFridge3dPhoto(); } catch (e) {} }, 80); },
+    onTabTourClosed: (tab) => { if (tab === 'asset') setTimeout(maybeSuggestAssetLock, 60); },
     reloadAll: () => {
       try { applyHubNames(); } catch (eHn) {}
       render();

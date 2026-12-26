@@ -78,7 +78,7 @@
       '.vi-target-hl{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;animation:viTargetPulse 1.1s ease-in-out infinite;}',
       '@keyframes viTargetPulse{0%,100%{box-shadow:0 0 0 2.5px #1C6B49 !important;}50%{box-shadow:0 0 0 4.5px rgb(28 107 73 / .4) !important;}}',
       /* 🎙️ 자체 음성 입력 창 — 앱 안 오버레이(하단 고정). 예시 문구는 맨 위에 고정으로 계속 보이고, 말한 글자는 크게(20px) + 파형이 움직인다. */
-      '#voiceInputBar{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:100%;max-width:480px;box-sizing:border-box;z-index:12000;display:none;flex-direction:column;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom, 0px));border-radius:22px 22px 0 0;background:rgb(17 18 20 / .97);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 -12px 40px rgb(0 0 0 / .38);}',
+      '#voiceInputBar{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:100%;max-width:480px;box-sizing:border-box;z-index:2147483000;display:none;flex-direction:column;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom, 0px));border-radius:22px 22px 0 0;background:rgb(17 18 20 / .97);color:#fff;font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 -12px 40px rgb(0 0 0 / .38);}',
       '#voiceInputBar.vi-show{display:flex;animation:viSheetUp .18s ease-out;}',
       '@keyframes viSheetUp{from{transform:translateY(18px);opacity:.4;}to{transform:translateY(0);opacity:1;}}',
       '#voiceInputBar .vi-example{display:flex;align-items:center;gap:6px;min-height:30px;padding:6px 10px;border-radius:10px;background:rgb(255 255 255 / .1);font-size:11.5px;font-weight:700;color:rgb(255 255 255 / .88);line-height:1.4;word-break:keep-all;}',
@@ -1104,6 +1104,14 @@
   }
 
   /* ---------------- 🎤 클릭 ---------------- */
+  /** ⌨️ 말할 때는 화면 소프트 키보드를 내려 #voiceInputBar(예시 문구·파형·인식 텍스트)가 가리지 않게 한다.
+   *  · 입력칸을 focus() 하지 않고, 지금 포커스된 요소(입력칸·버튼)를 blur() 한다. */
+  function blurActiveForVoice() {
+    try {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+    } catch (e) {}
+  }
+
   function onMicClick(el, btn, forceTarget) {
     if (active && active.btn === btn && btn) {
       // 같은 🎤 를 다시 누르면 중지 (웹: 들은 내용으로 마무리 · 네이티브: 취소)
@@ -1114,6 +1122,8 @@
     if (active) cancelActive();
     // 지금 커서가 있는(마지막으로 포커스된) 칸이 있으면 그 칸에 받아 적는다 (숫자 칸 포함)
     var target = forceTarget ? el : resolveTarget(el);
+    // 🎤 대상 칸을 먼저 정한 뒤 키보드를 내린다 — 어떤 탭·어떤 모달에서 눌러도 음성 바가 가리지 않는다
+    blurActiveForVoice();
     var native = nativeBridge();
     if (native) { startNative(target, btn, native); return; }
     startWeb(target, btn);
@@ -1128,7 +1138,9 @@
       injectStyles();
       ensureBar();
       lastFocused = { el: el, at: Date.now() };
-      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+      // ⌨️ 음성 입력을 시작할 때는 입력칸을 focus() 하지 않는다 — 안드로이드 소프트 키보드가 올라와
+      //    #voiceInputBar(예시 문구·파형·인식 텍스트)를 가리는 문제 방지. 이미 열린 키보드는 내린다.
+      blurActiveForVoice();
       var native = nativeBridge();
       var btn = micFor(el);
       if (native) { startNative(el, btn, native); return true; }
