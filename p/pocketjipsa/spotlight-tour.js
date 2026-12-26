@@ -56,8 +56,8 @@
       targets: ['#catList .dn-chart'],
       fallback: ['#catList', '#hubLedger .hero'],
       scrollTarget: '#catList',
-      title: '🍩 28종 지출 카테고리 — 도넛 조각을 누르면 세부 막대!',
-      body: '👆 도넛에는 큰 <b>대분류 8조각</b>만 보여요. <b>대분류 도넛 조각을 터치</b>하면 그 바로 아래에 중분류 <b>가로 막대</b>와 가게별·날짜별 내역이 펼쳐지고, <b>중분류 막대를 터치</b>하면 그 내역만 필터돼요. 지출 카테고리는 <b>28종</b>(식비·카페·배달·외식 / 주거·월세·공과금·관리비·보험 / 생활·구독 / 차량·유지·대중교통 / 쇼핑·미용 / 여가·여행 / 의료·운동 / 경조·금융·기타)이에요.'
+      title: '🍩 60종 지출 카테고리 — 도넛 조각을 누르면 세부 막대!',
+      body: '👆 도넛에는 지출을 큰 <b>대분류 12개</b>로 묶어서 보여 줘요. <b>대분류 도넛 조각을 터치</b>하면 그 바로 아래에 중분류 <b>가로 막대</b>와 가게별·날짜별 내역이 펼쳐지고, <b>중분류 막대를 터치</b>하면 그 내역만 필터돼요. 지출 카테고리는 <b>60종</b>(식비·외식 / 주거·생활 / 통신·구독 / 차량·교통 / 쇼핑·뷰티 / 의료·건강 / 보험·금융 / 여가·여행 / 교육·자기계발 / 반려동물 / 경조사·모임 / 업무·기타)이에요.'
     },
     {
       key: 'trend_compare',
@@ -73,8 +73,8 @@
       targets: ['#hubNav', '#hubLedger .cal-card'],
       fallback: ['#hubNav .hub-tab.active', '#hubLedger .cal-card'],
       scrollTarget: '#hubNav',
-      title: '👆 탭·카드 터치 · 길게 눌러 순서 바꾸기 · ✏️ 메뉴 편집',
-      body: '👆 <b>각 카드·내역을 터치하거나 ✏️를 누르면 어느 항목이든 추가·수정·삭제</b>할 수 있어요. 달력 날짜나 접기/펼치기를 터치하면 그 날짜의 기록만 깔끔하게 펼쳐져요. 상단 탭을 <b>길게 누르거나 ✏️ 상부 메뉴 수정</b>으로 순서·이름·숨김을 바꾸고, 탭을 빠르게 두 번 탭하면 이름을 바로 바꿔요.'
+      title: '👆 탭·카드 터치 · 길게 눌러 순서 바꾸기 · ⚙️ 메뉴 편집',
+      body: '👆 <b>각 카드·내역을 터치하거나 ✏️를 누르면 어느 항목이든 추가·수정·삭제</b>할 수 있어요. 달력 날짜나 접기/펼치기를 터치하면 그 날짜의 기록만 깔끔하게 펼쳐져요. 상단 탭을 <b>길게 누르거나 ⚙️ 메뉴 편집</b>으로 순서·이름·숨김을 바꾸고, 탭을 빠르게 두 번 탭하면 이름을 바로 바꿔요.'
     },
     {
       key: 'share',
@@ -98,7 +98,7 @@
       targets: ['#editHubNamesBtn'],
       fallback: ['#hubNav'],
       scrollTarget: '#hubNav',
-      title: '⚙️ 설정 — 백업·CSV·앱 잠금',
+      title: '⚙️ 메뉴 편집(설정) — 백업·CSV·앱 잠금',
       body: '👆 <b>⚙️ 메뉴 편집(설정)</b>을 열면 <b>💾 JSON 백업·📥 복원 · 📄 가계부 CSV(엑셀) · 🔒 앱 잠금(4자리 PIN·지문 + 🔑 비상 복구 질문)</b>이 한 곳에 있어요. 🔁 할부·🏷️ #태그·🧾 영수증 사진은 <b>+ 지출 추가</b>와 내역 상세에서 바로 다뤄요.'
     }
   ];
@@ -139,7 +139,7 @@
         { targets: ['#hubPantry .hub-hero'], title: '📦 팬트리·창고',
           body: '주방·세탁·욕실·비상식량 재고를 한곳에 정리하고, 부족한 품목은 재주문 목록으로 챙겨요!' },
         { targets: ['#hubPantry .hub-stat-grid'], title: '📊 보관·부족 현황',
-          body: '보관 중인 품목과 부족한 품목 수를 한눈에 보고, [＋ 용품 추가]로 새 용품을 등록해요.' }
+          body: '<b>전체</b> 품목과 <b>부족</b>한 품목 수를 한눈에 보고, <b>[＋ 용품 추가]</b>로 새 용품을 등록해요.' }
       ]
     },
     gamja: {
@@ -235,7 +235,7 @@
       name: '🧠 학습 규칙', modal: true, modalId: 'aiRulesBackdrop',
       steps: [
         { targets: ['#aiRulesTitle'], fallback: ['#aiRulesBackdrop .sheet'], title: '🧠 우리집 학습 규칙',
-          body: 'AI 자동입력에서 고친 내용을 규칙으로 기억해 다음부터 더 똑똑하게 분류해요. 비우기·수정도 여기서 할 수 있어요.' }
+          body: 'AI 자동입력에서 고친 내용을 규칙으로 기억해 다음부터 더 똑똑하게 분류해요. 규칙 <b>추가·수정·삭제</b>도 여기서 할 수 있어요.' }
       ]
     }
   };
@@ -256,6 +256,28 @@
   function $(id) { return document.getElementById(id); }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
   function cssEscapeNum(v) { return Math.round(v * 10) / 10; }
+
+  /* ---------------- 안전한 굵은 글씨 렌더 ----------------
+   * 투어 본문에는 <b>...</b> 강조만 쓰고 있다. textContent 로 넣으면 태그가 그대로 보이므로
+   * 모든 글자를 먼저 이스케이프한 뒤 허용한 <b>/<strong>/<br>만 되살린다.
+   * 나머지 HTML·속성·스크립트는 글자 그대로만 표시돼 XSS 가 될 수 없다. */
+  function escapeTourHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function richTourHtml(text) {
+    return escapeTourHtml(text)
+      .replace(/&lt;(\/?)\s*(?:b|strong)\s*&gt;/gi, '<$1strong>')
+      .replace(/&lt;\s*br\s*\/?\s*&gt;/gi, '<br>');
+  }
+  function setRichTourText(el, text) {
+    if (!el) return;
+    el.innerHTML = richTourHtml(text);
+  }
 
   /* ---------------- 탭별 기록 · 자격 플래그 ---------------- */
   function readTabDone() {
@@ -307,6 +329,7 @@
       '.spotlight-skip-btn{flex:0 0 auto;appearance:none;border:0;background:transparent;color:var(--quiet,#6B7280);font-family:inherit;font-size:12px;font-weight:700;padding:6px 4px;min-height:32px;cursor:pointer;}',
       '.spotlight-title{font-size:15.5px;font-weight:800;line-height:1.35;margin:9px 0 0;word-break:keep-all;}',
       '.spotlight-body{font-size:13px;line-height:1.55;color:var(--text,#14181F);opacity:.82;margin:5px 0 0;word-break:keep-all;}',
+      '.spotlight-body strong,.spotlight-body b{font-weight:800;color:var(--text,#14181F);}',
       '.spotlight-actions{display:flex;gap:8px;margin-top:13px;}',
       '.spotlight-prev{flex:0 0 auto;height:42px;padding:0 16px;font-size:13px;font-weight:700;border-radius:11px;}',
       '.spotlight-next{flex:1;height:42px;font-size:13.5px;font-weight:800;border-radius:11px;}'
@@ -376,6 +399,13 @@
     var els = queryVisible(step.targets || [], true);
     if (!els.length && step.fallback && step.fallback.length) els = queryVisible(step.fallback, false);
     return els;
+  }
+
+  function partiallyInViewport(el) {
+    var r = el.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (r.width < 2 || r.height < 2) return false;
+    return r.bottom > 4 && r.top < vh - 4 && r.right > 4 && r.left < vw - 4;
   }
 
   function clippedByScroller(el) {
@@ -532,37 +562,24 @@
     if (scrollFirst) {
       var allIn = true;
       for (var ai = 0; ai < els.length; ai++) { if (!inViewport(els[ai])) { allIn = false; break; } }
-      if (!allIn && els.length > 1) {
-        // 여러 대상을 함께 비출 때: 첫 대상(예: 상단 탭 바)을 화면 위쪽에 맞춰 아래 카드까지 한 화면에 담는다.
-        try {
-          els[0].scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
-        } catch (e) {
-          try { els[0].scrollIntoView(true); } catch (e2) {}
-        }
-        var r0 = els[0].getBoundingClientRect();
-        if (r0.top < EDGE) {
-          try { window.scrollBy(0, r0.top - EDGE); } catch (e3) {}
-        }
-        // 첫 대상과 아래 카드의 윗부분이 한 화면에 들어오면 (카드가 길어 밑변은 화면 밖이어도) 그대로 강조한다.
-        var vwNow = window.innerWidth, vhNow = window.innerHeight;
-        var topsVisible = true;
-        for (var ti = 0; ti < els.length; ti++) {
-          var tr = els[ti].getBoundingClientRect();
-          if (tr.top < 4 || tr.top > vhNow - 4 || tr.left < 4 || tr.right > vwNow - 4) { topsVisible = false; break; }
-        }
-        if (topsVisible) allIn = true;
-      }
       if (!allIn) {
-        var stEl = step.scrollTarget ? document.querySelector(step.scrollTarget) : els[0];
-        if (stEl && isVisible(stEl) && !inViewport(stEl)) bringIntoView(stEl);
-        for (var i = 0; i < els.length; i++) {
-          if (!inViewport(els[i])) bringIntoView(els[i]);
-        }
+        // 🔦 2026-12-26: 대상이 멀리 떨어져(예: 히어로의 비교 배지와 맨 아래 추이 카드 · 상단 탭 바와 월간 달력)
+        // 한 화면에 다 못 들어오면 scrollTarget(없으면 첫 대상) 하나만 화면 가운데로 옮긴다.
+        // 예전처럼 여러 대상을 차례로 scrollIntoView 하면 마지막 대상만 보이고 나머지 구멍은 화면 밖에 그려졌다.
+        var stEl = step.scrollTarget ? document.querySelector(step.scrollTarget) : null;
+        if (!stEl || !isVisible(stEl)) stEl = els[0];
+        if (stEl && !inViewport(stEl)) bringIntoView(stEl);
+        // 단일 대상이 가로 스크롤 띠(예: 상단 탭 바 맨 끝의 ⚙️ 메뉴 편집) 안에 가려져 있으면 그 띠를 함께 스크롤해 보이게 한다
+        if (els.length === 1 && !inViewport(els[0]) && isVisible(els[0])) bringIntoView(els[0]);
       }
     }
 
+    // 화면 밖(또는 스크롤 컨테이너에 가려진) 대상은 구멍을 그리지 않는다 — 보이는 대상만 강조.
     var rects = [];
-    for (var k = 0; k < els.length; k++) rects.push(measure(els[k]));
+    for (var k = 0; k < els.length; k++) {
+      if (partiallyInViewport(els[k]) && !clippedByScroller(els[k])) rects.push(measure(els[k]));
+    }
+    if (!rects.length) rects.push(measure(els[0]));
     renderMask(rects);
     placeTip(rects);
   }
@@ -595,7 +612,7 @@
       dots.style.display = steps.length > 1 ? '' : 'none';
     }
     if (title) title.textContent = step.title;
-    if (body) body.textContent = step.body;
+    if (body) setRichTourText(body, step.body);
     if (prev) {
       prev.style.display = stepIdx > 0 ? '' : 'none';
       prev.setAttribute('aria-label', '이전 단계');

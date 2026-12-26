@@ -2583,7 +2583,10 @@
    ③ 가로 스크롤 띠(상단 탭·칩·오늘 챙길 일·태그)는 넘침을 페이지로 넘기지 않음(세로 스크롤은 그대로) */
 html, body { width: 100%; max-width: 100%; overflow-x: clip; }
 body { overscroll-behavior-x: none; }
-.wrap { width: 100%; max-width: 820px; min-width: 0; overflow-x: clip; }
+/* 📱 2026-12-26 상단 상태표시줄(~34px)과 겹치지 않게 — .wrap 위쪽 여백을 상태바 아래로 확보(미리보기 pocketjipsa-top-inset-preview.png 승인) */
+.wrap { width: 100%; max-width: 820px; min-width: 0; overflow-x: clip; padding-top: max(calc(env(safe-area-inset-top, 0px) + 14px), 44px); }
+/* 📒 가계부 상단 필터(sticky)도 스크롤해 붙을 때 상태표시줄 아래(≥42px)에서 붙도록 */
+:root { --ledger-sticky-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 42px); }
 .hub-view, .hub-hero, .hero, .card, .hub-card, .hub-row, .hub-stat,
 .fridge-grid, .f-grid, .f-card, .f-card-top, .fgroup, .fgroup-list, .fitem {
   max-width: 100%; min-width: 0; box-sizing: border-box;
@@ -4673,7 +4676,7 @@ body { overscroll-behavior-x: none; }
   .acc-btn.danger { background: rgb(217 56 58 / .10); color: var(--red); border-color: transparent; }
 
   /* 📒 가계부 상단 필터 — 스크롤해도 상태표시줄과 겹치지 않게 sticky + 불투명 배경 */
-  :root { --ledger-sticky-top: max(calc(env(safe-area-inset-top, 0px) + 8px), 30px); }
+  :root { --ledger-sticky-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 42px); }
   .ledger-filter-sticky {
     position: sticky;
     top: var(--ledger-sticky-top);
