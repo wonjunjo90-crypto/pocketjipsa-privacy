@@ -847,6 +847,13 @@
           else if (acRaw && acRaw.id) acIds = [String(acRaw.id)];
           else if (d.app_command_candidates && d.app_command_candidates.length) acIds = d.app_command_candidates.map(function (x) { return typeof x === 'string' ? x : (x && x.id); }).filter(Boolean);
           if (acIds.length && window.WooriAppCommands) {
+            // ❓ 질문은 “탭 열기” 같은 앱 명령으로 실행하거나 학습하지 않는다 (2026-12-28)
+            var acPhraseChk = String(noteForAi || QR.text || '').trim();
+            var acIsQuestion = false;
+            try { acIsQuestion = WooriAppCommands.isQuestionPhrase ? WooriAppCommands.isQuestionPhrase(acPhraseChk) : false; } catch (eAq) {}
+            if (acIsQuestion) acIds = [];
+          }
+          if (acIds.length && window.WooriAppCommands) {
             var acPhrase = String(noteForAi || QR.text || '').trim();
             if (acIds.length > 1) {
               seq++;
@@ -1319,6 +1326,8 @@
           if (learnedRules && learnedRules.length && typeof internals.persistRules === 'function') internals.persistRules(learnedRules);
         }
       } catch (eRule) {}
+      // 🗣️ 실제 저장까지 끝낸 말투는 “질문이 아니라 기록”으로 자동 학습 (2026-12-28)
+      try { if (QR.text && window.WooriGamjaBrain && typeof WooriGamjaBrain.learnRecordPhrase === 'function') WooriGamjaBrain.learnRecordPhrase(String(QR.text)); } catch (eLrp) {}
       // 🗣️ 기록 문장과 섞인 학습 규칙 명령도 저장과 함께 반영한다
       var ruleAppliedLines = [];
       if (QR.ruleCommands && QR.ruleCommands.length) {

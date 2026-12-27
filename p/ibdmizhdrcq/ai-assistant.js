@@ -4062,6 +4062,11 @@
   /** 🗣️ ② OCR 미인식 → AI가 app_command 로 돌려준 명령 실행 + ③ 성공 표현을 app_cmd 학습 규칙에 자동 저장 */
   function handleAiAppCommand(d) {
     if (!d || !window.WooriAppCommands) return false;
+    // ❓ 질문(“달걀 몇 개 있어” 등)은 AI가 app_command 를 줘도 탭 열기 명령으로 실행·학습하지 않는다 (2026-12-28)
+    try {
+      var phraseQ = String(S.note || '').trim();
+      if (phraseQ && typeof WooriAppCommands.isQuestionPhrase === 'function' && WooriAppCommands.isQuestionPhrase(phraseQ)) return false;
+    } catch (eQ) {}
     var raw = d.app_command || null;
     var ids = [];
     if (typeof raw === 'string') ids = [raw];
@@ -4705,8 +4710,63 @@
     placement: RECIPE_AD_PLACEMENT
   };
 
+  /* ------------------------------------------------------------------
+   * 🤖 [AI에게 묻기] — 감자 말풍선 안에서 바로 우리집 실시간 데이터를 읽어 질문에 답한다 (2026-12-28)
+   *   · quick-record(사진·캡처 자동 입력) 시트를 타지 않고 mode:"ask" 로 ai-assistant 에만 물어본다
+   *   · 서버에는 질문·실시간 요약 데이터(context)·학습 규칙만 보내고, 답·동의어·질문 의도를 돌려받는다
+   *   · 반환값의 synonyms/intent 는 단어·질문 의도 학습에만 쓰며, 개수·금액·개인정보는 서버에서도 걸러진다
+   * ------------------------------------------------------------------ */
+  function askAssistant(question, ctx) {
+    var q = String(question == null ? '' : question).trim();
+    if (!q) return Promise.reject(new Error('질문이 비어 있어요.'));
+    var url = aiEndpoint();
+    if (!/^https?:\/\//i.test(url)) return Promise.reject(new Error('AI 기능 주소(AI_FUNCTION_URL)가 설정되지 않았어요.'));
+    var payload = {
+      mode: 'ask',
+      question: q.slice(0, 300),
+      context: ctx || buildContext(),
+      rules: readRulesForPrompt(),
+      deviceId: aiDeviceId(),
+      personal: isPersonal() || undefined,
+      personalKey: isPersonal() ? personalKey() : undefined
+    };
+    var ctrl = null, timer = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctrl = new AbortController();
+        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 60000);
+      }
+    } catch (e) {}
+    return fetch(url, { method: 'POST', headers: aiHeaders(), body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { return res.text().then(function (txt) { var d = null; try { d = JSON.parse(txt); } catch (e) {} return { res: res, data: d, txt: txt }; }); })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.res.ok || !r.data || r.data.ok !== true) {
+          var code = r.data && r.data.code ? String(r.data.code) : '';
+          var msg = r.data && r.data.message ? String(r.data.message) : ('HTTP ' + r.res.status);
+          var e0;
+          if (code === 'DAILY_LIMIT_EXCEEDED') e0 = new Error('이 기기에서 오늘 AI 질문 한도를 다 사용했어요. 내일 다시 이용해 주세요.');
+          else if (code === 'GLOBAL_DAILY_LIMIT') e0 = new Error('오늘 AI 사용량이 한도에 도달했어요. 잠시 후 다시 시도해 주세요.');
+          else if (code === 'MODEL_OUTPUT_ERROR') e0 = new Error('AI가 답을 정리하지 못했어요. 같은 질문으로 한 번 더 물어봐 주세요.');
+          else if (code === 'MISSING_API_KEY') e0 = new Error('AI 서버에 키가 아직 연결되지 않았어요. 지금은 0원 두뇌로 답할 수 있는 질문만 답할 수 있어요.');
+          else e0 = new Error(msg || 'AI가 답하지 못했어요.');
+          e0.code = code;
+          throw e0;
+        }
+        var d = r.data;
+        return {
+          ok: true, provider: d.provider || '', answer: String(d.answer || ''), kind: String(d.kind || ''),
+          intent: String(d.intent || ''), intentKeyword: String(d.intentKeyword || ''),
+          term: String(d.term || ''), matched: String(d.matched || ''),
+          synonyms: (Array.isArray(d.synonyms) ? d.synonyms : []).filter(function (x) { return x && x.from && x.to; }).slice(0, 5),
+          model: d.model || ''
+        };
+      }, function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+
   window.WooriAssistant = {
     open: openAssistant,
+    ask: askAssistant,
     openWithFile: openAssistantWithFile,
     openWithNoteAndFile: openAssistantWithNoteAndFile,
     openWithText: openAssistantWithText,
