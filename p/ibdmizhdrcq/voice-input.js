@@ -1892,6 +1892,20 @@
   }
 
   /* ---------------- 통합 마이크 · 선택 바 ---------------- */
+  /* 🧠 0원 내장 도메인 사전 — 차량·반려동물·집·경조사 낱말이 어느 모달/칸인지 안다 (AI 호출 0) */
+  var ROUTE_DOMAIN_HINTS = {
+    car: ['엔진오일', '타이어', '와이퍼', '에어컨필터', '에어필터', '브레이크', '배터리', '세차', '주유', '정비', '검사', '소모품'],
+    pet: ['동물병원', '종합백신', '광견병', '심장사상충', '구충제', '목욕', '미용', '발톱', '예방접종'],
+    home: ['관리비', '전기세', '가스비', '수도세', '필터', '샤워기', '싱크대', '세면대', '전세', '월세', '보증금'],
+    events: ['결혼식', '축의금', '부의금', '조의금', '돌잔치', '생신', '생일', '환갑', '칠순', '명절', '양력', '음력', '어머니', '아버지', '장인', '장모', '친구', '동료']
+  };
+  function viDomainOf(text) {
+    var t = String(text || '');
+    for (var k in ROUTE_DOMAIN_HINTS) {
+      for (var i = 0; i < ROUTE_DOMAIN_HINTS[k].length; i++) if (t.indexOf(ROUTE_DOMAIN_HINTS[k][i]) >= 0) return k;
+    }
+    return '';
+  }
   function modalMicHint(modal) {
     var kind = getModalKind(modal);
     if (kind === 'med') return '예: “비타민D 은희 평일 8시 30분 식후 1알” · “혈압약 원준 매일 아침 식후 1정”';
@@ -1900,6 +1914,17 @@
     if (kind === 'tx') return '예: “스타벅스 4,500원 체크카드 #외식” · “아반떼 30,000,000원 60개월 할부”';
     try {
       var fs = collectModalFields(modal);
+      var raw = fs.map(function (f) { return (f.rawLabel || '') + ' ' + f.key; }).join(' ');
+      var names = fs.map(function (f) { return f.key; }).join(' ');
+      if (/km|주행거리|키로/.test(raw)) return '예: “엔진오일 50,000원 12,000km 오늘” · “주유 5만원”';
+      if (/병원/.test(raw) || /gvac|vaccine|dose/.test(names)) return '예: “광견병 1차 12월 27일 12개월 동물병원”';
+      if (/양력|음력|출생\s*연도|호칭/.test(raw)) return '예: “어머니 1964년 음력 5월 17일”';
+      if (/축의|조의|보낸\s*금액|받은\s*금액/.test(raw)) return '예: “친구 결혼식 축의금 50,000원”';
+      var dom = viDomainOf(raw + ' ' + modalDisplayName(modal));
+      if (dom === 'home') return '예: “관리비 120,000원 1월 15일”';
+      if (dom === 'pet') return '예: “광견병 1차 12월 27일 12개월 동물병원”';
+      if (dom === 'car') return '예: “엔진오일 50,000원 12,000km”';
+      if (dom === 'events') return '예: “어머니 1964년 음력 5월 17일”';
       var t = null;
       for (var i = 0; i < fs.length; i++) { if (fs[i].type === 'text' && viIsFieldEmpty(fs[i])) { t = fs[i]; break; } }
       if (!t) for (var j = 0; j < fs.length; j++) if (fs[j].type === 'text') { t = fs[j]; break; }
@@ -2335,11 +2360,13 @@
       var pat = '(?<![가-힣A-Za-z0-9])(?:' + FRIDGE_LOC_WORDS[i][0] + ')(?=$|[^가-힣A-Za-z0-9]|에|에는|으로|로|쪽|칸)';
       var re = new RegExp(pat, 'g');
       var m = re.exec(t);
-      if (m) hits.push({ slot: FRIDGE_LOC_WORDS[i][1], start: m.index, end: m.index + m[0].length, len: m[0].length });
+      if (m) hits.push({ slot: FRIDGE_LOC_WORDS[i][1], start: m.index, end: m.index + m[0].length, len: m[0].length, word: m[0] });
     }
     if (!hits.length) return null;
-    // 가장 구체적인(긴) 낱말 기준으로 칸을 고르고, 남은 위치 낱말도 함께 지운다
-    hits.sort(function (a, b) { return b.len - a.len || a.start - b.start; });
+    // 가장 구체적인 칸(야채칸·위칸·문짝 등)을 먼저, '냉장고'·'냉동' 같은 뭉뚱그린 말은 뒤로
+    var genericWords = { '냉장실': 1, '냉장고': 1, '냉장칸': 1, '냉장': 1, '냉동실': 1, '냉동고': 1, '냉동칸': 1, '냉동': 1, '상온': 1, '실온': 1 };
+    hits.forEach(function (x) { x.generic = genericWords[x.word] ? 1 : 0; });
+    hits.sort(function (a, b) { return (a.generic - b.generic) || (b.len - a.len) || (a.start - b.start); });
     var chosen = resolveFridgeSlot(locField, hits[0].slot);
     var spans = hits.map(function (h) { return [h.start, h.end]; });
     // 겹치는 구간은 정리
@@ -2394,7 +2421,12 @@
     }
     if (expiryF) {
       var dHit = viExtractDate(state.remaining, { rollover: true });
-      if (dHit) { viCut(state, dHit.start, dHit.end); viRouteSet(state, expiryF, dHit.iso, { from: 'expiry' }); }
+      if (dHit) {
+        viCut(state, dHit.start, dHit.end);
+        viRouteSet(state, expiryF, dHit.iso, { from: 'expiry' });
+      }
+      // “유통기한 12월 30일까지” 의 꼬리말은 품목명에 남기지 않는다
+      state.remaining = state.remaining.replace(/(?:유통|소비)\s*기한(?:은|는|이|가)?/g, ' ').replace(/\s+/g, ' ').trim();
     }
     if (priceF) {
       var mHit = viExtractMoney(state.remaining);
