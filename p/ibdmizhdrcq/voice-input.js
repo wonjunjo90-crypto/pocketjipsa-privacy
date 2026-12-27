@@ -104,7 +104,21 @@
       '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;min-height:48px;padding:0 14px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .14);color:#fff;white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;}',
       '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1 1 0;}',
       '#voiceInputBar .vi-bar-btn:active{transform:scale(.97);}',
-      '#voiceInputBar .vi-bar-btn.vi-bar-hidden{display:none;}'
+      '#voiceInputBar .vi-bar-btn.vi-bar-hidden{display:none;}',
+      /* 🎤 다중 칸 모달 상단 통합 마이크 · 인라인 선택 바 (2026-12-27) */
+      '.vi-modal-multi .vi-btn:not(.vi-modal-mic-btn){display:none !important;}',
+      '.vi-modal-mic-bar{display:flex;flex-direction:column;gap:5px;margin:0 0 12px;}',
+      '.vi-modal-mic-btn{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:46px;border-radius:14px;border:1px solid #B9D5C7;background:linear-gradient(180deg,#F4FBF7 0%,#E3F3EB 100%);color:#14513A;font-family:inherit;font-size:14.5px;font-weight:900;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:0 12px;box-shadow:0 3px 0 #B9D5C7,0 4px 10px rgb(28 107 73 / .08);transition:transform 120ms ease-out,box-shadow 120ms ease-out,filter 120ms ease-out;-webkit-tap-highlight-color:transparent;}',
+      '.vi-modal-mic-btn:active,.vi-modal-mic-btn.is-pressed{transform:translateY(2px) scale(.985);box-shadow:0 1px 0 #B9D5C7;filter:brightness(.97);}',
+      '.vi-modal-mic-btn.vi-listening{background:linear-gradient(180deg,#FFF1F1,#FFE1E1);border-color:#E8A4A4;color:#B42325;box-shadow:0 3px 0 #E8A4A4;animation:viPulse 1.05s ease-in-out infinite;}',
+      '.vi-modal-mic-ico{font-size:17px;line-height:1;}',
+      '.vi-modal-mic-hint{font-size:11px;font-weight:700;color:var(--quiet,#6B7280);line-height:1.4;padding:0 3px;word-break:keep-all;}',
+      '.vi-modal-ask{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#FFFDF4,#FFF6DC);border:1px solid #E8D48A;box-shadow:0 2px 0 #E8D48A,0 4px 10px rgb(120 90 0 / .06);}',
+      '.vi-modal-ask-q{font-size:12.5px;font-weight:800;color:#5A4500;line-height:1.45;margin-bottom:8px;word-break:keep-all;}',
+      '.vi-modal-ask-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;}',
+      '.vi-modal-ask-btn{appearance:none;-webkit-appearance:none;min-height:40px;min-width:0;width:100%;padding:6px 8px;border-radius:11px;border:1px solid #E2CF86;background:linear-gradient(180deg,#FFFFFF,#FFF8E4);color:#3D2F00;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.25;cursor:pointer;box-shadow:0 2px 0 #E2CF86;transition:transform 110ms ease-out,box-shadow 110ms ease-out,filter 110ms ease-out;word-break:keep-all;-webkit-tap-highlight-color:transparent;}',
+      '.vi-modal-ask-btn:active,.vi-modal-ask-btn.is-pressed{transform:translateY(2px) scale(.985);box-shadow:0 0 0 #E2CF86;filter:brightness(.97);}',
+      '.vi-modal-filled{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;transition:box-shadow .2s;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -170,8 +184,8 @@
    *  · 그런 칸이 없거나 음성 제외 칸(날짜 등)이면 🎤 버튼의 기본 입력칸(el). */
   function resolveTarget(el) {
     try {
-      // 🎯 data-vi-force 칸(빠른 기록 팝업 #qrText 등)은 다른 칸의 마지막 포커스와 상관없이 항상 자기 자신이 대상
-      if (el && el.hasAttribute && el.hasAttribute('data-vi-force')) return el;
+      // 🎯 data-vi-force 칸(빠른 기록 팝업 #qrText 등)이나 모달 상단 통합 마이크는 다른 칸의 마지막 포커스와 상관없이 항상 자기 자신이 대상
+      if (el && el.hasAttribute && (el.hasAttribute('data-vi-force') || el.hasAttribute('data-vi-modal-mic'))) return el;
       var lf = lastFocused;
       if (!lf || !lf.el || lf.el === el) return el;
       var isActive = (document.activeElement === lf.el);
@@ -408,11 +422,21 @@
     try {
       var old = document.querySelectorAll('.vi-target-hl');
       for (var i = 0; i < old.length; i++) old[i].classList.remove('vi-target-hl');
-      if (on && el && el.classList) el.classList.add('vi-target-hl');
+      if (on && el && el.classList) {
+        if (el.getAttribute && el.getAttribute('data-vi-modal-mic') === '1') {
+          var barEl = el.closest ? el.closest('.vi-modal-mic-bar') : null;
+          if (barEl) barEl.classList.add('vi-target-hl'); else el.classList.add('vi-target-hl');
+        } else el.classList.add('vi-target-hl');
+      }
     } catch (e) {}
   }
 
   function listeningText(el, shown) {
+    if (el && el.getAttribute && el.getAttribute('data-vi-modal-mic') === '1') {
+      var mnm = modalDisplayName(modalOfMic(el));
+      if (shown) return '🔴 듣는 중 · 🎤 ' + mnm + ' 한 번에 채우는 중… “' + trimPreview(shown, 18) + '”';
+      return '🔴 듣는 중 · 🎤 ' + mnm + ' 한 번에 채우는 중… (하고 싶은 말을 한 번에 말해 주세요)';
+    }
     var nm = fieldNameOf(el);
     if (shown) return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… “' + trimPreview(shown, 18) + '”';
     return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… (다른 칸을 눌러 바꾸고 말할 수도 있어요)';
@@ -601,6 +625,7 @@
         else el.setAttribute('data-vi-skip', '1');
       }
     } catch (e) {}
+    try { syncManagedModals(); } catch (e2) {}
   }
 
   function queueScan() {
@@ -619,13 +644,14 @@
         for (var i = 0; i < muts.length; i++) {
           var m = muts[i];
           if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) { needScan = true; break; }
-          if (m.type === 'attributes' && m.target && (m.target.tagName === 'INPUT' || m.target.tagName === 'TEXTAREA')) {
-            syncWrapVisibility(m.target);
+          if (m.type === 'attributes' && m.target) {
+            if (m.target.tagName === 'INPUT' || m.target.tagName === 'TEXTAREA') syncWrapVisibility(m.target);
+            if (m.attributeName === 'class' && m.target.classList && m.target.classList.contains('sheet-backdrop')) { needScan = true; break; }
           }
         }
         if (needScan) queueScan();
       });
-      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
     } catch (e) {}
   }
 
@@ -760,6 +786,7 @@
   /** 지금 커서가 놓인 칸·열려 있는 탭에 맞는 쉬운 말하기 예시 (음성 창 맨 위에 말하는 동안에도 계속 고정 표시) */
   function hintForField(el) {
     try {
+      if (el && el.getAttribute && el.getAttribute('data-vi-modal-mic') === '1') return modalMicHint(modalOfMic(el));
       var kind = el ? fieldFormatKind(el) : null;
       var ctx = el ? contextText(el) : '';
       if (kind === 'year') return '예: “1964년” → 1964';
@@ -816,6 +843,15 @@
 
   function setBtnListening(btn, on) {
     if (!btn) return;
+    if (btn.getAttribute && btn.getAttribute('data-vi-modal-mic') === '1') {
+      btn.classList.toggle('vi-listening', !!on);
+      var tx = btn.querySelector('.vi-modal-mic-txt');
+      if (tx) tx.textContent = on ? '⏹ 듣는 중… (눌러서 끝내기)' : '말로 한 번에 채우기';
+      btn.setAttribute('aria-label', on ? '🔴 듣는 중... (눌러서 중지)' : '말로 한 번에 채우기');
+      btn.title = on ? '🔴 듣는 중... (눌러서 중지)' : '말로 한 번에 채우기';
+      btn.setAttribute('data-vi-listening', on ? '1' : '0');
+      return;
+    }
     btn.classList.toggle('vi-listening', !!on);
     btn.textContent = on ? '⏹' : '🎤';
     btn.setAttribute('aria-label', on ? '🔴 듣는 중... (눌러서 중지)' : '음성 입력');
@@ -1429,7 +1465,7 @@
       var hadSpeech = cands.some(function (x) { return x && String(x).trim(); });
       cleanup();
       if (err && err !== 'aborted' && !hadSpeech) { showWebError(err); return; }
-      if (hadSpeech) { applyResult(el, pickBestSpeechCandidate(cands, el)); return; }
+      if (hadSpeech) { deliverSpeechResult(el, pickBestSpeechCandidate(cands, el)); return; }
       if (err === 'aborted') return;
       toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
     };
@@ -1476,7 +1512,7 @@
       var text = cands.length ? pickBestSpeechCandidate(cands, el) : '';
       cleanup();
       if (cancelled) return;
-      if (text && text.trim()) applyResult(el, text);
+      if (text && text.trim()) deliverSpeechResult(el, text);
       else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
     }).catch(function (err) {
       if (active !== st) return;
@@ -1545,8 +1581,8 @@
       var el = ev && ev.target;
       if (!el || el.nodeType !== 1) return;
       rememberFocus(el);
-      // 듣는 중에 다른 입력칸을 누르면 그 칸으로 대상을 바로 바꾼다 (배지 문구도 같이)
-      if (active && active.target !== el && isVoiceableField(el)) {
+      // 듣는 중에 다른 입력칸을 누르면 그 칸으로 대상을 바로 바꾼다 (모달 통합 마이크 세션은 모달 그대로 유지)
+      if (active && active.target !== el && isVoiceableField(el) && !(active.target && active.target.getAttribute && active.target.getAttribute('data-vi-modal-mic') === '1')) {
         active.target = el;
         highlightTarget(el, true);
         updateBar(listeningText(el, ''));
@@ -1576,11 +1612,1408 @@
       var t = ev && ev.target && ev.target.closest ? ev.target.closest('input, textarea') : null;
       if (t) rememberFocus(t);
     }, true); } catch (e) {}
+    // 🎯 모달 저장 버튼 클릭 → 닫힐 때 “통합 마이크로 채운 값을 다른 칸으로 옮겨 저장”했는지 보고 칸 분배 학습
+    try { document.addEventListener('click', onManagedClickCapture, true); } catch (e) {}
     try { setInterval(queueScan, 2000); } catch (e) {}
   }
 
+  /* ============================================================
+   * 🎤 모달 통합 마이크 · 적재적소 자동 분배 · 칸 분배 학습 (2026-12-27)
+   * ------------------------------------------------------------
+   * · 입력 칸이 2개 이상인 모달(#hubEditBackdrop · #sheetBackdrop 가계부 추가 ·
+   *   #fridgeAddBackdrop 냉장고 추가 …)은 칸마다 붙던 🎤 를 숨기고, 모달 맨 위에
+   *   통합 마이크 1개(🎤 말로 한 번에 채우기)만 둔다.
+   * · 말한 문장을 0원 내장 사전 + 🧠 칸 분배 학습(field_route)으로 나눠 담는다.
+   *     - 약·영양제: 복용자(등록된 복용자 + 아빠/엄마/신랑/와이프/아내/우리/공통 …) ·
+   *       복용 시간(평일·토일·매일 + 아침/점심/저녁/밤/오전/오후 + N시 M분) ·
+   *       용법(식후/식전/공복/취침 전/자기 전/기상 후/출근 전 + N알/정/포/캡슐/스푼/반알 + 1일 N회)
+   *       → 남은 것만 약 이름(name) — 약 이름에 사람 이름·시간·용법이 절대 섞이지 않는다.
+   *     - 냉장·식재료: 보관 위치(냉장/냉동/실온/김치/야채칸/위칸/가운데칸/아래칸/문쪽/도어/홈바/서랍/계란칸 …) ·
+   *       유통기한(YYYY-MM-DD · M월 D일 · 오늘/내일/모레/글피) · 수량(N개/N모/N팩 …) · 메모 → 순수 품목명만 name.
+   *     - 팬트리: 보관 위치(세탁실/다용도실/베란다/싱크대/찬장/현관/욕실/화장실/안방/거실/창고/팬트리/선반 …) ·
+   *       분류 · 수량 → 순수 품목명만 name.
+   *     - 가계부 추가 시트: 금액(N원) · 결제수단(카드/페이/계좌/현금) · 할부(N개월·월 N만원·일시불·무이자) ·
+   *       #태그 · 고정비/변동 · 날짜 → 남은 것만 내용/사용처(fTitle).
+   *     - 차량·반려동물·집·경조사·생신·고정비·자산·보험(openHubEditModal 공용):
+   *       날짜 · 금액/수량/주기(원·개월·km·kg·개·일·%·년) · select 옵션(양력/음력, 전세/월세 …) ·
+   *       경조사(축의금/부의금/조의금 → 보낸 금액)를 먼저 채우고 남은 제목/내용을 name·title 로.
+   * · 이미 채워진 칸은 덮어쓰지 않는다. 단서가 없고 애매할 때 —
+   *     비어 있는 글자 칸이 1개면 그 칸에 바로 + “🎤 빈 칸(…)에 입력했어요”
+   *     2개 이상이면 인라인 선택 바(“…을 어느 칸에 넣을까요?” + 빈 칸 이름 버튼) → 1탭 입력 + 칸 분배 학습.
+   * · 선택 바에서 고르거나(ask_choice) 통합 마이크가 채운 값을 지워 다른 빈 칸으로 옮겨 저장하면(voice_move)
+   *   “표현 → 칸”을 ai_rule_field_route_* 로 기억하고 “🧠 학습했어요: “…” → 칸 이름” 토스트.
+   *   다음부터는 field_route 규칙을 가장 먼저 확인해 그 표현을 그 칸으로 보낸다.
+   * ============================================================ */
+  var MANAGED_MODAL_SEL = '#hubEditBackdrop, #sheetBackdrop, #txSheetBackdrop, #fridgeAddBackdrop, .sheet-backdrop[data-vi-modal="1"]';
+
+  function viEscRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function viNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function viNormKey(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, ''); }
+  function viEscHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function viPad2(n) { var s = String(n); return s.length < 2 ? ('0' + s) : s; }
+  function viIsoOf(d) { return d.getFullYear() + '-' + viPad2(d.getMonth() + 1) + '-' + viPad2(d.getDate()); }
+  function viToday0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function viComma(n) { try { return Number(n).toLocaleString('ko-KR'); } catch (e) { return String(n); } }
+  function viCleanLabel(s) {
+    var raw = viNorm(s);
+    var t = viNorm(String(s == null ? '' : s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, ' '));
+    t = t.replace(/\s*\([^()]*\)\s*/g, ' ').trim();
+    return t || raw;
+  }
+
+  function isModalMic(el) { return !!(el && el.getAttribute && el.getAttribute('data-vi-modal-mic') === '1'); }
+  function modalOfMic(btn) {
+    try { return btn && btn.closest ? btn.closest(MANAGED_MODAL_SEL) : null; } catch (e) { return null; }
+  }
+  function modalDisplayName(modal) {
+    try {
+      if (!modal) return '이 모달';
+      var t = null;
+      if (modal.id === 'hubEditBackdrop') t = document.getElementById('hubEditTitle');
+      if (!t) t = modal.querySelector('.sheet-title');
+      var s = t ? viNorm(t.textContent).replace(/^[^0-9A-Za-z가-힣]+/, '') : '';
+      return s || '이 모달';
+    } catch (e) { return '이 모달'; }
+  }
+
+  function getModalKind(modal) {
+    try {
+      if (!modal) return 'generic';
+      var dk = modal.getAttribute && modal.getAttribute('data-vi-modal-kind');
+      if (dk) return dk;
+      if (modal.id === 'fridgeAddBackdrop') return 'fridgeAdd';
+      if (modal.id === 'sheetBackdrop' || modal.id === 'txSheetBackdrop') return 'tx';
+      if (modal.id === 'hubEditBackdrop') {
+        var hasTimes = !!modal.querySelector('#hubEditFields [data-hef="times"]');
+        var hasCat = !!modal.querySelector('#hubEditFields [data-hef="cat"]');
+        var hasLoc = !!modal.querySelector('#hubEditFields [data-hef="loc"]');
+        var hasExpiry = !!modal.querySelector('#hubEditFields [data-hef="expiry"]');
+        var title = viNorm((document.getElementById('hubEditTitle') || {}).textContent || '');
+        if (hasTimes || /약\s*[·\/]?\s*영양제/.test(title)) return 'med';
+        if (hasLoc && hasExpiry) return 'fridgeEdit';
+        if (hasCat) return 'pantry';
+        return 'generic';
+      }
+    } catch (e) {}
+    return 'generic';
+  }
+
+  /* ---------------- 칸 수집 (통일된 설명자) ---------------- */
+  function hubFieldLabel(el) {
+    try {
+      var p = el.parentElement;
+      for (var i = 0; i < 4 && p && p.id !== 'hubEditFields' && p !== document.body; i++, p = p.parentElement) {
+        var fc = p.firstElementChild;
+        if (fc && fc !== el && fc.tagName !== 'INPUT' && fc.tagName !== 'SELECT' && fc.tagName !== 'TEXTAREA' && !fc.querySelector('input,select,textarea')) {
+          var t = viNorm(fc.textContent);
+          if (t && t.length <= 90) return t;
+        }
+      }
+    } catch (e) {}
+    return fieldNameOf(el);
+  }
+  function selectOptionsOf(sel) {
+    var out = [];
+    try {
+      if (!sel) return out;
+      for (var j = 0; j < sel.options.length; j++) {
+        var o = sel.options[j];
+        if (o.hidden) continue;
+        out.push({ value: o.value, label: viCleanLabel(o.textContent) || o.value });
+      }
+    } catch (e) {}
+    return out;
+  }
+  /** 라벨이 '금액(원)' 칸인지 — '병원명'처럼 낱말 안에 '원'이 들어간 글자 칸을 금액으로 잘못보지 않게 */
+  function viLooksMoneyLabel(l) {
+    return /(?:\(|\s)원(?:\s*[·).]|$)|금액|가격|보험료|월세|보증금|관리비|비용|연봉|수입|잔액|배당|충전|출금|수령|매수가|납입|적립|이자/.test(String(l || ''));
+  }
+  /** 라벨 기반 날짜 형식 (vi-wrap 때문에 contextText 가 허브 라벨을 못 본 경우까지) */
+  function viDateFormatKind(field) {
+    var raw = (field.rawLabel || '') + ' ' + (field.label || '');
+    var fk = null;
+    try { fk = fieldFormatKind(field.el); } catch (e) {}
+    if (!fk) {
+      if (/MM\s*[-.\/]?\s*DD/i.test(raw) || /생일/.test(raw)) fk = 'monthday';
+      else if (/YYYY\s*[-.\/]?\s*MM\s*[-.\/]?\s*DD/i.test(raw) || /(?:날짜|만기일|접종일|다음\s*접종|시작일|종료일|예정일)/.test(raw)) fk = 'date';
+      else if (/YYYY\s*[-.\/]?\s*MM/i.test(raw)) fk = 'yearmonth';
+    }
+    return fk;
+  }
+  function viFormatDateForField(field, dHit) {
+    var fk = viDateFormatKind(field);
+    if (fk === 'monthday') {
+      var md = monthDayFromText(dHit.raw);
+      if (md) return viPad2(md.mo) + '-' + viPad2(md.d);
+    }
+    if (fk === 'date' || fk === 'yearmonth') {
+      var p = datePartsFromText(dHit.raw);
+      if (p) return fk === 'yearmonth' ? (p.y + '-' + viPad2(p.mo)) : (p.y + '-' + viPad2(p.mo) + '-' + viPad2(p.d));
+    }
+    if (fk === 'year') return String(dHit.y);
+    return dHit.iso;
+  }
+  function collectModalFields(modal) {
+    if (!modal) return [];
+    var kind = getModalKind(modal);
+    var out = [];
+    var i, j;
+    if (modal.id === 'hubEditBackdrop') {
+      var seen = {};
+      var nodes = modal.querySelectorAll('#hubEditFields [data-hef]');
+      for (i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        var key = el.getAttribute('data-hef');
+        if (!key || seen[key]) continue;
+        seen[key] = 1;
+        var rawLabel = hubFieldLabel(el);
+        var label = viCleanLabel(rawLabel) || key;
+        var type = 'text';
+        var options = null;
+        var chipsWrap = null;
+        if (el.tagName === 'SELECT') {
+          type = 'select';
+          options = selectOptionsOf(el);
+        } else if (el.type === 'hidden') {
+          chipsWrap = modal.querySelector('#hubEditFields [data-hef-chips="' + key + '"]');
+          if (!chipsWrap) continue;      // 🖼️ 사진(hidden) 등은 칸 분배 대상이 아니다
+          if (chipsWrap.offsetParent === null) continue;   // showIf 로 숨긴 칸
+          type = 'chips';
+          options = [];
+          var cbs = chipsWrap.querySelectorAll('[data-hef-chip]');
+          for (j = 0; j < cbs.length; j++) options.push({ value: cbs[j].getAttribute('data-hef-chip'), label: viCleanLabel(cbs[j].textContent) });
+        } else {
+          if (el.offsetParent === null) continue;   // 숨긴 칸
+          var fk = fieldFormatKind(el);
+          if (!fk) {
+            if (/MM\s*[-.\/]?\s*DD/i.test(rawLabel) || /생일/.test(rawLabel)) fk = 'monthday';
+            else if (/YYYY\s*[-.\/]?\s*MM\s*[-.\/]?\s*DD/i.test(rawLabel) || /(?:날짜|만기일|접종일|다음\s*접종|시작일|종료일|예정일)/.test(rawLabel)) fk = 'date';
+            else if (/YYYY\s*[-.\/]?\s*MM/i.test(rawLabel)) fk = 'yearmonth';
+            else if (/시간/.test(rawLabel) && !/복용/.test(rawLabel)) fk = 'time';
+          }
+          if (kind === 'med' && key === 'times') type = 'time';
+          else if (el.type === 'number') type = 'number';
+          else if (el.hasAttribute('data-comma') || viLooksMoneyLabel(viCleanLabel(rawLabel))) type = 'money';
+          else if (el.type === 'date' || el.type === 'month' || el.type === 'time' || fk === 'date' || fk === 'yearmonth' || fk === 'monthday' || fk === 'year') type = 'date';
+          else if (fk === 'time') type = 'time';
+        }
+        out.push({ key: key, label: label, rawLabel: rawLabel, el: el, type: type, options: options, chipsWrap: chipsWrap, modal: modal, scope: 'hub' });
+      }
+      return out;
+    }
+    if (modal.id === 'fridgeAddBackdrop') {
+      function addF(key, label, rawLabel, type, el, opts, chipsWrap) {
+        if (!el) return;
+        if (type !== 'chips' && el.offsetParent === null) return;
+        out.push({ key: key, label: label, rawLabel: rawLabel, el: el, type: type, options: opts || null, chipsWrap: chipsWrap || null, modal: modal, scope: 'fridgeAdd' });
+      }
+      var locWrap = document.getElementById('fNewLocChips');
+      var locOpts = [];
+      if (locWrap) locWrap.querySelectorAll('[data-fz-loc-chip]').forEach(function (b) { locOpts.push({ value: b.getAttribute('data-fz-loc-chip'), label: viCleanLabel(b.textContent) }); });
+      addF('fNewName', '품목명', '품목명', 'text', document.getElementById('fNewName'));
+      addF('fNewLoc', '보관 위치', '보관 위치', 'chips', document.getElementById('fNewLoc'), locOpts, locWrap);
+      addF('fNewQty', '수량', '수량 (개)', 'number', document.getElementById('fNewQty'));
+      addF('fNewExpiry', '유통/소비기한', '유통/소비기한', 'date', document.getElementById('fNewExpiry'));
+      addF('fNewNote', '메모', '메모', 'text', document.getElementById('fNewNote'));
+      return out;
+    }
+    // 가계부 추가/수정 시트 (#sheetBackdrop · #txSheetBackdrop)
+    function addT(key, label, type, el, opts) {
+      if (!el) return;
+      if (el.offsetParent === null) return;    // 이체 시트에서 숨은 칸 등
+      out.push({ key: key, label: label, rawLabel: label, el: el, type: type, options: opts || (type === 'select' ? selectOptionsOf(el) : null), modal: modal, scope: 'tx' });
+    }
+    addT('fDate', '날짜', 'date', document.getElementById('fDate'));
+    addT('fCat', '카테고리', 'select', document.getElementById('fCat'));
+    addT('fTitle', '내용 / 사용처', 'text', document.getElementById('fTitle'));
+    addT('fMethod', '결제 방식', 'select', document.getElementById('fMethod'));
+    addT('fAmount', '금액', 'money', document.getElementById('fAmount'));
+    addT('fNote', '메모', 'text', document.getElementById('fNote'));
+    addT('fTags', '태그', 'tags', document.getElementById('fTags'));
+    return out;
+  }
+  function fieldByKey(fields, key) {
+    for (var i = 0; i < fields.length; i++) if (fields[i].key === key) return fields[i];
+    return null;
+  }
+  function keyMap(fields) { var m = {}; fields.forEach(function (f) { m[f.key] = f; }); return m; }
+  function viGetFieldValue(f) {
+    try { return f && f.el ? String(f.el.value == null ? '' : f.el.value) : ''; } catch (e) { return ''; }
+  }
+  function viIsFieldEmpty(f) {
+    var v = viGetFieldValue(f);
+    if (f.type === 'number' || f.type === 'money') {
+      var t = v.replace(/[^0-9.\-]/g, '');
+      return t === '' || Number(t) === 0;
+    }
+    if (f.type === 'select') return !v;
+    return !v.trim();
+  }
+  function viSetFieldValue(f, val) {
+    try {
+      if (!f || !f.el) return false;
+      if (f.type === 'chips') {
+        var btn = null;
+        if (f.scope === 'fridgeAdd' && f.chipsWrap) btn = f.chipsWrap.querySelector('[data-fz-loc-chip="' + val + '"]');
+        else if (f.modal) btn = f.modal.querySelector('#hubEditFields [data-hef-chip][data-hef-target="' + f.key + '"][data-hef-chip="' + val + '"]');
+        if (btn) {
+          btn.click();
+          if (f.el && String(f.el.value) !== String(val)) f.el.value = val;
+        } else {
+          f.el.value = val;
+          if (f.modal && f.scope === 'hub') {
+            var bs = f.modal.querySelectorAll('#hubEditFields [data-hef-chip][data-hef-target="' + f.key + '"]');
+            for (var i = 0; i < bs.length; i++) { var on = bs[i].getAttribute('data-hef-chip') === val; bs[i].classList.toggle('active', on); bs[i].setAttribute('aria-pressed', on ? 'true' : 'false'); }
+          }
+        }
+        try { f.el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e1) {}
+        try { f.el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e2) {}
+        return true;
+      }
+      var prev = String(f.el.value == null ? '' : f.el.value);
+      clearVoiceSnap(f.el);
+      f.el.value = val;
+      var evt = f.el.tagName === 'SELECT' ? 'change' : 'input';
+      try { f.el.dispatchEvent(new Event(evt, { bubbles: true })); } catch (e3) {}
+      try { f.el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e4) {}
+      if (f.type === 'text' && String(val) && prev !== String(val)) recordVoiceResult(f.el, prev, String(val), String(val));
+      return true;
+    } catch (e) { return false; }
+  }
+  function viFlashField(f) {
+    try {
+      var target = null;
+      if (f.type === 'chips') target = (f.scope === 'fridgeAdd' ? f.chipsWrap : (f.modal ? f.modal.querySelector('#hubEditFields [data-hef-chips="' + f.key + '"]') : null));
+      else target = f.el;
+      if (!target || !target.classList) return;
+      target.classList.add('vi-modal-filled');
+      setTimeout(function () { try { target.classList.remove('vi-modal-filled'); } catch (e) {} }, 1300);
+    } catch (e) {}
+  }
+
+  /* ---------------- 통합 마이크 · 선택 바 ---------------- */
+  function modalMicHint(modal) {
+    var kind = getModalKind(modal);
+    if (kind === 'med') return '예: “비타민D 은희 평일 8시 30분 식후 1알” · “혈압약 원준 매일 아침 식후 1정”';
+    if (kind === 'fridgeAdd' || kind === 'fridgeEdit') return '예: “두부 1모 냉장 12월 30일까지” · “우유 2개 냉동실”';
+    if (kind === 'pantry') return '예: “물티슈 3개 세탁실” · “세제 1통 팬트리 2단”';
+    if (kind === 'tx') return '예: “스타벅스 4,500원 체크카드 #외식” · “아반떼 30,000,000원 60개월 할부”';
+    try {
+      var fs = collectModalFields(modal);
+      var t = null;
+      for (var i = 0; i < fs.length; i++) { if (fs[i].type === 'text' && viIsFieldEmpty(fs[i])) { t = fs[i]; break; } }
+      if (!t) for (var j = 0; j < fs.length; j++) if (fs[j].type === 'text') { t = fs[j]; break; }
+      if (t) return '예: “2027년 1월 15일 50,000원” — 날짜·금액·이름을 나눠 담아요';
+    } catch (e) {}
+    return '예: 하고 싶은 내용을 한 번에 말해 주세요';
+  }
+
+  function ensureModalMic(modal) {
+    var sheet = modal.querySelector('.sheet') || modal.firstElementChild;
+    if (!sheet) return;
+    var bar = sheet.querySelector('[data-vi-modal-bar="1"]');
+    if (!bar) {
+      injectStyles();
+      bar = document.createElement('div');
+      bar.className = 'vi-modal-mic-bar';
+      bar.setAttribute('data-vi-modal-bar', '1');
+      bar.innerHTML = '<button type="button" class="vi-btn vi-modal-mic-btn" data-vi-modal-mic="1" aria-label="말로 한 번에 채우기" title="말로 한 번에 채우기"><span class="vi-modal-mic-ico" aria-hidden="true">🎤</span><span class="vi-modal-mic-txt">말로 한 번에 채우기</span></button><div class="vi-modal-mic-hint" data-vi-modal-hint="1"></div>';
+      var btn = bar.querySelector('[data-vi-modal-mic]');
+      btn.addEventListener('pointerdown', function (ev) {
+        try { ev.preventDefault(); } catch (e) {}
+        btn.classList.add('is-pressed');
+        setTimeout(function () { try { btn.classList.remove('is-pressed'); } catch (e2) {} }, 135);
+      }, { passive: false });
+      btn.addEventListener('mousedown', function (ev) { try { ev.preventDefault(); } catch (e) {} });
+      btn.addEventListener('click', function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+        onMicClick(btn, btn, true);
+      });
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (t) { btn.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true }); });
+      var anchor = null;
+      var head = sheet.querySelector('.sheet-head');
+      if (head && head.parentElement === sheet) anchor = head.nextSibling;
+      else {
+        var hTitle = document.getElementById('hubEditTitle');
+        var hWrap = hTitle ? hTitle.closest('div') : null;
+        if (hWrap && hWrap.parentElement === sheet) anchor = hWrap.nextSibling;
+        else { var handle = sheet.querySelector('.sheet-handle'); anchor = handle ? handle.nextSibling : sheet.firstChild; }
+      }
+      sheet.insertBefore(bar, anchor);
+    }
+    var hintEl = bar.querySelector('[data-vi-modal-hint]');
+    if (hintEl) hintEl.textContent = modalMicHint(modal);
+  }
+  function removeModalMic(modal) {
+    var bar = modal.querySelector('[data-vi-modal-bar="1"]');
+    if (!bar) return;
+    try { var b = bar.querySelector('[data-vi-modal-mic]'); if (active && active.btn === b) cancelActive(); } catch (e) {}
+    if (bar.parentNode) bar.parentNode.removeChild(bar);
+  }
+
+  function hideAskBar(modal) {
+    try {
+      if (!modal) return;
+      var els = modal.querySelectorAll('.vi-modal-ask');
+      for (var i = 0; i < els.length; i++) if (els[i].parentNode) els[i].parentNode.removeChild(els[i]);
+    } catch (e) {}
+  }
+  function showAskBar(modal, text, cands, kind) {
+    hideAskBar(modal);
+    var sheet = modal.querySelector('.sheet') || modal.firstElementChild;
+    if (!sheet) return null;
+    var bar = document.createElement('div');
+    bar.className = 'vi-modal-ask';
+    bar.setAttribute('data-vi-modal-ask', '1');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', '어느 칸에 넣을까요');
+    bar.innerHTML = '<div class="vi-modal-ask-q">“‘' + viEscHtml(text) + '’을 어느 칸에 넣을까요?</div>' +
+      '<div class="vi-modal-ask-btns">' + cands.map(function (f) {
+        return '<button type="button" class="vi-modal-ask-btn" data-vi-ask-key="' + viEscHtml(f.key) + '">' + viEscHtml(f.label) + '</button>';
+      }).join('') + '</div>';
+    bar.addEventListener('pointerdown', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-vi-ask-key]') : null;
+      if (!b) return;
+      b.classList.add('is-pressed');
+      setTimeout(function () { try { b.classList.remove('is-pressed'); } catch (e2) {} }, 135);
+    });
+    bar.addEventListener('click', function (ev) {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-vi-ask-key]') : null;
+      if (!b) return;
+      viOnAskPick(modal, b.getAttribute('data-vi-ask-key'), text);
+    });
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (t) { bar.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true }); });
+    var micBar = sheet.querySelector('[data-vi-modal-bar="1"]');
+    if (micBar && micBar.parentElement === sheet) sheet.insertBefore(bar, micBar.nextSibling);
+    else {
+      var head = sheet.querySelector('.sheet-head');
+      if (head && head.parentElement === sheet) sheet.insertBefore(bar, head.nextSibling);
+      else sheet.insertBefore(bar, sheet.firstChild);
+    }
+    return bar;
+  }
+
+  /* ---------------- 모달 열림/닫힘 감시 ---------------- */
+  function syncManagedModals() {
+    var modals = document.querySelectorAll(MANAGED_MODAL_SEL);
+    for (var i = 0; i < modals.length; i++) {
+      var m = modals[i];
+      var open = m.classList.contains('open');
+      if (open) {
+        m.dataset.viWasOpen = '1';
+        var fields = [];
+        try { fields = collectModalFields(m); } catch (e0) { fields = []; }
+        var multi = fields.length >= 2;
+        m.classList.toggle('vi-modal-multi', multi);
+        if (multi) ensureModalMic(m); else removeModalMic(m);
+        var sig = fields.map(function (f) { return f.key; }).join(',');
+        if (m.__viFieldsSig && m.__viFieldsSig !== sig) { m.__viFillSnap = null; hideAskBar(m); }
+        m.__viFieldsSig = sig;
+      } else {
+        if (m.dataset.viWasOpen === '1') {
+          m.dataset.viWasOpen = '0';
+          try { onManagedModalClosed(m); } catch (e1) {}
+        }
+        hideAskBar(m);
+      }
+    }
+  }
+
+  /* ---------------- 텍스트 매칭 도우미 ---------------- */
+  function viMatchWord(text, kw, allowJosa) {
+    var t = String(text || '');
+    var k = viNorm(kw);
+    if (!t || !k) return null;
+    var parts = k.split(' ').map(viEscRe);
+    var re = new RegExp(parts.join('\\s*'), 'gi');
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      var s = m.index, e = s + m[0].length;
+      var before = s > 0 ? t.charAt(s - 1) : '';
+      var after = t.slice(e);
+      if (before && /[가-힣A-Za-z0-9]/.test(before)) continue;
+      if (after && /^[가-힣A-Za-z0-9]/.test(after)) {
+        if (!(allowJosa !== false && /^(?:이|가|은|는|을|를|의|에|께|꺼|거|요|님|씨|도|만|과|와|랑|이랑|하고|부터|까지|으로|로|에다|에는|에서)(?=$|[^가-힣])/.test(after))) continue;
+      }
+      return { start: s, end: e, text: m[0] };
+    }
+    return null;
+  }
+  function viMatchPatterns(text, patterns) {
+    var t = String(text || '');
+    for (var i = 0; i < patterns.length; i++) {
+      var re = new RegExp('(?<![가-힣A-Za-z0-9])(?:' + patterns[i] + ')(?=$|[^가-힣A-Za-z0-9]|이|가|은|는|을|를|의|에|에는|에서|으로|로|도|만|과|와|랑|이랑|하고|부터|까지)', 'g');
+      var m = re.exec(t);
+      if (m) return { start: m.index, end: m.index + m[0].length, text: m[0] };
+    }
+    return null;
+  }
+  function viCut(state, start, end) {
+    var t = state.remaining;
+    state.remaining = (t.slice(0, start) + ' ' + t.slice(end)).replace(/\s+/g, ' ').trim();
+  }
+  function viCutSpans(state, spans) {
+    spans = (spans || []).slice().sort(function (a, b) { return b[0] - a[0]; });
+    for (var i = 0; i < spans.length; i++) viCut(state, spans[i][0], spans[i][1]);
+  }
+  function viCleanLeftover(s) {
+    var t = viNorm(s);
+    if (!t) return '';
+    var FILL = /^(?:으로|로|에|에서|은|는|이|가|을|를|의|과|와|랑|이랑|하고|부터|까지|도|만|요|꺼|거|에다|에는|했어|했어요|했고|샀어|샀어요|썼어|썼어요|먹어|먹었어|결제|결제했어|결제했어요|사용|구매|이야|야|입니다|이에요|예요|해)$/;
+    var toks = t.split(/\s+/).filter(function (tok) { return tok && !FILL.test(tok); });
+    t = toks.join(' ').replace(/^[,.;:·/\-]+|[,.;:·/\-]+$/g, '').trim();
+    return t;
+  }
+
+  /* ---------------- 날짜 · 금액 · 수량 추출 ---------------- */
+  function viExtractDate(text, opts) {
+    opts = opts || {};
+    var t = String(text || '');
+    var re = /(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})|(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일|(오늘|어제|그제|그저께|내일|모레|글피)/g;
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      var y, mo, d, start = m.index, end = start + m[0].length;
+      if (m[1]) { y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]); }
+      else if (m[5]) { y = m[4] ? Number(m[4]) : new Date().getFullYear(); mo = Number(m[5]); d = Number(m[6]); }
+      else {
+        var off = { '오늘': 0, '어제': -1, '그제': -2, '그저께': -2, '내일': 1, '모레': 2, '글피': 3 }[m[7]];
+        var dd = viToday0(); dd.setDate(dd.getDate() + off);
+        y = dd.getFullYear(); mo = dd.getMonth() + 1; d = dd.getDate();
+      }
+      if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) continue;
+      var dt = new Date(y, mo - 1, d);
+      if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) continue;
+      if (opts.rollover && dt.getTime() < viToday0().getTime()) {
+        y += 1; dt = new Date(y, mo - 1, d);
+        if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) continue;
+      }
+      var tail = t.slice(end);
+      var tm = /^\s*(?:까지|까지는|전까지|안에)/.exec(tail);
+      if (tm) end += tm[0].length;
+      var raw = t.slice(start, end);
+      return { iso: y + '-' + viPad2(mo) + '-' + viPad2(d), y: y, mo: mo, d: d, raw: raw, start: start, end: end, explicitYear: !!(m[1] || m[4]) };
+    }
+    return null;
+  }
+  function viExtractMoney(text, opts) {
+    opts = opts || {};
+    var t = String(text || '');
+    var re = /(?<![\d,])(\d[\d,]*(?:\.\d+)?)\s*(만|천)?\s*원/g;
+    var m = re.exec(t);
+    while (m) {
+      var n = Number(m[1].replace(/,/g, ''));
+      if (isFinite(n)) {
+        if (m[2] === '만') n *= 10000; else if (m[2] === '천') n *= 1000;
+        return { value: Math.round(n), start: m.index, end: m.index + m[0].length, raw: m[0] };
+      }
+      m = re.exec(t);
+    }
+    if (opts.allowUnit !== false) {
+      var re2 = /(?<![\d,])(\d[\d,]*(?:\.\d+)?)\s*(억|만|천)(?=$|\s|[^가-힣])/g;
+      var m2 = re2.exec(t);
+      if (m2) {
+        var n2 = Number(m2[1].replace(/,/g, ''));
+        if (isFinite(n2)) {
+          if (m2[2] === '억') n2 *= 100000000; else if (m2[2] === '만') n2 *= 10000; else n2 *= 1000;
+          return { value: Math.round(n2), start: m2.index, end: m2.index + m2[0].length, raw: m2[0] };
+        }
+      }
+    }
+    return null;
+  }
+  function viExtractMoneyAll(text) {
+    var t = String(text || ''), out = [];
+    var re = /(?<![\d,])(\d[\d,]*(?:\.\d+)?)\s*(만|천)?\s*원/g;
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      var n = Number(m[1].replace(/,/g, ''));
+      if (!isFinite(n)) continue;
+      if (m[2] === '만') n *= 10000; else if (m[2] === '천') n *= 1000;
+      out.push({ value: Math.round(n), start: m.index, end: m.index + m[0].length, raw: m[0] });
+    }
+    return out;
+  }
+  var VI_QTY_UNITS = ['봉지', '묶음', '숟가락', '캡슐', '스푼', '박스', '세트', '켤레', '다발', '조각', '개입', '상자', '포기', '그릇', '마리', '인분', '송이', '뿌리', '킬로', '키로', '컵', '잔', '줄', '장', '단', '망', '판', '알', '봉', '팩', '병', '캔', '통', '모', '개', '롤', '근', '정', '포', '쪽'];
+  var VI_QTY_UNIT_RE = '(?:' + VI_QTY_UNITS.slice().sort(function (a, b) { return b.length - a.length; }).join('|') + ')';
+  function viExtractQuantity(text) {
+    var t = String(text || '');
+    var re = new RegExp('(?<![\\d,])(\\d+(?:\\.\\d+)?)\\s*(' + VI_QTY_UNIT_RE + ')(?=$|[^가-힣A-Za-z0-9]|은|는|이|가|을|를|도|만|씩|쯤|로|으로|랑|이랑|하고)', 'g');
+    var m = re.exec(t);
+    if (!m) return null;
+    return { num: Number(m[1]), unit: m[2], start: m.index, end: m.index + m[0].length, raw: m[0] };
+  }
+  function viMatchNumber(text, pattern) {
+    var re = new RegExp('(?<![\\d,])(?:' + pattern + ')', 'g');
+    var m = re.exec(String(text || ''));
+    if (!m) return null;
+    var numStr = (m[0].match(/-?\d+(?:\.\d+)?/) || [''])[0];
+    if (numStr === '') return null;
+    return { value: numStr, start: m.index, end: m.index + m[0].length, raw: m[0] };
+  }
+  function viExtractKm(text) {
+    var re = /(?<![\d,])(\d[\d,]*(?:\.\d+)?)\s*(만\s*)?(?:km|킬로미터|킬로|키로)(?=$|\s|[^가-힣A-Za-z])/gi;
+    var m = re.exec(String(text || ''));
+    if (!m) return null;
+    var n = Number(m[1].replace(/,/g, ''));
+    if (!isFinite(n)) return null;
+    if (m[2]) n *= 10000;
+    return { value: String(Math.round(n)), start: m.index, end: m.index + m[0].length, raw: m[0] };
+  }
+  function viExtractKg(text) {
+    var re = /(?<![\d,])(\d+(?:\.\d+)?)\s*(?:kg|킬로그램|키로그램|킬로|키로)(?=$|\s|[^가-힣A-Za-z])/gi;
+    var m = re.exec(String(text || ''));
+    if (!m) return null;
+    return { value: m[1], start: m.index, end: m.index + m[0].length, raw: m[0] };
+  }
+
+  /* ---------------- select 옵션 매칭 ---------------- */
+  function viMatchSelect(field, text, aliasMap) {
+    if (!field || field.type !== 'select' || !field.options) return null;
+    var best = null;
+    for (var i = 0; i < field.options.length; i++) {
+      var o = field.options[i];
+      var forms = [];
+      if (o.label) {
+        forms.push(o.label);
+        o.label.split(/[·\/,|&\s]+/).forEach(function (tok) { if (tok.length >= 2) forms.push(tok); });
+      }
+      if (o.value && /[가-힣]/.test(o.value)) forms.push(o.value);
+      var al = null;
+      if (aliasMap) al = aliasMap[o.value] || aliasMap[o.label];
+      if (al) al.forEach(function (w) { forms.push(w); });
+      for (var j = 0; j < forms.length; j++) {
+        var f = forms[j];
+        if (!f) continue;
+        var hit = viMatchWord(text, f, true);
+        if (hit && (!best || String(f).length > best.form.length)) best = { value: o.value, label: o.label, form: String(f), start: hit.start, end: hit.end };
+      }
+    }
+    return best;
+  }
+
+  /* ---------------- 약·영양제 ---------------- */
+  var MED_HOUR_WORDS = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10, '열한': 11, '열두': 12, '스물한': 21, '스물두': 22, '스물세': 23 };
+  var MED_USAGE_WORDS = ['식후 즉시', '식후 바로', '식사 후 30분', '식후 30분', '식전 30분', '식사 후', '식사 전', '매 식후', '매식후', '식후', '식전', '공복', '취침 전', '취침전', '자기 전', '자기전', '잠자기 전', '기상 직후', '기상직후', '기상 후', '출근 전', '출근전', '아침저녁', '아침·저녁', '아침 저녁', '아침 점심 저녁'];
+  var MED_TOD_MAP = { '아침': '08:00', '점심': '12:00', '저녁': '19:00', '밤': '22:00', '오전': '09:00', '오후': '15:00', '새벽': '06:00' };
+
+  function medOwnerAliases(ownerF) {
+    var vals = (ownerF && ownerF.options ? ownerF.options : []).map(function (o) { return o.value; });
+    function has(name) { return vals.indexOf(name) >= 0; }
+    var a = {};
+    var maleTarget = has('원준') ? '원준' : vals[0];
+    var femaleTarget = has('은희') ? '은희' : (vals[1] || vals[0]);
+    var commonTarget = has('공통') ? '공통' : (has('공동') ? '공동' : vals[vals.length - 1]);
+    if (maleTarget) a[maleTarget] = ['아빠', '신랑', '남편'];
+    if (femaleTarget) a[femaleTarget] = ['엄마', '와이프', '아내', '부인', '마누라'];
+    if (commonTarget) a[commonTarget] = ['우리', '공통', '같이', '함께', '둘 다', '둘다', '공동'];
+    return a;
+  }
+  function viParseHourToken(tok) {
+    if (/^\d+$/.test(tok)) return Number(tok);
+    return MED_HOUR_WORDS[tok] != null ? MED_HOUR_WORDS[tok] : null;
+  }
+  function viExtractMedTimes(text) {
+    var t = String(text || '');
+    var spans = [], times = [], day = '';
+    var dayRe = /(?<![가-힣A-Za-z0-9])(평일|주중|토일|토요일\s*일요일|주말|매일매일|매일|날마다)(?=$|[^가-힣]|마다)/g;
+    var m;
+    while ((m = dayRe.exec(t)) !== null) {
+      var raw = m[1].replace(/\s+/g, '');
+      if (!day) day = (raw === '주중' || raw === '평일' ? '평일' : (/주말|토요일|토일/.test(raw) ? '토일' : '매일'));
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    var clockRe = /(?<![가-힣])(?:(오전|오후|아침|점심|저녁|밤|새벽)\s*)?(스물한|스물두|스물세|열한|열두|열|한|두|세|네|다섯|여섯|일곱|여덟|아홉|\d{1,2})\s*시(?:\s*(\d{1,2})\s*분?|\s*(반))?(?:\s*에)?/g;
+    function overlaps(s, e) { for (var i = 0; i < spans.length; i++) if (s < spans[i][1] && e > spans[i][0]) return true; return false; }
+    while ((m = clockRe.exec(t)) !== null) {
+      var mer = m[1] || '';
+      var h = viParseHourToken(m[2]);
+      if (h == null) continue;
+      var mi = m[3] ? Number(m[3]) : (m[4] ? 30 : 0);
+      if (mer === '오후' || mer === '저녁') { if (h < 12) h += 12; }
+      else if (mer === '밤') { if (h < 12) h += 12; else if (h === 12) h = 0; }
+      else if (mer === '점심') { if (h <= 5) h += 12; }
+      else if (mer === '아침' || mer === '오전' || mer === '새벽') { if (h === 12) h = 0; }
+      if (h < 0 || h > 23 || mi < 0 || mi > 59) continue;
+      if (overlaps(m.index, m.index + m[0].length)) continue;
+      var hhmm = viPad2(h) + ':' + viPad2(mi);
+      if (times.indexOf(hhmm) < 0) times.push(hhmm);
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    var todRe = /(?<![가-힣])(아침|점심|저녁|밤|오전|오후|새벽)(?![가-힣])/g;
+    while ((m = todRe.exec(t)) !== null) {
+      if (overlaps(m.index, m.index + m[0].length)) continue;
+      var tv = MED_TOD_MAP[m[1]];
+      if (tv && times.indexOf(tv) < 0) times.push(tv);
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    if (!day && !times.length) return null;
+    var value = [day, times.join(' · ')].filter(Boolean).join(' ');
+    return { value: value, day: day, times: times, spans: spans };
+  }
+  function viExtractMedUsage(text) {
+    var t = String(text || '');
+    var usageAlt = MED_USAGE_WORDS.slice().sort(function (a, b) { return b.length - a.length; }).map(function (w) { return viEscRe(w).replace(/ /g, '\\s*'); }).join('|');
+    var re = new RegExp('(' + usageAlt + '|(?:1일|하루|매일)\\s*\\d{1,2}\\s*회|\\d{1,2}\\s*회|반\\s*(?:알|정|포|캡슐|스푼)|\\d+(?:\\.\\d+)?\\s*(?:알|정|포|캡슐|스푼|숟가락|방울|mL|ml|mg|g|그램))(?=$|[^가-힣A-Za-z]|에|는|은|도|만|씩|쯤|요|으로|로)', 'g');
+    var toks = [], spans = [], m;
+    while ((m = re.exec(t)) !== null) {
+      var s = m.index, e = s + m[0].length;
+      if (s > 0 && /[가-힣A-Za-z]/.test(t.charAt(s - 1))) continue;
+      var tok = viNorm(m[0]);
+      if (toks.indexOf(tok) < 0) toks.push(tok);
+      spans.push([s, e]);
+    }
+    if (!toks.length) return null;
+    return { value: toks.join(' '), spans: spans };
+  }
+  function viSyncMedTimeChips(modal, field, res) {
+    try {
+      var tokens = [];
+      if (res.day) tokens.push(res.day);
+      (res.times || []).forEach(function (x) { tokens.push(x); });
+      var btns = modal.querySelectorAll('#hubEditFields [data-hef-tchip][data-hef-target="' + field.key + '"]');
+      for (var i = 0; i < btns.length; i++) {
+        var v = btns[i].getAttribute('data-hef-tchip');
+        var on = tokens.indexOf(v) >= 0;
+        btns[i].classList.toggle('active', on);
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    } catch (e) {}
+  }
+  function routeMed(state) {
+    var byKey = keyMap(state.fields);
+    var ownerF = byKey.owner, timesF = byKey.times, noteF = byKey.note, nameF = byKey.name;
+    if (ownerF && ownerF.type === 'select') {
+      var hit = viMatchSelect(ownerF, state.remaining, medOwnerAliases(ownerF));
+      if (hit) { viCut(state, hit.start, hit.end); viRouteSet(state, ownerF, hit.value, { from: 'owner' }); }
+    }
+    if (timesF) {
+      var tRes = viExtractMedTimes(state.remaining);
+      if (tRes && tRes.value) {
+        viCutSpans(state, tRes.spans);
+        viRouteSet(state, timesF, tRes.value, { from: 'times' });
+        viSyncMedTimeChips(state.modal, timesF, tRes);
+      }
+    }
+    if (noteF) {
+      // "식후1알" 처럼 붙어 말해도 나눌 수 있게 사용법 단어 뒤 숫자 앞에 공백 보정
+      state.remaining = state.remaining.replace(/(식후|식전|공복|취침\s*전|기상\s*후|식사\s*후|식사\s*전)(?=\d)/g, '$1 ');
+      var uRes = viExtractMedUsage(state.remaining);
+      if (uRes && uRes.value) {
+        viCutSpans(state, uRes.spans);
+        viRouteSet(state, noteF, uRes.value, { from: 'usage' });
+      }
+    }
+    state.primaryField = nameF || null;
+  }
+
+  /* ---------------- 냉장·식재료 · 팬트리 위치 사전 ---------------- */
+  var FRIDGE_LOC_WORDS = [
+    ['냉동\\s*문짝', 'freezer_door'], ['냉동\\s*문', 'freezer_door'],
+    ['왼쪽\\s*문짝', 'fridge_door_l'], ['왼쪽\\s*문', 'fridge_door_l'], ['왼쪽\\s*도어', 'fridge_door_l'],
+    ['오른쪽\\s*문짝', 'fridge_door_r'], ['오른쪽\\s*문', 'fridge_door_r'], ['오른쪽\\s*도어', 'fridge_door_r'],
+    ['계란\\s*칸', 'fridge_egg'], ['계란\\s*[·]?\\s*멀티\\s*수납', 'fridge_egg'], ['멀티\\s*수납', 'fridge_egg'],
+    ['김치\\s*상칸', 'kimchi_top'], ['김치\\s*중칸', 'kimchi_mid'], ['김치\\s*하칸', 'kimchi_bot'], ['김치\\s*왼칸', 'kimchi_l'], ['김치\\s*오른칸', 'kimchi_r'],
+    ['김치\\s*냉장고', 'kimchi_top'], ['김치\\s*칸', 'kimchi_top'], ['김치', 'kimchi_top'],
+    ['상단\\s*선반', 'fridge_shelf_top'], ['위\\s*칸', 'fridge_shelf_top'], ['위칸', 'fridge_shelf_top'], ['상단', 'fridge_shelf_top'], ['선반', 'fridge_shelf_top'],
+    ['중단\\s*선반', 'fridge_shelf_mid'], ['가운데\\s*칸', 'fridge_shelf_mid'], ['가운데칸', 'fridge_shelf_mid'], ['중단', 'fridge_shelf_mid'], ['중간', 'fridge_shelf_mid'],
+    ['야채\\s*칸', 'fridge_veg'], ['야채', 'fridge_veg'], ['신선\\s*실', 'fridge_veg'], ['신선\\s*칸', 'fridge_veg'], ['신선', 'fridge_veg'],
+    ['아래\\s*칸', 'fridge_veg'], ['아래칸', 'fridge_veg'], ['하단', 'fridge_veg'],
+    ['맞춤\\s*선반', 'custom_zone'], ['맞춤\\s*서랍', 'custom_zone'], ['맞춤', 'custom_zone'],
+    ['홈바', 'fridge_door_r'],
+    ['문\\s*쪽', 'fridge_door_r'], ['문쪽', 'fridge_door_r'], ['도어', 'fridge_door_r'], ['문짝', 'fridge_door_r'],
+    ['서랍', 'custom_zone'],
+    ['냉동실', 'freezer'], ['냉동고', 'freezer'], ['냉동칸', 'freezer'], ['냉동', 'freezer'],
+    ['냉장실', 'fridge_veg'], ['냉장고', 'fridge_veg'], ['냉장칸', 'fridge_veg'], ['냉장', 'fridge_veg'],
+    ['상온', 'room_temp'], ['실온', 'room_temp']
+  ];
+  var GENERAL_LOC_WORDS = ['다용도실', '세탁실', '베란다', '싱크대', '찬장', '현관', '욕실장', '욕실', '화장실', '안방', '거실', '창고', '팬트리\\s*\\d\\s*단', '팬트리\\s*[상중하]\\s*단', '팬트리', '선반', '서랍', '문쪽', '도어', '홈바', '위칸', '가운데칸', '아래칸', '주방', '신선실', '야채칸', '냉장실', '냉동실', '김치냉장고', '상온', '실온'];
+  function viExtractFridgeLoc(text, locField) {
+    var t = String(text || '');
+    var hits = [];
+    for (var i = 0; i < FRIDGE_LOC_WORDS.length; i++) {
+      var pat = '(?<![가-힣A-Za-z0-9])(?:' + FRIDGE_LOC_WORDS[i][0] + ')(?=$|[^가-힣A-Za-z0-9]|에|에는|으로|로|쪽|칸)';
+      var re = new RegExp(pat, 'g');
+      var m = re.exec(t);
+      if (m) hits.push({ slot: FRIDGE_LOC_WORDS[i][1], start: m.index, end: m.index + m[0].length, len: m[0].length });
+    }
+    if (!hits.length) return null;
+    // 가장 구체적인(긴) 낱말 기준으로 칸을 고르고, 남은 위치 낱말도 함께 지운다
+    hits.sort(function (a, b) { return b.len - a.len || a.start - b.start; });
+    var chosen = resolveFridgeSlot(locField, hits[0].slot);
+    var spans = hits.map(function (h) { return [h.start, h.end]; });
+    // 겹치는 구간은 정리
+    spans.sort(function (a, b) { return b[0] - a[0]; });
+    var clean = [];
+    var lastStart = Infinity;
+    for (var k = 0; k < spans.length; k++) { if (spans[k][1] <= lastStart) { clean.push(spans[k]); lastStart = spans[k][0]; } }
+    return { value: chosen, spans: clean };
+  }
+  function resolveFridgeSlot(locField, slot) {
+    if (!locField || !locField.options) return slot;
+    var opts = locField.options;
+    for (var i = 0; i < opts.length; i++) if (opts[i].value === slot) return slot;
+    // 같은 뜻의 다른 칸 이름으로 대체 (예: 김치 칸 없음 → '맞춤'/'문' 등)
+    var alias = { kimchi_top: /김치|맞춤/, kimchi_mid: /김치|맞춤/, kimchi_bot: /김치|맞춤/, kimchi_l: /김치|맞춤/, kimchi_r: /김치|맞춤/, fridge_door_r: /문/, fridge_door_l: /문/, custom_zone: /맞춤|선반|서랍/, fridge_egg: /계란|야채|하단/, fridge_shelf_mid: /선반|중단/, fridge_shelf_top: /선반|상단|위/, fridge_veg: /야채|하단|신선/, freezer_door: /문|냉동/, freezer: /냉동/, room_temp: /상온|실온/ }[slot];
+    if (alias) { for (var j = 0; j < opts.length; j++) if (alias.test(opts[j].label || '') || alias.test(opts[j].value || '')) return opts[j].value; }
+    return slot;
+  }
+  function viExtractGeneralLoc(text) {
+    var t = String(text || '');
+    var best = null;
+    for (var i = 0; i < GENERAL_LOC_WORDS.length; i++) {
+      var re = new RegExp('(?<![가-힣A-Za-z0-9])(?:' + GENERAL_LOC_WORDS[i] + ')(?=$|[^가-힣A-Za-z0-9]|에|에는|으로|로|쪽|칸)', 'g');
+      var m = re.exec(t);
+      if (m && (!best || m[0].length > best.len)) best = { text: viNorm(m[0]), start: m.index, end: m.index + m[0].length, len: m[0].length };
+    }
+    return best;
+  }
+  function viExtractExplicitMemo(text) {
+    var t = String(text || '');
+    var m = /(?:^|\s)메모\s*[:：]?\s*([\s\S]+)$/.exec(t);
+    if (m && viNorm(m[1])) {
+      var idx = t.indexOf('메모');
+      return { value: viNorm(m[1]), start: idx, end: t.length };
+    }
+    var pm = /\(([^()]{1,30})\)/.exec(t);
+    if (pm && viNorm(pm[1])) return { value: viNorm(pm[1]), start: pm.index, end: pm.index + pm[0].length };
+    return null;
+  }
+  function routeFridge(state) {
+    var byKey = keyMap(state.fields);
+    var isAdd = state.kind === 'fridgeAdd';
+    var locF = isAdd ? byKey.fNewLoc : byKey.loc;
+    var expiryF = isAdd ? byKey.fNewExpiry : byKey.expiry;
+    var qtyF = isAdd ? byKey.fNewQty : byKey.qty;
+    var priceF = isAdd ? null : byKey.price;
+    var noteF = isAdd ? byKey.fNewNote : byKey.note;
+    var nameF = isAdd ? byKey.fNewName : byKey.name;
+    if (locF) {
+      var locHit = viExtractFridgeLoc(state.remaining, locF);
+      if (locHit) { viCutSpans(state, locHit.spans); viRouteSet(state, locF, locHit.value, { from: 'loc' }); }
+    }
+    if (expiryF) {
+      var dHit = viExtractDate(state.remaining, { rollover: true });
+      if (dHit) { viCut(state, dHit.start, dHit.end); viRouteSet(state, expiryF, dHit.iso, { from: 'expiry' }); }
+    }
+    if (priceF) {
+      var mHit = viExtractMoney(state.remaining);
+      if (mHit) { viCut(state, mHit.start, mHit.end); viRouteSet(state, priceF, String(mHit.value), { from: 'price' }); }
+    }
+    if (qtyF) {
+      var qHit = viExtractQuantity(state.remaining);
+      if (qHit) { viCut(state, qHit.start, qHit.end); viRouteSet(state, qtyF, String(Math.max(1, Math.round(qHit.num))), { from: 'qty' }); }
+    }
+    if (noteF) {
+      var memo = viExtractExplicitMemo(state.remaining);
+      if (memo) { viCut(state, memo.start, memo.end); viRouteSet(state, noteF, memo.value, { from: 'memo' }); }
+    }
+    // 냉장 칸이 아닌 생활 위치 낱말(세탁실·싱크대 …)은 이름에 섞이지 않게 메모로
+    if (isAdd && noteF && !(state.filled.some(function (x) { return x.key === noteF.key; }))) {
+      var gLoc = viExtractGeneralLoc(state.remaining);
+      if (gLoc) { viCut(state, gLoc.start, gLoc.end); viRouteSet(state, noteF, gLoc.text, { from: 'loc_word' }); }
+    }
+    state.primaryField = nameF || null;
+  }
+  function routePantry(state) {
+    var byKey = keyMap(state.fields);
+    var locF = byKey.loc, catF = byKey.cat, qtyF = byKey.qty, minF = byKey.minQty, noteF = byKey.note, nameF = byKey.name;
+    if (locF && locF.type === 'text') {
+      var gLoc = viExtractGeneralLoc(state.remaining);
+      if (gLoc) {
+        viCut(state, gLoc.start, gLoc.end);
+        var val = gLoc.text;
+        var cur = viNorm(locF.el.value || '');
+        if (cur && viNormKey(cur).indexOf(viNormKey(val)) < 0) val = cur + ' ' + val;
+        viRouteSet(state, locF, val, { from: 'loc' });
+      }
+    }
+    if (catF && catF.type === 'select') {
+      var cHit = viMatchSelect(catF, state.remaining, { kitchen: ['주방', '위생', '키친'], laundry: ['세탁', '청소', '세제'], bath: ['욕실', '생활', '화장지', '휴지'], food: ['비상식량', '식량', '음료', '라면', '통조림'], pet: ['반려', '고양이', '강아지', '펫'], etc: ['공구', '기타'] });
+      if (cHit) { viCut(state, cHit.start, cHit.end); viRouteSet(state, catF, cHit.value, { from: 'cat' }); }
+    }
+    if (minF) {
+      var mHit = viMatchNumber(state.remaining, '(?:부족|최소|기준)\\s*(?:수량\\s*)?(\\d{1,3})\\s*(?:개|통|묶음)');
+      if (mHit) { viCut(state, mHit.start, mHit.end); viRouteSet(state, minF, mHit.value, { from: 'minQty' }); }
+    }
+    if (qtyF) {
+      var qHit = viExtractQuantity(state.remaining);
+      if (qHit) { viCut(state, qHit.start, qHit.end); viRouteSet(state, qtyF, String(Math.max(0, Math.round(qHit.num))), { from: 'qty' }); }
+    }
+    if (noteF) {
+      var memo = viExtractExplicitMemo(state.remaining);
+      if (memo) { viCut(state, memo.start, memo.end); viRouteSet(state, noteF, memo.value, { from: 'memo' }); }
+    }
+    state.primaryField = nameF || null;
+  }
+
+  /* ---------------- 가계부 추가 시트 ---------------- */
+  var TX_METHOD_ALIASES = [
+    [/신용/, ['신용\\s*카드', '카드']],
+    [/체크/, ['체크\\s*카드', '체크']],
+    [/지역/, ['지역\\s*화폐', '지역화폐', '여수\\s*페이', '사랑\\s*상품권', '온누리']],
+    [/간편|페이/, ['간편\\s*결제', '간편결제', '카카오\\s*페이', '네이버\\s*페이', '토스\\s*페이', '삼성\\s*페이', '애플\\s*페이', '제로\\s*페이', '페이']],
+    [/계좌/, ['계좌\\s*이체', '계좌이체', '계좌', '이체', '송금']],
+    [/현금/, ['현금']]
+  ];
+  function txMethodAliasMap(field) {
+    var map = {};
+    (field.options || []).forEach(function (o) {
+      for (var i = 0; i < TX_METHOD_ALIASES.length; i++) {
+        if (TX_METHOD_ALIASES[i][0].test(o.value) || TX_METHOD_ALIASES[i][0].test(o.label)) { map[o.value] = TX_METHOD_ALIASES[i][1].slice(); break; }
+      }
+    });
+    return map;
+  }
+  function routeTx(state) {
+    var byKey = keyMap(state.fields);
+    var titleF = byKey.fTitle, amountF = byKey.fAmount, methodF = byKey.fMethod, dateF = byKey.fDate, noteF = byKey.fNote, tagsF = byKey.fTags;
+
+    // 고정비 / 변동 소비
+    var fixedHit = viMatchPatterns(state.remaining, ['필수\\s*고정비', '고정\\s*지출', '고정\\s*비', '고정비', '변동\\s*소비', '변동\\s*지출', '변동\\s*비', '변동비', '변동']);
+    if (fixedHit && document.getElementById('fixedToggleGroup') && document.getElementById('fixedToggleGroup').style.display !== 'none') {
+      var isFixed = /고정/.test(fixedHit.text.replace(/\s+/g, ''));
+      var fb = document.querySelector('#fixedToggleGroup .seg-btn[data-fixed="' + (isFixed ? 'true' : 'false') + '"]');
+      if (fb) { fb.click(); viCut(state, fixedHit.start, fixedHit.end); }
+    }
+    // #태그
+    var tags = [], tSpans = [], mm;
+    var tagRe = /(?:^|\s)#([0-9A-Za-z가-힣_]{1,20})/g;
+    while ((mm = tagRe.exec(state.remaining)) !== null) {
+      var tg = mm[1];
+      var st = mm.index + mm[0].indexOf('#');
+      if (tags.indexOf(tg) < 0) tags.push(tg);
+      tSpans.push([st, st + 1 + tg.length]);
+    }
+    if (tags.length && tagsF) {
+      viCutSpans(state, tSpans);
+      var curTags = String(tagsF.el.value || '').split(/\s+/).filter(Boolean);
+      tags.forEach(function (x) { var tkn = '#' + x; if (curTags.indexOf(tkn) < 0) curTags.push(tkn); });
+      viRouteSet(state, tagsF, curTags.join(' '), { from: 'tags' });
+    }
+    // 할부 개월 · 월 납부액 · 일시불 · 무이자
+    var instSel = document.getElementById('fInst');
+    var instMonths = 0, monthly = 0, noInterest = false;
+    var im = viMatchPatterns(state.remaining, ['(\\d{1,3})\\s*개월(?:\\s*(?:무이자\\s*)?할부)?', '할부\\s*(\\d{1,3})\\s*(?:개월|회)']);
+    if (im) {
+      var numStr = (im.text.match(/\d{1,3}/) || [''])[0];
+      var nInst = Number(numStr);
+      if (nInst >= 1 && nInst <= 120) { instMonths = nInst; viCut(state, im.start, im.end); }
+    }
+    var mon = viMatchPatterns(state.remaining, ['(?:매\\s*달|월)\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*원']);
+    if (mon) {
+      var mn = Number((mon.text.match(/[\d,]+/) || ['0'])[0].replace(/,/g, ''));
+      if (isFinite(mn) && mn > 0) { monthly = Math.round(mn); viCut(state, mon.start, mon.end); }
+    }
+    var il = viMatchPatterns(state.remaining, ['일시불']);
+    if (il) { if (!instMonths) instMonths = 1; viCut(state, il.start, il.end); }
+    var noInt = viMatchPatterns(state.remaining, ['무이자']);
+    if (noInt) { noInterest = true; viCut(state, noInt.start, noInt.end); }
+    var hal = viMatchPatterns(state.remaining, ['할부']);
+    if (hal) viCut(state, hal.start, hal.end);
+
+    // 금액 (원)
+    var money = viExtractMoney(state.remaining);
+    var amountVal = 0;
+    if (money) { amountVal = money.value; viCut(state, money.start, money.end); }
+    if (!amountVal && monthly > 0 && instMonths >= 1) amountVal = monthly * Math.max(1, instMonths);
+
+    // 결제 방식
+    if (methodF && methodF.type === 'select') {
+      var mHit = viMatchSelect(methodF, state.remaining, txMethodAliasMap(methodF));
+      if (mHit) { viCut(state, mHit.start, mHit.end); viRouteSet(state, methodF, mHit.value, { from: 'method' }); }
+    }
+    // 날짜
+    if (dateF) {
+      var dHit = viExtractDate(state.remaining, {});
+      if (dHit) { viCut(state, dHit.start, dHit.end); viRouteSet(state, dateF, dHit.iso, { from: 'date' }); }
+    }
+    // 금액 반영
+    if (amountVal > 0 && amountF) viRouteSet(state, amountF, String(amountVal), { from: 'amount' });
+    // 할부 반영 (#fInst + 할부 버튼 동기화)
+    if (instSel && instMonths >= 2) {
+      instSel.value = String(Math.min(120, instMonths));
+      instSel.disabled = false;
+      try { instSel.dispatchEvent(new Event('change', { bubbles: true })); } catch (e1) {}
+      state.filled.push({ key: 'fInst', label: '할부', value: instMonths + '개월', field: { key: 'fInst', label: '할부', type: 'months', el: instSel }, from: 'installment' });
+      viFlashField({ type: 'months', el: document.getElementById('fInstBtn') || instSel });
+      if (window.WooriTxUtil && typeof window.WooriTxUtil.installmentPlan === 'function') {
+        try {
+          var totNow = parseCommaNum(amountF ? amountF.el.value : '');
+          if (totNow > 0) { var plan = window.WooriTxUtil.installmentPlan(totNow, instMonths, 0); if (plan && plan.monthly) { var btnTxt = document.getElementById('fInstBtnText'); if (btnTxt) btnTxt.textContent = '🔁 ' + instMonths + '개월 할부 · 월 ' + viComma(plan.monthly) + '원'; } }
+        } catch (e2) {}
+      }
+    }
+    if (noInterest && document.getElementById('fInstFree')) {
+      var fc = document.getElementById('fInstFree');
+      fc.checked = true;
+      try { fc.dispatchEvent(new Event('change', { bubbles: true })); } catch (e3) {}
+    }
+    state.primaryField = titleF || null;
+  }
+
+  /* ---------------- 기타 openHubEditModal 공용 ---------------- */
+  function viNumHint(f) {
+    var l = (f.rawLabel || '') + ' ' + (f.label || '');
+    if (f.type === 'money') return 'money';
+    if (/km|키로|주행거리/i.test(l)) return 'km';
+    if (/kg|몸무게|체중|무게/i.test(l)) return 'kg';
+    if (/[\(（]일(?:\s|[·.)]|$)|주기\s*\(일/.test(l)) return 'days';
+    if (/개월/.test(l)) return 'months';
+    if (/%/.test(l)) return 'pct';
+    if (/출생\s*연도|연도|년생/.test(l)) return 'year';
+    if (/수량|개수|\(개/.test(l)) return 'count';
+    if (/회|번|차수/.test(l)) return 'times';
+    return 'number';
+  }
+  function viSelectAliases(f) {
+    return null;
+  }
+  function routeGeneric(state) {
+    var fields = state.fields;
+    var byKey = keyMap(fields);
+
+    // 경조사 — 축의금/부의금/조의금 → 보낸 금액 (받은 … 이면 받은 금액)
+    var giftHit = viMatchPatterns(state.remaining, ['축의\\s*금', '부의\\s*금', '조의\\s*금', '축의', '조의', '부조']);
+    if (giftHit) {
+      var dirF = null;
+      for (var di0 = 0; di0 < fields.length; di0++) {
+        var ff = fields[di0];
+        if (ff.type === 'select' && ff.options && ff.options.some(function (o) { return o.value === 'sent' || o.value === 'recv'; })) { dirF = ff; break; }
+      }
+      if (dirF) {
+        var near = state.remaining.slice(Math.max(0, giftHit.start - 10), giftHit.start) + ' ' + state.remaining.slice(giftHit.end, giftHit.end + 6);
+        var isRecv = /받/.test(near);
+        if (!state.filled.some(function (x) { return x.key === dirF.key; })) viRouteSet(state, dirF, isRecv ? 'recv' : 'sent', { from: 'gift_dir' });
+      }
+      viCut(state, giftHit.start, giftHit.end);
+    }
+    // 생신 호칭 — 어머니/아버지/장인/장모/친구/동료 …
+    var roleF = null;
+    for (var ri = 0; ri < fields.length; ri++) {
+      if (fields[ri].type === 'text' && /호칭|관계/.test(fields[ri].label)) { roleF = fields[ri]; break; }
+    }
+    if (roleF) {
+      var rel = viMatchPatterns(state.remaining, ['어머니', '아버지', '어머님', '아버님', '장인\\s*어른', '장인', '장모\\s*님', '장모', '친구', '동료', '형', '누나', '언니', '오빠', '동생', '시어머니', '시아버지', '할머니', '할아버지']);
+      if (rel) { viCut(state, rel.start, rel.end); viRouteSet(state, roleF, rel.text, { from: 'role' }); }
+    }
+
+    // 메모 … · 내용 낱말(병원·보증보험·임대인 등)은 제 이름 칸으로 먼저
+    var noteF = null, hospitalF = null, insF = null, landlordF = null;
+    for (var tf0 = 0; tf0 < fields.length; tf0++) {
+      var tf = fields[tf0];
+      if (tf.type !== 'text') continue;
+      if (!noteF && (tf.key === 'note' || /메모/.test(tf.label))) noteF = tf;
+      if (!hospitalF && /병원/.test(tf.label)) hospitalF = tf;
+      if (!insF && /보증\s*보험/.test(tf.label)) insF = tf;
+      if (!landlordF && /임대인|집주인/.test(tf.label)) landlordF = tf;
+    }
+    function hasFilled(k) { return state.filled.some(function (x) { return x.key === k; }); }
+    if (noteF && !hasFilled(noteF.key)) {
+      var memoHit = viExtractExplicitMemo(state.remaining);
+      if (memoHit) { viCut(state, memoHit.start, memoHit.end); viRouteSet(state, noteF, memoHit.value, { from: 'memo' }); }
+    }
+    if (hospitalF && !hasFilled(hospitalF.key)) {
+      var hospHit = viMatchPatterns(state.remaining, ['동물\s*병원', '병원']);
+      if (hospHit) { viCut(state, hospHit.start, hospHit.end); viRouteSet(state, hospitalF, hospHit.text, { from: 'content' }); }
+    }
+    if (insF && !hasFilled(insF.key)) {
+      var insHit = viMatchPatterns(state.remaining, ['보증\s*보험']);
+      if (insHit) { viCut(state, insHit.start, insHit.end); viRouteSet(state, insF, insHit.text, { from: 'content' }); }
+    }
+    if (landlordF && !hasFilled(landlordF.key)) {
+      var landHit = viMatchPatterns(state.remaining, ['임대인', '집주인']);
+      if (landHit) { viCut(state, landHit.start, landHit.end); viRouteSet(state, landlordF, landHit.text, { from: 'content' }); }
+    }
+
+    // select 옵션 매칭 (최대 3회)
+    for (var pass = 0; pass < 3; pass++) {
+      var changed = false;
+      for (var i = 0; i < fields.length; i++) {
+        var f = fields[i];
+        if (f.type !== 'select') continue;
+        if (state.filled.some(function (x) { return x.key === f.key; })) continue;
+        var m = viMatchSelect(f, state.remaining, viSelectAliases(f));
+        if (m) { viCut(state, m.start, m.end); viRouteSet(state, f, m.value, { from: 'select' }); changed = true; break; }
+      }
+      if (!changed) break;
+    }
+
+    // 날짜 칸 (앞에서부터 차례대로)
+    for (var d = 0; d < fields.length; d++) {
+      var df = fields[d];
+      if (df.type !== 'date') continue;
+      if (state.filled.some(function (x) { return x.key === df.key; })) continue;
+      var dHit = viExtractDate(state.remaining, {});
+      if (!dHit) break;
+      var dVal = viFormatDateForField(df, dHit);
+      viCut(state, dHit.start, dHit.end);
+      viRouteSet(state, df, dVal, { from: 'date' });
+      // “1962년 음력 8월 15일” → 생일(MM-DD) 은 08-15, 출생연도 칸에는 1962
+      if (viDateFormatKind(df) === 'monthday' && dHit.explicitYear) {
+        for (var yi = 0; yi < fields.length; yi++) {
+          var yf = fields[yi];
+          if ((yf.type === 'number' || yf.type === 'money') && viNumHint(yf) === 'year' && !state.filled.some(function (x) { return x.key === yf.key; })) {
+            viRouteSet(state, yf, String(dHit.y), { from: 'year' });
+            break;
+          }
+        }
+      }
+    }
+
+    // 금액 칸 — 라벨 키워드가 금액 앞에 있으면 그 칸으로 먼저
+    var moneyFields = fields.filter(function (f) { return f.type === 'money'; });
+    if (moneyFields.length) {
+      var tokens = viExtractMoneyAll(state.remaining);
+      var usedTokens = [];
+      moneyFields.forEach(function (mf) {
+        if (state.filled.some(function (x) { return x.key === mf.key; })) return;
+        var core = viNorm((mf.rawLabel || '').replace(/\(.*$/, ''));
+        var kws = core.split(/\s+/).filter(function (w) { return w.length >= 2 && !/금액|예정|현재|올해|월별|기본|자주|실제|수동|선택|평균/.test(w); });
+        for (var ti = 0; ti < tokens.length; ti++) {
+          if (usedTokens.indexOf(ti) >= 0) continue;
+          var before = state.remaining.slice(Math.max(0, tokens[ti].start - 12), tokens[ti].start);
+          var hitKw = false;
+          for (var ki = 0; ki < kws.length; ki++) { if (before.indexOf(kws[ki]) >= 0 || core === kws[ki]) { hitKw = true; break; } }
+          if (hitKw) { usedTokens.push(ti); viCut(state, tokens[ti].start, tokens[ti].end); viRouteSet(state, mf, String(tokens[ti].value), { from: 'money_kw' }); break; }
+        }
+      });
+      // 남은 금액 토큰 → 남은 금액 칸에 순서대로
+      moneyFields.forEach(function (mf) {
+        if (state.filled.some(function (x) { return x.key === mf.key; })) return;
+        var tk = viExtractMoney(state.remaining);
+        if (!tk) return;
+        viCut(state, tk.start, tk.end);
+        viRouteSet(state, mf, String(tk.value), { from: 'money' });
+      });
+    }
+
+    // 숫자 칸 — 라벨 단서(km·kg·개월·일·%·년·수량·회)
+    for (var ni = 0; ni < fields.length; ni++) {
+      var nf = fields[ni];
+      if (nf.type !== 'number' && nf.type !== 'money') continue;
+      if (nf.type === 'money') continue;   // 금액은 위에서 처리
+      if (state.filled.some(function (x) { return x.key === nf.key; })) continue;
+      var hint = viNumHint(nf);
+      var hit = null;
+      if (hint === 'km') hit = viExtractKm(state.remaining);
+      else if (hint === 'kg') hit = viExtractKg(state.remaining);
+      else if (hint === 'months') hit = viMatchNumber(state.remaining, '(\\d{1,3})\\s*개월');
+      else if (hint === 'days') hit = viMatchNumber(state.remaining, '(\\d{1,3})\\s*일(?![가-힣])');
+      else if (hint === 'pct') hit = viMatchNumber(state.remaining, '(\\d+(?:\\.\\d+)?)\\s*%');
+      else if (hint === 'year') hit = viMatchNumber(state.remaining, '((?:19|20)\\d{2})\\s*년?(?!\\d)');
+      else if (hint === 'count') { var q = viExtractQuantity(state.remaining); if (q) hit = { value: String(q.num), start: q.start, end: q.end }; }
+      else if (hint === 'times') hit = viMatchNumber(state.remaining, '(\\d{1,3})\\s*(?:회|번|차)');
+      else hit = viMatchNumber(state.remaining, '(\\d+(?:\\.\\d+)?)');
+      if (hit) { viCut(state, hit.start, hit.end); viRouteSet(state, nf, String(hit.value), { from: 'number' }); }
+    }
+
+    state.primaryField = viPickPrimary(fields);
+  }
+  function viPickPrimary(fields) {
+    var prefKeys = ['name', 'title', 'item', 'content', 'subject', 'role'];
+    for (var i = 0; i < prefKeys.length; i++) {
+      for (var j = 0; j < fields.length; j++) if (fields[j].key === prefKeys[i] && fields[j].type === 'text') return fields[j];
+    }
+    var re = /이름|내용|제목|품목|항목|대상|호칭|내역/;
+    for (var k = 0; k < fields.length; k++) if (fields[k].type === 'text' && re.test(fields[k].label)) return fields[k];
+    for (var m = 0; m < fields.length; m++) if (fields[m].type === 'text') return fields[m];
+    return null;
+  }
+
+  /* ---------------- 값 반영 도우미 ---------------- */
+  function viRouteSet(state, field, value, meta) {
+    if (!field || value == null) return false;
+    var v = viNorm(value);
+    if (!v) return false;
+    if (field.type === 'money') {
+      var num = Number(String(v).replace(/[^0-9.]/g, ''));
+      if (!isFinite(num) || num <= 0) return false;
+      v = viComma(Math.round(num));
+    } else if (field.type === 'number') {
+      var n2 = String(v).replace(/[^0-9.\-]/g, '');
+      if (n2 === '') return false;
+      v = n2;
+    }
+    if (field.type === 'select') {
+      var okOpt = false;
+      (field.options || []).forEach(function (o) { if (String(o.value) === String(v)) okOpt = true; });
+      if (!okOpt) return false;
+    }
+    viSetFieldValue(field, v);
+    viFlashField(field);
+    var disp = v;
+    if (field.type === 'money') disp = viComma(Math.round(Number(String(v).replace(/[^0-9.]/g, '')))) + '원';
+    state.filled.push({ key: field.key, label: field.label, value: disp, field: field, type: field.type, from: (meta && meta.from) || '' });
+    return true;
+  }
+  function viFillByTypeFromText(state, f, text) {
+    try {
+      if (!f) return false;
+      if (f.type === 'text') return viRouteSet(state, f, text, { from: 'typed' });
+      if (f.type === 'date') {
+        var d = viExtractDate(text, {});
+        if (d) return viRouteSet(state, f, viFormatDateForField(f, d), { from: 'typed' });
+        var fmt = formatForField(f.el, text);
+        if (fmt && fmt.value) return viRouteSet(state, f, fmt.value, { from: 'typed' });
+        return false;
+      }
+      if (f.type === 'time') {
+        var tm = timeFromText(text);
+        if (!tm) { var mt = viExtractMedTimes(text); if (mt && mt.times && mt.times.length) tm = mt.times[0]; }
+        if (!tm) return false;
+        return viRouteSet(state, f, tm, { from: 'typed' });
+      }
+      if (f.type === 'number' || f.type === 'money') {
+        var num = parseSpokenNumber(text, /무게|kg/i.test(f.rawLabel || ''));
+        if (!num) { var mm2 = viExtractMoney(text); if (mm2) num = String(mm2.value); }
+        if (!num) return false;
+        return viRouteSet(state, f, num, { from: 'typed' });
+      }
+      if (f.type === 'select') {
+        var m = viMatchSelect(f, text);
+        if (!m) return false;
+        return viRouteSet(state, f, m.value, { from: 'typed' });
+      }
+      if (f.type === 'chips') {
+        var opts = f.options || [], best = null;
+        for (var i = 0; i < opts.length; i++) {
+          if (viNormKey(opts[i].label) === viNormKey(text) || viNormKey(opts[i].value) === viNormKey(text) || (opts[i].label && viMatchWord(text, opts[i].label))) { best = opts[i].value; break; }
+        }
+        if (best == null) return false;
+        return viRouteSet(state, f, best, { from: 'typed' });
+      }
+      return viRouteSet(state, f, text, { from: 'typed' });
+    } catch (e) { return false; }
+  }
+
+  /* ---------------- 칸 분배 학습 (field_route) ---------------- */
+  function applyLearnedFieldRoutes(state) {
+    var R = window.WooriAILearningRules;
+    if (!R || typeof R.findFieldRoutes !== 'function') return;
+    var hits = [];
+    try { hits = R.findFieldRoutes(state.remaining) || []; } catch (e) { hits = []; }
+    for (var i = 0; i < hits.length; i++) {
+      var h = hits[i];
+      var f = fieldByKey(state.fields, h.targetKey);
+      if (!f) continue;
+      var val = null;
+      if (f.type === 'select') {
+        var m = viMatchSelect(f, state.remaining);
+        if (m) val = m.value;
+        if (val == null) {
+          for (var k = 0; k < (f.options || []).length; k++) {
+            if (viNormKey(f.options[k].value || f.options[k].label) === viNormKey(h.keyword)) { val = f.options[k].value; break; }
+          }
+        }
+      } else if (f.type === 'chips') {
+        for (var c = 0; c < (f.options || []).length; c++) {
+          if (viNormKey(f.options[c].value || f.options[c].label) === viNormKey(h.keyword) || viNormKey(f.options[c].label).indexOf(viNormKey(h.keyword)) >= 0) { val = f.options[c].value; break; }
+        }
+        if (val == null) val = h.keyword;
+      } else if (f.type === 'number' || f.type === 'money') {
+        var n = parseSpokenNumber(h.keyword, false); val = n || null;
+      } else if (f.type === 'date') {
+        var dHit = viExtractDate(state.remaining, {}); val = dHit ? dHit.iso : null;
+      } else {
+        val = h.keyword;
+      }
+      if (val == null || String(val) === '') continue;
+      if (!viRouteSet(state, f, String(val), { from: 'learned', keyword: h.keyword })) continue;
+      var sp = viMatchWord(state.remaining, h.text || h.keyword, true);
+      if (sp) viCut(state, sp.start, sp.end);
+    }
+  }
+  function viOnAskPick(modal, key, text) {
+    var fields = collectModalFields(modal);
+    var f = fieldByKey(fields, key);
+    if (!f) return false;
+    hideAskBar(modal);
+    var st = { modal: modal, kind: getModalKind(modal), fields: fields, filled: [], remaining: text, orig: text };
+    var ok = viFillByTypeFromText(st, f, text);
+    if (!ok) { toast('🎤 ‘' + trimPreview(text, 16) + '’을 ' + f.label + ' 칸에 넣지 못했어요'); return false; }
+    var R = window.WooriAILearningRules;
+    var saved = (R && typeof R.saveFieldRouteRule === 'function') ? R.saveFieldRouteRule(text, f.key, { targetLabel: f.label, source: 'ask_choice' }) : null;
+    if (saved) toast('🧠 학습했어요: “' + trimPreview(text, 16) + '” → ' + f.label);
+    else toast('🎤 빈 칸(' + f.label + ')에 입력했어요');
+    try {
+      if (!modal.__viFillSnap) modal.__viFillSnap = { at: Date.now(), kind: st.kind, entries: [], emptyBefore: [], fillKeys: [] };
+      modal.__viFillSnap.entries.push({ key: f.key, label: f.label, value: String(viGetFieldValue(f)), isText: f.type === 'text' });
+      if (modal.__viFillSnap.fillKeys.indexOf(f.key) < 0) modal.__viFillSnap.fillKeys.push(f.key);
+    } catch (e) {}
+    return true;
+  }
+  function viDetectMovedFills(modal) {
+    var snap = modal.__viFillSnap;
+    if (!snap || !snap.entries || !snap.entries.length) return null;
+    if (Date.now() - snap.at > 30 * 60 * 1000) return null;
+    var fields = collectModalFields(modal);
+    var moves = [];
+    snap.entries.forEach(function (en) {
+      if (en.isText === false) return;
+      var ek = viNormKey(en.value);
+      if (!ek || ek.length < 2) return;
+      var src = fieldByKey(fields, en.key);
+      var srcVal = src ? viGetFieldValue(src) : '';
+      if (viNormKey(srcVal) === ek) return;         // 아직 제자리에 그대로
+      for (var i = 0; i < fields.length; i++) {
+        var f = fields[i];
+        if (f.key === en.key || f.type !== 'text') continue;
+        var vk = viNormKey(viGetFieldValue(f));
+        if (!vk || vk.length < 2) continue;
+        if (vk.indexOf(ek) < 0 && ek.indexOf(vk) < 0) continue;
+        var wasEmpty = (snap.emptyBefore || []).indexOf(f.key) >= 0;
+        var wasFilledByVoice = (snap.fillKeys || []).indexOf(f.key) >= 0;
+        if (!wasEmpty && wasFilledByVoice) continue;
+        if (srcVal && viNormKey(srcVal).indexOf(ek) >= 0) continue;
+        moves.push({ keyword: en.value, targetKey: f.key, targetLabel: f.label });
+        break;
+      }
+    });
+    return moves.length ? moves : null;
+  }
+  function onManagedClickCapture(ev) {
+    try {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var btn = t.closest('button');
+      if (!btn) {
+        var bd = t.closest(MANAGED_MODAL_SEL);
+        if (bd && t === bd) { bd.__viSaveClicked = 0; bd.__viMovedLearn = null; }
+        return;
+      }
+      var modal = btn.closest(MANAGED_MODAL_SEL);
+      if (!modal) return;
+      var id = String(btn.id || '');
+      var txt = viNorm(btn.textContent || '');
+      var isSave = /^save/i.test(id) || (/저장|추가하기|등록하기|적용/.test(txt) && !/취소|닫기|삭제|빼기/.test(txt));
+      if (isSave) {
+        modal.__viSaveClicked = Date.now();
+        try { modal.__viMovedLearn = viDetectMovedFills(modal); } catch (e) {}
+      } else {
+        modal.__viSaveClicked = 0;
+        modal.__viMovedLearn = null;
+      }
+    } catch (e2) {}
+  }
+  function onManagedModalClosed(m) {
+    hideAskBar(m);
+    var pending = m.__viMovedLearn;
+    var saveAt = Number(m.__viSaveClicked || 0);
+    m.__viSaveClicked = 0;
+    m.__viMovedLearn = null;
+    m.__viFillSnap = null;
+    if (!pending || !pending.length || !saveAt || (Date.now() - saveAt > 10 * 60 * 1000)) return;
+    var R = window.WooriAILearningRules;
+    if (!R || typeof R.saveFieldRouteRule !== 'function') return;
+    var lines = [];
+    pending.forEach(function (mv) {
+      var saved = R.saveFieldRouteRule(mv.keyword, mv.targetKey, { targetLabel: mv.targetLabel, source: 'voice_move' });
+      if (saved) lines.push('🧠 학습했어요: “' + trimPreview(mv.keyword, 16) + '” → ' + mv.targetLabel);
+    });
+    if (lines.length) setTimeout(function () { toast(lines.join(' · ')); }, 420);
+  }
+
+  /* ---------------- 통합 마이크 결과 → 자동 분배 ---------------- */
+  function smartFillModalFields(modal, rawText) {
+    if (!modal) return null;
+    var text = viNorm(rawText);
+    if (!text) return null;
+    hideAskBar(modal);
+    var kind = getModalKind(modal);
+    var fields = collectModalFields(modal);
+    if (!fields.length) { toast('🎙️ 채울 입력 칸이 없어요'); return null; }
+    // 문장 전체 손질 — 금액·수량·말 표기 (이미 pickBestSpeechCandidate 에서 postProcessSpeech 를 거쳤지만 직접 호출에도 대비)
+    var proc = text;
+    try { proc = postProcessSpeech(text) || text; } catch (e0) { proc = text; }
+    var state = {
+      modal: modal, kind: kind, fields: fields, filled: [], remaining: proc, orig: proc,
+      emptyBeforeKeys: fields.filter(viIsFieldEmpty).map(function (f) { return f.key; }),
+      primaryField: null, blankAuto: null, asked: false
+    };
+    try { applyLearnedFieldRoutes(state); } catch (e1) {}
+    try {
+      if (kind === 'med') routeMed(state);
+      else if (kind === 'fridgeAdd' || kind === 'fridgeEdit') routeFridge(state);
+      else if (kind === 'pantry') routePantry(state);
+      else if (kind === 'tx') routeTx(state);
+      else routeGeneric(state);
+    } catch (e2) {}
+    viFinalizeModalFill(state);
+    // 칸 이동 학습용 스냅샷 (통합 마이크가 채운 내용)
+    try {
+      if (state.filled.length) {
+        modal.__viFillSnap = {
+          at: Date.now(), kind: kind,
+          entries: state.filled.map(function (x) { return { key: x.key, label: x.label, value: x.value, isText: x.type === 'text' }; }),
+          emptyBefore: state.emptyBeforeKeys, fillKeys: state.filled.map(function (x) { return x.key; })
+        };
+      }
+    } catch (e3) {}
+    return { kind: kind, filled: state.filled.map(function (x) { return { key: x.key, label: x.label, value: x.value }; }), remaining: state.remaining, asked: state.asked, blankAuto: state.blankAuto ? state.blankAuto.key : null };
+  }
+  function viFinalizeModalFill(state) {
+    var modal = state.modal;
+    var text = viCleanLeftover(state.remaining);
+    state.remaining = text;
+    var primary = state.primaryField;
+    if (text && primary && primary.type === 'text' && viIsFieldEmpty(primary) && !state.filled.some(function (x) { return x.key === primary.key; })) {
+      viRouteSet(state, primary, text, { from: 'primary' });
+      text = '';
+      state.remaining = '';
+    }
+    if (!text) { viShowFillToast(state); return state; }
+    // 남은 말 → 비어 있는 글자 칸
+    var emptyText = state.fields.filter(function (f) {
+      return f.type === 'text' && viIsFieldEmpty(f) && !state.filled.some(function (x) { return x.key === f.key; });
+    });
+    if (emptyText.length === 1) {
+      if (viRouteSet(state, emptyText[0], text, { from: 'blank_auto' })) state.blankAuto = emptyText[0];
+      viShowFillToast(state);
+      return state;
+    }
+    if (emptyText.length >= 2) {
+      showAskBar(modal, text, emptyText, state.kind);
+      state.asked = true;
+      toast((state.filled.length ? '🎤 ' + state.filled.length + '칸에 나눠 담았어요 · ' : '') + '🤔 “‘' + trimPreview(text, 16) + '’을 어느 칸에 넣을까요? 아래에서 골라 주세요');
+      return state;
+    }
+    // 글자 칸은 없는데 다른 종류의 빈 칸이 딱 1개 → 형식에 맞춰 자동 기입
+    var emptyOther = state.fields.filter(function (f) {
+      return viIsFieldEmpty(f) && !state.filled.some(function (x) { return x.key === f.key; }) && (f.type === 'date' || f.type === 'time' || f.type === 'number' || f.type === 'money');
+    });
+    if (emptyOther.length === 1) {
+      if (viFillByTypeFromText(state, emptyOther[0], text)) { state.blankAuto = emptyOther[0]; viShowFillToast(state); return state; }
+    }
+    if (emptyOther.length >= 2) {
+      showAskBar(modal, text, emptyOther, state.kind);
+      state.asked = true;
+      toast((state.filled.length ? '🎤 ' + state.filled.length + '칸에 나눠 담았어요 · ' : '') + '🤔 “‘' + trimPreview(text, 16) + '’을 어느 칸에 넣을까요? 아래에서 골라 주세요');
+      return state;
+    }
+    toast('🎤 “‘' + trimPreview(text, 18) + '’ — 채울 빈 칸이 없어요' + (state.filled.length ? ' (' + state.filled.length + '칸은 채웠어요)' : ''));
+    return state;
+  }
+  function viShowFillToast(state) {
+    if (state.asked) return;
+    if (state.blankAuto) { toast('🎤 빈 칸(' + state.blankAuto.label + ')에 입력했어요'); return; }
+    var n = state.filled.length;
+    if (!n) { toast('🎙️ “' + trimPreview(state.orig, 18) + '” — 어디에 넣을지 못 찾았어요'); return; }
+    if (n === 1) { toast('🎤 ' + state.filled[0].label + '에 “' + trimPreview(state.filled[0].value, 20) + '” 입력했어요'); return; }
+    var previews = state.filled.map(function (x) { return x.value; }).join(' · ');
+    toast('🎤 ' + n + '칸에 나눠 담았어요: ' + trimPreview(previews, 42));
+  }
+  function deliverSpeechResult(el, rawText) {
+    var text = String(rawText == null ? '' : rawText);
+    if (isModalMic(el)) {
+      var modal = modalOfMic(el);
+      if (modal) { try { return smartFillModalFields(modal, text); } catch (e) { toast('🎙️ 나누는 중 문제가 생겼어요. 다시 말해 주세요'); return null; } }
+    }
+    return applyResult(el, text);
+  }
+
   window.WooriVoiceInput = {
-    version: '2.2.0',
+    version: '2.3.0',
     scan: scan,
     attachTo: attachTo,
     isEligible: isEligible,
@@ -1616,7 +3049,18 @@
     hintForField: hintForField,
     fieldFormatKind: fieldFormatKind,
     formatForField: formatForField,
-    _applyResult: applyResult
+    _applyResult: applyResult,
+    // 🎤 모달 통합 마이크 · 적재적소 자동 분배 · 칸 분배 학습
+    smartFillModalFields: smartFillModalFields,
+    collectModalFields: collectModalFields,
+    detectModalKind: getModalKind,
+    modalMicHint: modalMicHint,
+    modalOfMic: modalOfMic,
+    syncManagedModals: syncManagedModals,
+    onAskPick: viOnAskPick,
+    detectMovedFills: viDetectMovedFills,
+    extractMedTimes: viExtractMedTimes,
+    extractMedUsage: viExtractMedUsage
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

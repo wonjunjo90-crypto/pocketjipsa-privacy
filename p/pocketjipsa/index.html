@@ -2755,6 +2755,9 @@ body { overscroll-behavior-x: none; }
   box-shadow: 0 0 0 transparent;
   filter: brightness(0.94);
 }
+/* 🎤 다중 칸 모달 통합 마이크 · 인라인 선택 바 키감 (2026-12-27) */
+.vi-modal-mic-btn:active, .vi-modal-mic-btn.is-pressed { transform: translateY(2px) scale(0.985); box-shadow: 0 1px 0 #B9D5C7; filter: brightness(0.97); }
+.vi-modal-ask-btn:active, .vi-modal-ask-btn.is-pressed { transform: translateY(2px) scale(0.985); box-shadow: 0 0 0 #E2CF86; filter: brightness(0.97); }
 /* ── ☰ 전체 메뉴 그리드 시트 ── */
 .hub-all-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .hub-all-grid > .hub-all-card { min-width: 0; }
@@ -4190,7 +4193,7 @@ body { overscroll-behavior-x: none; }
   </div>
 
 
-<div class="sheet-backdrop" id="sheetBackdrop">
+<div class="sheet-backdrop" id="sheetBackdrop" data-vi-modal="1">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
       <h3 class="sheet-title" id="sheetTitle">지출 추가</h3>
@@ -4530,7 +4533,7 @@ body { overscroll-behavior-x: none; }
 </div>
 
 
-<div class="sheet-backdrop" id="fridgeAddBackdrop">
+<div class="sheet-backdrop" id="fridgeAddBackdrop" data-vi-modal="1">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fridgeAddTitle">
     <div class="sheet-head">
       <h3 class="sheet-title" id="fridgeAddTitle">새 식재료 · 팬트리 용품 추가</h3>
@@ -4863,7 +4866,7 @@ body { overscroll-behavior-x: none; }
     </div>
   </div>
 
-  <div class="sheet-backdrop" id="hubEditBackdrop">
+  <div class="sheet-backdrop" id="hubEditBackdrop" data-vi-modal="1">
     <div class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -22795,7 +22798,7 @@ body { overscroll-behavior-x: none; }
 
   /* 🎨 버튼 키감 — 빠른 터치에도 .is-pressed 약 130ms 유지 + 가벼운 햅틱(지원 기기) */
   (function initButtonKeyFeel() {
-    const SEL = '.hub-tab, .pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn, .add-btn, .cal-add-mini, .fab, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-all-menu-btn, .hub-all-card, .qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn, .icon-btn, .dn-nav-btn, .dn-kind-btn, .dn-clear-btn, .hub-stat, .cat-row-btn, .ls-filter-btn, .hub-prompt-btn, .hero-ai-hint, .inst-open-btn, .inst-quick-btn, .inst-step-btn, #whoSeg .seg-btn';
+    const SEL = '.hub-tab, .pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn, .add-btn, .cal-add-mini, .fab, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-all-menu-btn, .hub-all-card, .qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn, .vi-modal-mic-btn, .vi-modal-ask-btn, .icon-btn, .dn-nav-btn, .dn-kind-btn, .dn-clear-btn, .hub-stat, .cat-row-btn, .ls-filter-btn, .hub-prompt-btn, .hero-ai-hint, .inst-open-btn, .inst-quick-btn, .inst-step-btn, #whoSeg .seg-btn';
     let pressedEl = null, pressTimer = null, startX = 0, startY = 0, vibAt = 0;
     function release() {
       if (pressedEl) { try { pressedEl.classList.remove('is-pressed'); } catch (e) {} }

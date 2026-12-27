@@ -3933,7 +3933,25 @@
     if (!els.rulesBody) return;
     var allRules = loadSavedRules();
     var voiceRules = allRules.filter(function (r) { return r.field === 'voice_replace'; });
-    var rules = allRules.filter(function (r) { return r.field !== 'voice_replace'; });
+    var routeRules = allRules.filter(function (r) { return r.field === 'field_route'; });
+    var rules = allRules.filter(function (r) { return r.field !== 'voice_replace' && r.field !== 'field_route'; });
+    var routeCards = routeRules.length ? routeRules.map(function (r) {
+      var whenR = r.updatedAt ? r.updatedAt.slice(0, 10) : '';
+      var tgt = String(r.result || '');
+      var tgtLabel = (function () { try { var o = JSON.parse(LS.getItem(r.key) || '{}'); return String((o && o.targetLabel) || ''); } catch (e) { return ''; } })();
+      return '<div class="ai-rule-item" data-route-card="' + esc(r.key) + '">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800;">' +
+          '<span style="padding:3px 9px;border-radius:9px;background:var(--fill);border:1px solid var(--line);">“' + esc(r.keyword || '') + '”</span>' +
+          '<span aria-hidden="true" style="color:var(--quiet);">→</span>' +
+          '<span style="padding:3px 9px;border-radius:9px;background:#E6F4EC;border:1px solid #BFE0CD;color:#1C6B49;">' + esc(tgtLabel || tgt) + (tgtLabel && tgt ? ' <code style="font-size:10.5px;">' + esc(tgt) + '</code>' : '') + '</span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<code>' + esc(r.key) + (whenR ? ' · ' + esc(whenR) : '') + '</code>' +
+          '<button type="button" class="btn-soft" data-route-del="' + esc(r.key) + '" style="height:30px;font-size:11.5px;padding:0 10px;color:var(--red);">🗑️ 삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="ai-lead" style="text-align:center;">아직 칸 분배 규칙이 없어요.<br>통합 마이크 뒤 “어느 칸에 넣을까요?”에서 고르거나 값을 다른 칸으로 옮겨 저장하면 자동으로 생겨요.</div>';
+
     var voiceCards = voiceRules.length ? voiceRules.map(function (r) {
       var whenV = r.updatedAt ? r.updatedAt.slice(0, 10) : '';
       return '<div class="ai-rule-item" data-voice-card="' + esc(r.key) + '">' +
@@ -3973,6 +3991,11 @@
           '</div>' +
           '<button type="button" class="btn-soft accent" id="aiAddVoiceRuleBtn" style="height:36px;font-size:12.5px;">+ 바꿈 규칙 추가</button>' +
         '</div>' +
+      '</div>' +
+      '<div class="ai-card" id="aiFieldRouteCard">' +
+        '<div class="ai-card-title"><strong>🎯 말한 내용 → 칸 분배</strong><span class="ai-badge">' + routeRules.length + '개</span></div>' +
+        '<div class="ai-lead">통합 마이크로 말했을 때 <b>어느 칸에 넣을지</b> 직접 고르거나 다른 칸으로 옮겨 저장하면 여기 기억돼요. 다음부터는 같은 표현을 그 칸에 바로 담아요.</div>' +
+        routeCards +
       '</div>' +
       (rules.length ? rules.map(function (r) {
         var when = r.updatedAt ? r.updatedAt.slice(0, 10) : '';
@@ -4036,6 +4059,19 @@
         }
         LS.removeItem(btn.dataset.voiceDel);
         renderRulesModal('🎤 말·글자 바꿈 규칙을 삭제했어요.');
+      });
+    });
+    els.rulesBody.querySelectorAll('[data-route-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.textContent = '한 번 더 누르면 삭제';
+          return;
+        }
+        var Rr = window.WooriAILearningRules;
+        var okR = (Rr && typeof Rr.deleteFieldRouteRule === 'function') ? Rr.deleteFieldRouteRule(btn.dataset.routeDel) : false;
+        if (!okR) LS.removeItem(btn.dataset.routeDel);
+        renderRulesModal('🎯 칸 분배 규칙을 삭제했어요.');
       });
     });
     els.rulesBody.querySelectorAll('[data-rule-save]').forEach(function (btn) {

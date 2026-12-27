@@ -782,6 +782,143 @@
     } catch (e) { return false; }
   }
 
+  /* ============================================================
+   * 🎯 칸 분배 자동 학습 규칙 (field_route · 2026-12-27)
+   * ------------------------------------------------------------
+   * · 통합 마이크로 말한 내용이 “어느 칸에 들어갈지” 사용자가 선택하거나
+   *   채워진 값을 지우고 다른 빈 칸으로 옮겨 저장하면 keyword → targetKey 로 기억한다.
+   *   예: “세탁실” → loc · “조형인” → owner · “공복” → note
+   * · 저장: localStorage `ai_rule_field_route_<slug>` — 다른 ai_rule_* 처럼 household_kv 로 가족 간 동기화.
+   * · 통합 마이크 분배(smartFillModalFields)가 가장 먼저 확인해, 해당 표현은 그 칸으로 보내고
+   *   제목·이름에서 뺀다. 🧠 학습 규칙 관리 창에서 확인·삭제할 수 있다.
+   * ============================================================ */
+  var FIELD_ROUTE = 'field_route';
+  function isFieldRouteRule(r) {
+    return !!(r && typeof r === 'object' && String(r.field || '').trim() === FIELD_ROUTE);
+  }
+  function routeTargetOf(r) {
+    return String((r && (r.targetKey || r.result)) || '').trim();
+  }
+  /** 칸 분배 규칙 목록 — 긴 표현부터, 같은 표현은 가장 최근 규칙만 */
+  function listFieldRouteRules() {
+    var raw = readRawRules();
+    var list = [];
+    (raw || []).forEach(function (r, idx) {
+      if (!isFieldRouteRule(r)) return;
+      var kw = normPhrase(r.keyword), tk = routeTargetOf(r);
+      if (!kw || !tk) return;
+      list.push({ keyword: kw, targetKey: tk, targetLabel: normPhrase(r.targetLabel || ''), slug: String(r.slug || ''), source: String(r.source || ''), updatedAt: String(r.updatedAt || ''), idx: idx });
+    });
+    list.sort(function (a, b) {
+      if (b.keyword.length !== a.keyword.length) return b.keyword.length - a.keyword.length;
+      return String(b.updatedAt).localeCompare(String(a.updatedAt));
+    });
+    var seen = {}, out = [];
+    list.forEach(function (r) {
+      var k = normKey(r.keyword);
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      out.push({ keyword: r.keyword, targetKey: r.targetKey, targetLabel: r.targetLabel, slug: r.slug, source: r.source });
+    });
+    return out;
+  }
+  function escapeReStr(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  /** 키워드가 문장 안에 있는지 — 공백은 유연하게(\s*), 앞뒤 한국어 단어 경계 허용(조사 포함) */
+  function keywordSpanInText(text, keyword) {
+    var t = String(text == null ? '' : text);
+    var kw = normPhrase(keyword);
+    if (!t || !kw) return null;
+    var parts = kw.split(/\s+/).map(escapeReStr);
+    var re = new RegExp(parts.join('\\s*'), 'gi');
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      var s = m.index, e = s + m[0].length;
+      var before = s > 0 ? t.charAt(s - 1) : '';
+      var after = t.slice(e);
+      if (before && /[가-힣A-Za-z0-9]/.test(before)) continue;
+      if (after && /^[가-힣A-Za-z0-9]/.test(after) && !/^(?:이|가|은|는|을|를|의|에|께|꺼|거|요|님|씨|도|만|과|와|랑|이랑|하고|부터|까지|으로|로)(?=$|[^가-힣])/.test(after)) continue;
+      return { start: s, end: e, text: m[0] };
+    }
+    return null;
+  }
+  /** 문장에서 일치하는 칸 분배 규칙들을 긴 표현 우선으로 돌려준다 (원문 위치 포함) */
+  function findFieldRoutes(text, parsedRules) {
+    var rules = Array.isArray(parsedRules) ? parsedRules.filter(isFieldRouteRule).map(function (r) {
+      return { keyword: normPhrase(r.keyword), targetKey: routeTargetOf(r), targetLabel: normPhrase(r.targetLabel || ''), slug: String(r.slug || '') };
+    }) : listFieldRouteRules();
+    var t = String(text == null ? '' : text);
+    if (!t || !rules.length) return [];
+    rules.sort(function (a, b) { return b.keyword.length - a.keyword.length; });
+    var taken = [], out = [];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r.keyword || !r.targetKey) continue;
+      var span = keywordSpanInText(t, r.keyword);
+      if (!span) continue;
+      var overlap = false;
+      for (var j = 0; j < taken.length; j++) { if (span.start < taken[j][1] && span.end > taken[j][0]) { overlap = true; break; } }
+      if (overlap) continue;
+      taken.push([span.start, span.end]);
+      out.push({ keyword: r.keyword, targetKey: r.targetKey, targetLabel: r.targetLabel, slug: r.slug, start: span.start, end: span.end, text: span.text });
+    }
+    out.sort(function (a, b) { return a.start - b.start; });
+    return out;
+  }
+  /** 칸 분배 규칙 저장/수정 — 같은 표현 규칙이 있으면 그 키를 그대로 갱신한다 */
+  function saveFieldRouteRule(keyword, targetKey, opts) {
+    opts = opts || {};
+    var kw = normPhrase(keyword), tk = String(targetKey == null ? '' : targetKey).trim();
+    if (!kw || !tk) return null;
+    var LS = window.localStorage;
+    if (!LS) return null;
+    var entries = readAllRuleEntries();
+    var slug = '', i, o;
+    if (opts.key && String(opts.key).indexOf(RULE_PREFIX) === 0) {
+      for (i = 0; i < entries.length; i++) { if (entries[i].key === opts.key) { slug = String(opts.key).slice(RULE_PREFIX.length); break; } }
+    }
+    if (!slug) {
+      for (i = 0; i < entries.length; i++) {
+        o = entries[i].obj || {};
+        if (String(o.field || '') !== FIELD_ROUTE) continue;
+        if (normKey(o.keyword || '') === normKey(kw)) { slug = String(entries[i].key).slice(RULE_PREFIX.length); break; }
+      }
+    }
+    var isNew = !slug;
+    if (!slug) {
+      var base = 'field_route_' + slugify(kw).slice(0, 36);
+      slug = base;
+      var n = 2;
+      while (LS.getItem(RULE_PREFIX + slug)) { slug = base + '_' + n; n++; }
+    }
+    var old = null;
+    try { old = JSON.parse(LS.getItem(RULE_PREFIX + slug) || 'null'); } catch (e) { old = null; }
+    var label = normPhrase(opts.targetLabel || (old && old.targetLabel) || '');
+    var obj = {
+      slug: slug,
+      title: kw + ' → ' + (label || tk) + (label ? ' (' + tk + ')' : ''),
+      value: '“' + kw + '”은(는) ' + (label || tk) + ' 칸으로 넣고 이름·제목에서는 뺀다. (칸 분배 학습)',
+      source: opts.source || (old && old.source) || 'manual',
+      field: FIELD_ROUTE,
+      keyword: kw,
+      targetKey: tk,
+      targetLabel: label,
+      result: tk,
+      updatedAt: new Date().toISOString()
+    };
+    try { LS.setItem(RULE_PREFIX + slug, JSON.stringify(obj)); } catch (e2) { return null; }
+    return { key: RULE_PREFIX + slug, slug: slug, keyword: kw, targetKey: tk, targetLabel: label, action: isNew ? 'add' : 'update' };
+  }
+  function deleteFieldRouteRule(key) {
+    var k = String(key || '');
+    if (!k || k.indexOf(RULE_PREFIX) !== 0) return false;
+    try {
+      var o = JSON.parse(window.localStorage.getItem(k) || 'null');
+      if (o && o.field && String(o.field) !== FIELD_ROUTE) return false;
+      window.localStorage.removeItem(k);
+      return true;
+    } catch (e) { return false; }
+  }
+
   /** 🥬 식재료 보관 칸 학습 — 사용자가 지정한 품목 보관 칸(food_zone) 규칙 찾기 */
   function findFoodZone(text, parsedRules) {
     var rules = Array.isArray(parsedRules) ? parsedRules : all();
@@ -846,6 +983,13 @@
     listVoiceReplaceRules: listVoiceReplaceRules,
     applyVoiceReplace: applyVoiceReplace,
     saveVoiceReplaceRule: saveVoiceReplaceRule,
-    deleteVoiceReplaceRule: deleteVoiceReplaceRule
+    deleteVoiceReplaceRule: deleteVoiceReplaceRule,
+    FIELD_ROUTE: FIELD_ROUTE,
+    isFieldRouteRule: isFieldRouteRule,
+    listFieldRouteRules: listFieldRouteRules,
+    findFieldRoutes: findFieldRoutes,
+    keywordSpanInText: keywordSpanInText,
+    saveFieldRouteRule: saveFieldRouteRule,
+    deleteFieldRouteRule: deleteFieldRouteRule
   };
 })();
