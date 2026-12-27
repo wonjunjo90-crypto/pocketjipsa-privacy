@@ -2225,7 +2225,7 @@
         inputHtml('입금 계좌·페이 (이체일 때)', 'toAccount', d.toAccount || '', 'text', 'text') +
         '<div class="ai-lead">🔄 구분을 <b>이체</b>로 고르면 지출·수입 합계와 남은 소비 예산에서 빠져요. (이체 방향·계좌는 선택 입력)</div>' +
         '<div class="ai-grid-2">' +
-        selectHtml('🔁 할부 (지출일 때 · 선택)', 'installmentMonths', String(Math.max(1, Math.min(24, Number(d.installmentMonths) || 1))), (function () { var o = [['1', '일시불']]; for (var n = 2; n <= 24; n++) o.push([String(n), '🔁 ' + n + '개월 할부']); return o; })()) +
+        selectHtml('🔁 할부 (지출일 때 · 선택)', 'installmentMonths', String(Math.max(1, Math.min(120, Number(d.installmentMonths) || 1))), (function () { var o = [['1', '일시불']]; for (var n = 2; n <= 120; n++) o.push([String(n), '🔁 ' + n + '개월 할부']); return o; })()) +
         inputHtml('🏷️ #태그 (띄어쓰기로 구분)', 'tags', Array.isArray(d.tags) ? d.tags.join(' ') : (d.tags || ''), 'text', 'text') +
         '</div>' +
         inputHtml('메모', 'note', d.note || '', 'text', 'text');
@@ -3225,11 +3225,12 @@
         balanceApplied: false, applied: [], appliedAt: ''
       };
     }
-    // 🔁 할부 — 이번 달부터 N개월 동안 매달 분할 금액으로 자동 분할 등록 (일시불·1개월은 그대로 1건)
-    var instMonths = (!isTransfer && obj.type === '지출') ? Math.max(1, Math.min(24, Math.round(Number(d.installmentMonths) || 1))) : 1;
+    // 🔁 할부 — 이번 달부터 N개월(1~120) 동안 매달 분할 금액으로 자동 분할 등록 (일시불·1개월은 그대로 1건)
+    var instMonths = (!isTransfer && obj.type === '지출') ? Math.max(1, Math.min(120, Math.round(Number(d.installmentMonths) || 1))) : 1;
     if (instMonths >= 2 && window.WooriTxUtil && typeof window.WooriTxUtil.buildInstallmentEntries === 'function') {
       obj.installmentMonths = instMonths;
       obj.instFree = !!d.instFree;
+      if (Number(d.instRate) > 0) obj.instRate = Number(d.instRate);
       try {
         var entries = window.WooriTxUtil.buildInstallmentEntries(obj, instMonths);
         window.WooriTxUtil.saveEntries(entries);
@@ -3908,10 +3909,13 @@
           title: String(o.title || k.slice(RULE_PREFIX.length)),
           value: String(o.value || o.text || ''),
           source: String(o.source || ''),
+          field: String(o.field || ''),
+          keyword: String(o.keyword || ''),
+          result: String(o.result == null ? '' : o.result),
           updatedAt: String(o.updatedAt || '')
         });
       } else {
-        out.push({ key: k, slug: k.slice(RULE_PREFIX.length), title: k.slice(RULE_PREFIX.length), value: String(raw), source: '', updatedAt: '' });
+        out.push({ key: k, slug: k.slice(RULE_PREFIX.length), title: k.slice(RULE_PREFIX.length), value: String(raw), source: '', field: '', keyword: '', result: '', updatedAt: '' });
       }
     }
     return out.sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
@@ -3927,7 +3931,26 @@
 
   function renderRulesModal(message) {
     if (!els.rulesBody) return;
-    var rules = loadSavedRules();
+    var allRules = loadSavedRules();
+    var voiceRules = allRules.filter(function (r) { return r.field === 'voice_replace'; });
+    var rules = allRules.filter(function (r) { return r.field !== 'voice_replace'; });
+    var voiceCards = voiceRules.length ? voiceRules.map(function (r) {
+      var whenV = r.updatedAt ? r.updatedAt.slice(0, 10) : '';
+      return '<div class="ai-rule-item" data-voice-card="' + esc(r.key) + '">' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<input class="input ai-input" data-voice-from="' + esc(r.key) + '" value="' + esc(r.keyword) + '" placeholder="말한 표현" aria-label="말한 표현">' +
+          '<span aria-hidden="true" style="font-weight:800;color:var(--quiet);flex:0 0 auto;">→</span>' +
+          '<input class="input ai-input" data-voice-to="' + esc(r.key) + '" value="' + esc(r.result) + '" placeholder="바꿀 표현" aria-label="바꿀 표현">' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<code>' + esc(r.key) + (whenV ? ' · ' + esc(whenV) : '') + '</code>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn-soft" data-voice-save="' + esc(r.key) + '" style="height:30px;font-size:11.5px;padding:0 10px;">✏️ 저장</button>' +
+            '<button type="button" class="btn-soft" data-voice-del="' + esc(r.key) + '" style="height:30px;font-size:11.5px;padding:0 10px;color:var(--red);">🗑️ 삭제</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="ai-lead" style="text-align:center;">아직 말·글자 바꿈 규칙이 없어요.<br>음성으로 “두부 한 모”를 “두부 1모”처럼 고치면 자동으로 생겨요.</div>';
     els.rulesBody.innerHTML = '' +
       '<div class="ai-lead">질문에 답하거나 미리보기 분류를 고쳐 저장하면 여기에 자동으로 쌓여요. ⚡ 무료 OCR로 읽은 가게 이름·분류·결제수단도 저장할 때 쌓여 다음부터는 무료 OCR만으로 정확히 분류해요. 같은 규칙은 ✨ AI 정밀 분석에서도 함께 읽혀요. 직접 추가하거나 고치고 지울 수도 있어요.</div>' +
       (message ? '<div class="ai-ok">' + esc(message) + '</div>' : '') +
@@ -3936,6 +3959,20 @@
         '<input class="input ai-input" id="aiNewRuleTitle" placeholder="규칙 이름 (예: 이마트는 생활·마트)">' +
         '<textarea class="ai-textarea" id="aiNewRuleValue" placeholder="다음부터 이렇게 처리해: 예) 이마트 영수증은 카테고리 생활·마트로 분류"></textarea>' +
         '<button type="button" class="btn-soft accent" id="aiAddRuleBtn" style="height:36px;font-size:12.5px;">+ 규칙 추가</button>' +
+      '</div>' +
+      '<div class="ai-card" id="aiVoiceRulesCard">' +
+        '<div class="ai-card-title"><strong>🎤 말·글자 자동 바꿈</strong><span class="ai-badge">' + voiceRules.length + '개</span></div>' +
+        '<div class="ai-lead">말하거나 적은 <b>이 표현</b>을 <b>이렇게</b> 바꿔요. 음성 입력 칸에서 단어를 고치면 자동으로 쌓이고, 가족과도 함께 써요.</div>' +
+        voiceCards +
+        '<div class="ai-rule-item" id="aiVoiceAddCard" style="background:var(--fill);">' +
+          '<div style="font-size:11.5px;font-weight:800;">+ 바꿈 규칙 직접 추가</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<input class="input ai-input" id="aiNewVoiceFrom" placeholder="말한 표현 (예: 한 모)" aria-label="말한 표현">' +
+            '<span aria-hidden="true" style="font-weight:800;color:var(--quiet);flex:0 0 auto;">→</span>' +
+            '<input class="input ai-input" id="aiNewVoiceTo" placeholder="바꿀 표현 (예: 1모)" aria-label="바꿀 표현">' +
+          '</div>' +
+          '<button type="button" class="btn-soft accent" id="aiAddVoiceRuleBtn" style="height:36px;font-size:12.5px;">+ 바꿈 규칙 추가</button>' +
+        '</div>' +
       '</div>' +
       (rules.length ? rules.map(function (r) {
         var when = r.updatedAt ? r.updatedAt.slice(0, 10) : '';
@@ -3963,6 +4000,44 @@
       LS.setItem(RULE_PREFIX + obj.slug, JSON.stringify(obj));
       renderRulesModal('규칙을 추가했어요.');
     });
+    // 🎤 말·글자 자동 바꿈 규칙 — 추가(+) · 수정(✏️) · 삭제(🗑️)
+    var at = $('aiAddVoiceRuleBtn');
+    if (at) at.addEventListener('click', function () {
+      var from = String(($('aiNewVoiceFrom') && $('aiNewVoiceFrom').value) || '').trim();
+      var to = String(($('aiNewVoiceTo') && $('aiNewVoiceTo').value) || '').trim();
+      if (!from || !to) { renderRulesModal('말한 표현과 바꿀 표현을 모두 입력해 주세요.'); return; }
+      if (from === to) { renderRulesModal('바꿀 표현이 말한 표현과 같아요.'); return; }
+      var Rv = window.WooriAILearningRules;
+      var sv = (Rv && typeof Rv.saveVoiceReplaceRule === 'function') ? Rv.saveVoiceReplaceRule(from, to, { source: 'manual' }) : null;
+      if (!sv) { renderRulesModal('바꿈 규칙을 저장하지 못했어요.'); return; }
+      renderRulesModal('🎤 말·글자 바꿈 규칙을 ' + (sv.action === 'update' ? '수정' : '추가') + '했어요: “' + sv.keyword + '” → “' + sv.result + '”');
+    });
+    els.rulesBody.querySelectorAll('[data-voice-save]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.dataset.voiceSave;
+        var fromEl = els.rulesBody.querySelector('[data-voice-from="' + cssEsc(key) + '"]');
+        var toEl = els.rulesBody.querySelector('[data-voice-to="' + cssEsc(key) + '"]');
+        var from = String(fromEl && fromEl.value || '').trim();
+        var to = String(toEl && toEl.value || '').trim();
+        if (!from || !to) { renderRulesModal('말한 표현과 바꿀 표현을 모두 입력해 주세요.'); return; }
+        if (from === to) { renderRulesModal('바꿀 표현이 말한 표현과 같아요.'); return; }
+        var Rv2 = window.WooriAILearningRules;
+        var sv2 = (Rv2 && typeof Rv2.saveVoiceReplaceRule === 'function') ? Rv2.saveVoiceReplaceRule(from, to, { key: key, source: 'manual' }) : null;
+        if (!sv2) { renderRulesModal('바꿈 규칙을 저장하지 못했어요.'); return; }
+        renderRulesModal('🎤 말·글자 바꿈 규칙을 수정했어요: “' + sv2.keyword + '” → “' + sv2.result + '”');
+      });
+    });
+    els.rulesBody.querySelectorAll('[data-voice-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.textContent = '한 번 더 누르면 삭제';
+          return;
+        }
+        LS.removeItem(btn.dataset.voiceDel);
+        renderRulesModal('🎤 말·글자 바꿈 규칙을 삭제했어요.');
+      });
+    });
     els.rulesBody.querySelectorAll('[data-rule-save]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var key = btn.dataset.ruleSave;
@@ -3973,7 +4048,8 @@
         if (!value) { renderRulesModal('규칙 내용은 비울 수 없어요. 지우려면 삭제를 눌러 주세요.'); return; }
         var old = readJsonKey(key) || {};
         var slug = key.slice(RULE_PREFIX.length);
-        var obj = { slug: slug, title: title || slug, value: value.slice(0, 300), source: old.source || 'manual', updatedAt: new Date().toISOString() };
+        // 구조화 규칙(field·keyword·result·cycleMonths…)은 그대로 보존하고 이름·내용만 바꾼다
+        var obj = Object.assign({}, old, { slug: slug, title: title || slug, value: value.slice(0, 300), source: old.source || 'manual', updatedAt: new Date().toISOString() });
         LS.setItem(key, JSON.stringify(obj));
         renderRulesModal('규칙을 수정했어요.');
       });

@@ -870,6 +870,348 @@
   }
 
   /* ---------------- 한국어 발음 · 금액 · 가맹점 오인식 교정 ---------------- */
+  /* ============================================================
+   * 🎤 한국어 수량·단위 변환 + 말·글자 교정 학습 (2026-12-27)
+   * ------------------------------------------------------------
+   * · "두부 한 모" → "두부 1모" · "두부 한 모 반" → "두부 1.5모"
+   *   "계란 한 판" → "계란 1판" · "콜라 세 캔" → "콜라 3캔"
+   *   "삼겹살 두 근" → "삼겹살 2근" · "비타민 디 두 알" → "비타민D 2알"
+   * · 오변환(False Positive) 방지 — 숫자 낱말은 반드시 왼쪽 단어 경계(^/공백/구두점)에서 시작하고,
+   *   '한 모'처럼 단위와 **공백으로** 떨어져 있을 때만 바꾼다.
+   *   → 두부·한우·한식·세제·네모·열무·열쇠·일요일·이마트·삼겹살·사과·오이·육개장·칠리·팔도·구이·알약·반찬 은 그대로.
+   * · 🧠 말·글자 자동 바꿈(voice_replace) 학습 규칙을 postProcessSpeech 가 가장 먼저 적용한다.
+   * · 음성 입력으로 채워진 글자 칸에서 사용자가 단어를 고치면(예: 한 모 → 1모) blur·저장 시
+   *   바뀐 구간만 뽑아 ai_rule_voice_replace_* 로 저장하고 "🧠 학습했어요: “…” → “…”" 토스트.
+   * ============================================================ */
+  var VOICE_WORD_FIXES = [
+    [/비타민\s*디(?!가-힣)/g, '비타민D'],
+    [/비타민\s*씨(?!가-힣)/g, '비타민C'],
+    [/비타민\s*비(?!가-힣)/g, '비타민B'],
+    [/비타민\s*이(?!가-힣)/g, '비타민E'],
+    [/비타민\s*에이(?!가-힣)/g, '비타민A'],
+    [/오메가\s*쓰리/g, '오메가3'],
+    [/오메가\s*삼/g, '오메가3'],
+    [/코카\s*콜라/g, '코카콜라'],
+    [/펩시\s*콜라/g, '펩시콜라'],
+    [/칠성\s*사이다/g, '칠성사이다'],
+    [/삼다\s*수/g, '삼다수'],
+    [/신\s*라면/g, '신라면'],
+    [/진\s*라면/g, '진라면'],
+    [/삼양\s*라면/g, '삼양라면'],
+    [/햇\s*반/g, '햇반'],
+    [/서울\s*우유/g, '서울우유'],
+    [/매일\s*우유/g, '매일우유'],
+    [/남양\s*우유/g, '남양우유'],
+    [/삼성\s*생명/g, '삼성생명'],
+    [/한화\s*생명/g, '한화생명'],
+    [/교보\s*생명/g, '교보생명'],
+    [/삼성\s*화재/g, '삼성화재'],
+    [/현대\s*해상/g, '현대해상'],
+    [/메리츠\s*화재/g, '메리츠화재'],
+    [/KB\s*손해보험/gi, 'KB손해보험'],
+    [/DB\s*손해보험/gi, 'DB손해보험'],
+    [/삼성\s*전자/g, '삼성전자'],
+    [/SK\s*하이닉스/gi, 'SK하이닉스'],
+    [/LG\s*에너지\s*솔루션/gi, 'LG에너지솔루션'],
+    [/네이버\s*페이/g, '네이버페이'],
+    [/카카오\s*페이/g, '카카오페이'],
+    [/토스\s*페이/g, '토스페이'],
+    [/삼성\s*페이/g, '삼성페이'],
+    [/애플\s*페이/g, '애플페이'],
+    [/이마트\s*24/g, '이마트24']
+  ];
+
+  var QTY_UNITS = [
+    '킬로그램', '키로그램', '밀리리터', '숟가락', '개월', '봉지', '다발', '켤레', '자루', '조각', '묶음',
+    '인분', '상자', '박스', '세트', '포기', '캡슐', '개입', '그램', '리터', '송이', '뿌리', '마리', '그릇',
+    '스푼', '킬로', '키로', '시간', '공기', '접시', 'kg', 'ml',
+    '모', '개', '봉', '팩', '병', '캔', '통', '판', '알', '줄', '장', '단', '망', '컵', '잔', '근', '정', '포',
+    '주', '권', '벌', '회', '번', '일', '달', '년', '명', '분', '살', '쪽', 'g', 'L'
+  ].sort(function (a, b) { return b.length - a.length; });
+
+  // 고유어 관형사/수사 — 한 · 두 · 세 · 네 · 다섯 … 아흔아홉 (단위 앞에만 쓰는 형태)
+  var QTY_NATIVE = (function () {
+    var ones = { 1: '한', 2: '두', 3: '세', 4: '네', 5: '다섯', 6: '여섯', 7: '일곱', 8: '여덟', 9: '아홉' };
+    var tens = { 1: '열', 2: '스물', 3: '서른', 4: '마흔', 5: '쉰', 6: '예순', 7: '일흔', 8: '여든', 9: '아흔' };
+    var map = {};
+    for (var n = 1; n <= 99; n++) {
+      var t = Math.floor(n / 10), o = n % 10, w;
+      if (t === 0) w = ones[o];
+      else if (o === 0) w = (t === 2) ? '스무' : tens[t];
+      else w = tens[t] + ones[o];
+      if (w) map[w] = n;
+    }
+    return map;
+  })();
+  var QTY_NATIVE_RE = Object.keys(QTY_NATIVE).sort(function (a, b) { return b.length - a.length; }).join('|');
+  var QTY_UNIT_RE = '(?:' + QTY_UNITS.join('|') + ')';
+  var QTY_LEFT = '(^|[^가-힣A-Za-z0-9])';
+  var QTY_RIGHT = '(?=$|[^가-힣]|은|는|이|가|을|를|도|만|씩|쯤|의|과|와|랑|이랑|하고|부터|까지|더|이나|나|에|에는|에서|으로|로|처럼|보다|마다)';
+  var QTY_SINO_TOKEN = '[일이삼사오육칠팔구십백천]{1,5}';
+
+  /** 한자어 수사(일·이·삼 … 십·백·천) 토큰 → 숫자. 단독 '이'(이 주·이 달·이 병 같은 지시어)와 '천'은 뺀다. */
+  function parseSinoCountToken(tok) {
+    if (!tok || tok === '이' || tok === '천' || tok.length > 5) return null;
+    var d = { '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9 };
+    var v = 0, cur = 0, ok = false;
+    for (var i = 0; i < tok.length; i++) {
+      var ch = tok.charAt(i);
+      if (d[ch]) { if (cur) return null; cur = d[ch]; ok = true; }
+      else if (ch === '십') { v += (cur || 1) * 10; cur = 0; ok = true; }
+      else if (ch === '백') { v += (cur || 1) * 100; cur = 0; ok = true; }
+      else if (ch === '천') { v += (cur || 1) * 1000; cur = 0; ok = true; }
+      else return null;
+    }
+    v += cur;
+    if (!ok || v < 1 || v > 9999) return null;
+    return v;
+  }
+
+  function fmtQtyNumber(n) {
+    if (!isFinite(n)) return '';
+    var r = Math.round(n * 10) / 10;
+    return (Math.floor(r) === r) ? String(r) : r.toFixed(1);
+  }
+
+  /** "두부 한 모" → "두부 1모" · "두부 한 모 반" → "두부 1.5모" · "두부 반 모" → "두부 0.5모"
+   *  오변환 방지: 숫자 낱말과 단위 사이에 반드시 공백이 있어야 한다(네모·세제·육개장·한우·열무 등은 손대지 않는다). */
+  function convertKoreanQuantities(text) {
+    var t = String(text == null ? '' : text);
+    if (!t) return '';
+    try {
+      // 1) N + 단위 + 반 → N.5단위 (한 모 반 → 1.5모 · 두 개 반 → 2.5개)
+      t = t.replace(new RegExp(QTY_LEFT + '(\\d+(?:\\.\\d+)?)\\s+(' + QTY_UNIT_RE + ')\\s+반' + QTY_RIGHT, 'g'), function (m, pre, num, unit) {
+        return pre + fmtQtyNumber(Number(num) + 0.5) + unit;
+      });
+      t = t.replace(new RegExp(QTY_LEFT + '(' + QTY_NATIVE_RE + ')\\s+(' + QTY_UNIT_RE + ')\\s+반' + QTY_RIGHT, 'g'), function (m, pre, w, unit) {
+        var n = QTY_NATIVE[w];
+        if (unit === '일' || !n) return m;
+        return pre + fmtQtyNumber(n + 0.5) + unit;
+      });
+      t = t.replace(new RegExp(QTY_LEFT + '(' + QTY_SINO_TOKEN + ')\\s+(' + QTY_UNIT_RE + ')\\s+반' + QTY_RIGHT, 'g'), function (m, pre, tok, unit) {
+        var n = parseSinoCountToken(tok);
+        if (!n || (unit === '일' && n < 3)) return m;
+        return pre + fmtQtyNumber(n + 0.5) + unit;
+      });
+      // 2) 반 + 단위 → 0.5단위 (반 모 → 0.5모 · 반 개 → 0.5개)
+      t = t.replace(new RegExp(QTY_LEFT + '반\\s+(' + QTY_UNIT_RE + ')' + QTY_RIGHT, 'g'), function (m, pre, unit) {
+        return pre + '0.5' + unit;
+      });
+      // 3) 숫자 + 공백 + 단위 → 붙여 쓰기 (1 모 → 1모 · 1.5 개 → 1.5개)
+      t = t.replace(new RegExp(QTY_LEFT + '(\\d+(?:\\.\\d+)?)\\s+(' + QTY_UNIT_RE + ')' + QTY_RIGHT, 'g'), function (m, pre, num, unit) {
+        return pre + num + unit;
+      });
+      // 4) 고유어 수사 + 단위 (한 모 → 1모 · 세 캔 → 3캔 · 스물한 개 → 21개)
+      t = t.replace(new RegExp(QTY_LEFT + '(' + QTY_NATIVE_RE + ')\\s+(' + QTY_UNIT_RE + ')' + QTY_RIGHT, 'g'), function (m, pre, w, unit) {
+        var n = QTY_NATIVE[w];
+        if (!n || unit === '일') return m;   // '한 일' 같은 표현은 건드리지 않는다
+        return pre + n + unit;
+      });
+      // 5) 한자어 수사 + 단위 (삼 캔 → 3캔 · 이십 개 → 20개 ... 단 '이'(2)는 지시어와 겹쳐 제외)
+      t = t.replace(new RegExp(QTY_LEFT + '(' + QTY_SINO_TOKEN + ')\\s+(' + QTY_UNIT_RE + ')' + QTY_RIGHT, 'g'), function (m, pre, tok, unit) {
+        var n = parseSinoCountToken(tok);
+        if (!n) return m;
+        if (unit === '일' && n < 3) return m;
+        return pre + n + unit;
+      });
+    } catch (e) {}
+    return t;
+  }
+
+  /** 🧠 우리집 말·글자 바꿈 규칙(voice_replace) 적용 */
+  function applyVoiceReplaceRules(text) {
+    try {
+      var R = window.WooriAILearningRules;
+      if (R && typeof R.applyVoiceReplace === 'function') return R.applyVoiceReplace(text);
+    } catch (e) {}
+    return text;
+  }
+
+  function applyVoiceWordFixes(text) {
+    var t = String(text == null ? '' : text);
+    for (var i = 0; i < VOICE_WORD_FIXES.length; i++) {
+      try { t = t.replace(VOICE_WORD_FIXES[i][0], VOICE_WORD_FIXES[i][1]); } catch (e) {}
+    }
+    return t;
+  }
+
+  /* ---------------- 🎯 음성 인식 후보 5개 중 우리집 단어 우선 선택 (2026-12-27) ---------------- */
+  var SPEECH_CAND_MAX = 5;
+  var CAND_QTY_RE = /\d[\d,]*(?:\.\d+)?\s?(?:원|개|모|봉지|봉|팩|병|캔|통|판|알|줄|장|포기|단|다발|망|상자|박스|세트|묶음|조각|컵|잔|그릇|인분|마리|근|킬로그램|키로그램|킬로|키로|kg|그램|g|리터|L|밀리리터|ml|송이|뿌리|쪽|개입|스푼|숟가락|정|포|캡슐|주|권|벌|켤레|자루|회|번|개월|일|주|달|년|명|분|살|시간|공기|접시)/;
+  var CAND_LEFTOVER_QTY_RE = /(?:^|\s)(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|스물한|스물두|스물세|서른|마흔|쉰)\s+(?:모|개|봉지|봉|팩|병|캔|통|판|알|줄|장|포기|단|다발|망|상자|박스|세트|묶음|조각|컵|잔|그릇|인분|마리|근|킬로|키로|그램|리터|송이|뿌리|쪽|개입|스푼|숟가락|정|포|캡슐|주|권|벌|켤레|자루|회|번|개월|달|년|명|분|살|시간|공기|접시)(?=$|\s|[^가-힣])/;
+  function candNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, ''); }
+  /** 우리집 냉장고·팬트리·약·가계부 기록에 쌓인 이름 (후보 선택 가산점용) */
+  function collectHouseVocab() {
+    var seen = {}, out = [];
+    try {
+      var LS = window.localStorage;
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k) continue;
+        if (!/^(item_|custom_|pantry_item_|med_item_|tx_)/.test(k)) continue;
+        if (k.indexOf('tx_meta') === 0 || k.indexOf('tx_inst') === 0) continue;
+        var o = null;
+        try { o = JSON.parse(LS.getItem(k) || 'null'); } catch (e) { continue; }
+        if (!o || typeof o !== 'object') continue;
+        if (o.deleted) continue;
+        var nm = o.name || o.title || o.item || '';
+        nm = String(nm).replace(/\s*\(\d+\/\d+\)\s*$/, '').replace(/\s+/g, ' ').trim();
+        if (nm.length < 2 || nm.length > 24) continue;
+        // 음성 후처리와 같은 기준으로 다듬은 모양으로 비교한다 (예: “서울 우유” → “서울우유”)
+        try { nm = postProcessSpeech(nm); } catch (eN) {}
+        var nk = String(nm).toLowerCase().replace(/\s+/g, ' ').trim();
+        if (nk.length < 2 || seen[nk]) continue;
+        seen[nk] = 1; out.push(nk);
+      }
+    } catch (e) {}
+    return out;
+  }
+  /** 우리집 학습 규칙(voice_replace · ai_rule_*)의 키워드·결과 (후보 선택 가산점용) */
+  function collectLearnedWords() {
+    var seen = {}, out = [];
+    function add(w) {
+      var n = candNorm(w);
+      if (n.length < 2 || seen[n]) return;
+      seen[n] = 1; out.push(n);
+    }
+    try {
+      var R = window.WooriAILearningRules;
+      if (R) {
+        if (typeof R.listVoiceReplaceRules === 'function') R.listVoiceReplaceRules().forEach(function (r) { add(r.keyword); add(r.result); });
+        if (typeof R.all === 'function') R.all().forEach(function (r) { add(r.keyword); if (r.field === 'voice_replace') add(r.result); });
+      }
+    } catch (e) {}
+    return out;
+  }
+  /** 🎯 STT 후보 여러 개 중 “우리집에 맞는 말”을 고른다.
+   *  · 학습 규칙 키워드 포함 +30 · 냉장고·팬트리·약·가계부 이름 일치 +40 / 부분 +30
+   *  · 숫자+단위 정규화(1모·2개·3개월·4,500원) +25(바뀜)·+12(이미 정리됨) · 아직 “한 모”처럼 남은 수량 표현 −10
+   *  · 점수가 같으면 기기 STT가 먼저 준 후보(1순위)을 그대로 둔다. */
+  function pickBestSpeechCandidate(candidates, targetEl, opts) {
+    var rawList = Array.isArray(candidates) ? candidates : [candidates];
+    var list = [];
+    for (var i0 = 0; i0 < rawList.length; i0++) {
+      var c0 = String(rawList[i0] == null ? '' : rawList[i0]).replace(/\s+/g, ' ').trim();
+      if (c0 && list.indexOf(c0) < 0) list.push(c0);
+    }
+    if (list.length > SPEECH_CAND_MAX) list = list.slice(0, SPEECH_CAND_MAX);
+    if (!list.length) return '';
+    if (list.length === 1) return postProcessSpeech(list[0]);
+    var vocab = collectHouseVocab();
+    var learned = collectLearnedWords();
+    var best = null;
+    for (var i = 0; i < list.length; i++) {
+      var raw = list[i];
+      var proc = postProcessSpeech(raw);
+      if (!proc) continue;
+      // 띄어쓰기를 그대로 둔 글에서 비교한다 — “코스트 코”처럼 어긋난 오인식은 “코스트코”와 다른 말로 본다
+      var rawL = raw.toLowerCase(), procL = proc.toLowerCase();
+      var score = 0, j;
+      for (j = 0; j < learned.length; j++) {
+        if (learned[j].length >= 2 && (rawL.indexOf(learned[j]) >= 0 || procL.indexOf(learned[j]) >= 0)) { score += 30; break; }
+      }
+      var vocabScore = 0;
+      for (j = 0; j < vocab.length; j++) {
+        var w = vocab[j];
+        if (!w || w.length < 2) continue;
+        if (procL === w) vocabScore = Math.max(vocabScore, 40);
+        else if (procL.indexOf(w) >= 0) vocabScore = Math.max(vocabScore, 30);
+        else if (procL.length >= 2 && w.indexOf(procL) >= 0) vocabScore = Math.max(vocabScore, 20);
+      }
+      score += vocabScore;
+      if (CAND_QTY_RE.test(proc)) score += (raw !== proc ? 25 : 12);
+      if (CAND_LEFTOVER_QTY_RE.test(proc)) score -= 10;
+      if (!best || score > best.score) best = { text: proc, raw: raw, score: score, index: i };
+    }
+    return best ? best.text : postProcessSpeech(list[0]);
+  }
+
+  /* ---------------- 🧠 음성 입력칸 수정 → 자동 학습 (voice_replace) ---------------- */
+  var VOICE_LEARN_MAX_AGE_MS = 30 * 60 * 1000;
+  function readVoiceSnap(el) { try { return el && el.__pivVoiceSnap ? el.__pivVoiceSnap : null; } catch (e) { return null; } }
+  function writeVoiceSnap(el, snap) { try { el.__pivVoiceSnap = snap; } catch (e) {} }
+  function clearVoiceSnap(el) { try { if (el) delete el.__pivVoiceSnap; } catch (e) {} }
+
+  function recordVoiceResult(el, prevValue, nextValue, addedText) {
+    try {
+      if (!el || !addedText) return;
+      writeVoiceSnap(el, { after: String(nextValue), prev: String(prevValue || ''), added: String(addedText), at: Date.now() });
+    } catch (e) {}
+  }
+
+  /** 음성 결과(before) → 사용자가 고친 값(after) 사이에서 바뀐 토막만 뽑는다.
+   *  · 공통 앞·뒤 토큰을 뺀 가운데 구간만 학습한다. (두부 한 모 → 두부 1모 이면 "한 모" → "1모")
+   *  · 전체를 지우고 새로 쓴 경우(공통 토큰 0) · 끼워넣기/지우기만 한 경우 · 한 글자 교체는 학습하지 않는다. */
+  function computeVoiceEditDiff(beforeStr, afterStr, addedStr) {
+    var before = String(beforeStr == null ? '' : beforeStr).replace(/\s+/g, ' ').trim();
+    var after = String(afterStr == null ? '' : afterStr).replace(/\s+/g, ' ').trim();
+    var added = String(addedStr == null ? '' : addedStr).replace(/\s+/g, ' ').trim();
+    if (!before || !after || before === after) return null;
+    var bt = before.split(' '), at = after.split(' ');
+    var addT = added ? added.split(' ') : [];
+    var p = 0;
+    while (p < bt.length && p < at.length && bt[p] === at[p]) p++;
+    var s = 0;
+    while (s < bt.length - p && s < at.length - p && bt[bt.length - 1 - s] === at[at.length - 1 - s]) s++;
+    var from, to;
+    if (p === 0 && s === 0) {
+      // 공통 토큰이 하나도 없음 → 전체 삭제 후 새로 입력한 것으로 본다. 단 한 단어 칸에서 글자 앞뒤가 겹치는 교정만 허용
+      if (bt.length === 1 && at.length === 1) {
+        var od = bt[0], nw = at[0], cp = 0, cs = 0;
+        while (cp < od.length && cp < nw.length && od.charAt(cp) === nw.charAt(cp)) cp++;
+        while (cs < od.length - cp && cs < nw.length - cp && od.charAt(od.length - 1 - cs) === nw.charAt(nw.length - 1 - cs)) cs++;
+        if (cp + cs < 1) return null;
+        from = od; to = nw;
+      } else return null;
+    } else {
+      from = bt.slice(p, bt.length - s).join(' ').trim();
+      to = at.slice(p, at.length - s).join(' ').trim();
+      if (!from || !to) return null;   // 순수 추가·삭제만 한 경우
+    }
+    if (!from || !to || from === to) return null;
+    if (from.replace(/\s+/g, '').length < 2) return null;   // 한 글자 규칙은 다른 단어까지 바꿀 수 있어 제외
+    if (from.length > 40 || to.length > 40) return null;
+    // 음성으로 새로 들어온 부분 안에서 고친 것만 학습한다 (원래 있던 글자를 고친 건 제외)
+    if (addT.length) {
+      var fromTokens = from.split(' '), found = false;
+      for (var i = 0; i + fromTokens.length <= addT.length && !found; i++) {
+        var ok = true;
+        for (var j = 0; j < fromTokens.length; j++) { if (addT[i + j] !== fromTokens[j]) { ok = false; break; } }
+        if (ok) found = true;
+      }
+      if (!found) {
+        for (var k = 0; k < addT.length; k++) {
+          var a = addT[k];
+          if (a && (a === from || a.indexOf(from) >= 0 || from.indexOf(a) >= 0)) { found = true; break; }
+        }
+      }
+      if (!found) return null;
+    }
+    return { from: from, to: to };
+  }
+
+  /** 칸에서 포커스가 빠지거나 저장될 때: 음성 결과와 달라진 부분이 있으면 말·글자 바꿈 규칙으로 학습 */
+  function checkVoiceLearning(el) {
+    var snap = readVoiceSnap(el);
+    if (!snap) return null;
+    try {
+      if (Date.now() - snap.at > VOICE_LEARN_MAX_AGE_MS) { clearVoiceSnap(el); return null; }
+      var after = String(el.value == null ? '' : el.value);
+      if (!after.trim()) { clearVoiceSnap(el); return null; }
+      var diff = computeVoiceEditDiff(snap.after, after, snap.added);
+      if (!diff) { clearVoiceSnap(el); return null; }
+      var R = window.WooriAILearningRules;
+      if (!R || typeof R.saveVoiceReplaceRule !== 'function') { clearVoiceSnap(el); return null; }
+      var saved = R.saveVoiceReplaceRule(diff.from, diff.to, { source: 'voice_edit' });
+      clearVoiceSnap(el);
+      if (saved && saved.key) {
+        toast('🧠 학습했어요: “' + diff.from + '” → “' + diff.to + '”');
+        return diff;
+      }
+    } catch (e) { try { clearVoiceSnap(el); } catch (e2) {} }
+    return null;
+  }
+
   var MERCHANT_FIXES = [
     [/스타\s*벅[스쓰수슷섯]|스타벅(?!스)|스타박스|스타벅쓰/g, '스타벅스'],
     [/투\s*썸\s*플레이스|투썸\s*플레이스/g, '투썸플레이스'],
@@ -903,6 +1245,10 @@
     } catch (eDial) {}
     if (!t) return '';
     try {
+      // 🧠 우리집 말·글자 바꿈 학습 규칙 → 🎤 생활 단어 표기 보정 → 수량·단위 변환 (한 모 → 1모)
+      t = applyVoiceReplaceRules(t);
+      t = applyVoiceWordFixes(t);
+      t = convertKoreanQuantities(t);
       for (var i = 0; i < MERCHANT_FIXES.length; i++) { try { t = t.replace(MERCHANT_FIXES[i][0], MERCHANT_FIXES[i][1]); } catch (e0) {} }
       // 한글 숫자 + 원 → 깔끔한 금액 (이미 숫자로 적힌 “4,500원”은 그대로)
       t = t.replace(/([0-9영공일이삼사오육칠팔구십백천만억조][0-9영공일이삼사오육칠팔구십백천만억조,\s]{0,18}?)\s*원/g, function (m, body) {
@@ -965,10 +1311,13 @@
     var next = cur.trim() ? (cur.replace(/\s+$/, '') + ' ' + text) : text;
     var max = el.maxLength;
     if (typeof max === 'number' && max > 0 && next.length > max) next = next.slice(0, max);
+    clearVoiceSnap(el);
     try { el.value = next; } catch (e) {}
     // 입력 이벤트 → 빠른 기록 미리보기 · AI 분석 버튼 활성화 · onchange 저장 등 앱 로직이 그대로 이어지게
     try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    // 🧠 음성으로 채운 칸에서 사용자가 단어를 고치면 학습할 수 있게 스냅샷을 남긴다
+    recordVoiceResult(el, cur, next, text);
     toast('🎤 “' + trimPreview(text) + '” 입력했어요');
   }
 
@@ -1007,10 +1356,34 @@
       rec.lang = 'ko-KR';
       rec.continuous = true;
       rec.interimResults = true;
-      rec.maxAlternatives = 3;
+      rec.maxAlternatives = SPEECH_CAND_MAX;   // 🎯 후보 5개 — 우리집 단어와 맞는 말을 골라 쓴다
     } catch (e) {}
-    var finalText = '';
+    var finalAltsByIndex = {};   // resultIndex → [대안1, 대안2, …]
+    var interimAlts = [];
     var interimText = '';
+    function buildAltsOf(r) {
+      var a = [];
+      if (!r) return a;
+      for (var k = 0; k < r.length && k < SPEECH_CAND_MAX; k++) {
+        try { var tr = r[k] && r[k].transcript ? String(r[k].transcript) : ''; if (tr && a.indexOf(tr) < 0) a.push(tr); } catch (e) {}
+      }
+      return a;
+    }
+    /** 확정된 조각들의 n번째 대안을 이어 붙여 후보 문자열 목록을 만든다 (1순위가 맨 앞) */
+    function buildFinalCandidates() {
+      var keys = Object.keys(finalAltsByIndex).sort(function (a, b) { return Number(a) - Number(b); });
+      if (!keys.length) return [];
+      var maxN = 0;
+      keys.forEach(function (k) { if (finalAltsByIndex[k].length > maxN) maxN = finalAltsByIndex[k].length; });
+      var out = [];
+      for (var j = 0; j < maxN; j++) {
+        var parts = [];
+        keys.forEach(function (k) { var a = finalAltsByIndex[k]; parts.push(String(a[Math.min(j, a.length - 1)] || a[0] || '').trim()); });
+        var s = parts.join(' ').replace(/\s+/g, ' ').trim();
+        if (s && out.indexOf(s) < 0) out.push(s);
+      }
+      return out;
+    }
     function armSilence() {
       if (st.silenceTimer) clearTimeout(st.silenceTimer);
       st.silenceTimer = setTimeout(function () {
@@ -1021,17 +1394,23 @@
     rec.onresult = function (ev) {
       if (active !== st) return;
       try {
-        var fin = '', inter = '';
+        var inter = '';
+        interimAlts = [];
         var start = ev.resultIndex || 0;
         for (var i = start; i < ev.results.length; i++) {
           var r = ev.results[i];
           if (!r) continue;
-          var tr = r[0] ? String(r[0].transcript || '') : '';
-          if (r.isFinal) fin += tr; else inter += tr;
+          var alts = buildAltsOf(r);
+          if (r.isFinal) {
+            if (alts.length) finalAltsByIndex[i] = alts;
+          } else {
+            if (alts.length) interimAlts = alts;
+            inter += (r[0] ? String(r[0].transcript || '') : '');
+          }
         }
-        if (fin) finalText += fin;
         interimText = inter;
-        var shown = (finalText + interimText).trim();
+        var fcNow = buildFinalCandidates();
+        var shown = (fcNow[0] || interimText || '').trim();
         st.shown = shown;
         updateBar(listeningText(el, shown));
         armSilence();
@@ -1044,10 +1423,13 @@
     rec.onend = function () {
       if (active !== st) return;
       var err = st.error || '';
-      var text = (finalText || interimText || '').trim();
+      var fc = buildFinalCandidates();
+      var cands = fc.length ? fc : interimAlts.slice();
+      if (!cands.length && interimText) cands = [interimText.trim()];
+      var hadSpeech = cands.some(function (x) { return x && String(x).trim(); });
       cleanup();
-      if (err && err !== 'aborted' && !text) { showWebError(err); return; }
-      if (text) { applyResult(el, text); return; }
+      if (err && err !== 'aborted' && !hadSpeech) { showWebError(err); return; }
+      if (hadSpeech) { applyResult(el, pickBestSpeechCandidate(cands, el)); return; }
       if (err === 'aborted') return;
       toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
     };
@@ -1082,8 +1464,16 @@
     Promise.resolve(promise).then(function (res) {
       if (active !== st) return;    // 그 사이 취소·다시 말하기로 새 세션이 시작됨
       var cancelled = st.cancelled || !!(res && res.cancelled);
-      var text = (res && typeof res.text === 'string') ? res.text : '';
-      if (!text && res && res.results && res.results.length) text = String(res.results[0] || '');
+      // 🎯 후보 5개 — candidates / matches / results 중 있는 배열을 모두 모아 우리집 단어와 맞는 후보를 고른다
+      var cands = [];
+      if (res) {
+        if (typeof res.text === 'string' && res.text.trim()) cands.push(res.text);
+        ['candidates', 'matches', 'results'].forEach(function (key) {
+          var arr = res[key];
+          if (Array.isArray(arr)) arr.forEach(function (x) { if (typeof x === 'string' && x.trim() && cands.indexOf(x) < 0) cands.push(x); });
+        });
+      }
+      var text = cands.length ? pickBestSpeechCandidate(cands, el) : '';
       cleanup();
       if (cancelled) return;
       if (text && text.trim()) applyResult(el, text);
@@ -1172,6 +1562,15 @@
     scan();
     initObserver();
     try { document.addEventListener('focusin', onFocusIn, true); } catch (e) {}
+    // 🧠 음성 입력칸을 고치고 포커스를 옮기거나 저장(change)하면 바뀐 부분을 말·글자 바꿈 규칙으로 학습
+    try { document.addEventListener('focusout', function (ev) {
+      var el = ev && ev.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) checkVoiceLearning(el);
+    }, true); } catch (e) {}
+    try { document.addEventListener('change', function (ev) {
+      var el = ev && ev.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) checkVoiceLearning(el);
+    }, true); } catch (e) {}
     try { document.addEventListener('pointerdown', function (ev) {
       // 입력칸을 누르면(포커스 전) 바로 기억 (Safari 등 포커스가 늦게 잡히는 경우 대비)
       var t = ev && ev.target && ev.target.closest ? ev.target.closest('input, textarea') : null;
@@ -1181,7 +1580,7 @@
   }
 
   window.WooriVoiceInput = {
-    version: '2.0.0',
+    version: '2.2.0',
     scan: scan,
     attachTo: attachTo,
     isEligible: isEligible,
@@ -1209,6 +1608,11 @@
     fieldNameOf: fieldNameOf,
     parseSpokenNumber: parseSpokenNumber,
     postProcessSpeech: postProcessSpeech,
+    pickBestSpeechCandidate: pickBestSpeechCandidate,
+    collectHouseVocab: collectHouseVocab,
+    convertKoreanQuantities: convertKoreanQuantities,
+    computeVoiceEditDiff: computeVoiceEditDiff,
+    checkVoiceLearning: checkVoiceLearning,
     hintForField: hintForField,
     fieldFormatKind: fieldFormatKind,
     formatForField: formatForField,

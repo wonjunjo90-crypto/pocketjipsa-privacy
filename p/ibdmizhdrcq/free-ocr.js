@@ -1031,23 +1031,72 @@
   }
 
   /* ------------------------------------------------------------
-   * 1-d. 🔁 카드 할부 개월수 자동 인식
-   *   "6개월 할부" · "할부 3개월" · "무이자 10개월" · "3회 할부" → 3~24개월
-   *   "일시불" → 1회. 카드 승인 문맥의 "3개월"도 할부로 본다.
+   * 1-d. 🔁 카드 할부 개월수 자동 인식 (1~120개월 · 2026-12-27 확장)
+   *   "6개월 할부" · "할부 3개월" · "무이자 10개월" · "3회 할부" · "차량 할부 60개월 월 50만원"
+   *   → 2~120개월. "일시불" → 1회. 카드 승인 문맥의 "3개월"도 할부로 본다.
+   *   "월 50만원 × 60개월" · "60개월 월 50만원" → 월 납부액(monthly) + 총액(monthly × 개월)을 함께 뽑는다.
    * ------------------------------------------------------------ */
   var INSTALLMENT_OPTIONS = [];
-  for (var _im = 1; _im <= 24; _im++) INSTALLMENT_OPTIONS.push(String(_im));
+  for (var _im = 1; _im <= 120; _im++) INSTALLMENT_OPTIONS.push(String(_im));
+  /** 한 문장에서 "월 50만원" · "매달 50만 원" · "월 납부액 500,000원" 같은 월 납부액을 뽑는다 */
+  function detectMonthlyPayment(text) {
+    var t = String(text || '').replace(/\s+/g, ' ');
+    if (!t) return 0;
+    // '3개월'의 '월'은 월 납부액이 아니다 — 숫자 바로 뒤의 월은 제외
+    var m = /(?:매월|매달|한\s*달에|(?<!\d)월)\s*(?:납부액|납입액|납입|납부|할부금|결제액|결제금액)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)\s*(억|만|천)?\s*(?:원)?/.exec(t);
+    if (!m) return 0;
+    if (/^월(?:급|세|차|간|요일|말)/.test(t.slice(m.index))) return 0;
+    var num = Number(String(m[1]).replace(/,/g, ''));
+    if (!isFinite(num) || num <= 0) return 0;
+    var unit = m[2] || '';
+    if (unit === '억') num *= 100000000;
+    else if (unit === '만') num *= 10000;
+    else if (unit === '천') num *= 1000;
+    return Math.round(num);
+  }
+  /** 한국어 금액 표현("3000만원" · "3천만 원" · "1억 5천만원" · "120만원")에서 가장 큰 금액을 찾는다 (말·글 할부 문장 보강용) */
+  function detectKoreanWonTotal(text) {
+    var t = String(text || '').replace(/\s+/g, ' ');
+    var re = /(?:^|[^\d])(\d+(?:,\d{3})*(?:\.\d+)?)\s*(억|만|천)?\s*원/g;
+    var best = 0, m;
+    while ((m = re.exec(t))) {
+      var num = Number(String(m[1]).replace(/,/g, ''));
+      if (!isFinite(num)) continue;
+      var unit = m[2] || '', v = num;
+      if (unit === '억') v = num * 100000000;
+      else if (unit === '만') v = num * 10000;
+      else if (unit === '천') v = num * 1000;
+      if (v >= 100 && v <= 1000000000 && v > best) best = v;
+    }
+    return best;
+  }
+  /** 할부 문장에서 금액·기간·일반 단어를 떼고 제목(사용처)만 뽑는다: "아반떼 3000만원 60개월 할부" → "아반떼" */
+  function guessInstallmentMerchant(text) {
+    var t = String(text || '').replace(/\s+/g, ' ');
+    t = t.replace(/(?:매월|매달|한\s*달에|(?<!\d)월)\s*(?:납부액|납입액|납입|납부|할부금|결제액|결제금액)?\s*[:=]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:억|만|천)?\s*원?/g, ' ');
+    t = t.replace(/\d+(?:,\d{3})*(?:\.\d+)?\s*(?:억|만|천)?\s*원/g, ' ');
+    t = t.replace(/\d{1,3}\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/g, ' ');
+    t = t.replace(/(?:무이자|일시불|할부|개월|납부액|납입액|결제|승인|총액|합계|금액)/g, ' ');
+    t = t.replace(/[^\s가-힣A-Za-z0-9]+/g, ' ');
+    var toks = t.split(/\s+/).filter(function (x) { return x && !/^(은|는|이|가|을|를|에|에서|로|으로|랑|이랑|하고|도|만|의|과|와)$/.test(x); });
+    if (!toks.length) return '';
+    var out = toks.slice(0, 3).join(' ').trim();
+    return (out.length >= 1 && out.length <= 30) ? out : '';
+  }
   function detectInstallment(text) {
     var t = String(text || '').replace(/\s+/g, ' ');
     if (!t) return null;
-    var m = /(\d{1,2})\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/.exec(t);
+    var m = /(\d{1,3})\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/.exec(t);
     if (m) {
       var n = Number(m[1]);
       var around = t.slice(Math.max(0, m.index - 14), m.index + m[0].length + 14);
-      var hasInstWord = /(할부|무이자)/.test(around);
-      var hasCardCtx = /(승인|결제|카드|매출|가맹점)/.test(t);
-      if (n >= 2 && n <= 36 && (hasInstWord || hasCardCtx)) {
-        return { months: Math.min(24, n), interestFree: /무이자/.test(around) && !/부분\s*무이자/.test(around), raw: String(m[0]).trim() };
+      var hasInstWord = /(할부|무이자)/.test(around) || /(할부|무이자)/.test(t);
+      var hasCardCtx = /(승인|결제|카드|매출|가맹점|월\s*\d|납부|납입)/.test(t);
+      if (n >= 2 && n <= 120 && (hasInstWord || hasCardCtx)) {
+        var monthly = detectMonthlyPayment(t);
+        var out = { months: n, interestFree: /무이자/.test(around) && !/부분\s*무이자/.test(around), raw: String(m[0]).trim() };
+        if (monthly > 0) { out.monthly = monthly; out.total = monthly * n; }
+        return out;
       }
     }
     if (/일시불/.test(t)) return { months: 1, interestFree: false, raw: '일시불' };
@@ -1074,6 +1123,25 @@
     var merchant = refineMerchant(extractMerchant(lines), text);
     var pay = detectPayment(text, opts.wallets || [], opts.people || []);
     var who = detectWho(text, opts.people || []);
+    var instInfo = detectInstallment(text);
+    // 🔁 "월 50만원 × 60개월" — 뽑힌 금액이 월 납부액이면 총액 = 월 납부액 × 개월로 계산
+    if (instInfo && instInfo.months >= 2) {
+      if (instInfo.monthly > 0) {
+        if (!amount || amount === instInfo.monthly) {
+          amount = instInfo.total;
+          amountScore = Math.max(amountScore, 20);
+          amountWeak = false;
+        }
+      } else if (!amount) {
+        // 🔁 "아반떼 3000만원 60개월 할부" — 한국어 금액(만원·천만원·억)으로 적힌 총액을 읽는다
+        var kWonTotal = detectKoreanWonTotal(text);
+        if (kWonTotal > 0) {
+          amount = kWonTotal;
+          amountScore = Math.max(amountScore, 20);
+          amountWeak = false;
+        }
+      }
+    }
     return {
       amount: amount,
       amountRaw: bestAmt ? bestAmt.raw : '',
@@ -1090,7 +1158,7 @@
       wallet: pay.wallet,
       paymentDetected: pay.detected,
       who: who,
-      installment: detectInstallment(text),
+      installment: instInfo,
       tags: extractTagsFromText(text),
       lines: lines
     };
@@ -1407,6 +1475,11 @@
     } catch (eIntr) {}
 
     var parsed = parsePaymentText(combined, { today: todayStr, people: people, wallets: wallets });
+    // 🔁 말·글로 적은 할부("아반떼 3000만원 60개월 할부" · "차량 할부 60개월 월 50만원") — 금액·할부만 있고 사용처가 없으면 제목을 뽑는다
+    if (!parsed.merchant && parsed.installment && parsed.installment.months >= 2 && parsed.amount > 0) {
+      var guessInstMerchant = guessInstallmentMerchant(combined);
+      if (guessInstMerchant) parsed.merchant = guessInstMerchant;
+    }
     var merchantNorm = normKey(parsed.merchant || '');
     var textNorm = normKey(combined);
     // 영수증 구매내역 → 냉장고·팬트리 품목 자동 추출 (OCR 본문만 사용)
@@ -1435,9 +1508,11 @@
     var fixedFlag = !!(learnedFixed && String(learnedFixed.result) === '1');
     // 🔁 할부 개월수: 문자·영수증에서 읽은 값 우선 → 없으면 🧠 학습 규칙(이 가게는 늘 N개월 할부)
     var learnedInst = findLearned(textNorm, merchantNorm, 'installment', INSTALLMENT_OPTIONS, parsedRules, merchantAltNorm);
-    var instMonths = (parsed.installment && parsed.installment.months >= 1) ? parsed.installment.months : (learnedInst ? Math.max(1, Math.min(24, Number(learnedInst.result) || 1)) : 1);
+    var instMonths = (parsed.installment && parsed.installment.months >= 1) ? parsed.installment.months : (learnedInst ? Math.max(1, Math.min(120, Number(learnedInst.result) || 1)) : 1);
     var instFree = !!(parsed.installment && parsed.installment.interestFree);
+    if (instMonths > 120) instMonths = 120;
     if (instMonths < 2) instMonths = 1;
+    var instMonthly = (parsed.installment && instMonths >= 2) ? (Number(parsed.installment.monthly) || 0) : 0;
     // 🏷️ #태그: 본문의 #태그 + 🧠 학습 규칙(이 가게는 #태그 자동 부착)
     var learnedTag = findLearned(textNorm, merchantNorm, 'tag', null, parsedRules, merchantAltNorm);
     var txTags = (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function')
@@ -1457,6 +1532,8 @@
     else conf += 5;
     if (parsed.amountWeak) conf -= 15;
     var categoryKnown = cls.byRule || cls.score > 0;
+    // 🔁 할부 개월수·금액·사용처를 모두 읽은 말·글 할부 문장은 0원 확정으로 본다 (예: "아반떼 3000만원 60개월 할부")
+    if (instMonths >= 2 && parsed.amount > 0 && parsed.merchant) { categoryKnown = true; conf = Math.max(conf, 72); }
     if (!categoryKnown) conf = Math.min(conf, 58);
     if (!parsed.amount || !parsed.merchant) conf = Math.min(conf, 40);
     conf = Math.max(0, Math.min(99, Math.round(conf)));
@@ -1469,7 +1546,7 @@
       else if (parsed.cardName) noteParts.push(parsed.cardName);
       else noteParts.push(method);
       if (parsed.discountInfo && parsed.discountInfo.discount > 0) noteParts.push('할인 ' + Number(parsed.discountInfo.discount).toLocaleString('ko-KR') + '원' + (parsed.discountInfo.base ? ' (총 ' + Number(parsed.discountInfo.base).toLocaleString('ko-KR') + '원)' : ''));
-      if (instMonths >= 2) noteParts.push('🔁 ' + instMonths + '개월 할부' + (instFree ? ' (무이자)' : ''));
+      if (instMonths >= 2) noteParts.push('🔁 ' + instMonths + '개월 할부' + (instMonthly > 0 ? (' · 월 ' + Number(instMonthly).toLocaleString('ko-KR') + '원') : '') + (instFree ? ' (무이자)' : ''));
       for (var tg0 = 0; tg0 < txTags.length; tg0++) noteParts.push('#' + txTags[tg0]);
       var txNote = noteParts.join(' · ');
       actions.push({

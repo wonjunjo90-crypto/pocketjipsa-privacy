@@ -366,10 +366,10 @@
     if (/고정\s*비|고정\s*지출/.test(val)) out.fixed = '1';
     else if (/변동\s*비|변동\s*지출/.test(val)) out.fixed = '0';
     // 🔁 할부 개월수 — "3개월 할부" / "할부 6개월" / "일시불" → installment 규칙
-    var im = /(\d{1,2})\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/.exec(val) || /할부\s*(\d{1,2})\s*(?:개월|회)/.exec(val);
+    var im = /(\d{1,3})\s*(?:개월|회)\s*(?:무이자\s*)?(?:할부)?/.exec(val) || /할부\s*(\d{1,3})\s*(?:개월|회)/.exec(val);
     if (im) {
       var inN = Number(im[1] || im[2]);
-      if (inN >= 1 && inN <= 24) out.installment = String(inN);
+      if (inN >= 1 && inN <= 120) out.installment = String(inN);
     } else if (/일시불/.test(val)) {
       out.installment = '1';
     }
@@ -534,6 +534,12 @@
       var field = String(c.field || '').trim();
       var resultVal = String(c.result == null ? '' : c.result).trim();
       if (!field || !resultVal) continue;
+      // 🎤 말·글자 바꿈 규칙은 전용 저장(ai_rule_voice_replace_*)으로
+      if (field === VOICE_FIELD) {
+        var sv = saveVoiceReplaceRule(kw, resultVal, { source: 'manual' });
+        if (sv) results.push({ action: sv.action, field: VOICE_FIELD, keyword: sv.keyword, result: sv.result, label: sv.keyword + ' → ' + sv.result, slug: sv.slug });
+        continue;
+      }
       var entries2 = readAllRuleEntries();
       var found = null;
       for (var e = 0; e < entries2.length; e++) {
@@ -663,6 +669,119 @@
     return removed;
   }
 
+  /* ============================================================
+   * 🎤 말·글자 자동 바꿈 규칙 (voice_replace · 2026-12-27)
+   * ------------------------------------------------------------
+   * · 음성 입력·글자 입력에서 특정 표현을 다른 표현으로 자동 치환한다.
+   *   예: "한 모" → "1모" · "비타민 디" → "비타민D" · "스타벅스" 오인식 교정
+   * · 저장: localStorage `ai_rule_voice_replace_<slug>` — 다른 ai_rule_* 처럼 household_kv 로 가족 간 동기화된다.
+   * · 음성 입력 칸을 사용자가 고치면 voice-input.js 가 자동으로 저장하고,
+   *   🧠 학습 규칙 관리 창에서 직접 추가(+)·수정(✏️)·삭제(🗑️)할 수 있다.
+   * ============================================================ */
+  var VOICE_FIELD = 'voice_replace';
+  function normPhrase(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function isVoiceReplaceRule(r) {
+    return !!(r && typeof r === 'object' && String(r.field || '').trim() === VOICE_FIELD);
+  }
+  /** 말·글자 바꿈 규칙 목록 — 긴 표현부터 치환되도록 길이 내림차순, 같은 표현은 가장 최근 규칙만 */
+  function listVoiceReplaceRules() {
+    var raw = readRawRules();
+    var list = [];
+    (raw || []).forEach(function (r, idx) {
+      if (!isVoiceReplaceRule(r)) return;
+      var kw = normPhrase(r.keyword), res = normPhrase(r.result);
+      if (!kw || !res || kw === res) return;
+      list.push({ keyword: kw, result: res, slug: String(r.slug || ''), source: String(r.source || ''), updatedAt: String(r.updatedAt || ''), idx: idx });
+    });
+    list.sort(function (a, b) {
+      if (b.keyword.length !== a.keyword.length) return b.keyword.length - a.keyword.length;
+      return String(b.updatedAt).localeCompare(String(a.updatedAt));
+    });
+    var seen = {}, out = [];
+    list.forEach(function (r) {
+      var k = normKey(r.keyword);
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      out.push({ keyword: r.keyword, result: r.result, slug: r.slug, source: r.source });
+    });
+    return out;
+  }
+  /** 말·글자 바꿈 규칙을 문장에 적용한다 (긴 표현부터 한 번씩 치환) */
+  function applyVoiceReplace(text, parsedRules) {
+    var t = String(text == null ? '' : text);
+    if (!t) return t;
+    var list;
+    if (Array.isArray(parsedRules)) {
+      list = [];
+      parsedRules.forEach(function (r) { if (isVoiceReplaceRule(r)) { var kw = normPhrase(r.keyword), res = normPhrase(r.result); if (kw && res && kw !== res) list.push({ keyword: kw, result: res }); } });
+      list.sort(function (a, b) { return b.keyword.length - a.keyword.length; });
+    } else {
+      list = listVoiceReplaceRules();
+    }
+    for (var i = 0; i < list.length; i++) {
+      var kw = list[i].keyword, res = list[i].result;
+      if (!kw || kw === res) continue;
+      if (t.indexOf(kw) < 0) continue;
+      t = t.split(kw).join(res);
+    }
+    return t;
+  }
+  /** 말·글자 바꿈 규칙 저장/수정 — 같은 표현 규칙이 있으면 그 키를 그대로 갱신한다. opts.key 를 주면 그 키를 수정 */
+  function saveVoiceReplaceRule(keyword, result, opts) {
+    opts = opts || {};
+    var kw = normPhrase(keyword), res = normPhrase(result);
+    if (!kw || !res || kw === res) return null;
+    var LS = window.localStorage;
+    if (!LS) return null;
+    var entries = readAllRuleEntries();
+    var slug = '';
+    var i, o, k;
+    if (opts.key && String(opts.key).indexOf(RULE_PREFIX) === 0) {
+      var givenSlug = String(opts.key).slice(RULE_PREFIX.length);
+      var gExists = false;
+      for (i = 0; i < entries.length; i++) { if (entries[i].key === opts.key) { gExists = true; break; } }
+      if (gExists) slug = givenSlug;
+    }
+    if (!slug) {
+      for (i = 0; i < entries.length; i++) {
+        o = entries[i].obj || {};
+        if (String(o.field || '') !== VOICE_FIELD) continue;
+        if (normKey(o.keyword || '') === normKey(kw)) { slug = String(entries[i].key).slice(RULE_PREFIX.length); break; }
+      }
+    }
+    var isNew = !slug;
+    if (!slug) {
+      var base = 'voice_replace_' + slugify(kw).slice(0, 36);
+      slug = base;
+      var n = 2;
+      while (LS.getItem(RULE_PREFIX + slug)) { slug = base + '_' + n; n++; }
+    }
+    var old = null;
+    try { old = JSON.parse(LS.getItem(RULE_PREFIX + slug) || 'null'); } catch (e) { old = null; }
+    var obj = {
+      slug: slug,
+      title: kw + ' → ' + res,
+      value: '“' + kw + '” → “' + res + '” (말·글자 자동 바꿈)',
+      source: (old && old.source) || opts.source || 'manual',
+      field: VOICE_FIELD,
+      keyword: kw,
+      result: res,
+      updatedAt: new Date().toISOString()
+    };
+    try { LS.setItem(RULE_PREFIX + slug, JSON.stringify(obj)); } catch (e2) { return null; }
+    return { key: RULE_PREFIX + slug, slug: slug, keyword: kw, result: res, action: isNew ? 'add' : 'update' };
+  }
+  function deleteVoiceReplaceRule(key) {
+    var k = String(key || '');
+    if (!k || k.indexOf(RULE_PREFIX) !== 0) return false;
+    try {
+      var o = JSON.parse(window.localStorage.getItem(k) || 'null');
+      if (o && o.field && String(o.field) !== VOICE_FIELD) return false;
+      window.localStorage.removeItem(k);
+      return true;
+    } catch (e) { return false; }
+  }
+
   /** 🥬 식재료 보관 칸 학습 — 사용자가 지정한 품목 보관 칸(food_zone) 규칙 찾기 */
   function findFoodZone(text, parsedRules) {
     var rules = Array.isArray(parsedRules) ? parsedRules : all();
@@ -696,7 +815,7 @@
   }
 
   window.WooriAILearningRules = {
-    version: '1.1.0',
+    version: '1.2.0',
     RULE_PREFIX: RULE_PREFIX,
     ALT_KEY: ALT_KEY,
     normKey: normKey,
@@ -721,6 +840,12 @@
     findIgnoreRule: findIgnoreRule,
     addIgnoreRule: addIgnoreRule,
     removeIgnoreRule: removeIgnoreRule,
-    findFoodZone: findFoodZone
+    findFoodZone: findFoodZone,
+    VOICE_FIELD: VOICE_FIELD,
+    isVoiceReplaceRule: isVoiceReplaceRule,
+    listVoiceReplaceRules: listVoiceReplaceRules,
+    applyVoiceReplace: applyVoiceReplace,
+    saveVoiceReplaceRule: saveVoiceReplaceRule,
+    deleteVoiceReplaceRule: deleteVoiceReplaceRule
   };
 })();

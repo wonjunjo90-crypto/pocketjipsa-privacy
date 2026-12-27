@@ -77,23 +77,49 @@
     return ny + '-' + pad2(nmo + 1) + '-' + pad2(Math.min(d, lastDay));
   }
 
-  /** 총액을 N개월로 나눈 분할 금액 — 매달 floor(total/N), 첫 달에 나머지 보정 */
-  function installmentPlan(total, months) {
-    var n = Math.max(1, Math.min(24, Math.round(Number(months) || 1)));
+  /** 총액을 N개월로 나눈 분할 금액 — 1~120개월
+   *  · 연 이자율 0%: 매달 floor(total/N), 첫 달에 나머지 보정 (기존과 동일)
+   *  · 연 이자율 >0%: 원리금균등 상환 — 월 납부액 = P·r / (1 − (1+r)^−n), 회차별 이자·원금 분해(마지막 회차 잔액 정산) */
+  function installmentPlan(total, months, annualRatePct) {
+    var n = Math.max(1, Math.min(120, Math.round(Number(months) || 1)));
     var t = Math.max(0, Math.round(Number(total) || 0));
-    var monthly = Math.floor(t / n);
-    var first = t - monthly * (n - 1);
-    var amounts = [];
-    for (var i = 0; i < n; i++) amounts.push(i === 0 ? first : monthly);
-    return { months: n, monthly: monthly, first: first, amounts: amounts };
+    var rate = Math.max(0, Math.min(100, Number(annualRatePct) || 0));
+    var amounts = [], monthly, first, i;
+    if (rate > 0 && n >= 2 && t > 0) {
+      var r = rate / 100 / 12;
+      var pmt = Math.round(t * r / (1 - Math.pow(1 + r, -n)));
+      var bal = t, sum = 0;
+      for (i = 0; i < n; i++) {
+        var payAmt;
+        if (i === n - 1) {
+          payAmt = Math.max(0, Math.round(bal * (1 + r)));
+          bal = 0;
+        } else {
+          var interest = bal * r;
+          var principal = pmt - interest;
+          if (principal <= 0) principal = 0;
+          payAmt = Math.round(principal + interest);
+          bal -= principal;
+        }
+        amounts.push(payAmt); sum += payAmt;
+      }
+      monthly = pmt;
+      first = amounts[0];
+      return { months: n, monthly: monthly, first: first, amounts: amounts, totalPaid: sum, rate: rate };
+    }
+    monthly = Math.floor(t / n);
+    first = t - monthly * (n - 1);
+    for (i = 0; i < n; i++) amounts.push(i === 0 ? first : monthly);
+    return { months: n, monthly: monthly, first: first, amounts: amounts, totalPaid: t, rate: 0 };
   }
 
   function base36() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
   /** 할부 분할 tx 목록 만들기 — base.id 는 1회차(이번 달)에 그대로 쓰고 나머지는 _i2.. */
   function buildInstallmentEntries(base, months) {
-    var n = Math.max(2, Math.min(24, Math.round(Number(months) || 1)));
-    var plan = installmentPlan(base.amount, n);
+    var n = Math.max(2, Math.min(120, Math.round(Number(months) || 1)));
+    var rate = Math.max(0, Number(base.instRate) || 0);
+    var plan = installmentPlan(base.amount, n, rate);
     var groupId = base.instGroup || ('inst_' + base36());
     var origTitle = String(base.instTitle || base.title || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || '지출';
     var out = [];
@@ -109,8 +135,9 @@
       e.instTotal = n;
       e.instMonthly = plan.monthly;
       e.instFirst = plan.first;
-      e.instTotalAmount = Math.max(0, Math.round(Number(base.amount) || 0));
-      e.instFree = !!base.instFree;
+      e.instTotalAmount = plan.totalPaid;
+      e.instFree = rate > 0 ? false : !!base.instFree;
+      if (rate > 0) { e.instRate = rate; e.instPrincipal = Math.max(0, Math.round(Number(base.amount) || 0)); }
       out.push(e);
     }
     return out;
@@ -159,7 +186,7 @@
   /** 할부 개월수 표기 — "일시불" / "3개월" */
   function installmentLabel(t) {
     var n = Number(t && t.instTotal) || 0;
-    if (n >= 2) return n + '개월' + (t.instFree ? ' 무이자' : '') + ' (' + (t.instSeq || 1) + '/' + n + ')';
+    if (n >= 2) return n + '개월' + (t.instFree ? ' 무이자' : (Number(t.instRate) > 0 ? ' · 연 ' + t.instRate + '%' : '')) + ' (' + (t.instSeq || 1) + '/' + n + ')';
     return '일시불';
   }
 
@@ -255,7 +282,7 @@
   function markRepeatRegistered(key, type) { try { localStorage.setItem('repeat_registered_' + key, type || 'fixed'); } catch (e) {} }
 
   window.WooriTxUtil = {
-    version: '1.1.0',
+    version: '1.2.0',
     markLastSaved: markLastSaved,
     lastSavedInfo: lastSavedInfo,
     clearLastSaved: clearLastSaved,

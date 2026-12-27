@@ -589,7 +589,7 @@
     if (!isTransfer && !isDeposit && !isCancel && instMonths < 2) {
       var instOpts = (O && Array.isArray(O.INSTALLMENT_OPTIONS)) ? O.INSTALLMENT_OPTIONS : ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24'];
       var learnedInst = findNotifLearned(text, merchant || '', 'installment', instOpts, readNotifRules());
-      if (learnedInst && Number(learnedInst.result) >= 2) instMonths = Math.min(24, Number(learnedInst.result));
+      if (learnedInst && Number(learnedInst.result) >= 2) instMonths = Math.min(120, Number(learnedInst.result));
     }
     if (instMonths < 2) instMonths = 1;
     // 🏷️ #태그 — 본문의 #태그 + 🧠 학습 규칙(이 가게는 #태그 자동 부착)
@@ -1089,7 +1089,7 @@
       id: id, type: type, fixed: false, date: date, category: category, method: method,
       title: title, amount: amount, who: who, note: note
     };
-    var instMonths = (type === '지출') ? Math.max(1, Math.min(24, Math.round(Number(opts.installmentMonths != null ? opts.installmentMonths : parsed.installmentMonths) || 1))) : 1;
+    var instMonths = (type === '지출') ? Math.max(1, Math.min(120, Math.round(Number(opts.installmentMonths != null ? opts.installmentMonths : parsed.installmentMonths) || 1))) : 1;
     var txTags = (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function')
       ? window.WooriTxUtil.mergeTags(opts.tags || (parsed && parsed.tags) || [], window.WooriTxUtil.extractTags(note), window.WooriTxUtil.extractTags(title))
       : [];

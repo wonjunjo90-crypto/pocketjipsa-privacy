@@ -2786,6 +2786,69 @@ body { overscroll-behavior-x: none; }
 .fz-img-capline { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; z-index: 4; pointer-events: none; color: #B7C7DA; font-size: clamp(6.5px, 1.95vw, 11px); font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .fz-img-capbtn { pointer-events: auto; appearance: none; border: 0; background: transparent; padding: 2px 1px; margin: 0; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: 1; white-space: nowrap; cursor: pointer; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
 .fz-img-capbtn:active { background: rgba(59, 130, 246, .28); color: #fff; }
+/* ── 🧊 레시피 추천(.hub-prompt-btn) · ✨ AI 안내 칩(.hero-ai-hint): 평평한 배너가 아닌 입체 버튼 (2026-12-27) ── */
+.hub-prompt-btn, .hero-ai-hint {
+  position: relative;
+  border: 1px solid #B9D5C7 !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E3F1EA 100%) !important;
+  color: #173029 !important;
+  box-shadow: 0 3px 0 #B9D2C5, 0 5px 12px rgba(22, 56, 44, .10) !important;
+  font-weight: 800 !important;
+  border-radius: 14px !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  padding-right: 30px !important;
+  text-align: center;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 80ms ease-out;
+}
+.hub-prompt-btn { padding-left: 34px !important; }
+.hub-prompt-btn::after, .hero-ai-hint::after {
+  content: '›';
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-53%);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  color: #2E6B55;
+  opacity: .8;
+  pointer-events: none;
+}
+.hero-ai-hint { font-size: 11.5px !important; padding: 9px 26px !important; line-height: 1.4; }
+.hub-prompt-btn:active, .hero-ai-hint:active,
+.hub-prompt-btn.is-pressed, .hero-ai-hint.is-pressed {
+  transform: translateY(2px) scale(0.985) !important;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0) !important;
+  filter: brightness(0.95);
+}
+/* ── 🔁 할부 버튼 · 전용 바텀시트 (2026-12-27) ── */
+.inst-open-btn{width:100%;height:46px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:13px;border:1px solid #C7D9CF;background:linear-gradient(180deg,#FFFFFF,#EEF6F2);color:#173029;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #CBDDD3;transition:transform 80ms ease-out,box-shadow 80ms ease-out,filter 80ms ease-out;-webkit-tap-highlight-color:transparent;text-align:left;}
+.inst-open-btn #fInstBtnText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.inst-open-btn .inst-open-arrow{margin-left:auto;font-size:19px;line-height:1;color:#4E7B6B;font-weight:800;}
+.inst-open-btn.inst-on{border-color:#B5D8C6;background:linear-gradient(180deg,#F4FBF7,#DFF1E8);color:#123B2C;box-shadow:0 3px 0 #B3D3C1;}
+.inst-open-btn:disabled{opacity:.65;cursor:default;}
+.inst-open-btn:active:not(:disabled),.inst-open-btn.is-pressed:not(:disabled){transform:translateY(2px) scale(0.985);box-shadow:0 0 0 rgba(0,0,0,0);filter:brightness(.95);}
+#instSheetBackdrop .sheet{max-height:90vh;overflow-y:auto;}
+.inst-sheet .field-group{margin-bottom:10px;}
+.inst-seg{display:flex;gap:6px;margin-bottom:10px;}
+.inst-seg .seg-btn{flex:1 1 0;min-width:0;}
+.inst-sub-hint{font-size:11px;font-weight:700;color:var(--quiet);margin-top:5px;line-height:1.4;}
+.inst-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+.inst-quick-btn{appearance:none;height:42px;border-radius:12px;border:1px solid var(--btn-edge);background:var(--btn-face);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--btn-key-shadow);transition:transform 80ms ease-out,box-shadow 80ms ease-out,filter 80ms ease-out;-webkit-tap-highlight-color:transparent;padding:0 4px;white-space:nowrap;}
+.inst-quick-btn.active{background:#E6F4EC;border-color:#9CCDB4;color:#14513A;box-shadow:0 2px 0 rgba(20,81,58,.28);}
+.inst-quick-btn:active,.inst-quick-btn.is-pressed{transform:translateY(1.5px) scale(0.96);box-shadow:0 0 0 transparent;filter:brightness(.95);}
+.inst-custom-row{display:flex;gap:8px;align-items:center;margin-top:8px;}
+.inst-step-btn{appearance:none;width:46px;height:44px;flex:0 0 auto;border-radius:12px;border:1px solid var(--btn-edge);background:var(--btn-face);color:var(--ink);font-family:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--btn-key-shadow);display:inline-flex;align-items:center;justify-content:center;transition:transform 80ms ease-out,box-shadow 80ms ease-out,filter 80ms ease-out;-webkit-tap-highlight-color:transparent;}
+.inst-step-btn:active,.inst-step-btn.is-pressed{transform:translateY(1.5px) scale(0.96);box-shadow:0 0 0 transparent;filter:brightness(.95);}
+.inst-custom-wrap{position:relative;flex:1 1 0;min-width:0;}
+.inst-months-input{padding-right:38px !important;text-align:center;font-weight:800;height:44px;}
+.inst-months-unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--quiet);pointer-events:none;}
+.inst-rate-row{display:flex;gap:8px;align-items:center;}
+.inst-rate-wrap{position:relative;flex:0 0 auto;}
+.inst-rate-input{height:44px;width:118px;text-align:right;padding-right:30px !important;font-weight:800;}
+.inst-free-check{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;margin-left:auto;}
+.inst-preview{padding:10px 12px;border-radius:12px;background:#EAF5EF;border:1px solid #CBE4D7;color:#173F30;font-size:12.5px;font-weight:800;line-height:1.45;text-align:center;margin:4px 0 10px;word-break:keep-all;}
 </style>
 </head>
 <body data-active-hub="ledger">
@@ -4278,11 +4341,14 @@ body { overscroll-behavior-x: none; }
     </div>
 
     <div class="field-group" id="fInstGroup">
-      <label class="field-label" for="fInst">🔁 할부 (지출일 때)</label>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <select class="select" id="fInst" style="flex:1;min-width:0;"></select>
-        <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;flex:0 0 auto;"><input type="checkbox" id="fInstFree" style="width:18px;height:18px;"> 무이자</label>
-      </div>
+      <div class="field-label">🔁 할부 (지출일 때)</div>
+      <!-- 🔁 할부 전용 바텀시트 열기 버튼 (2026-12-27) — 기존 #fInst select 는 숨겨 두고 동기화 유지 -->
+      <button type="button" class="inst-open-btn" id="fInstBtn" aria-haspopup="dialog" aria-controls="instSheetBackdrop">
+        <span id="fInstBtnText">일시불 (1회)</span>
+        <span class="inst-open-arrow" aria-hidden="true">›</span>
+      </button>
+      <select class="select" id="fInst" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;border:0;padding:0;margin:0;"></select>
+      <label style="display:none;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;flex:0 0 auto;"><input type="checkbox" id="fInstFree" style="width:18px;height:18px;"> 무이자</label>
       <div id="fInstHint" class="inst-preview-hint" style="display:none;"></div>
     </div>
 
@@ -4336,6 +4402,68 @@ body { overscroll-behavior-x: none; }
     <div class="sheet-actions">
       <button type="button" class="btn-danger" id="deleteTxBtn" style="display:none;">삭제</button>
       <button type="button" class="btn-primary" id="saveTxBtn">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🔁 할부 전용 바텀시트 (2026-12-27 · 1~120개월 · 총액/월 납부액 계산 · 연 이자율 원리금균등) -->
+<div class="sheet-backdrop inst-sheet-backdrop" id="instSheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="instSheetTitle" style="z-index:120;">
+  <div class="sheet inst-sheet" role="document">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="instSheetTitle">🔁 할부 설정</h3>
+      <button type="button" class="icon-btn" id="instSheetCloseBtn" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="inst-seg" id="instModeSeg" role="group" aria-label="할부 계산 방식">
+      <button type="button" class="seg-btn active" data-inst-mode="total">총액으로 계산</button>
+      <button type="button" class="seg-btn" data-inst-mode="monthly">월 납부액으로 입력</button>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" id="instAmountLabel" for="instAmountInput">총액 (원)</label>
+      <input class="input" id="instAmountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0" data-comma="1" aria-label="할부 금액">
+      <div class="inst-sub-hint" id="instAmountSubHint">가계부 금액 칸과 서로 채워져요</div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">자주 쓰는 기간</div>
+      <div class="inst-quick-grid" id="instQuickGrid" role="group" aria-label="할부 기간 선택">
+        <button type="button" class="inst-quick-btn" data-inst-months="1">일시불</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="3">3개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="6">6개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="12">12개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="24">24개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="36">36개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="48">48개월</button>
+        <button type="button" class="inst-quick-btn" data-inst-months="60">60개월</button>
+      </div>
+      <div class="inst-custom-row">
+        <button type="button" class="inst-step-btn" id="instMinusBtn" aria-label="1개월 줄이기">−</button>
+        <div class="inst-custom-wrap">
+          <input class="input inst-months-input" id="instMonthsInput" type="text" inputmode="numeric" autocomplete="off" value="1" aria-label="직접 입력 개월 수 (1~120)">
+          <span class="inst-months-unit">개월</span>
+        </div>
+        <button type="button" class="inst-step-btn" id="instPlusBtn" aria-label="1개월 늘리기">+</button>
+      </div>
+      <div class="inst-sub-hint">1 ~ 120개월 직접 입력</div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="instRateInput">연 이자율 (%, 선택 · 0이면 무이자)</label>
+      <div class="inst-rate-row">
+        <div class="inst-rate-wrap">
+          <input class="input inst-rate-input" id="instRateInput" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="연 이자율 퍼센트">
+          <span class="inst-months-unit">%</span>
+        </div>
+        <label class="inst-free-check"><input type="checkbox" id="instFreeCheck" checked> 무이자</label>
+      </div>
+    </div>
+
+    <div class="inst-preview" id="instSheetPreview" aria-live="polite">일시불 (1회)</div>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn-soft" id="instSheetCancelBtn">취소</button>
+      <button type="button" class="btn-primary" id="instSheetApplyBtn">적용</button>
     </div>
   </div>
 </div>
@@ -7896,9 +8024,11 @@ body { overscroll-behavior-x: none; }
       // 🔁 할부 · 🏷️ 태그 · 🧾 영수증
       if ($('fInst')) {
         const inGrp = tx.instTotal >= 2;
-        $('fInst').value = inGrp ? String(Math.min(24, tx.instTotal)) : '1';
+        $('fInst').value = inGrp ? String(Math.min(120, tx.instTotal)) : '1';
         $('fInst').disabled = inGrp;
         if ($('fInstFree')) { $('fInstFree').checked = !!tx.instFree; $('fInstFree').disabled = inGrp; }
+        instRateState = inGrp ? (Number(tx.instRate) || 0) : 0;
+        instMonthlyState = inGrp ? (Number(tx.instMonthly) || 0) : 0;
       }
       if ($('fTags')) $('fTags').value = (window.WooriTxUtil ? window.WooriTxUtil.tagsOfTx(tx) : (tx.tags || [])).join(' ');
       clearSheetReceipt();
@@ -7929,7 +8059,9 @@ body { overscroll-behavior-x: none; }
       $('fAmount').value = '';
       $('fNote').value = '';
       if ($('fInst')) { $('fInst').value = '1'; $('fInst').disabled = false; }
-      if ($('fInstFree')) { $('fInstFree').checked = false; $('fInstFree').disabled = false; }
+      if ($('fInstFree')) { $('fInstFree').checked = true; $('fInstFree').disabled = false; }
+      instRateState = 0; instMonthlyState = 0; instSheetMode = 'total';
+      try { closeInstSheet(); } catch (eIs) {}
       if ($('fTags')) $('fTags').value = '';
       clearSheetReceipt();
       $('deleteTxBtn').style.display = 'none';
@@ -8340,8 +8472,9 @@ body { overscroll-behavior-x: none; }
     const util = window.WooriTxUtil;
     const tags = util ? util.mergeTags(util.parseTagInput($('fTags') ? $('fTags').value : ''), util.extractTags(note), util.extractTags(title)) : [];
     const instSel = $('fInst');
-    const instMonths = (selectedType === '지출' && instSel) ? Math.max(1, Math.min(24, Number(instSel.value) || 1)) : 1;
+    const instMonths = (selectedType === '지출' && instSel) ? Math.max(1, Math.min(120, Number(instSel.value) || 1)) : 1;
     const instFree = !!(selectedType === '지출' && $('fInstFree') && $('fInstFree').checked);
+    const instRate = (selectedType === '지출' && instMonths >= 2) ? (Number(instRateState) || 0) : 0;
 
     // 수정 중이면 기존 이체의 잔액 이동분을 먼저 되돌리고, 할부 그룹 항목인지 확인한다
     let prevObj = null;
@@ -8377,6 +8510,7 @@ body { overscroll-behavior-x: none; }
     } else if (selectedType === '지출' && instMonths >= 2 && util) {
       // 🔁 할부: 이번 달부터 N개월 동안 매달 분할 금액으로 자동 분할 등록 (첫 달 나머지 보정 · 그룹 ID)
       obj.installmentMonths = instMonths; obj.instFree = instFree;
+      if (instRate > 0) obj.instRate = instRate;
       if (prevObj) { try { localStorage.removeItem(editingId); } catch (_) {} }
       const entries = util.buildInstallmentEntries(obj, instMonths);
       util.saveEntries(entries);
@@ -8411,8 +8545,8 @@ body { overscroll-behavior-x: none; }
     try { renderPayWallets(); } catch (_) {}
     try {
       if (selectedType === '지출' && instMonths >= 2 && !inGroup) {
-        const plan = util.installmentPlan(amount, instMonths);
-        window.WooriAppHooks && window.WooriAppHooks.toast && window.WooriAppHooks.toast(`🔁 ${instMonths}개월 할부로 ${instMonths}건 등록했어요 (매달 ${fmt(plan.monthly)}원 · 첫 달 ${fmt(plan.first)}원)`);
+        const plan = util.installmentPlan(amount, instMonths, instRate);
+        window.WooriAppHooks && window.WooriAppHooks.toast && window.WooriAppHooks.toast(`🔁 ${instMonths}개월 할부로 ${instMonths}건 등록했어요 (매달 ${fmt(plan.monthly)}원 · 첫 달 ${fmt(plan.first)}원${instRate > 0 ? ' · 연 ' + instRate + '%' : ''})`);
       }
     } catch (_) {}
   };
@@ -20305,6 +20439,7 @@ body { overscroll-behavior-x: none; }
     fridgeAddBackdrop: () => { const b = document.getElementById('closeFridgeAddBtn'); if (b) b.click(); else document.getElementById('fridgeAddBackdrop').classList.remove('open'); },  // 🧊 새 식재료·팬트리 용품 추가
     gamjaLogBackdrop: () => { const b = document.getElementById('closeGamjaLogBtn'); if (b) b.click(); else document.getElementById('gamjaLogBackdrop').classList.remove('open'); },      // 🐱 애완동물 기록 추가
     fixedBudgetBackdrop: () => { const b = document.getElementById('closeFixedBudgetBtn'); if (b) b.click(); else document.getElementById('fixedBudgetBackdrop').classList.remove('open'); }, // 🔁 고정비 설정
+    instSheetBackdrop: () => closeInstSheet(), // 🔁 할부 전용 바텀시트
     saveBudgetBackdrop: () => { const b = document.getElementById('closeSaveBudgetBtn'); if (b) b.click(); else document.getElementById('saveBudgetBackdrop').classList.remove('open'); }, // 저축·예산 설정
     budgetPlannerBackdrop: () => { const b = document.getElementById('closeBudgetPlannerBtn'); if (b) b.click(); else document.getElementById('budgetPlannerBackdrop').classList.remove('open'); }, // 예산 플래너
     lowestPriceBackdrop: () => { const b = document.getElementById('closeLowestPriceBtn'); if (b) b.click(); else document.getElementById('lowestPriceBackdrop').classList.remove('open'); }, // 🛒 최저가 찾기 선택 팝업
@@ -20744,13 +20879,32 @@ body { overscroll-behavior-x: none; }
   }
 
   /* ---------- 🔁 할부 · 🏷️ 태그 · 🧾 영수증 (입력 시트) ---------- */
+  let instRateState = 0;        // 할부 연 이자율(%) — 폼에 임시 보관 (저장 시 tx.instRate)
+  let instMonthlyState = 0;     // 버튼에 보여 줄 월 납부액
+  let instSheetMode = 'total';  // 'total' | 'monthly'
   function populateInstSelect() {
     const sel = $('fInst');
     if (!sel || sel.dataset.built === '1') return;
     let html = '<option value="1">일시불 (1회)</option>';
-    for (let n = 2; n <= 24; n++) html += `<option value="${n}">🔁 ${n}개월 할부</option>`;
+    for (let n = 2; n <= 120; n++) html += `<option value="${n}">🔁 ${n}개월 할부</option>`;
     sel.innerHTML = html;
     sel.dataset.built = '1';
+  }
+  function instMonthsNow() { const sel = $('fInst'); return Math.max(1, Math.min(120, Number(sel && sel.value) || 1)); }
+  /** 할부 버튼 한 줄 표시: "일시불 (1회)" 또는 "🔁 60개월 할부 · 월 500,000원" */
+  function syncInstButton(monthlyOverride) {
+    const btn = $('fInstBtn'); const txt = $('fInstBtnText'); const sel = $('fInst');
+    if (!btn || !txt || !sel) return;
+    btn.disabled = !!sel.disabled;
+    const n = instMonthsNow();
+    if (selectedType !== '지출' || n < 2) { txt.textContent = '일시불 (1회)'; btn.classList.remove('inst-on'); return; }
+    let monthly = (monthlyOverride != null && monthlyOverride !== 0) ? monthlyOverride : instMonthlyState;
+    if (!monthly) {
+      const amount = parseCommaNum($('fAmount') ? $('fAmount').value : '');
+      if (amount > 0 && window.WooriTxUtil) monthly = window.WooriTxUtil.installmentPlan(amount, n, instRateState).monthly;
+    }
+    txt.textContent = '🔁 ' + n + '개월 할부' + (monthly > 0 ? (' · 월 ' + fmt(monthly) + '원') : '') + (instRateState > 0 ? (' · 연 ' + instRateState + '%') : '');
+    btn.classList.add('inst-on');
   }
   function updateInstHint() {
     const hint = $('fInstHint'); const sel = $('fInst');
@@ -20758,18 +20912,26 @@ body { overscroll-behavior-x: none; }
     if (sel.disabled) {
       hint.style.display = 'block';
       hint.textContent = '🔁 할부로 나뉜 기록이에요 — 이 회차의 금액·날짜만 수정돼요. 전체 삭제는 내역 상세의 [할부 N건 모두 삭제]를 눌러 주세요.';
+      syncInstButton();
       return;
     }
-    const n = Number(sel.value) || 1;
-    if (selectedType !== '지출' || n < 2) { hint.style.display = 'none'; hint.textContent = ''; return; }
+    const n = instMonthsNow();
+    if (selectedType !== '지출' || n < 2) { hint.style.display = 'none'; hint.textContent = ''; instMonthlyState = 0; syncInstButton(); return; }
     const amount = parseCommaNum($('fAmount') ? $('fAmount').value : '');
     hint.style.display = 'block';
     if (amount > 0 && window.WooriTxUtil) {
-      const p = window.WooriTxUtil.installmentPlan(amount, n);
-      hint.textContent = `🔁 ${n}개월로 나누면 — 이번 달 ${fmt(p.first)}원 + 매달 ${fmt(p.monthly)}원 × ${n - 1}개월 · 합계 ${fmt(amount)}원`;
+      const p = window.WooriTxUtil.installmentPlan(amount, n, instRateState);
+      if (instRateState > 0) {
+        hint.textContent = `🔁 ${n}개월 (연 ${instRateState}%) — 매달 ${fmt(p.monthly)}원 × ${n}개월 · 총 상환 ${fmt(p.totalPaid)}원`;
+      } else {
+        hint.textContent = `🔁 ${n}개월로 나누면 — 이번 달 ${fmt(p.first)}원 + 매달 ${fmt(p.monthly)}원 × ${n - 1}개월 · 합계 ${fmt(amount)}원`;
+      }
+      instMonthlyState = p.monthly;
     } else {
       hint.textContent = `🔁 ${n}개월 할부 — 저장하면 이번 달부터 매달 나눠서 자동으로 등록돼요.`;
+      instMonthlyState = 0;
     }
+    syncInstButton();
   }
   function syncInstUI() {
     const g = $('fInstGroup');
@@ -20777,6 +20939,173 @@ body { overscroll-behavior-x: none; }
     g.style.display = selectedType === '지출' ? 'block' : 'none';
     updateInstHint();
   }
+
+  /* ---------- 🔁 할부 전용 바텀시트 (1~120개월 · 총액↔월 납부액 · 연 이자율) ---------- */
+  function instSheetParseRate() {
+    const raw = String(($('instRateInput') && $('instRateInput').value) || '0').replace(/[^0-9.]/g, '');
+    const r = Number(raw);
+    return isFinite(r) ? Math.max(0, Math.min(100, r)) : 0;
+  }
+  function instClampMonths(v) {
+    const digits = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+    const n = Math.round(Number(digits) || 1);
+    return Math.max(1, Math.min(120, n));
+  }
+  function instSheetYm(addMonths) {
+    const d0 = String(($('fDate') && $('fDate').value) || '').match(/^(\d{4})-(\d{2})/);
+    const base = d0 ? new Date(Number(d0[1]), Number(d0[2]) - 1, 1) : new Date();
+    const dt = new Date(base.getFullYear(), base.getMonth() + addMonths, 1);
+    return dt.getFullYear() + '.' + String(dt.getMonth() + 1).padStart(2, '0');
+  }
+  function instSheetRead() {
+    const months = instClampMonths($('instMonthsInput') ? $('instMonthsInput').value : 1);
+    const rate = instSheetParseRate();
+    const amt = parseCommaNum($('instAmountInput') ? $('instAmountInput').value : '');
+    return { months: months, rate: rate, amt: amt, mode: instSheetMode };
+  }
+  /** 시트의 금액 칸 → 가계부 #fAmount 동기화 (총액 기준: 그대로 · 월 납부액 기준: × 개월) */
+  function instSheetSyncAmountField() {
+    const s = instSheetRead();
+    const fa = $('fAmount'); if (!fa) return;
+    const total = (s.mode === 'monthly') ? (s.amt * s.months) : s.amt;
+    setCommaVal(fa, total);
+    try { fa.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+  }
+  /** 시트 화면 갱신 — 기간 칩 활성 · 모드 세그 · 한 줄 미리보기 */
+  function syncInstSheetUI() {
+    const s = instSheetRead();
+    if ($('instQuickGrid')) $('instQuickGrid').querySelectorAll('[data-inst-months]').forEach(b => b.classList.toggle('active', Number(b.dataset.instMonths) === s.months));
+    if ($('instModeSeg')) $('instModeSeg').querySelectorAll('[data-inst-mode]').forEach(b => b.classList.toggle('active', b.dataset.instMode === instSheetMode));
+    const isMonthly = instSheetMode === 'monthly';
+    if ($('instAmountLabel')) $('instAmountLabel').textContent = isMonthly ? '월 납부액 (원)' : '총액 (원)';
+    if ($('instAmountSubHint')) $('instAmountSubHint').textContent = isMonthly
+      ? '매달 내는 금액 × 개월 = 총액으로 가계부 금액 칸이 자동으로 채워져요'
+      : '가계부 금액 칸과 서로 채워져요';
+    const n = s.months, rate = s.rate;
+    const span = instSheetYm(0) + ' ~ ' + instSheetYm(Math.max(0, n - 1));
+    let prev;
+    if (n < 2) {
+      prev = isMonthly ? '일시불은 월 납부액 없이 총액을 그대로 써요' : (s.amt > 0 ? ('일시불 · 총액 ' + fmt(s.amt) + '원') : '일시불 (1회)');
+    } else if (isMonthly) {
+      const total = s.amt * n;
+      prev = s.amt > 0
+        ? ('매달 ' + fmt(s.amt) + '원 × ' + n + '개월 = 총 ' + fmt(total) + '원 (' + span + ')')
+        : ('매달 낼 금액을 입력해 주세요 · ' + n + '개월 (' + span + ')');
+    } else if (s.amt > 0 && window.WooriTxUtil) {
+      const p = window.WooriTxUtil.installmentPlan(s.amt, n, rate);
+      prev = '매달 ' + fmt(p.monthly) + '원 × ' + n + '개월 (' + span + ')';
+      if (rate > 0) prev += ' · 연 ' + rate + '% · 총 상환 ' + fmt(p.totalPaid) + '원';
+    } else {
+      prev = n + '개월 할부 · 총액을 입력해 주세요 (' + span + ')';
+    }
+    if ($('instSheetPreview')) $('instSheetPreview').textContent = prev;
+  }
+  function openInstSheet() {
+    const bd = $('instSheetBackdrop'); if (!bd) return;
+    const sel = $('fInst'); if (!sel || sel.disabled) return;
+    const n = instMonthsNow();
+    instSheetMode = 'total';
+    const amtInput = $('instAmountInput');
+    if (amtInput) amtInput.value = ($('fAmount') && $('fAmount').value) || '';
+    if ($('instMonthsInput')) $('instMonthsInput').value = String(n);
+    if ($('instRateInput')) $('instRateInput').value = String(instRateState || 0);
+    if ($('instFreeCheck')) $('instFreeCheck').checked = !(instRateState > 0);
+    syncInstSheetUI();
+    bd.classList.add('open');
+  }
+  function closeInstSheet() { const bd = $('instSheetBackdrop'); if (bd) bd.classList.remove('open'); }
+  function applyInstSheet() {
+    const sel = $('fInst'); if (!sel) return;
+    const s = instSheetRead();
+    const total = (instSheetMode === 'monthly' && s.months >= 2 && s.amt > 0) ? (s.amt * s.months) : s.amt;
+    if (total > 0) {
+      const fa = $('fAmount');
+      if (fa) { setCommaVal(fa, total); try { fa.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+    }
+    sel.value = String(s.months);
+    sel.disabled = false;
+    instRateState = (s.months >= 2) ? s.rate : 0;
+    const freeChk = $('fInstFree'); if (freeChk) freeChk.checked = !(instRateState > 0);
+    let monthly = 0;
+    const totalNow = parseCommaNum($('fAmount') ? $('fAmount').value : '');
+    if (s.months >= 2 && totalNow > 0 && window.WooriTxUtil) monthly = window.WooriTxUtil.installmentPlan(totalNow, s.months, instRateState).monthly;
+    else if (s.months >= 2 && instSheetMode === 'monthly') monthly = s.amt;
+    instMonthlyState = monthly;
+    closeInstSheet();
+    updateInstHint();
+    syncInstButton(monthly);
+  }
+  function bindInstSheet() {
+    if (typeof document === 'undefined') return;
+    const bd = $('instSheetBackdrop');
+    if (!bd || bd.dataset.bound === '1') return;
+    bd.dataset.bound = '1';
+    const btn = $('fInstBtn');
+    if (btn) btn.addEventListener('click', openInstSheet);
+    if ($('instSheetCloseBtn')) $('instSheetCloseBtn').addEventListener('click', closeInstSheet);
+    if ($('instSheetCancelBtn')) $('instSheetCancelBtn').addEventListener('click', closeInstSheet);
+    if ($('instSheetApplyBtn')) $('instSheetApplyBtn').addEventListener('click', applyInstSheet);
+    bd.addEventListener('click', (e) => { if (e.target === bd) closeInstSheet(); });
+    const grid = $('instQuickGrid');
+    if (grid) grid.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-inst-months]'); if (!b) return;
+      const n = Number(b.dataset.instMonths) || 1;
+      if ($('instMonthsInput')) $('instMonthsInput').value = String(n);
+      syncInstSheetUI();
+    });
+    const seg = $('instModeSeg');
+    if (seg) seg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-inst-mode]'); if (!b) return;
+      const nextMode = b.dataset.instMode === 'monthly' ? 'monthly' : 'total';
+      if (nextMode === instSheetMode) return;
+      const s = instSheetRead();
+      // 모드 전환 시 금액 칸을 새 기준에 맞춰 바꿔 보여 준다 (총액 ↔ 월 납부액)
+      const amtInput = $('instAmountInput');
+      if (amtInput) {
+        if (nextMode === 'monthly') {
+          if (s.amt > 0 && s.months >= 2 && window.WooriTxUtil) setCommaVal(amtInput, window.WooriTxUtil.installmentPlan(s.amt, s.months, s.rate).monthly);
+        } else if (s.amt > 0 && s.months >= 2) {
+          setCommaVal(amtInput, s.amt * s.months);
+        }
+      }
+      instSheetMode = nextMode;
+      syncInstSheetUI();
+    });
+    if ($('instMinusBtn')) $('instMinusBtn').addEventListener('click', () => {
+      const mi = $('instMonthsInput'); if (!mi) return;
+      mi.value = String(Math.max(1, instClampMonths(mi.value) - 1));
+      syncInstSheetUI();
+    });
+    if ($('instPlusBtn')) $('instPlusBtn').addEventListener('click', () => {
+      const mi = $('instMonthsInput'); if (!mi) return;
+      mi.value = String(Math.min(120, instClampMonths(mi.value) + 1));
+      syncInstSheetUI();
+    });
+    if ($('instMonthsInput')) $('instMonthsInput').addEventListener('input', () => {
+      const mi = $('instMonthsInput');
+      const raw = String(mi.value || '').replace(/[^0-9]/g, '').slice(0, 3);
+      if (raw !== mi.value) mi.value = raw;
+      syncInstSheetUI();
+    });
+    if ($('instMonthsInput')) $('instMonthsInput').addEventListener('change', () => {
+      const mi = $('instMonthsInput'); mi.value = String(instClampMonths(mi.value)); syncInstSheetUI();
+    });
+    if ($('instRateInput')) $('instRateInput').addEventListener('input', () => {
+      const rate = instSheetParseRate();
+      if ($('instFreeCheck')) $('instFreeCheck').checked = !(rate > 0);
+      syncInstSheetUI();
+    });
+    if ($('instFreeCheck')) $('instFreeCheck').addEventListener('change', () => {
+      const chk = $('instFreeCheck').checked;
+      if (chk && $('instRateInput')) $('instRateInput').value = '0';
+      syncInstSheetUI();
+    });
+    if ($('instAmountInput')) $('instAmountInput').addEventListener('input', () => {
+      instSheetSyncAmountField();
+      syncInstSheetUI();
+    });
+  }
+  try { bindInstSheet(); } catch (eInstBind) {}
   function clearSheetReceipt() {
     pendingReceiptDataUrl = '';
     pendingReceiptRemoved = false;
@@ -22522,7 +22851,7 @@ body { overscroll-behavior-x: none; }
 
   /* 🎨 버튼 키감 — 빠른 터치에도 .is-pressed 약 130ms 유지 + 가벼운 햅틱(지원 기기) */
   (function initButtonKeyFeel() {
-    const SEL = '.hub-tab, .pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn, .add-btn, .cal-add-mini, .fab, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-all-menu-btn, .hub-all-card, .qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn, .icon-btn, .dn-nav-btn, .dn-kind-btn, .dn-clear-btn, .hub-stat, .cat-row-btn, .ls-filter-btn, #whoSeg .seg-btn';
+    const SEL = '.hub-tab, .pill-chip, .seg-btn, .btn-soft, .btn-primary, .btn-danger, .ghost-btn, .hero-help-btn, .tab-help-btn, .add-btn, .cal-add-mini, .fab, .fz-zoom-add, .fz-zoom-list, .fz-zoom-rename, .fz-zoom-close, .fz-zi-btn, .fz-zi-media, .fz-move-chip, .chip, .cat-chip, .hub-all-menu-btn, .hub-all-card, .qr-chip, .qr-q-opt, .qr-method-chip, .vi-bar-btn, .icon-btn, .dn-nav-btn, .dn-kind-btn, .dn-clear-btn, .hub-stat, .cat-row-btn, .ls-filter-btn, .hub-prompt-btn, .hero-ai-hint, .inst-open-btn, .inst-quick-btn, .inst-step-btn, #whoSeg .seg-btn';
     let pressedEl = null, pressTimer = null, startX = 0, startY = 0, vibAt = 0;
     function release() {
       if (pressedEl) { try { pressedEl.classList.remove('is-pressed'); } catch (e) {} }

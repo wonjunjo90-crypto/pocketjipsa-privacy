@@ -388,7 +388,7 @@
       render();
       return;
     }
-    if (localPre && localPre.confident && localPre.actions && localPre.actions.length && (localPre.hasLife || !isComplexText(txt))) {
+    if (localPre && localPre.confident && localPre.actions && localPre.actions.length && (localPre.hasLife || localPre.installmentSimple || !isComplexText(txt))) {
       seq++;
       QR.state = 'preview';
       QR.source = 'free';
@@ -502,7 +502,9 @@
       // 확신도: 금액·가맹점이 있고 카테고리가 규칙/사전에 매칭됐거나 신뢰도가 높으면 0원 확정
       var confident = res.confidenceLevel === 'high' || p.categoryByRule === true || (Array.isArray(p.keywords) && p.keywords.length > 0);
       if (hasLife && res.confidenceLevel === 'high') confident = true;
-      return { actions: acts, confident: confident, hasLife: hasLife, confidenceLevel: res.confidenceLevel || '', summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
+      // 🔁 "차량 할부 60개월 월 50만원" · "아반떼 3000만원 60개월 할부" — 생활 항목이 아닌 할부 지출 한 건은 복합 문장으로 보지 않는다
+      var installmentSimple = !hasLife && acts.length === 1 && acts[0].kind === 'tx' && Number(acts[0].data && acts[0].data.installmentMonths) >= 2;
+      return { actions: acts, confident: confident, hasLife: hasLife, installmentSimple: installmentSimple, confidenceLevel: res.confidenceLevel || '', summary: res.summary || ('⚡ 0원 로컬 인식: ' + (p.merchant || '') + ' · ' + Number(p.amount).toLocaleString('ko-KR') + '원' + (p.category ? ' · ' + p.category : '')) };
     } catch (e) { return null; }
   }
 
