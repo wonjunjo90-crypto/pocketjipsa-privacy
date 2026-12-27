@@ -3122,6 +3122,7 @@
     }
     if (!loc && fz && typeof fz.defaultLocForZone === 'function') loc = fz.defaultLocForZone(zone);
     var noExpKind = (loc === 'room_temp' || zone === 'storage') ? 'no_exp' : 'check';
+    var qtyMode = String(d.qtyMode || 'add');
     var qty = Math.max(1, Math.floor(Number(d.qty) || 1));
     var expiry = /^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry || '')) ? String(d.expiry) : '';
     // 모드 칸(김치/냉장/냉동) 기본 유통기한 기준 연동 — 소비기한이 비어 있으면 모드 기준으로 자동 설정
@@ -3136,20 +3137,34 @@
       o.name = name;
       o.zone = zone;
       if (loc) o.loc = loc;
-      o.qty = (Number(o.qty) || 1) + qty;
+      // 📦 먹었어(차감) vs 남았어(개수 맞춤) — qtyMode: 'consume' | 'set' | 'add'(기본)
+      if (qtyMode === 'set') {
+        var setQ = Math.max(0, Math.floor(Number(d.qty) || 0));
+        o.qty = setQ;
+        if (setQ <= 0) { o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
+        else { o.status = 'active'; delete o.consumedYm; delete o.consumedAt; }
+      } else if (qtyMode === 'consume') {
+        var curQ = Math.max(0, Number(o.qty) || 0);
+        var nxQ = curQ - qty;
+        if (nxQ <= 0) { o.qty = 0; o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
+        else o.qty = nxQ;
+      } else {
+        o.qty = (Number(o.qty) || 1) + qty;
+      }
       if (expiry) o.expiry = o.expiry && o.expiry < expiry ? o.expiry : expiry;
       if (!o.expiry) o.expiry = expiry;
       o.kind = o.expiry ? 'exact' : noExpKind;
       if (price > 0 && !Number(o.price || 0)) o.price = price;
       if (note && !o.note) o.note = note;
       if (!o.photo && d.photo && /^data:image\//.test(String(d.photo))) { o.photo = String(d.photo); o.photoShow = 'photo'; }
-      o.status = 'active';
+      if (o.status !== 'consumed') o.status = 'active';
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
+    if (qtyMode === 'consume') return 'skip';
     var id = 'f' + base36() + '_' + suffix;
     var item = {
-      id: id, name: name, qty: qty, zone: zone, expiry: expiry,
+      id: id, name: name, qty: (qtyMode === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), zone: zone, expiry: expiry,
       kind: expiry ? 'exact' : noExpKind,
       note: note, status: 'active'
     };
@@ -3175,6 +3190,7 @@
     var name = String(d.name || '').trim();
     if (!name) throw new Error('팬트리 품목 이름이 비어 있어요.');
     var cat = ['kitchen', 'laundry', 'bath', 'food', 'pet', 'etc'].indexOf(d.cat) >= 0 ? d.cat : 'etc';
+    var qtyModeP = String(d.qtyMode || 'add');
     var qty = Math.max(1, Math.floor(Number(d.qty) || 1));
     var minQty = Math.max(0, Math.floor(Number(d.minQty == null ? 1 : d.minQty) || 0));
     var loc = String(d.loc || '').trim().slice(0, 100);
@@ -3184,7 +3200,9 @@
       var o = found.obj;
       o.name = name;
       o.cat = cat;
-      o.qty = Math.max(0, Number(o.qty) || 0) + qty;
+      if (qtyModeP === 'set') o.qty = Math.max(0, Math.floor(Number(d.qty) || 0));
+      else if (qtyModeP === 'consume') o.qty = Math.max(0, (Number(o.qty) || 0) - qty);
+      else o.qty = Math.max(0, Number(o.qty) || 0) + qty;
       if (!Number(o.minQty || 0) && minQty) o.minQty = minQty;
       if (loc && !o.loc) o.loc = loc;
       if (note && !o.note) o.note = note;
@@ -3192,9 +3210,10 @@
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
+    if (qtyModeP === 'consume') return 'skip';
     var id = 'p' + base36() + '_' + suffix;
     LS.setItem('pantry_item_' + id, JSON.stringify({
-      id: id, name: name, cat: cat, qty: qty, minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal()
+      id: id, name: name, cat: cat, qty: (qtyModeP === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal()
     }));
     return 'insert';
   }

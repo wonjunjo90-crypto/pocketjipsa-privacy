@@ -117,6 +117,8 @@
     tool_edit:    ['sky',    '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M4 20l.8-4"/>'],
     tool_today:   ['green',  '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14.5h2v2H9z"/>'],
     tool_clock:   ['slate',  '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
+    tool_menu:    ['mint',   '<path d="M5 7h14M5 12h14M5 17h14"/>'],
+    tool_fingerprint: ['green', '<path d="M5.5 11.5a6.5 6.5 0 0 1 13 0"/><path d="M8.3 12.2a3.7 3.7 0 0 1 7.4 0v1.6"/><path d="M11 12.2v2.8a6.5 6.5 0 0 0 .9 3.4"/><path d="M8.2 14.8a7 7 0 0 0 1.1 4.1"/><path d="M14.8 14.8v.6c0 1.5-.3 2.9-.9 4.1"/>'],
   };
 
   function escAttr(s) {
@@ -290,6 +292,7 @@
       '.uic-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:30%;vertical-align:middle;background:var(--uic-bg);color:var(--uic-fg);line-height:0;box-sizing:border-box;}' +
       '.uic-badge svg{display:block;}' +
       '.hub-tab .uic-badge{width:20px!important;height:20px!important;border-radius:7px;margin-right:1px;}' +
+      '.hub-all-menu-btn .uic-badge{width:20px!important;height:20px!important;border-radius:7px;margin-right:1px;}' +
       '.hub-tab{display:inline-flex;align-items:center;gap:5px;}' +
       '.uic-tab-label{display:inline-block;line-height:1.2;}' +
       '.uic-custom-emoji{display:inline-block;line-height:1;}' +

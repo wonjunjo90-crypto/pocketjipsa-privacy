@@ -142,10 +142,11 @@
       '.qr-actions button[disabled]{opacity:.45;}',
       '.qr-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line,#d7dce3);border-top-color:var(--key,#2563eb);animation:qrSpin .8s linear infinite;display:inline-block;vertical-align:-3px;}',
       '@keyframes qrSpin{to{transform:rotate(360deg);}}',
-      /* 🏠 네이티브 빠른 기록 Activity: 페이지 배경을 투명하게 (홈 화면 위에 바텀시트만) */
-      'html.qr-native,html.qr-native body{background:transparent!important;}',
-      'html.qr-native #quickRecordOverlay{background:rgb(15 23 42 / .42);}',
-      'html.qr-native .app-shell,html.qr-native > body > *:not(#quickRecordOverlay):not(#voiceInputBar):not(#pjsFabWrap){visibility:hidden!important;}'
+      /* 🏠 네이티브 빠른 기록 Activity — 투명 대신 앱의 밝은 허브 배경을 먼저 보여 준다 (콜드 스타트 어두운 빈 화면 방지 · 2026-12-27) */
+      'html.qr-native{background:#F4F7F4!important;background-image:none!important;}',
+      'html.qr-native body{background:#F4F7F4!important;background-image:none!important;visibility:visible!important;}',
+      'html.qr-native .wrap{visibility:visible!important;}',
+      'html.qr-native #quickRecordOverlay{background:rgb(15 23 42 / .42);}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -988,9 +989,13 @@
     } else if (k === 'fridge_item') {
       var loc = '';
       try { if (window.WooriFridgeZones && typeof window.WooriFridgeZones.label === 'function' && d.loc) loc = window.WooriFridgeZones.label(d.loc); } catch (e) {}
-      text = '냉장·식재료 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '') + (loc ? ' (' + loc + ')' : '');
+      if (d.qtyMode === 'consume') text = '냉장·식재료 · ' + (d.name || '품목') + ' ' + Math.max(1, Number(d.qty) || 1) + '개 먹음(재고에서 차감)';
+      else if (d.qtyMode === 'set') text = '냉장·식재료 · ' + (d.name || '품목') + ' 남은 수량 → ' + Math.max(0, Number(d.qty) || 0) + '개로 맞춤';
+      else text = '냉장·식재료 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '') + (loc ? ' (' + loc + ')' : '');
     } else if (k === 'pantry_item') {
-      text = '팬트리 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '');
+      if (d.qtyMode === 'consume') text = '팬트리 · ' + (d.name || '품목') + ' ' + Math.max(1, Number(d.qty) || 1) + '개 사용(재고에서 차감)';
+      else if (d.qtyMode === 'set') text = '팬트리 · ' + (d.name || '품목') + ' 남은 수량 → ' + Math.max(0, Number(d.qty) || 0) + '개로 맞춤';
+      else text = '팬트리 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '');
     } else if (k === 'med_item') {
       text = '약·영양제 · ' + (d.name || '품목') + (d.owner ? ' (' + d.owner + ')' : '');
     } else if (k === 'wallet_use') {

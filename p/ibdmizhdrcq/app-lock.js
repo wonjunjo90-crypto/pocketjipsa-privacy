@@ -147,9 +147,9 @@
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', '포켓집사 잠금');
     el.innerHTML =
-      '<div class="al-emoji" aria-hidden="true">🐱🔒</div>' +
+      '<div class="al-emoji" aria-hidden="true" id="alEmoji"></div>' +
       '<div class="al-title">포켓집사 잠금</div>' +
-      '<div class="al-sub" id="alSub">PIN 4자리를 입력해 주세요</div>' +
+      '<div class="al-sub" id="alSub">지문으로 풀거나 PIN 4자리를 입력해 주세요</div>' +
       '<div class="al-dots" id="alDots" aria-hidden="true"><span class="al-dot"></span><span class="al-dot"></span><span class="al-dot"></span><span class="al-dot"></span></div>' +
       '<div class="al-pad" id="alPad">' +
         '<button type="button" class="al-key" data-al-key="1">1</button>' +
@@ -161,19 +161,19 @@
         '<button type="button" class="al-key" data-al-key="7">7</button>' +
         '<button type="button" class="al-key" data-al-key="8">8</button>' +
         '<button type="button" class="al-key" data-al-key="9">9</button>' +
-        '<button type="button" class="al-key al-fn al-bio" id="alBioBtn" aria-label="생체인증으로 풀기">☝️</button>' +
+        '<button type="button" class="al-key al-fn al-bio" id="alBioBtn" aria-label="지문으로 풀기" title="지문으로 풀기"></button>' +
         '<button type="button" class="al-key" data-al-key="0">0</button>' +
         '<button type="button" class="al-key al-fn" id="alDelBtn" aria-label="한 글자 지우기">⌫</button>' +
       '</div>' +
       '<div class="al-panel" id="alRecoveryPanel">' +
-        '<h4>🔑 비상 복구 질문</h4>' +
+        '<h4>비상 복구 질문</h4>' +
         '<p id="alRecoveryQ"></p>' +
         '<input class="al-input al-text" id="alRecoveryA" type="text" autocomplete="off" placeholder="복구 답변을 입력해 주세요">' +
         '<div class="al-err" id="alRecoveryErr"></div>' +
         '<div class="al-row"><button type="button" class="al-btn al-soft" id="alRecoveryCancel">취소</button><button type="button" class="al-btn al-primary" id="alRecoveryOk">확인</button></div>' +
       '</div>' +
       '<div class="al-panel" id="alResetPanel">' +
-        '<h4>🔑 새 4자리 PIN 설정</h4>' +
+        '<h4>새 4자리 PIN 설정</h4>' +
         '<p>답변이 맞았어요! 새 PIN을 두 번 입력해 주세요.</p>' +
         '<input class="al-input" id="alResetPin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="새 PIN 4자리">' +
         '<input class="al-input" id="alResetPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="새 PIN 한 번 더">' +
@@ -182,6 +182,14 @@
       '</div>' +
       '<button type="button" class="al-forgot" id="alForgotBtn">비밀번호를 잊으셨나요?</button>';
     document.body.appendChild(el);
+    // 🎨 구식 이모지(🐱🔒 · ☝️) 대신 ui-chips 파스텔 벡터 아이콘 (2026-12-27)
+    try {
+      var UC = window.WooriUiChips;
+      var emo = $('alEmoji'), bioB = $('alBioBtn');
+      if (emo && UC && typeof UC.icon === 'function') emo.innerHTML = UC.icon('tool_lock', { size: 44 });
+      if (bioB && UC && typeof UC.icon === 'function') bioB.innerHTML = UC.icon('tool_fingerprint', { size: 24 });
+      if (bioB && !bioB.textContent.trim() && !(UC && typeof UC.icon === 'function')) bioB.textContent = '지문';
+    } catch (eIco) {}
     el.addEventListener('click', function (ev) {
       var kb = ev.target.closest ? ev.target.closest('[data-al-key]') : null;
       if (kb) { pressKey(kb.dataset.alKey); return; }
@@ -273,7 +281,7 @@
         else {
           wrongCount++;
           refreshDots();
-          setSub('PIN이 달라요. 다시 입력해 주세요' + (wrongCount >= 3 ? ' (또는 생체인증 ☝️)' : ''));
+          setSub('PIN이 달라요. 다시 입력해 주세요' + (wrongCount >= 3 ? ' (또는 지문으로 풀기)' : ''));
           var el = $(SCREEN_ID);
           if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
           try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
@@ -287,8 +295,9 @@
     pinBuffer = '';
     refreshDots();
     closePanels();
-    setSub('PIN 4자리를 입력해 주세요');
+    setSub('지문으로 풀거나 PIN 4자리를 입력해 주세요');
     el.classList.add('open');
+    try { if (window.WooriGamjaFab && WooriGamjaFab.syncVisibility) WooriGamjaFab.syncVisibility(); } catch (eVs) {}
     var bioBtn = $('alBioBtn');
     var bioOn = isBioEnabled();
     if (bioBtn) {
@@ -304,6 +313,7 @@
     if (el) el.classList.remove('open');
     try { document.body.style.overflow = ''; } catch (e) {}
     pinBuffer = '';
+    try { if (window.WooriGamjaFab && WooriGamjaFab.syncVisibility) WooriGamjaFab.syncVisibility(); } catch (eVs2) {}
   }
 
   function tryBiometric(auto) {

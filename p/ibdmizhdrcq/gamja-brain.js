@@ -96,7 +96,7 @@
 
   var CLS_QUESTION = /(어떻게|얼마|얼매|뭐|뭘|뭔|무슨|몇|어디|어딨|언제|누구|누가|왜|어때|어떤|어느|있어|있나|없어|없나|읎나|남았|됐|되나|돼|나왔|나갔|알려|보여|확인|찾아|가르쳐|뭐야|뭐지|먹었|챙겼)/;
   var CLS_COMMAND = /(지워|지우|삭제|없애|빼\s*줘|뺄래|바꿔|바꾸|고쳐|수정|변경|옮겨|옮기|열어|닫아|숨겨|숨기|보이|켜|꺼\s*줘|꺼줘|꺼|등록해|추가해|만들어|정리해|설정|기억해|들어가|데려|멈춰|그만|시작해|보내|공유해|백업|복원|내보내|검색해|찾아줘|알려줘|보여줘|취소)/;
-  var CLS_RECORD_VERB = /(적어|기록해|기록|써\s*놔|써놔|넣어|담아|채워|올려|샀|사고|쓰고|썼|냈|결제|먹었|먹음|구매|사야|떨어졌|다\s*먹음|올릴래|샀어)/;
+  var CLS_RECORD_VERB = /(적어|기록해|기록|써\s*놔|써놔|넣어|담아|채워|올려|샀|사고|쓰고|썼|냈|결제|먹었|먹음|구매|사야|떨어졌|다\s*먹음|올릴래|샀어|N빵|엔빵|나눠|내\s*몫|몫만|남았어|뿐이야)/;
   var CLS_HARD_CMD = /(어떻게|얼마|얼매|뭐|뭘|몇|어디|어딨|언제|누가|누구|왜|어때|알려|보여|숨겨|열어|지워|지우|삭제|취소|바꿔|고쳐|수정|변경|옮겨|옮기|찾아줘|검색해|등록해|추가해|만들어|설정|기억해|공유해|연결)/;
   /** 말·글을 “질문·명령(command) / 기록(record) / 모호(ambiguous)”로 판별 */
   function classifyUtterance(raw) {
@@ -495,6 +495,68 @@
       return Math.round(n) + '원';
     });
   }
+  /* ---------------- 🗓️ 요일 · 주말 · 단독 일자 (2026-12-27) ---------------- */
+  var WEEKDAY_IDX = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+  function mondayOfWeek(now) {
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+    var dow = (d.getDay() + 6) % 7;   // 월=0 … 일=6
+    d.setDate(d.getDate() - dow);
+    return d;
+  }
+  var WEEKDAY_RE = /(?:(지난|이번|다음)\s*주(?:간)?\s*|(지난|이번|다음)\s*)?(월|화|수|목|금|토|일)\s*(?:요일|욜)/;
+  /** "지난 토요일" · "이번 주 수요일" · "금요일" → YYYY-MM-DD (요일 표현 없으면 '') */
+  function weekdayIso(text) {
+    var t = String(text || '');
+    var m = WEEKDAY_RE.exec(t);
+    if (!m) return '';
+    var qual = String(m[1] || m[2] || '');
+    var idx = WEEKDAY_IDX[m[3]];
+    var now = new Date();
+    if (m[1]) {   // "지난주 / 이번 주 / 다음 주 X요일" — 월요일 시작 주 기준
+      var d = new Date(mondayOfWeek(now).getTime());
+      d.setDate(d.getDate() + ((idx + 6) % 7));
+      if (m[1] === '지난') d.setDate(d.getDate() - 7);
+      else if (m[1] === '다음') d.setDate(d.getDate() + 7);
+      return isoOf(d);
+    }
+    if (qual === '지난') { var back = ((now.getDay() - idx + 7) % 7) || 7; return addIso(todayIso(), -back); }
+    if (qual === '다음') { var fwd = ((idx - now.getDay() + 7) % 7) || 7; return addIso(todayIso(), fwd); }
+    if (qual === '이번') { var d2 = new Date(mondayOfWeek(now).getTime()); d2.setDate(d2.getDate() + ((idx + 6) % 7)); return isoOf(d2); }
+    var back2 = (now.getDay() - idx + 7) % 7;   // 오늘 포함 가장 최근 그 요일
+    return addIso(todayIso(), -back2);
+  }
+  /** "지난 주말" / "이번 주말" / "주말" → { from: 토, to: 일, label } */
+  function weekendRange(text) {
+    var t = String(text || '');
+    if (!/주말/.test(t)) return null;
+    var mon = mondayOfWeek(new Date());
+    var sat = new Date(mon.getTime()); sat.setDate(sat.getDate() + 5);
+    var sun = new Date(mon.getTime()); sun.setDate(sun.getDate() + 6);
+    var past = /지난\s*주말|저번\s*주말|전\s*주말|지난주\s*주말/.test(t);
+    if (past) { sat.setDate(sat.getDate() - 7); sun.setDate(sun.getDate() - 7); }
+    return { from: isoOf(sat), to: isoOf(sun), label: past ? '지난 주말' : '이번 주말' };
+  }
+  var BARE_DAY_STOP_AFTER = /^\s*(?:치|동안|간|만에|만|째|짜리|분|전|후|뒤|안|이내|쯤|정도|씩|이상|이하|넘|당|마다|부터|까지)/;
+  /** 월 없이 "20일"만 말한 단독 일자 → 이번 달 그 날 YYYY-MM-DD ("30일치·15일 동안·며칠·일일" 오인식 제외) */
+  function bareDayIso(text) {
+    var t = String(text || '');
+    var now = new Date(); var y = now.getFullYear(), mo = now.getMonth() + 1;
+    var re = /(\d{1,2})\s*일/g, m;
+    while ((m = re.exec(t))) {
+      var day = Number(m[1]);
+      if (day < 1 || day > 31) continue;
+      var before = t.slice(0, m.index).replace(/\s+$/, '');
+      if (/월$/.test(before)) continue;                                  // "12월 20일"
+      if (/\d{4}\s*[-년./]\s*\d{1,2}\s*[-월./]$/.test(before)) continue; // "2026-12-20일"
+      if (/\d{1,2}\s*[\/.]$/.test(before)) continue;                     // "12/20일"
+      var after = t.slice(re.lastIndex);
+      if (BARE_DAY_STOP_AFTER.test(after)) continue;                     // "30일치" · "15일 동안"
+      var dt = new Date(y, mo - 1, day, 12, 0, 0);
+      if (dt.getMonth() !== mo - 1) continue;
+      return y + '-' + p2(mo) + '-' + p2(day);
+    }
+    return '';
+  }
   /** 날짜 말 → YYYY-MM-DD (rollover: 지난 달-일이면 내년) */
   function parseDateText(text, opts) {
     var t = String(text || ''); var now = new Date();
@@ -503,15 +565,8 @@
     if (/모레/.test(t)) return addIso(todayIso(), 2);
     if (/그저께|그제|엊그제/.test(t)) return addIso(todayIso(), -2);
     if (/어제/.test(t)) return addIso(todayIso(), -1);
-    // 🗓️ 지난주·이번주·다음주 + 요일 ("지난주 화요일", "이번 주 금요일")
-    var wm = /(지난|이번|다음)\s*주\s*(월|화|수|목|금|토|일)\s*요일?/.exec(t);
-    if (wm) {
-      var wIdx = ['일', '월', '화', '수', '목', '금', '토'].indexOf(wm[2]);
-      var wBase = new Date(); wBase.setHours(12, 0, 0, 0);
-      var wShift = wm[1] === '지난' ? -7 : (wm[1] === '다음' ? 7 : 0);
-      wBase.setDate(wBase.getDate() + wShift + (wIdx - wBase.getDay()));
-      return isoOf(wBase);
-    }
+    // 🗓️ 주중·요일 표현 ("지난 토요일", "이번 주 수요일", "금요일")
+    var wkD = weekdayIso(t); if (wkD) return wkD;
     var m = /(\d{4})\s*[-년./]\s*(\d{1,2})\s*[-월./]\s*(\d{1,2})/.exec(t);
     if (m) return m[1] + '-' + p2(m[2]) + '-' + p2(m[3]);
     m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(t);
@@ -534,6 +589,7 @@
         return isoOf(c2);
       }
     }
+    if (opts && opts.allowBareDay) { var bdD = bareDayIso(t); if (bdD) return bdD; }
     return '';
   }
 
@@ -542,9 +598,32 @@
   function parsePeriod(text) {
     var t = String(text || ''); var now = new Date(); var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
     function mk(label, from, to) { return { label: label, from: from, to: to, ym: from.slice(0, 7) }; }
+    function mdLabel(iso) { var dt = dateOf(iso); return dt ? ((dt.getMonth() + 1) + '월 ' + dt.getDate() + '일') : iso; }
     if (/그제|그저께/.test(t)) { var x2 = addIso(todayIso(), -2); return mk('그제', x2, x2); }
     if (/어제/.test(t)) { var x1 = addIso(todayIso(), -1); return mk('어제', x1, x1); }
     if (/오늘|금일/.test(t)) return mk('오늘', todayIso(), todayIso());
+    // 📅 주말 범위 — "지난 주말" / "이번 주말" / "주말"
+    var wknd = weekendRange(t);
+    if (wknd) {
+      return { label: wknd.label + ' (' + mdLabel(wknd.from).replace('월 ', '/').replace('일', '') + '~' + mdLabel(wknd.to).replace('월 ', '/').replace('일', '') + ')',
+        from: wknd.from, to: wknd.to, ym: wknd.from.slice(0, 7), range: true };
+    }
+    // 📅 요일 표현 — "지난 토요일" / "이번 주 수요일" / "금요일에"
+    var wkIso = weekdayIso(t);
+    if (wkIso) return { label: mdLabel(wkIso), from: wkIso, to: wkIso, ym: wkIso.slice(0, 7), single: true };
+    // 📅 날짜 범위 — "15일부터 20일까지" / "이번 달 1일~10일" / "12월 15일~20일" / "지난달 5일~10일"
+    var rm = /(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일\s*(?:부터|에서|~|〜|–|—|-)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?/.exec(t);
+    if (rm) {
+      var rmA = Number(rm[2]), rmB = Number(rm[4]);
+      var rmM, rmY = y;
+      if (rm[1] || rm[3]) { rmM = Number(rm[1] || rm[3]); if (rmM > m) rmY = y - 1; }
+      else if (/지난\s*달|지난달|저번\s*달|저번달|전\s*달|전달|지난\s*월/.test(t)) { rmY = m === 1 ? y - 1 : y; rmM = m === 1 ? 12 : m - 1; }
+      else rmM = m;
+      if (rmM >= 1 && rmM <= 12 && rmA >= 1 && rmB >= 1 && rmA <= rmB && rmB <= 31) {
+        var rmFrom = ymOf(rmY, rmM) + '-' + p2(rmA), rmTo = ymOf(rmY, rmM) + '-' + p2(rmB);
+        return { label: rmM + '월 ' + rmA + '일~' + rmB + '일', from: rmFrom, to: rmTo, ym: ymOf(rmY, rmM), range: true };
+      }
+    }
     if (/이번\s*주|이번주|금주/.test(t)) { var dow = (now.getDay() + 6) % 7; var mon = addIso(todayIso(), -dow); return mk('이번 주', mon, todayIso()); }
     if (/지난\s*주|지난주|저번\s*주|저번주|전\s*주/.test(t)) { var dow2 = (now.getDay() + 6) % 7; var mon2 = addIso(todayIso(), -dow2 - 7); return mk('지난주', mon2, addIso(mon2, 6)); }
     if (/이번\s*달|이번달|이달|금월|당월/.test(t)) { return mk('이번 달', ymOf(y, m) + '-01', todayIso()); }
@@ -569,6 +648,9 @@
         return mk(mo + '월', ymOf(yy, mo) + '-01', ymOf(yy, mo) + '-' + p2(ld));
       }
     }
+    // 📅 월 없이 "20일" 단독 → 명령 시점의 이번 달 그 날
+    var bdIso = bareDayIso(t);
+    if (bdIso) return { label: mdLabel(bdIso), from: bdIso, to: bdIso, ym: bdIso.slice(0, 7), single: true };
     return null;
   }
 
@@ -607,8 +689,60 @@
     }
     return best ? best.cat : '';
   }
+  /* ---------------- 🧠 내 기기 별칭(alias) 학습 — ai_rule_*(field: alias) ---------------- */
+  var ALIAS_FIELD = 'alias';
+  function aliasRuleList() {
+    var out = [];
+    try {
+      var L = window.WooriAILearningRules;
+      var arr = (L && typeof L.all === 'function') ? L.all() : [];
+      arr.forEach(function (r) { if (r && String(r.field || '') === ALIAS_FIELD && r.keyword && r.result) out.push(r); });
+    } catch (e) {}
+    return out;
+  }
+  function saveAlias(keyword, result) {
+    var kw = String(keyword || '').trim(), rs = String(result || '').trim();
+    if (!kw || !rs) return null;
+    try {
+      if (window.WooriAILearningRules && typeof WooriAILearningRules.applyCommands === 'function') {
+        return WooriAILearningRules.applyCommands([{ action: 'upsert', field: ALIAS_FIELD, keyword: kw, result: rs }], { categories: [], methods: [] });
+      }
+    } catch (e) {}
+    return null;
+  }
+  function methodOfName(name) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    if (n === '신용카드' || n === '체크카드' || n === '현금' || n === '계좌이체' || n === '지역화폐' || n.indexOf('간편결제') >= 0) return n;
+    if (/체크/.test(n)) return '체크카드';
+    if (/여수\s*페이|섬섬|지역화폐|지역사랑|온누리/.test(n)) return '지역화폐';
+    if (/페이|월렛/.test(n)) return '간편결제(페이)';
+    if (/현금/.test(n)) return '현금';
+    if (/이체/.test(n)) return '계좌이체';
+    if (/카드/.test(n)) return '신용카드';
+    return '';
+  }
+  function cardListSafe() { try { return loadCards() || []; } catch (e) { return []; } }
+  /** 문장 속 학습된 별칭 → 결과 (kind: 'who' | 'method' | '' any) */
+  function aliasHitInText(text, kind) {
+    var tn = normKey(text || '');
+    if (!tn) return null;
+    var rules = aliasRuleList(); var best = null;
+    var pn = peopleNames(), cards = cardListSafe();
+    for (var i = 0; i < rules.length; i++) {
+      var k = normKey(rules[i].keyword || ''); if (k.length < 1) continue;
+      if (tn.indexOf(k) < 0) continue;
+      var rs = String(rules[i].result || '');
+      if (kind === 'who' && pn.indexOf(rs) < 0) continue;
+      if (kind === 'method' && !methodOfName(rs) && !cards.some(function (c) { return String(c.name || '') === rs; })) continue;
+      if (!best || k.length > best.len) best = { keyword: String(rules[i].keyword || ''), result: rs, len: k.length };
+    }
+    return best;
+  }
   function methodInText(text) {
     var t = String(text || '');
+    var alM = aliasHitInText(t, 'method');
+    if (alM) { var am = methodOfName(alM.result); if (am) return am; }
     if (/체크\s*카드/.test(t)) return '체크카드';
     if (/신용\s*카드/.test(t)) return '신용카드';
     if (/현금/.test(t)) return '현금';
@@ -620,6 +754,7 @@
   }
   function whoInText(text) {
     var t = String(text || ''); var pn = peopleNames(); var hit = '';
+    var alWho = aliasHitInText(t, 'who'); if (alWho) return alWho.result;
     pn.forEach(function (n) { if (n && t.indexOf(n) >= 0) hit = n; });
     if (hit) return hit;
     if (/남편|신랑|내가|내\s|^내\s| 나\s/.test(t) && pn[0]) return pn[0];
@@ -768,9 +903,98 @@
   var K_LAST_QCTX = 'gamja_last_query_ctx_v1';
   function getQueryCtx() { var c = readJSON(K_LAST_QCTX, null); return (c && c.period && typeof c.period.from === 'string') ? c : null; }
   function saveQueryCtx(c) { try { c.at = Date.now(); writeJSON(K_LAST_QCTX, c); } catch (e) {} }
+
+  /* ---------------- 🚫 제외 조건 ("빼고 / 말고 / 제외") ---------------- */
+  function parseExclusions(rawText) {
+    var t = String(rawText || '');
+    var out = { fixed: false, cats: [], methods: [], who: [], kws: [], labels: [], any: false };
+    if (!/(빼고|말고|말구|제외|빼면|이외|외에)/.test(t)) return { ex: out, rest: t };
+    var re2 = /([가-힣A-Za-z0-9·]{1,12}(?:\s+[가-힣A-Za-z0-9·]{1,12}){0,3})\s*(?:빼고|말고|말구|제외하고|제외|빼면|이외에는|이외|외에는|외에)/g;
+    var m, rs = [];
+    while ((m = re2.exec(t))) {
+      var full = m[0];
+      var phrase = full.replace(/\s*(?:빼고|말고|말구|제외하고|제외|빼면|이외에는|이외|외에는|외에)$/, '').trim();
+      // 앞쪽에 붙은 기간 표현("이번 달", "지난달", "어제"…)은 제외 대상에서 뺀다
+      phrase = phrase.replace(/^(?:(?:이번|지난|저번|전|다음|올|이달|금월|당월|지난달|이번달)\s*(?:달|주|해|년|월)?|오늘|어제|그제|그저께|올해|금년)\s+/g, '').trim();
+      if (!phrase) continue;
+      rs.push([m.index, m.index + full.length]);
+      out.any = true;
+      var label = phrase;
+      var matched = false;
+      var fixedHit = /고정\s*비|고정\s*지출|구독|정기\s*결제/.test(phrase);
+      if (fixedHit) { out.fixed = true; matched = true; if (out.labels.indexOf('고정비') < 0) out.labels.push('고정비'); }
+      // ‘고정비’ 안의 ‘정비’(세차·정비) 같은 오인식 방지 — 고정비 단어를 걷어낸 뒤 카테고리 검사
+      var phraseForCat = fixedHit ? phrase.replace(/고정\s*비|고정\s*지출|구독|정기\s*결제/g, ' ').trim() : phrase;
+      if (phraseForCat) {
+        var catX = findCategoryInText(phraseForCat);
+        if (catX) { if (out.cats.indexOf(catX) < 0) out.cats.push(catX); if (out.labels.indexOf(catX) < 0) out.labels.push(catX); matched = true; }
+        var methX = methodInText(phraseForCat);
+        if (methX) { if (out.methods.indexOf(methX) < 0) out.methods.push(methX); if (out.labels.indexOf(label) < 0) out.labels.push(label); matched = true; }
+        var whoX = whoInText(phraseForCat);
+        if (whoX) { if (out.who.indexOf(whoX) < 0) out.who.push(whoX); if (out.labels.indexOf(whoX) < 0) out.labels.push(whoX); matched = true; }
+      }
+      if (!matched) {
+        var kwX = label.replace(/(?:은|는|이|가|을|를|도|하고|랑|이랑|와|과|에서|에|로|으로)$/, '').trim();
+        if (kwX) { if (out.kws.indexOf(kwX) < 0) out.kws.push(kwX); if (out.labels.indexOf(kwX) < 0) out.labels.push(kwX); }
+      }
+    }
+    if (!rs.length) { out.any = /(빼고|말고|말구|제외|빼면|이외|외에)/.test(t); return { ex: out, rest: t }; }
+    var rest = ''; var last = 0;
+    rs.forEach(function (r) { rest += t.slice(last, r[0]) + ' '; last = r[1]; });
+    rest += t.slice(last);
+    return { ex: out, rest: rest.replace(/\s+/g, ' ').trim() };
+  }
+
+  /** 카드사·카드 약칭 감지 — 정확한 카드명이면 known, 약칭·발급사만 말했으면 partial(되묻기) */
+  function cardCandidatesFor(token) {
+    var tk = normKey(token);
+    if (!tk) return [];
+    return cardListSafe().filter(function (c) {
+      var n = normKey(c.name || ''), k = normKey(c.keyword || '');
+      return (n && n.indexOf(tk) >= 0) || (k && (k.indexOf(tk) >= 0 || tk.indexOf(k) >= 0));
+    });
+  }
+  function cardMentionIn(t) {
+    var text = String(t || ''); var tn = normKey(text);
+    var cards = cardListSafe(); if (!cards.length) return null;
+    for (var i = 0; i < cards.length; i++) {
+      var nm = String(cards[i].name || '');
+      if (normKey(nm).length >= 2 && tn.indexOf(normKey(nm)) >= 0) return { kind: 'known', token: nm, card: cards[i] };
+    }
+    var al = aliasHitInText(text, 'method');
+    if (al && /카드|페이/.test(al.result)) {
+      var alCard = cards.filter(function (c) { return normKey(c.name) === normKey(al.result); })[0];
+      if (alCard) return { kind: 'known', token: al.keyword, card: alCard };
+    }
+    for (var j = 0; j < cards.length; j++) {
+      var c = cards[j];
+      var core = normKey(c.name || '').replace(/카드$/, '').replace(/체크$/, '').replace(/신용$/, '');
+      var kw = normKey(c.keyword || '');
+      var toks = [core, kw].filter(function (x) { return x && x.length >= 2; });
+      for (var k = 0; k < toks.length; k++) {
+        if (tn.indexOf(toks[k]) >= 0) {
+          // 이미 학습된 별칭이면 통과 (위 aliasHitInText 에서 known 처리)
+          var cands = cardCandidatesFor(toks[k]);
+          if (cands.length === 1) return { kind: 'known', token: toks[k], card: c };
+          if (cands.length > 1) {
+            var hasOwnAlias = aliasRuleList().some(function (r) { return normKey(r.keyword) === toks[k] || normKey(r.keyword) === normKey(c.name); });
+            if (hasOwnAlias) {
+              var hitAl = aliasRuleList().filter(function (r) { return normKey(r.keyword) === toks[k] || normKey(r.keyword) === normKey(c.name); })[0];
+              var hc = cards.filter(function (x) { return normKey(x.name) === normKey(hitAl && hitAl.result); })[0];
+              if (hc) return { kind: 'known', token: toks[k], card: hc };
+            }
+            return { kind: 'partial', token: toks[k], matches: cands };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   function ledgerQuery(text) {
     var t = String(text || '');
-    var hasQ = /(얼마|얼매|몇\s*(?:건|번|개|회)|뭐|뭘|무슨|어디|어때|어떻게(?:\s*돼|\s*됐|\s*되|\s*됨|\s*나왔|\s*나갔|\s*야|\s*지)?|알려|보여|확인|남았|남은|썼|쓰는|쓴|나갔|나간|나왔|합계|총액|평균|가장\s*많|제일\s*많|제일\s*큰|최대|목록|내역|언제|있어|없어|샀|샀어|샀나|구매|\?|？)/.test(t);
+    var exRes = parseExclusions(t); var ex = exRes.ex; var tMain = exRes.rest;
+    var hasQ = /(얼마|얼매|몇\s*(?:건|번|개|회)|뭐|뭘|무슨|어디|어때|어떻게(?:\s*돼|\s*됐|\s*되|\s*됨|\s*나왔|\s*나갔|\s*야|\s*지)?|알려|보여|확인|남았|남은|썼|쓰는|쓴|나갔|나간|나왔|합계|총액|평균|가장\s*많|제일\s*많|제일\s*큰|최대|목록|내역|지출|소비|언제|있어|없어|샀|샀어|샀나|구매|\?|？)/.test(t);
     if (!hasQ) return null;
     // 다른 탭(카드 실적·고정비·보험·자산·냉장고…) 질문은 가계부 조회가 가로채지 않는다 (지출·내역·썼 같은 가계부 단어가 없을 때)
     if (/(카드\s*실적|실적\s*(?:얼마|남|달성|목표)|카드\s*달성)/.test(t)) return null;
@@ -780,9 +1004,11 @@
     // 🔗 직전 조회 맥락 이어받기 — “방금 물어본 거 그 중에 제일 큰 지출 뭐야” · “그중에 뭐가 제일 커?”
     var followUp = /(방금\s*물어|방금\s*물어본|아까\s*물어|그\s*중에|그\s*중|그중|거기서|그\s*날|그날|그\s*때|그때|위에서|방금\s*거\s*중|아까\s*그\s*거)/.test(t);
     var lastQC = getQueryCtx();
-    var cat = findCategoryInText(t);
-    var meth = methodInText(t);
-    var who = whoInText(t);
+    var cat = findCategoryInText(tMain);
+    var meth = methodInText(tMain);
+    var who = whoInText(tMain);
+    var cardHit = null; try { cardHit = cardMentionIn(tMain); } catch (eCm0) {}
+    var cardName = (cardHit && cardHit.kind === 'known') ? String(cardHit.card.name || '') : '';
     if (followUp && lastQC) {
       if (!per) per = lastQC.period;
       if (!cat && lastQC.cat && !/지출|수입|내역|얼마|큰|많/.test(lastQC.cat)) cat = lastQC.cat;
@@ -831,16 +1057,25 @@
 
     // 카테고리/기간/결제자/수단별 조회 또는 키워드 검색 조회
     var isIncome = /수입|벌었|들어온\s*돈|버는\s*돈/.test(t);
-    if (!per && !cat && !who && !meth && !hasLedgerWord && !hasShopWord && !/(얼마|얼매|얼마나)/.test(t)) return null;
+    if (!per && !cat && !who && !meth && !hasLedgerWord && !hasShopWord && !cardName && !ex.any && !/(얼마|얼매|얼마나)/.test(t)) return null;
     if (!/(썼|쓰는|쓴|지출|나갔|나간|나왔|얼마|얼매|몇|합계|총|평균|목록|내역|가장|제일|수입|벌|들어온|결제|카드값|소비|생활비|어떻게|샀|구매)/.test(t)) return null;
     // 기간 없이 "이번 달/지난달" 같은 말도 없고 단순히 "얼마 썼어?" 만 있으면 이번 달
     var perEff = per || { label: '이번 달', from: todayIso().slice(0, 7) + '-01', to: todayIso() };
     var singleDay = !!(perEff && perEff.from === perEff.to);
+    // 🛡️ 조건어(단독 일자·요일·제외)가 있는데 못 뽑았으면 대충 ‘이번 달’ 전체로 답하지 않는다
+    var unparsedDay = /\d{1,2}\s*일/.test(tMain) && !per;
+    var unparsedWd = /(?:월|화|수|목|금|토|일)\s*(?:요일|욜)/.test(tMain) && !per;
+    var unparsedEx = /(?:빼고|말고|말구|제외)/.test(tMain) && !ex.any;
+    if (unparsedDay || unparsedWd || unparsedEx) {
+      return { kind: 'fallback-ai', text: t, title: '🤖 조건을 정확히 못 읽었어요',
+        lines: ['‘' + t + '’의 날짜·제외 조건을 확실히 알아듣지 못해서 이번 달 전체로 대신 답하지 않을게요.',
+          '아래 [🤖 AI에게 묻기]를 누르면 AI가 조건까지 읽어서 답해요.'] };
+    }
 
     // 키워드 검색: "스타벅스 얼마 썼어?" / "이마트 어디서 썼어?"
     var kwTitle = '';
     (function () {
-      var m = /(?:^|\s)(?:내가|은희가|원준이)?\s*([가-힣A-Za-z0-9]{2,12}?)(?:에|에서|로|으로|는|은|가|이)?\s*(?:에)?\s*얼마|([가-힣A-Za-z0-9]{2,12}?)\s*(?:에서|에)\s*썼|([가-힣A-Za-z0-9]{2,12}?)\s*(?:얼마나|몇\s*번|몇\s*건)/.exec(stripDateExpr(t));
+      var m = /(?:^|\s)(?:내가|은희가|원준이)?\s*([가-힣A-Za-z0-9]{2,12}?)(?:에|에서|로|으로|는|은|가|이)?\s*(?:에)?\s*얼마|([가-힣A-Za-z0-9]{2,12}?)\s*(?:에서|에)\s*썼|([가-힣A-Za-z0-9]{2,12}?)\s*(?:얼마나|몇\s*번|몇\s*건)/.exec(stripDateExpr(tMain));
       if (m) {
         var w = (m[1] || m[2] || m[3] || '').trim();
         var stop = /^(이번|지난|저번|전|오늘|어제|그제|우리|집|총|전체|모두|가장|제일|내|내가|은희|원준|이달|올해|이번달|지난달|저번달)$/;
@@ -865,9 +1100,32 @@
       }
       return true;
     });
+    // 🚫 제외 조건 필터 — 빼고/말고/제외한 항목은 실제로 합계·목록에서 뺀다 (절대 반대로 포함하지 않음)
+    if (ex.any) {
+      if (ex.fixed) list = list.filter(function (x) { return !txFixedOf(x); });
+      if (ex.cats.length) list = list.filter(function (x) { return ex.cats.indexOf(String(x.category || '')) < 0; });
+      if (ex.methods.length) list = list.filter(function (x) { var mth = String(x.method || ''); return !ex.methods.some(function (mm) { return mth.indexOf(mm.replace('(페이)', '')) >= 0 || (mm === '간편결제(페이)' && /페이/.test(mth)); }); });
+      if (ex.who.length) list = list.filter(function (x) { return ex.who.indexOf(String(x.who || '')) < 0; });
+      if (ex.kws.length) list = list.filter(function (x) { return !ex.kws.some(function (k) { var nk = normKey(k); return nk && (normKey(x.title).indexOf(nk) >= 0 || normKey(x.note).indexOf(nk) >= 0); }); });
+    }
+    // 💳 카드 지정 필터 — 정확한 카드명(또는 학습된 별칭 → 카드명)이 나오면 그 카드 결제만
+    if (cardName) {
+      var ckName = normKey(cardName);
+      var tc = cardListSafe().filter(function (c) { return normKey(c.name) === ckName; })[0] || { name: cardName, keyword: '' };
+      var tk2 = normKey(tc.keyword || '');
+      var others = cardListSafe().filter(function (c) { return normKey(c.name) !== ckName; }).map(function (c) { return normKey(c.name); });
+      list = list.filter(function (x) {
+        var hay = normKey(String(x.note || '') + ' ' + String(x.title || '') + ' ' + String(x.method || '') + ' ' + String(x.cardName || '') + ' ' + String(x.cardTargetName || ''));
+        if (hay.indexOf(ckName) >= 0) return true;
+        if (others.some(function (o) { return o.length >= 3 && hay.indexOf(o) >= 0; })) return false;
+        if (tc.last4 && hay.indexOf(normKey(tc.last4)) >= 0) return true;
+        return !!(tk2 && tk2.length >= 2 && hay.indexOf(tk2) >= 0);
+      });
+    }
     var sum = list.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
     var cnt = list.length;
-    var labelParts = [perEff.label]; if (who) labelParts.push(who); if (cat) labelParts.push(cat); if (meth) labelParts.push(meth); if (kwTitle) labelParts.push('‘' + kwTitle + '’');
+    var labelParts = [perEff.label]; if (who) labelParts.push(who); if (cardName) labelParts.push(cardName); if (cat) labelParts.push(cat); if (meth) labelParts.push(meth); if (kwTitle) labelParts.push('‘' + kwTitle + '’');
+    (ex.any ? ex.labels : []).forEach(function (lb) { if (labelParts.indexOf(lb + ' 제외') < 0) labelParts.push(lb + ' 제외'); });
     var lpStr = labelParts.join(' · ');
     var title = (isIncome ? '💵 ' : '📒 ') + lpStr + (isIncome ? (lpStr.indexOf('수입') >= 0 ? '' : ' 수입') : (lpStr.indexOf('지출') >= 0 ? '' : ' 지출'));
     // 🔗 다음 “그 중에…” 질문을 이어받기 위해 이번 조회 조건을 기억한다
@@ -1312,7 +1570,7 @@
   /* ============================================================
    * 4) 수정·삭제 (가계부·냉장고·약)
    * ============================================================ */
-  /** 문장에서 날짜 지정(“12월 25일”, “어제”, “지난주 화요일”, “2026-12-25”)을 뽑는다 */
+  /** 문장에서 날짜 지정(“12월 25일”, “어제”, “지난주 화요일”, “20일”, “2026-12-25”)을 뽑는다 */
   function extractTargetDate(text) {
     var q = String(text || '');
     var tm = /(오늘|어제|그저께|그제|엊그제)/.exec(q);
@@ -1322,6 +1580,8 @@
     if (/\d{1,2}\s*월\s*\d{1,2}\s*일|(?:지난|이번|다음)\s*주\s*(?:월|화|수|목|금|토|일)\s*요일?|\d{1,2}\s*[\/.]\s*\d{1,2}/.test(q)) {
       var dd = parseDateText(q, {}); if (dd) return dd;
     }
+    var wk = weekdayIso(q); if (wk) return wk;
+    var bd = bareDayIso(q); if (bd) return bd;
     return '';
   }
   function dateLabelOf(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m) return String(iso || ''); return Number(m[2]) + '월 ' + Number(m[3]) + '일'; }
@@ -1329,9 +1589,13 @@
     return String(q || '')
       .replace(/(\d{4})\s*[-년./]\s*(\d{1,2})\s*[-월./]\s*(\d{1,2})\s*(?:일|날)?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에|께|의)?/g, ' ')
       .replace(/\d{1,2}\s*월\s*\d{1,2}\s*일\s*(?:날)?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에|께|의)?/g, ' ')
-      .replace(/(?:지난|이번|다음)\s*주\s*(?:월|화|수|목|금|토|일)\s*요일?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ')
+      .replace(/(?:지난|이번|다음)\s*주(?:간)?\s*(?:월|화|수|목|금|토|일)\s*(?:요일|욜)\s*(?:날)?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ')
+      .replace(/(?:지난|이번|다음)\s*(?:월|화|수|목|금|토|일)\s*(?:요일|욜)\s*(?:날)?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ')
+      .replace(/(?:지난|이번|다음)\s*주말\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ')
+      .replace(/\d{1,2}\s*일\s*(?:날)?\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에|께|의)?/g, ' ')
       .replace(/(?:그저께|그제|엊그제|오늘|어제)\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ')
-      .replace(/\d{1,2}\s*[\/.]\s*\d{1,2}\s*(?:기록|내역)?\s*(?:중|에서|에)?/g, ' ');
+      .replace(/\d{1,2}\s*[\/.]\s*\d{1,2}\s*(?:기록|내역)?\s*(?:중|에서|에)?/g, ' ')
+      .replace(/(?:부터|까지)\s*(?:기록|내역|지출|결제)?\s*(?:중|에서|에)?/g, ' ');
   }
   function findTxMatches(text) {
     var tx = loadTx();
@@ -1505,6 +1769,20 @@
         }
         return null;
       }
+      // 여러 약 중 어느 약인지 모르면 1탭 선택으로 묻는다
+      if (!mtarget && /시간/.test(t) && loadMed().length) {
+        var mtm2 = /(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분?)?/.exec((medTime[1] || '') + ' ' + t);
+        if (mtm2) {
+          var hh2 = Number(mtm2[1]);
+          if (/오후|저녁|밤/.test(t) && hh2 < 12) hh2 += 12;
+          if (/아침/.test(t) && hh2 === 12) hh2 = 0;
+          var val2 = p2(hh2) + ':' + p2(Number(mtm2[2] || 0));
+          return { kind: 'clarify', icon: '💊', why: 'med-time', title: '💊 어느 약의 복용 시간을 바꿀까요?',
+            lines: ['‘' + val2 + '’(으)로 바꿀 약을 골라 주세요.'],
+            options: loadMed().map(function (m) { return { key: 'med', label: m.name + (m.owner ? ' (' + m.owner + ')' : ''), value: m.id }; }),
+            value: val2, after: 'med-time', then: t };
+        }
+      }
     }
     // 3) 가계부 기록 수정
     var fx = txEditFields(t);
@@ -1607,6 +1885,7 @@
       return null;
     }
     if (!list.length && named && mt.dateIso) return { kind: 'delete', target: 'tx', items: [], cand: mt.cand, dateIso: mt.dateIso, missing: true };
+    if (!list.length && mt.dateIso && !named && !hasAmt) return { kind: 'delete', target: 'tx', items: [], cand: '', dateIso: mt.dateIso, missing: true };
     if (!list.length && (named || hasAmt)) return null;
     if (!list.length && lastCtx && lastCtx.kind === 'tx' && lastCtx.id) {
       list = loadTx().filter(function (x) { return x.id === lastCtx.id; });
@@ -1845,6 +2124,182 @@
   }
 
   /* ============================================================
+   * 6-e) 📅 경조사·생신 · 차량·보험 · 집 계약 조회 (2026-12-27)
+   * ============================================================ */
+  function otherTabQuery(text) {
+    var t = String(text || '');
+    // 🎁 경조사 — "작년에 형한테 얼마 보냈어?" / "올해 축의금 얼마 받았어?"
+    if (/(보냈|보낸|냈어|냈어요|줬어|줬어요|드렸|받았|받은)/.test(t) && /(얼마|몇|내역|목록|합계|총)/.test(t)) {
+      var gifts = readPrefix('evgift_').map(function (e) { return e.obj; }).filter(function (g) { return g && (Number(g.amount) || 0) > 0 && g.name; });
+      if (gifts.length) {
+        var dir = /(받았|받은)/.test(t) ? 'recv' : 'sent';
+        var yr = new Date().getFullYear();
+        if (/작년|지난해|전년/.test(t)) yr -= 1; else if (/재작년/.test(t)) yr -= 2;
+        var tn = normKey(t);
+        var hitG = gifts.filter(function (g) { var nk = normKey(g.name); return nk && nk.length >= 2 && tn.indexOf(nk) >= 0; });
+        if (!hitG.length) hitG = gifts.filter(function (g) { var nk = normKey(g.name); return nk.length >= 1 && tn.indexOf(nk) >= 0; });
+        var scope = hitG.length ? hitG : gifts;
+        var inYr = scope.filter(function (g) { return String(g.date || '').slice(0, 4) === String(yr) && (g.dir || 'sent') === dir; });
+        var tot = inYr.reduce(function (sm, g) { return sm + (Number(g.amount) || 0); }, 0);
+        var whoLbl = hitG.length ? String(hitG[0].name) : '경조사';
+        var act = dir === 'recv' ? '받은' : '보낸';
+        var gl = inYr.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 6).map(function (g) { return '· ' + g.date + ' ' + g.name + ' ' + won(g.amount) + (g.note ? ' · ' + g.note : ''); });
+        return { kind: 'answer', icon: '🎁', title: '🎁 ' + yr + '년 ' + whoLbl + '에게 ' + act + ' 경조사 ' + won(tot),
+          lines: [inYr.length ? (inYr.length + '건 · 합계 ' + won(tot)) : (yr + '년 ‘' + whoLbl + '’에게 ' + act + ' 경조사 기록이 없어요.')].concat(gl),
+          focus: { tab: 'events' } };
+      }
+    }
+    // 🎂 다음 생신 — "다음 생신 누구야?" / "이번 달 생신 누구야?"
+    if (/(생신|생일)/.test(t) && /(누구|누가|다음|다가오|가까|언제|뭐|몇|목록|임박)/.test(t)) {
+      var pars = readPrefix('parent_').map(function (e) { return e.obj; }).filter(function (p) { return p && !p.deleted && (p.name || p.role) && (p.mmdd || p.bday); });
+      if (!pars.length) return { kind: 'answer', icon: '🎂', title: '🎂 다음 생신', lines: ['등록된 가족 생신이 없어요. 🎁 경조사·모임 탭에서 추가해 주세요.'], focus: { tab: 'events' } };
+      var today0 = new Date(); today0 = new Date(today0.getFullYear(), today0.getMonth(), today0.getDate(), 12, 0, 0);
+      var rows = pars.map(function (p) {
+        var md = String(p.mmdd || p.bday || '').trim();
+        var m = /^(\d{1,2})\s*[-./]\s*(\d{1,2})$/.exec(md); if (!m) return null;
+        var mm3 = Number(m[1]), dd3 = Number(m[2]);
+        if (mm3 < 1 || mm3 > 12 || dd3 < 1 || dd3 > 31) return null;
+        var yr0 = today0.getFullYear();
+        var dt = new Date(yr0, mm3 - 1, dd3, 12, 0, 0);
+        if (dt < today0) dt = new Date(yr0 + 1, mm3 - 1, dd3, 12, 0, 0);
+        var dday = Math.round((dt - today0) / 86400000);
+        var cal = (String(p.calType || '').toLowerCase() === 'lunar' || String(p.calType) === '음력') ? '음력' : '양력';
+        return { name: String(p.name || p.role || '가족'), mm: mm3, day: dd3, iso: isoOf(dt), dday: dday, cal: cal };
+      }).filter(Boolean).sort(function (a, b) { return a.dday - b.dday; });
+      if (!rows.length) return null;
+      var top = rows[0];
+      var lines = rows.slice(0, 6).map(function (r) { return (r === top ? '👉 ' : '· ') + r.name + ' · ' + r.mm + '월 ' + r.day + '일 (' + r.cal + ') · ' + (r.dday === 0 ? '오늘' : 'D-' + r.dday); });
+      return { kind: 'answer', icon: '🎂', title: '🎂 다음 생신은 ' + top.name + ' — ' + top.mm + '월 ' + top.day + '일 (' + ddayTxt(top.dday) + ')', lines: lines, focus: { tab: 'events' } };
+    }
+    // 🚗 자동차보험 만기·검사·정비 — "자동차보험 언제 만기야?"
+    if (/(자동차|차량|내\s*차|차\s*보험)/.test(t) && /(보험|만기|검사|정비|오일|타이어|주행)/.test(t)) {
+      var car = readJSON('car_info', null);
+      var pol = readJSON('car_policy_auto', null);
+      if (!car && !pol) return { kind: 'answer', icon: '🚗', title: '🚗 차량 관리', lines: ['등록된 차량 정보가 없어요. 🚗 차량 관리 탭에서 넣어 주세요.'], focus: { tab: 'car' } };
+      var exp = (car && car.insExp) || '';
+      if (!exp && pol && pol.period) { var pm = /(\d{4}-\d{2}-\d{2})\s*[~\-]\s*(\d{4}-\d{2}-\d{2})/.exec(pol.period); if (pm) exp = pm[2]; }
+      var cl = [];
+      if (car && car.model) cl.push('차량: ' + car.model);
+      if (exp) cl.push('자동차보험 만기: ' + exp + ' (' + ddayTxt(diffDays(exp)) + ')' + (pol && pol.premium ? ' · 보험료 ' + won(pol.premium) : ''));
+      if (car && car.inspExp) cl.push('정기검사: ' + car.inspExp + ' (' + ddayTxt(diffDays(car.inspExp)) + ')');
+      if (car && car.nextService) cl.push('다음 정비: ' + car.nextService + ' (' + ddayTxt(diffDays(car.nextService)) + ')');
+      return { kind: 'answer', icon: '🚗', title: '🚗 자동차보험 만기' + (exp ? ' · ' + exp + ' (' + ddayTxt(diffDays(exp)) + ')' : ''), lines: cl.length ? cl : ['만기일이 등록되어 있지 않아요.'], focus: { tab: 'car' } };
+    }
+    // 🏠 우리집 전세 보증금·계약 만기 — "우리집 전세 보증금 얼마였지?"
+    if (/(우리집|집\s*계약|보증금|전세|계약\s*만기|임대차)/.test(t) && /(보증금|만기|월세|전세|계약|얼마|언제|뭐)/.test(t) && !/(월세|집세|관리비).*(썼|나갔|나간|지출)/.test(t)) {
+      var lease = readJSON('home_lease', null);
+      if (!lease) return { kind: 'answer', icon: '🏠', title: '🏠 우리집·계약', lines: ['등록된 집 계약 정보가 없어요. 🏠 우리집·계약 탭에서 넣어 주세요.'], focus: { tab: 'home' } };
+      var dep = lease.depositAmount != null ? Number(lease.depositAmount) : (Number(String(lease.deposit || '').replace(/[^0-9]/g, '')) || 0);
+      var ll = [];
+      if (lease.contractType || lease.name || lease.address) ll.push([lease.contractType || '', lease.name || lease.address || ''].filter(Boolean).join(' · '));
+      ll.push('보증금 ' + won(dep) + (Number(lease.monthlyRent) > 0 ? ' · 월세 ' + won(lease.monthlyRent) : ''));
+      if (lease.startDate || lease.endDate) ll.push('계약 기간: ' + (lease.startDate || '?') + ' ~ ' + (lease.endDate || '?') + (lease.endDate ? ' (' + ddayTxt(diffDays(lease.endDate)) + ')' : ''));
+      return { kind: 'answer', icon: '🏠', title: '🏠 ' + (lease.name || lease.address || '우리집') + ' 전세 보증금 ' + won(dep), lines: ll, focus: { tab: 'home' } };
+    }
+    return null;
+  }
+
+  /* ============================================================
+   * 6-f) 📦 재고 차감(먹었어) vs 개수 맞춤(남았어) · 🚿 필터 교체일 · 🔁 고정비 등록 · 🔀 복합 명령
+   * ============================================================ */
+  function stockNameCore(n) {
+    return normKey(n).replace(/(?:[0-9]+(?:\.[0-9]+)?(?:구|개|모|입|봉지|봉|팩|병|캔|통|l|ml|g|kg|장|알|줄|단|판|세트|박스|상자|x\d+))+$/g, '');
+  }
+  function tryStockAdjust(text) {
+    var t = String(text || '');
+    if (!/(먹었어|먹었다|먹음|소진|다\s*먹|다\s*썼|남았어|남았다|남음|뿐이야|뿐이다|만\s*남)/.test(t)) return null;
+    if (/(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(t)) return null;   // 금액이 있으면 가계부 기록
+    var setMode = /(남았어|남았다|남음|뿐이야|뿐이다)/.test(t) && !/먹었어|먹었다|먹음|소진|다\s*먹/.test(t);
+    var consume = !setMode;
+    var tt = t; try { if (window.WooriVoiceInput && typeof WooriVoiceInput.convertKoreanQuantities === 'function') tt = WooriVoiceInput.convertKoreanQuantities(t) || t; } catch (eK) {}
+    var nt = normKey(tt);
+    function findStock(list, kind) {
+      var best = null;
+      list.forEach(function (it) {
+        var nk = normKey(it.name), core = stockNameCore(it.name);
+        var score = 0;
+        if (nk && nt.indexOf(nk) >= 0) score = 100 + nk.length;
+        else if (core && core.length >= 2 && nt.indexOf(core) >= 0) score = 50 + core.length;
+        else if (core.length >= 2 && nt.indexOf(core.slice(0, 2)) >= 0) score = 20 + core.length;
+        if (score > (best ? best.score : 0)) best = { it: it, kind: kind, score: score };
+      });
+      return best;
+    }
+    var hit = findStock(loadFridge(), 'fridge') || findStock(loadPantry(), 'pantry');
+    if (!hit) return null;
+    var qm = /(?:^|\s)(\d{1,3})\s*(?:개|모|판|봉지|봉|병|캔|통|잔|장|알|줄|단|팩|입|구)?(?=\s|$|[남먹뿐다썼소])/.exec(tt + ' ');
+    var n = qm ? Number(qm[1]) : 1;
+    if (!(n >= 0)) n = 1;
+    if (consume && n < 1) n = 1;
+    var it = hit.it;
+    var action = hit.kind === 'pantry'
+      ? { kind: 'pantry_item', tab: 'pantry', title: it.name, data: { name: it.name, cat: it.cat || 'food', qty: n, minQty: it.minQty == null ? 1 : it.minQty, loc: it.loc || '', note: it.note || '', qtyMode: consume ? 'consume' : 'set' } }
+      : { kind: 'fridge_item', tab: 'fridge', title: it.name, data: { name: it.name, zone: it.zone || 'fridge', loc: it.loc || '', qty: n, expiry: it.expiry || '', note: it.note || '', qtyMode: consume ? 'consume' : 'set' } };
+    return { kind: 'actions', actions: [action], text: t };
+  }
+
+  function tryFilterReplace(text) {
+    var t = String(text || '');
+    if (!/(갈았|갈아|교체|교환|끼웠|끼우|바꿨어|바꿨다|바꿈|새\s*필터)/.test(t)) return null;
+    var raw = readPrefix('home_filter_').map(function (e) { return { key: e.key, obj: e.obj }; }).filter(function (x) { return x.obj && x.obj.name && !x.obj.deleted; });
+    if (!raw.length) return null;
+    var nt = normKey(t);
+    var GENERIC_TOK = /^(필터|교체|주기|정수|정수기|교환)$/;
+    var hits = raw.filter(function (x) {
+      var nm = String(x.obj.name || '');
+      var nk = normKey(nm);
+      if (nk.length >= 2 && nt.indexOf(nk) >= 0) return true;
+      var toks = nm.split(/\s+/).map(normKey).filter(function (w) { return w && w.length >= 2 && !GENERIC_TOK.test(w); });
+      return toks.some(function (w) { return nt.indexOf(w) >= 0; });
+    });
+    var iso = extractTargetDate(t) || todayIso();
+    if (!hits.length) {
+      if (!/(필터|정수기|공기청정|샤워기|세면대|배수구|제습기|가습기)/.test(t)) return null;
+      if (raw.length === 1) hits = raw;
+      else return { kind: 'clarify', icon: '🚿', why: 'filter', title: '🚿 어떤 필터를 교체했나요?',
+        lines: ['고른 필터의 최근 교체일을 ' + iso + '(으)로 다시 맞춰 둘게요.'],
+        options: raw.map(function (x) { return { key: 'filter', label: String(x.obj.name), value: x.key }; }), iso: iso, after: 'filter-reset', then: t };
+    }
+    return { kind: 'filter-reset', keys: hits.map(function (x) { return x.key; }), iso: iso, text: t };
+  }
+
+  function tryFixedAdd(text) {
+    var t = String(text || '');
+    if (!/(고정비|고정\s*지출|구독|정기\s*결제)/.test(t)) return null;
+    if (!/(넣어|추가|등록|기억|만들어|올려)/.test(t)) return null;
+    var amt = parseWon(t); if (!(amt > 0)) return null;
+    var dayM = /(\d{1,2})\s*일/.exec(t);
+    var day = dayM ? Number(dayM[1]) : 0;
+    var nm = expandAmounts(t).replace(/\d[\d,]*\s*원/g, ' ').replace(/\d{1,2}\s*일/g, ' ');
+    nm = nm.replace(/(?:매달|매월|매\s*달|한\s*달에|고정비|고정\s*지출|구독|정기\s*결제|에다|으로|로|넣어\s*줘|넣어줘|넣어|추가해\s*줘|추가해|추가|등록해\s*줘|등록해|등록|기억해\s*줘|기억해|만들어\s*줘|만들어|올려\s*줘|올려|줘요|주세요|줘|해|좀|에)/g, ' ');
+    nm = nm.replace(/\s+/g, ' ').trim();
+    if (!nm) nm = '고정비';
+    var cat = /월세/.test(nm) ? '주거·월세' : (/구독|넷플|유튜브|멜론|티빙/.test(nm) ? '구독·OTT' : (findCategoryInText(nm) || '고정비'));
+    return { kind: 'fixed-add', title: nm, amount: amt, day: day ? (day + '일') : '', category: cat, text: t };
+  }
+
+  /** 🔀 한 문장에 기록 + 다른 질문·명령 — "스타벅스 4,500원 기록하고 이번 달 카페 얼마야?" */
+  function splitMultiCommand(text) {
+    var t = String(text || '');
+    if (!t) return null;
+    var m = /^(.+?(?:기록하고서?|기록\s*후|적고|적은\s*뒤|기록한\s*뒤|결제하고|냈고|샀고|쓰고|사고|넣고))\s*(.+)$/.exec(t);
+    if (!m) return null;
+    var a = String(m[1] || '').trim(), b = String(m[2] || '').trim();
+    if (!b) return null;
+    var bIsQuery = /(얼마|얼매|뭐|뭔|몇|어떻게|알려|보여|있어|없어|언제|누구|남았|어때|\?|？)/.test(b) && !/(냉장고|냉동|팬트리|넣어|담아|채워|추가해|등록해|기록해|적어)/.test(b);
+    if (!bIsQuery) return null;
+    if (!/\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원/.test(a)) return null;
+    var aStr = a.replace(/(?:기록하고서?|기록\s*후|적고|적은\s*뒤|기록한\s*뒤|결제하고|냈고|샀고|쓰고|사고|넣고)\s*$/, ' ').trim();
+    var acts = [];
+    var txA = null; try { txA = buildTxAction(aStr, null, t); } catch (e2) {}
+    if (txA) acts.push(txA);
+    var more = null; try { more = parseActions(aStr, null); } catch (e3) {}
+    if (more) more.forEach(function (x) { if (x && x.kind !== 'tx') acts.push(x); });
+    if (!acts.length) return null;
+    return { kind: 'multi', actions: acts, queryText: b, recordText: aStr, text: t };
+  }
+
+  /* ============================================================
    * 7) 복합 문장 → actions (가계부 지출 + 냉장고·팬트리·약 등 동시)
    * ============================================================ */
   function splitClauses(t) {
@@ -1896,12 +2351,57 @@
   function txIntent(text) {
     var t = String(text || '');
     if (/(\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원)/.test(t) && /(지출|썼|쓰고|사고|샀|결제|냈|내고|쓰고서|긁|마트|편의점|카페|커피|약국|병원|주유|배달|구독|월세|관리비|통신비|보험|학원|주차|택시|버스|지하철|영화|쇼핑|쿠팡|네이버|이마트|롯데|스타벅스|(?:^|\s)[가-힣A-Za-z]{2,}\s+(?:에서|에)\s*(?:샀|사고|썼|쓰고|결제|냈|내고))/i.test(t) && !/^\s*(?:우유|두부|계란|사과|배추|양파|대파|고기|쌀|라면|김치|물|음료|콜라)\s.*(?:냉장|넣어|담아)/.test(t)) return true;
-    if (/(\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원)/.test(t) && /(사고|쓰고|샀|냈|결제|썼)/.test(t)) return true;
+    if (/(\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원)/.test(t) && /(사고|쓰고|샀|냈|결제|썼|N빵|엔빵|나눠|내\s*몫|몫만)/.test(t)) return true;
     return false;
+  }
+  /** 🏷️ 할인·더치페이(N빵) — 실결제액 / 총액 ÷ N 계산 */
+  function amountMathOf(c) {
+    var t = String(c || '');
+    // 1) 더치페이 N빵 — "4명 N빵 6만 원 내 몫만"
+    var nm = /(\d{1,2})\s*(?:명|인)/.exec(t);
+    var shareHint = /(?:N빵|엔빵|n빵|나눠|나눠서|더치페이|각자|내\s*몫|몫만|1인당|한\s*사람\s*몫)/.test(t);
+    if (nm && shareHint) {
+      var n = Number(nm[1]) || 0;
+      var total = parseWon(t);
+      if (n >= 2 && total > 0) return { kind: 'dutch', n: n, total: total, amount: Math.round(total / n) };
+    }
+    // 2) 할인 — "치킨 28,000원인데 3,000원 할인받아 25,000원 냈어"
+    if (/(할인|깎|에누리|캐시백|포인트\s*(?:사용|차감))/.test(t)) {
+      var amts = []; var re = /(\d[\d,]*(?:\.\d+)?)\s*(만|천|백|억)?\s*원/g, mm;
+      while ((mm = re.exec(t))) {
+        var v = Number(String(mm[1]).replace(/,/g, '')) || 0;
+        if (mm[2] === '만') v *= 10000; else if (mm[2] === '천') v *= 1000; else if (mm[2] === '백') v *= 100; else if (mm[2] === '억') v *= 100000000;
+        amts.push({ v: Math.round(v), i: mm.index });
+      }
+      if (amts.length >= 2) {
+        var total2 = amts[0].v;
+        var dIdx = t.search(/(?:할인|깎|에누리|캐시백|포인트\s*(?:사용|차감))/);
+        var beforeAmts = amts.filter(function (a) { return a.i < dIdx; });
+        var dAmt = beforeAmts.length ? beforeAmts[beforeAmts.length - 1].v : 0;
+        if (dAmt === total2 && amts.length >= 3) dAmt = amts[1].v;
+        var cash = null;
+        var cm = /(\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원)\s*(?:을|를|이|가)?\s*(?:내|냈|냈다|냄|결제|썼|샀|지불|나갔|쟀)/.exec(t);
+        if (cm) cash = parseWon(cm[1]);
+        if (!cash && amts.length >= 2) { var lastV = amts[amts.length - 1].v; if (lastV !== dAmt && lastV !== total2) cash = lastV; }
+        if (!cash) cash = Math.max(0, total2 - dAmt);
+        if (cash > 0) return { kind: 'discount', total: total2, discount: dAmt, amount: cash };
+      }
+    }
+    return null;
+  }
+  function cleanMathTitle(c) {
+    var s = String(c || '');
+    s = s.replace(/\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원/g, ' ');
+    s = s.replace(/(?:^|\s)\d{1,2}\s*(?:명|인)(?:이서|이랑|하고|이|가|은|는)?/g, ' ');
+    s = s.replace(/(?:N빵|엔빵|n빵|더치페이|나눠서|나눠|각자|1인당|한\s*사람\s*몫|내\s*몫만|내\s*몫|몫만|몫|할인\s*받아|할인\s*받고|할인받아|할인받고|할인|깎아서|깎고|깎|에누리|캐시백|포인트\s*사용|포인트\s*차감|쿠폰)/g, ' ');
+    s = s.replace(/(?:인데|이고|에서|에는|에|은|는|이|가|을|를|도|으로|로|받아|받고|해서|하고|냈어|냈다|냄|냈음|결제했어|결제|썼어|샀어|샀다|지불|기록해\s*줘|기록하고|기록|줘|줘요|주세요|좀)/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
   }
   function buildTxAction(clause, ctx, origFull) {
     var c = expandAmounts(String(clause || '').replace(/\s*(?:사고|쓰고|결제하고|결제|내고|냈고|샀고|구매하고|썼고|쓰고서|긁고)\s*$/, '').trim());
     if (!parseWon(c)) return null;
+    // 🏷️ 할인·더치페이(N빵) 계산 — 실결제액(또는 총액 ÷ N)으로 기록
+    var mathRes = null; try { mathRes = amountMathOf(c); } catch (eAm) {}
     // 1) 0원 로컬 파서에 먼저 물어본다 (학습 규칙·카테고리 사전 활용)
     var txAct = null;
     try {
@@ -1911,7 +2411,7 @@
         if (r && Array.isArray(r.actions)) txAct = r.actions.filter(function (a) { return a && a.kind === 'tx'; })[0] || null;
       }
     } catch (e) {}
-    var amount = parseWon(c);
+    var amount = (mathRes && mathRes.amount > 0) ? mathRes.amount : parseWon(c);
     var method = methodInText(c); if (!method && /카드/.test(origFull || '')) method = methodInText(origFull) || '';
     var who = whoInText(c) || whoInText(origFull || '') || peopleNames()[0];
     if (txAct && txAct.data) {
@@ -1934,6 +2434,13 @@
           for (var nk = 0; nk < NICKNAME_SYN.length; nk++) { if (c.indexOf(NICKNAME_SYN[nk][0]) >= 0) { var nc = findCategoryInText(NICKNAME_SYN[nk][1]); if (nc) { d.category = nc; break; } } }
         }
       }
+      if (mathRes) {
+        var ct = cleanMathTitle(c);
+        if (!ct) ct = (mathRes.kind === 'dutch' ? (mathRes.n + '명 N빵') : (mathRes.kind === 'discount' ? '할인 지출' : ''));
+        if (ct) { d.title = ct; }
+        if (mathRes.kind === 'discount') d.note = ((d.note ? d.note + ' · ' : '') + '할인 반영 (원금 ' + won(mathRes.total) + (mathRes.discount ? ' · 할인 ' + won(mathRes.discount) : '') + ')');
+        else if (mathRes.kind === 'dutch') d.note = ((d.note ? d.note + ' · ' : '') + mathRes.n + '명 N빵 내 몫 ' + won(amount) + ' (총 ' + won(mathRes.total) + ')');
+      }
       txAct.title = d.title;
       return txAct;
     }
@@ -1941,13 +2448,19 @@
     var title = sanitizeTitle(c.replace(/(\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원)/g, ' ').replace(/(신용\s*카드|체크\s*카드|현금|계좌\s*이체|간편\s*결제|지역\s*화폐|[가-힣A-Za-z]{1,8}카드|[가-힣]{1,6}\s*페이|에서|에)/g, ' ').replace(/\s+/g, ' ').trim()) || '지출';
     // 🧠 줄임말만单独으로 쓴 제목(“아아 4,500원”)은 기본 사전으로 풀어 써 준다
     if (/^(아아|뜨아|얼죽아|삼겹|떡볶|넷플|축의|조의)$/.test(title)) { var ex = nicknameExpansions(title); if (ex.length) { cat2 = findCategoryInText(ex[0]) || cat2; title = ex[0]; } }
+    if (mathRes) {
+      var ct2 = cleanMathTitle(c);
+      if (ct2) title = sanitizeTitle(ct2);
+      else if (mathRes.kind === 'dutch') title = mathRes.n + '명 N빵';
+      else if (mathRes.kind === 'discount') title = '할인 지출';
+    }
     var cat2 = findCategoryInText(c) || '기타';
     var cardNm = /([가-힣A-Za-z]{2,8}카드)/.exec(c);
     return {
       kind: 'tx', tab: 'ledger', title: title, _originSource: 'free_ocr',
       data: {
         date: todayIso(), type: '지출', fixed: false, category: cat2, method: method || '신용카드', title: title,
-        amount: amount, who: who, note: '감자 말로 기록 (0원)' + (cardNm && !/^(?:신용|체크)카드$/.test(cardNm[1]) ? ' · ' + cardNm[1] + ' 결제' : ''), installmentMonths: 1, instFree: false, tags: []
+        amount: amount, who: who, note: '감자 말로 기록 (0원)' + (mathRes && mathRes.kind === 'discount' ? ' · 할인 반영 (원금 ' + won(mathRes.total) + (mathRes.discount ? ' · 할인 ' + won(mathRes.discount) : '') + ')' : '') + (mathRes && mathRes.kind === 'dutch' ? ' · ' + mathRes.n + '명 N빵 내 몫 (총 ' + won(mathRes.total) + ')' : '') + (cardNm && !/^(?:신용|체크)카드$/.test(cardNm[1]) ? ' · ' + cardNm[1] + ' 결제' : ''), installmentMonths: 1, instFree: false, tags: []
       }
     };
   }
@@ -2039,6 +2552,12 @@
     t = t.replace(/(?<=\d),(?=\d{3})/g, '');
     t = norm(t);
 
+    // 🔀 한 문장 복합 명령 — “스타벅스 4,500원 기록하고 이번 달 카페 얼마야?”
+    if (!(opts && opts.skipMulti)) {
+      var mu = null; try { mu = splitMultiCommand(t); } catch (eMu) {}
+      if (mu) return mu;
+    }
+
     // 0) 🔁 영수증 유통기한 전부/그만 묻기 말 명령
     if (/(유통\s*기한|소비\s*기한).*(그만|묻지\s*마|묻지\s*말|물어보지\s*마|안\s*물어|끄|중지|꺼)/.test(t) || /(영수증\s*유통기한|유통기한)\s*(을|는|은)?\s*(그만|꺼|끄)/.test(t)) {
       return { kind: 'expiry-mute', all: true, text: t };
@@ -2101,6 +2620,14 @@
       }
     } catch (eAcPre) {}
 
+    // 3-b2) 🚿 필터 교체일 리셋 · 🔁 고정비 반복 등록 · 📦 재고 차감/맞춤 (조회·수정보다 먼저)
+    var flr = null; try { flr = tryFilterReplace(t); } catch (eFlr) {}
+    if (flr) return flr;
+    var fxa = null; try { fxa = tryFixedAdd(t); } catch (eFxa) {}
+    if (fxa) return fxa;
+    var stk = null; try { stk = tryStockAdjust(t); } catch (eStk) {}
+    if (stk) return stk;
+
     // 3-c) ✏️ 수정 · 🗑️ 삭제 — “넷플릭스 구독 해지해 줘”·“우유 유통기한 …”·“쿠팡 지워 줘”는 조회보다 먼저 처리한다
     var edPre = null; try { edPre = tryEdit(t); } catch (e3p) {}
     if (edPre) return edPre;
@@ -2114,6 +2641,18 @@
     if (cq) return cq;
     var dq = null; try { dq = dinnerQuery(t); } catch (eDq) {}
     if (dq) return dq;
+    // 🎁 경조사·생신 · 🚗 자동차보험 만기 · 🏠 집 계약(보증금) 조회 — 가계부 ‘이번 달’ 조회보다 먼저
+    var otq = null; try { otq = otherTabQuery(t); } catch (eOtq) {}
+    if (otq) return otq;
+    // 💳 카드 약칭(예: “신한”)이 여러 카드에 걸리면 대충 답하지 않고 1탭 선택으로 되묻는다
+    var cardAsk = null;
+    try { cardAsk = (!/카드\s*실적/.test(t) && !/\d[\d,]*(?:\.\d+)?\s*(?:만|천|백|억)?\s*원/.test(t) && /(얼마|쓴|썼|지출|내역|조회|알려|봐|나와|나갔)/.test(t)) ? cardMentionIn(t) : null; } catch (eCardAsk) {}
+    if (cardAsk && cardAsk.kind === 'partial') {
+      return { kind: 'clarify', icon: '💳', title: '💳 ‘' + cardAsk.token + '’이(가) 어떤 카드인지 골라 주세요',
+        lines: ['어느 카드인지 고르면 이 기기에 ‘' + cardAsk.token + ' → 카드명’으로 기억해서 다음부터는 바로 알아들어요.'],
+        options: cardAsk.matches.map(function (c) { return { key: 'card', label: String(c.name), value: String(c.name) }; }),
+        learn: { keyword: cardAsk.token }, after: 'rerun', then: t };
+    }
     // 🛡️ “보험 얼마 나와?” · 🔁 “넷플릭스 얼마야” → 보험·고정비 탭 기준으로 먼저 답한다 (가계부 카테고리 조회보다 우선)
     if (/보험/.test(t) && /(나와|나가|납입|보험료|가입|만기|목록|뭐|어떤|몇|얼마)/.test(t) && !/썼\b|지출|결제|이번\s*달.*보험.*썼/.test(t)) {
       var insq = null; try { insq = lifeQuery(t); } catch (eInsq) {}
@@ -2156,6 +2695,65 @@
       } catch (e) {}
     }
     var k = intent.kind;
+    if (k === 'clarify') {
+      out.ok = true; out.icon = intent.icon || '🤔'; out.title = intent.title || '🤔 헷갈려요 — 골라 주세요';
+      out.lines = intent.lines || []; out.message = ''; out.text = intent.then || intent.text || '';
+      out.choices = (intent.options || []).map(function (o, i) { return { key: 'clarify:' + i, label: o.label, primary: i === 0 }; });
+      try { window.__gamjaClarifyPending = intent; } catch (eCl) {}
+      return out;
+    }
+    if (k === 'fallback-ai') {
+      out.ok = true; out.icon = '🤖'; out.title = intent.title || '🤖 조건을 정확히 못 읽었어요';
+      out.lines = intent.lines || []; out.message = ''; out.text = intent.text || '';
+      out.choices = [{ key: 'ask-ai', label: '🤖 AI에게 묻기', primary: true }, { key: 'say-again', label: '🎙️ 다시 말하기' }, { key: 'record-open', label: '📝 기록으로 적기' }];
+      return out;
+    }
+    if (k === 'filter-reset') {
+      var fraw = readPrefix('home_filter_').map(function (e) { return { key: e.key, obj: e.obj }; }).filter(function (x) { return x.obj && x.obj.name && !x.obj.deleted; });
+      var want = intent.keys || []; if (intent.key) want = [intent.key];
+      var beforeF = snapshotKeys(); var changedF = [];
+      var isoF = intent.iso || todayIso();
+      want.forEach(function (kk) {
+        var ent = fraw.filter(function (x) { return x.key === kk; })[0]; if (!ent) return;
+        var o = ent.obj; var hist = Array.isArray(o.history) ? o.history.filter(function (dd) { return /^\d{4}-\d{2}-\d{2}$/.test(dd); }) : [];
+        if (!hist.length && o.lastDate && /^\d{4}-\d{2}-\d{2}$/.test(o.lastDate)) hist.push(o.lastDate);
+        if (hist.indexOf(isoF) < 0) hist.push(isoF);
+        hist.sort();
+        o.history = hist; o.lastDate = hist[hist.length - 1];
+        try { LS.setItem(ent.key, JSON.stringify(o)); changedF.push({ name: o.name, lastDate: o.lastDate, cycleDays: Number(o.cycleDays) || 60 }); } catch (e) {}
+      });
+      if (!changedF.length) { out.ok = false; out.icon = '🚿'; out.title = '🚿 필터 교체'; out.lines = ['교체할 필터를 찾지 못했어요']; return out; }
+      saveUndo(diffSnapshot(beforeF, snapshotKeys()), '‘' + changedF[0].name + '’ 필터 교체일', { byGamja: true, kind: 'edit' });
+      reloadAll();
+      out.ok = true; out.undo = true; out.icon = '🚿'; out.title = '🚿 필터 교체일을 맞췄어요';
+      out.lines = changedF.map(function (c) {
+        var nxt = addIso(c.lastDate, c.cycleDays);
+        return '‘' + c.name + '’ 최근 교체일 → ' + c.lastDate + ' · 다음 교체 ' + nxt + ' (' + ddayTxt(diffDays(nxt)) + ')';
+      });
+      out.message = '🚿 ' + changedF.map(function (c) { return '‘' + c.name + '’'; }).join(', ') + ' 교체일을 ' + isoF + '(으)로 맞췄어요';
+      toast(out.message, function () { undoLast(); reloadAll(); });
+      return out;
+    }
+    if (k === 'fixed-add') {
+      var beforeFa = snapshotKeys();
+      var fplist = readPrefix('fplan_').map(function (e) { return { key: e.key, obj: e.obj }; }).filter(function (x) { return x.obj && !x.obj.deleted; });
+      var exf = fplist.filter(function (x) { return normKey(x.obj.title) === normKey(intent.title); })[0];
+      var fid = exf ? (exf.obj.id || exf.key) : ('fplan_' + Math.random().toString(36).slice(2, 8));
+      var fkey = exf ? exf.key : fid;
+      var fobj = exf ? exf.obj : { id: fid };
+      fobj.title = intent.title; fobj.amount = intent.amount;
+      if (intent.day) fobj.day = intent.day;
+      fobj.category = intent.category || fobj.category || '고정비';
+      fobj.active = true; fobj.updatedAt = todayIso();
+      try { LS.setItem(fkey, JSON.stringify(fobj)); } catch (e) {}
+      saveUndo(diffSnapshot(beforeFa, snapshotKeys()), '‘' + intent.title + '’ 고정비 등록', { byGamja: true, kind: 'save' });
+      reloadAll();
+      out.ok = true; out.undo = true; out.icon = '🔁'; out.title = '🔁 고정비에 넣었어요';
+      out.lines = ['‘' + intent.title + '’ ' + won(intent.amount) + (intent.day ? ' · 매달 ' + intent.day : '') + ' · ' + (intent.category || '고정비'), '이번 달 낼 고정비 목록에 바로 보여요.'];
+      out.message = '🔁 ‘' + intent.title + '’ ' + won(intent.amount) + '을(를) 고정비에 넣었어요';
+      toast(out.message, function () { undoLast(); reloadAll(); });
+      return out;
+    }
     if (k === 'answer') {
       out.ok = true; out.icon = intent.icon || '🐱'; out.title = intent.title || ''; out.lines = intent.lines || []; out.focus = intent.focus || null;
       if (intent.focus && intent.focus.tab) out.tab = intent.focus.tab;
@@ -2404,6 +3002,11 @@
     }
     if (!(intent.items || []).length && intent.missing) {
       out.ok = false; out.title = '🗑️ 기록 삭제';
+      if (!intent.cand && intent.dateIso) {
+        out.message = dateLabelOf(intent.dateIso) + '에는 지출 기록이 없어요';
+        out.lines = [out.message, '다른 날짜거나 가게 이름을 함께 말해 주세요.'];
+        return out;
+      }
       out.message = (intent.dateIso ? dateLabelOf(intent.dateIso) + ' 기록 중 ' : '') + '‘' + (intent.cand || '') + '’를 찾지 못했어요';
       out.lines = [out.message, '날짜나 가게 이름을 다시 확인해 주세요.'];
       return out;
@@ -2518,10 +3121,39 @@
     shareIntent: shareIntent,
     shareInfo: shareInfo,
     tryMoveDate: tryMoveDate,
+    parseExclusions: parseExclusions,
+    weekdayIso: weekdayIso,
+    weekendRange: weekendRange,
+    bareDayIso: bareDayIso,
+    cardMentionIn: cardMentionIn,
+    aliasRuleList: aliasRuleList,
+    saveAlias: saveAlias,
+    amountMathOf: amountMathOf,
+    tryFilterReplace: tryFilterReplace,
+    tryFixedAdd: tryFixedAdd,
+    tryStockAdjust: tryStockAdjust,
+    splitMultiCommand: splitMultiCommand,
+    otherTabQuery: otherTabQuery,
     compareQuery: compareQuery,
     fixedPlanQuery: fixedPlanQuery,
     assetSummary: assetSummary,
     matchFixedPlanTx: matchFixedPlanTx,
+    clarifyPick: function (idx) {
+      var p = null; try { p = window.__gamjaClarifyPending; } catch (e) {}
+      if (!p || !p.options || !p.options[idx]) return { ok: false, icon: '🤔', title: '선택한 항목이 없어요', lines: [], message: '' };
+      var opt = p.options[idx];
+      try { window.__gamjaClarifyPending = null; } catch (e2) {}
+      if (p.learn && p.learn.keyword && opt.value) saveAlias(p.learn.keyword, opt.value);
+      if (p.after === 'rerun' && p.then) return { __clarifyRerun: true, text: String(p.then) };
+      if (p.after === 'med-time' && opt.value) {
+        var med = loadMed().filter(function (m) { return m.id === opt.value || m.name === opt.value; })[0];
+        if (med) return execute({ kind: 'edit', target: 'med', item: med, field: 'times', value: p.value });
+      }
+      if (p.after === 'filter-reset' && opt.value) {
+        return execute({ kind: 'filter-reset', keys: [opt.value], iso: p.iso || todayIso() });
+      }
+      return { ok: false, icon: '🤔', title: '처리하지 못했어요', lines: [], message: '' };
+    },
     pickTx: function (idx) {
       var pi = null; try { pi = window.__gamjaPickPending; } catch (e) {}
       if (!pi || !pi.items || !pi.items[idx]) return { ok: false, icon: '🧐', title: '선택한 내역이 없어요', lines: [], message: '' };

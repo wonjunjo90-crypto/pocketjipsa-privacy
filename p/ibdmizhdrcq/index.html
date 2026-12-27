@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-wide data-active-hub="ledger">
+<html lang="ko" data-wide data-active-hub="ledger" style="background:#f4f7f4">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포켓집사">
 <meta name="format-detection" content="telephone=no">
-
 <title>포켓집사</title>
+<style id="initialGround">html,body{background-color:#F4F7F4;}</style>
 <style id="fontFaces">
   /* 번들 폰트 (www/fonts/ · WOFF2) — 독립 WebView에서도 외부 의존 없이 렌더 */
   @font-face { font-family: 'Pretendard'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts/PretendardVariable.woff2') format('woff2'); }
@@ -2643,9 +2643,9 @@
 .qr-act-btn:active{transform:translateY(3px);box-shadow:0 0.5px 0 #B9D3C7,inset 0 1px 0 #FFFFFF;}
 .qr-act-btn .uic-badge{width:18px!important;height:18px!important;}
 /* 🐱 오른쪽 아래 감자(포켓집사 비서) 플로팅 버튼 — 누르면 바로 듣고 도와줘요 */
-#pjsFabWrap{position:fixed;right:16px;bottom:calc(20px + max(24px, env(safe-area-inset-bottom, 24px)));width:56px;height:56px;z-index:1300;pointer-events:none;transition:opacity .2s ease, transform .2s ease;}
+#pjsFabWrap{position:fixed;right:16px;bottom:calc(20px + max(24px, env(safe-area-inset-bottom, 24px)));width:56px;height:56px;min-width:56px;max-width:56px;min-height:56px;max-height:56px;aspect-ratio:1/1;flex:0 0 56px;box-sizing:border-box;z-index:1300;pointer-events:none;transition:opacity .2s ease, transform .2s ease;}
 #pjsFabWrap.pjs-fab-hidden{opacity:0;transform:translateY(16px) scale(.86);pointer-events:none;}
-#pjsFabBtn{position:relative;width:56px;height:56px;border-radius:50%;border:0;padding:0;background:linear-gradient(160deg,#FFFDF6,#F4EAD3);cursor:pointer;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;justify-content:center;box-shadow:0 9px 18px -7px rgba(28,107,73,.55),0 3px 0 #1C6B49,0 0 0 2.5px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);transition:transform .16s ease, box-shadow .16s ease;}
+#pjsFabBtn{position:relative;width:56px;height:56px;min-width:56px;max-width:56px;min-height:56px;max-height:56px;aspect-ratio:1/1;flex:0 0 56px;box-sizing:border-box;border-radius:50%;border:0;padding:0;background:linear-gradient(160deg,#FFFDF6,#F4EAD3);cursor:pointer;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;justify-content:center;box-shadow:0 9px 18px -7px rgba(28,107,73,.55),0 3px 0 #1C6B49,0 0 0 2.5px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);transition:transform .16s ease, box-shadow .16s ease;}
 #pjsFabBtn:active{transform:translateY(2px) scale(.95);box-shadow:0 4px 10px -6px rgba(28,107,73,.55),0 1px 0 #1C6B49,0 0 0 2.5px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);}
 #pjsFabWrap.pjs-fab-dragging #pjsFabBtn{transform:scale(1.1);box-shadow:0 14px 26px -8px rgba(28,107,73,.7),0 3px 0 #1C6B49,0 0 0 2.5px #1C6B49;}
 #pjsFabWrap.open #pjsFabBtn{box-shadow:0 9px 18px -7px rgba(28,107,73,.55),0 3px 0 #1C6B49,0 0 0 3px #2E8B6E,0 0 0 6px rgba(46,139,110,.18),inset 0 2px 0 rgba(255,255,255,.9);}
@@ -2842,9 +2842,10 @@ body { overscroll-behavior-x: none; }
 }
 .hub-all-menu-btn {
   flex: 0 0 auto; appearance: none; height: 44px; padding: 0 12px; margin: 0;
-  border-radius: 999px; border: 1px solid var(--btn-edge); background: var(--btn-face); color: var(--ink);
-  font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
-  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-nav-bg); color: var(--quiet);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
+  font-family: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   box-shadow: var(--btn-key-shadow);
 }
 /* 🚫 길게 눌러 드래그해도 텍스트 선택 파란 핸들·복사/번역 팝업이 뜨지 않게 (안드로이드 WebView) */
@@ -3022,7 +3023,7 @@ body { overscroll-behavior-x: none; }
   <!-- ⚙️ 메뉴 편집 진입점은 ☰ 전체 시트 맨 아래 버튼(#hubAllMenuEditBtn) 1개만 — 상단 탭 바 중복 버튼 제거(2026-12-27). 설정 시트를 여는 숨김 트리거로만 남긴다 -->
   <button type="button" id="editHubNamesBtn" hidden aria-hidden="true" tabindex="-1" style="display:none !important;">⚙️ 메뉴 편집</button>
   <!-- ☰ 전체 — 오른쪽 끝 고정 (원준님 선택 2026-12-27). 시트 안 ✏️ 편집으로 순서·숨김·이름을 바로 편집 -->
-  <button type="button" id="hubAllMenuBtn" class="hub-all-menu-btn" aria-haspopup="dialog" aria-controls="hubAllMenuBackdrop" title="전체 메뉴 한눈에 보기">☰ 전체</button>
+  <button type="button" id="hubAllMenuBtn" class="hub-all-menu-btn" aria-haspopup="dialog" aria-controls="hubAllMenuBackdrop" title="전체 메뉴 한눈에 보기"><span data-uic="tool_menu" data-uic-size="20" aria-hidden="true"></span><span class="uic-tab-label">전체</span></button>
   </div>
   <div id="smartAlertPanel" style="display:none;margin-bottom:12px;"></div>
   <!-- 🎂 생일 당일 헤더 배너 (치즈 태비 생일 고양이와 함께 표시) -->
@@ -4196,16 +4197,16 @@ body { overscroll-behavior-x: none; }
 
   <div class="hub-view" id="hubAsset">
     <div class="card" id="assetLockScreen" style="display:none;text-align:center;padding:28px 18px;">
-      <div style="font-size:32px;margin-bottom:6px;">🔒</div>
+      <div id="assetPinIcon" style="margin-bottom:8px;display:flex;justify-content:center;" aria-hidden="true"><span data-uic="tool_lock" data-uic-size="44"></span></div>
       <h3 style="margin:0 0 4px;font-size:17px;" id="assetPinTitle">자산·주식 탭 잠금</h3>
-      <div style="font-size:12.5px;color:var(--quiet);margin-bottom:14px;" id="assetPinSub">숫자 6자리를 입력하면 바로 열려요.</div>
+      <div style="font-size:12.5px;color:var(--quiet);margin-bottom:14px;" id="assetPinSub">지문으로 풀거나 숫자 6자리를 입력해 주세요.</div>
       <div id="assetPinDots" style="display:flex;justify-content:center;gap:10px;margin-bottom:10px;">
         <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
         <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
       </div>
       <div id="assetUnlockErr" style="font-size:12px;color:var(--red);min-height:18px;margin-bottom:10px;"></div>
       <div id="assetLockBioWrap" style="display:none;max-width:250px;margin:0 auto 10px;">
-        <button type="button" class="btn-soft accent" id="assetLockBioBtn" style="width:100%;height:46px;font-size:13.5px;font-weight:800;">☝️ 지문·얼굴(생체인증)으로 풀기</button>
+        <button type="button" class="btn-soft accent" id="assetLockBioBtn" style="width:100%;height:46px;font-size:13.5px;font-weight:800;gap:6px;"><span data-uic="tool_fingerprint" data-uic-size="18" aria-hidden="true"></span><span>지문으로 풀기</span></button>
         <label id="assetLockBioAutoWrap" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px;font-size:11.5px;font-weight:700;color:var(--quiet);cursor:pointer;"><input type="checkbox" id="assetLockBioAutoChk" checked style="width:15px;height:15px;accent-color:#1C6B49;"> 탭 열 때 자동으로 생체인증 시도</label>
       </div>
       <div id="assetPinPad" style="max-width:250px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
@@ -5433,9 +5434,9 @@ body { overscroll-behavior-x: none; }
     <div class="gamja-result" id="gamjaResult" hidden></div>
     <div class="gamja-choice" id="gamjaChoice" hidden></div>
     <div class="gamja-row" id="gamjaRow">
+      <button type="button" class="gamja-mini" id="gamjaTalkBtn"><span class="mIco wc-chip" data-mico="tool_voice" data-mico-size="16" aria-hidden="true"></span>말하기</button>
       <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco wc-chip" data-mico="tool_camera" data-mico-size="16" aria-hidden="true"></span>사진·촬영</button>
       <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco wc-chip" data-mico="tool_edit" data-mico-size="16" aria-hidden="true"></span>직접 쓰기</button>
-      <button type="button" class="gamja-mini gamja-mini-x" id="gamjaCloseBtn2"><span class="mIco" aria-hidden="true">✕</span>닫기</button>
     </div>
   </div>
   <button type="button" id="pjsFabBtn" aria-label="감자 비서 열기 — 누르면 바로 말로 도와줘요" aria-expanded="false">
@@ -5583,6 +5584,7 @@ body { overscroll-behavior-x: none; }
         } catch (_) {}
       }
       localStorage.setItem('people_names', JSON.stringify(next));
+      try { syncInsOwnersOnPeopleRename({ [oldName]: nm }); } catch (_) {}
       if (selectedWho === oldName) selectedWho = nm;
       if (activeFilter === oldName) { activeFilter = nm; sessionStorage.setItem('ledger_filter', nm); }
       refreshPeopleUI();
@@ -16068,6 +16070,7 @@ body { overscroll-behavior-x: none; }
       if (renameMap[activeFilter]) { activeFilter = renameMap[activeFilter]; sessionStorage.setItem('ledger_filter', activeFilter); }
     }
     localStorage.setItem('people_names', JSON.stringify(next));
+    if (Object.keys(renameMap).length) { try { syncInsOwnersOnPeopleRename(renameMap); } catch (_) {} }
     initPeopleDraft();
     refreshPeopleUI();
     return true;
@@ -16404,7 +16407,7 @@ body { overscroll-behavior-x: none; }
     updatePinDots();
     if ($('assetUnlockErr')) $('assetUnlockErr').textContent = '';
     const titles = {
-      unlock: ['자산·주식 탭 잠금', '숫자 6자리를 입력하거나 ☝️ 생체인증으로 바로 열 수 있어요.'],
+      unlock: ['자산·주식 탭 잠금', '지문으로 풀거나 숫자 6자리를 입력해 주세요.'],
       set: ['숫자 6자리 비밀번호 설정', '사용할 숫자 6자리를 눌러 주세요.'],
       verify_change: ['현재 비밀번호 확인', '먼저 현재 숫자 6자리를 입력해 주세요.'],
       set_new: ['새 비밀번호 입력', '변경할 새 숫자 6자리를 입력해 주세요.'],
@@ -16417,6 +16420,7 @@ body { overscroll-behavior-x: none; }
     if ($('assetLockScreen')) $('assetLockScreen').style.display = 'block';
     if ($('assetUnlockedWrap')) $('assetUnlockedWrap').style.display = 'none';
     refreshAssetLockBio();
+    try { if (typeof syncPjsFab === 'function') syncPjsFab(); } catch (eLkS) {}
     if (mode === 'unlock' && assetBioAutoOn()) {
       const lk = window.WooriAppLock;
       let tryAuto = false;
@@ -16438,7 +16442,6 @@ body { overscroll-behavior-x: none; }
     try { bioOn = !!(lk && lk.isBioEnabled && lk.isBioEnabled()); } catch (e) {}
     if (bioOn || assetLockBioAvailable) {
       wrap.style.display = 'block';
-      if (btn) btn.textContent = '☝️ 지문·얼굴(생체인증)으로 풀기';
       return;
     }
     wrap.style.display = 'none';
@@ -16446,7 +16449,7 @@ body { overscroll-behavior-x: none; }
       const p = lk && typeof lk.biometricAvailable === 'function' ? lk.biometricAvailable() : false;
       Promise.resolve(p).then((av) => {
         assetLockBioAvailable = !!av;
-        if (assetLockBioAvailable) { wrap.style.display = 'block'; if (btn) btn.textContent = '☝️ 지문·얼굴(생체인증)으로 풀기'; }
+        if (assetLockBioAvailable) { wrap.style.display = 'block'; }
       }).catch(() => {});
     } catch (e2) {}
   }
@@ -16466,7 +16469,7 @@ body { overscroll-behavior-x: none; }
         if ($('assetUnlockErr')) $('assetUnlockErr').textContent = '';
         renderAssetHub();
         try { if (window.WooriSpotlightTour && typeof window.WooriSpotlightTour.onTabShown === 'function') window.WooriSpotlightTour.onTabShown('asset'); } catch (e) {}
-        try { pocketBackShowToast('☝️ 생체인증으로 자산·주식 탭 잠금을 풀었어요'); } catch (e2) {}
+        try { pocketBackShowToast('지문으로 자산·주식 탭 잠금을 풀었어요'); } catch (e2) {}
         return true;
       }
       if (!auto && $('assetUnlockErr')) $('assetUnlockErr').textContent = '생체인증을 하지 못했어요. 숫자 6자리를 입력해 주세요.';
@@ -16503,6 +16506,7 @@ body { overscroll-behavior-x: none; }
     }
     if ($('assetLockScreen')) $('assetLockScreen').style.display = 'none';
     if ($('assetUnlockedWrap')) $('assetUnlockedWrap').style.display = 'block';
+    try { if (typeof syncPjsFab === 'function') syncPjsFab(); } catch (eLkU) {}
     if ($('assetLockCfgBtn')) {
       $('assetLockCfgBtn').textContent = localStorage.getItem('asset_lock_hash') ? '🔒 잠금중' : '🔓 잠금설정';
     }
@@ -17941,20 +17945,68 @@ body { overscroll-behavior-x: none; }
     return arr.sort((a, b) => (a.owner || '').localeCompare(b.owner || '') || (Number(b.premium) || 0) - (Number(a.premium) || 0));
   }
 
-  // 🛡️ 보험 피보험자 목록 — 가계부와 따로 관리하는 독립 목록(ins_owners). 없으면 기록·기본 구성원에서 첫 목록을 만든다.
+  // 🛡️ 보험 피보험자 목록 — 가계부와 따로 관리하는 목록(ins_owners).
+  //   저장된 목록이 기본값(사용자 1·사용자 2)뿐이거나 비어 있으면 실제 보험 기록(owner)과 가계부 구성원(getPeople)에 맞춰 자동 연동한다 (2026-12-27).
+  function insPlaceholderOwner(v) { return !v || /^사용자\s*\d+$/.test(String(v).trim()); }
   function getInsOwners() {
+    let clean = [];
     try {
       const raw = JSON.parse(localStorage.getItem('ins_owners') || 'null');
-      if (Array.isArray(raw)) {
-        const clean = [];
-        raw.forEach(x => { const v = String(x == null ? '' : x).trim(); if (v && v !== '공통' && clean.indexOf(v) < 0) clean.push(v); });
-        if (clean.length >= 1) return clean;
-      }
+      if (Array.isArray(raw)) raw.forEach(x => { const v = String(x == null ? '' : x).trim(); if (v && v !== '공통' && clean.indexOf(v) < 0) clean.push(v); });
     } catch {}
-    const arr = [];
-    loadInsPolicies().forEach(p => { const o = String(p.owner || '').trim(); if (o && o !== '공통' && arr.indexOf(o) < 0) arr.push(o); });
-    getPeople().forEach(n => { const o = String(n || '').trim(); if (o && o !== '공통' && arr.indexOf(o) < 0) arr.push(o); });
-    return arr.length ? arr : DEFAULT_PEOPLE.slice();
+    const real = [];
+    loadInsPolicies().forEach(p => { const o = String(p.owner || '').trim(); if (o && o !== '공통' && real.indexOf(o) < 0) real.push(o); });
+    const people = (typeof getPeople === 'function' ? getPeople() : []).map(n => String(n || '').trim()).filter(n => n && n !== '공통');
+    const hasReal = clean.some(v => !insPlaceholderOwner(v));
+    if (!hasReal) {
+      // 기본값(사용자 1/2)만 있거나 비었음 → 실제 이름으로 자동 연동 (전용판 구성원 원준·은희 등)
+      const auto = [];
+      real.forEach(o => { if (auto.indexOf(o) < 0) auto.push(o); });
+      people.forEach(o => { if (auto.indexOf(o) < 0) auto.push(o); });
+      if (auto.length) {
+        clean = auto;
+        try { localStorage.setItem('ins_owners', JSON.stringify(clean)); } catch {}
+        return clean;
+      }
+      return clean.length ? clean : DEFAULT_PEOPLE.slice();
+    }
+    // 저장 목록이 실제 이름이면 그대로 두되, 기록에만 있는 피보험자 이름은 뒤에 합쳐 보이게 한다
+    real.forEach(o => { if (clean.indexOf(o) < 0) clean.push(o); });
+    return clean;
+  }
+  /** 가계부 구성원 이름 변경 → 보험 피보험자 목록·보험 기록 owner도 함께 바꾼다 */
+  function syncInsOwnersOnPeopleRename(renameMap) {
+    if (!renameMap || !Object.keys(renameMap).length) return;
+    try {
+      let list = null;
+      try { list = JSON.parse(localStorage.getItem('ins_owners') || 'null'); } catch {}
+      if (Array.isArray(list)) {
+        let ch = false;
+        const next = [];
+        list.forEach(x => { const v = String(x == null ? '' : x).trim(); const nv = renameMap[v] || v; if (nv !== v) ch = true; if (nv && next.indexOf(nv) < 0) next.push(nv); });
+        if (ch) localStorage.setItem('ins_owners', JSON.stringify(next));
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('ins_') || k === 'ins_owners') continue;
+        try {
+          const o = JSON.parse(localStorage.getItem(k));
+          if (o && !Array.isArray(o) && o.owner && renameMap[o.owner]) { o.owner = renameMap[o.owner]; localStorage.setItem(k, JSON.stringify(o)); }
+        } catch (_) {}
+      }
+      if (typeof renderInsHub === 'function' && document.getElementById('insPolicyList')) renderInsHub();
+    } catch (_) {}
+  }
+  /** 피보험자 파스텔 벡터 아이콘 (👤·👨·👩·🏠·🐾 대체) */
+  function insOwnerChip(o, size) {
+    try {
+      const UC = window.WooriUiChips;
+      if (!UC || typeof UC.icon !== 'function') return '';
+      let key = 'tool_profile';
+      if (o === '반려동물' || o === '감자') key = 'pet_paw';
+      else if (o === '공통') key = 'tab_home';
+      return UC.icon(key, { size: size || 14 });
+    } catch (e) { return ''; }
   }
   function saveInsOwners(list) {
     const clean = [];
@@ -18013,9 +18065,9 @@ body { overscroll-behavior-x: none; }
       premium: 0, cycle: '월납', payInfo: '', startDate: '', endDate: '', renewDate: '',
       status: '유지중', summary: '', coverages: [], note: ''
     };
-    const insOwnerOpts = insOwners.map(o => ({ value: o, label: (o === P_A ? '👨 ' : (o === P_B ? '👩 ' : '👤 ')) + o }));
-    insOwnerOpts.push({ value: '공통', label: '🏠 공통' });
-    if (p.owner && !insOwnerOpts.some(o => o.value === p.owner)) insOwnerOpts.unshift({ value: p.owner, label: (p.owner === P_A ? '👨 ' : (p.owner === P_B ? '👩 ' : '👤 ')) + p.owner });
+    const insOwnerOpts = insOwners.map(o => ({ value: o, label: o }));
+    insOwnerOpts.push({ value: '공통', label: '공통' });
+    if (p.owner && !insOwnerOpts.some(o => o.value === p.owner)) insOwnerOpts.unshift({ value: p.owner, label: p.owner });
     openHubEditModal(existing ? '🛡️ 보험 정보 수정' : '🛡️ 새 보험 추가', [
       { key: 'owner', label: '피보험자', type: 'select', options: insOwnerOpts, value: p.owner || defOwner },
       { key: 'company', label: '보험사', value: p.company || '' },
@@ -18074,7 +18126,7 @@ body { overscroll-behavior-x: none; }
         const sum = list.reduce((s, x) => s + monthly(x), 0);
         const id = i === 0 ? 'insPersonASum' : (i === 1 ? 'insPersonBSum' : ('insPersonSum' + i));
         return `<div style="background:rgb(255 255 255 / .12);padding:10px 12px;border-radius:12px;">
-          <div style="font-size:11px;opacity:.82;">👤 ${esc(o)}</div>
+          <div style="font-size:11px;opacity:.82;display:flex;align-items:center;gap:4px;">${insOwnerChip(o, 14)}<span>${esc(o)}</span></div>
           <div style="font-size:15px;font-weight:800;margin-top:2px;" id="${id}">${fmt(sum)}원 (${list.length}건)</div>
         </div>`;
       }).join('');
@@ -18085,8 +18137,8 @@ body { overscroll-behavior-x: none; }
     if (filterEl) {
       filterEl.innerHTML =
         `<button type="button" class="chip${insOwnerFilter === 'all' ? ' active' : ''}" data-ins-filter="all">전체</button>` +
-        owners.map(o => `<span class="owner-chip-wrap"><button type="button" class="chip${insOwnerFilter === o ? ' active' : ''}" data-ins-filter="${esc(o)}" title="빠르게 두 번 탭하면 이름을 바꿀 수 있어요">${esc(o)}</button>${owners.length > 1 ? `<button type="button" class="owner-chip-x" data-ins-owner-del="${esc(o)}" title="피보험자 삭제" aria-label="${esc(o)} 삭제">×</button>` : ''}</span>`).join('') +
-        `<button type="button" class="chip${insOwnerFilter === '연납' ? ' active' : ''}" data-ins-filter="연납">🚗 연납</button>` +
+        owners.map(o => `<span class="owner-chip-wrap"><button type="button" class="chip${insOwnerFilter === o ? ' active' : ''}" data-ins-filter="${esc(o)}" title="빠르게 두 번 탭하면 이름을 바꿀 수 있어요">${insOwnerChip(o, 14)} ${esc(o)}</button>${owners.length > 1 ? `<button type="button" class="owner-chip-x" data-ins-owner-del="${esc(o)}" title="피보험자 삭제" aria-label="${esc(o)} 삭제">×</button>` : ''}</span>`).join('') +
+        `<button type="button" class="chip${insOwnerFilter === '연납' ? ' active' : ''}" data-ins-filter="연납">${insOwnerChip('car', 14)} 연납</button>` +
         `<button type="button" class="ghost-btn" id="insOwnerAddBtn" style="height:34px;padding:0 10px;border-radius:999px;font-size:12px;">+ 피보험자 추가</button>` +
         `<span style="font-size:10.5px;color:var(--quiet);width:100%;">이름 칩을 빠르게 두 번 탭하면 이름을 바꿀 수 있어요 · ×로 삭제해도 기록은 보존돼요</span>`;
       filterEl.querySelectorAll('.chip[data-ins-filter]').forEach(btn => {
@@ -18111,10 +18163,11 @@ body { overscroll-behavior-x: none; }
       return;
     }
 
-    const insOwnerBadge = (p) => p.owner === '공통' || !p.owner
-      ? '🏠 공통'
-      : (p.owner === P_B && P_B !== P_A ? '👩 ' + p.owner : (p.owner === P_A ? '👨 ' + p.owner : '👤 ' + p.owner));
-    const insOwnerIcon = (o) => o === '반려동물' || o === '감자' ? '🐾' : (o === P_A ? '👨' : (o === P_B && P_B !== P_A ? '👩' : (o === '공통' ? '🏠' : '👤')));
+    const insOwnerBadge = (p) => {
+      const o = (p.owner === '공통' || !p.owner) ? '공통' : p.owner;
+      return insOwnerChip(o, 14) + ' ' + esc(o);
+    };
+    const insOwnerIcon = (o) => insOwnerChip(o, 14);
 
     const renderOneInsCard = (p, opts = {}) => {
       const accKey = 'ins:' + p.id;
@@ -21936,6 +21989,13 @@ body { overscroll-behavior-x: none; }
         return true;
       }
       if (document.querySelector('.sheet-backdrop.open, [id$="Backdrop"].open, #spotlightOverlay.open, #quickRecordOverlay.open, #voiceInputBar.vi-show, dialog[open], #aiCommandConfirm')) return true;
+      // 🔒 잠금 화면(자산·주식 탭 잠금 · 앱 잠금)이 떠 있으면 감자 버튼을 숨겨 숫자 키패드 4·5를 가리지 않는다 (2026-12-27)
+      try {
+        const als2 = document.getElementById('assetLockScreen');
+        if (als2 && als2.style.display !== 'none' && als2.getClientRects().length > 0) return true;
+        const appLk2 = document.getElementById('appLockScreen');
+        if (appLk2 && appLk2.classList.contains('open')) return true;
+      } catch (eLk0) {}
     } catch (e) {}
     return false;
   }
@@ -22207,6 +22267,15 @@ body { overscroll-behavior-x: none; }
       const key = String(c.key || '');
       const nativeQr = document.documentElement.classList.contains('qr-native');
       if (key === 'dismiss') { clearResult(); setHead('감자', '알겠어요, 그대로 둘게요'); return; }
+      if (key.indexOf('clarify:') === 0) {
+        try {
+          const idx = Number(key.slice(8));
+          const r4 = (window.WooriGamjaBrain && WooriGamjaBrain.clarifyPick) ? WooriGamjaBrain.clarifyPick(idx) : null;
+          if (r4 && r4.__clarifyRerun) { clearResult(); handleVoiceText(r4.text); return; }
+          if (r4) { showResult(r4); refreshBrief(); }
+        } catch (eCl) {}
+        return;
+      }
       if (key === 'share-create') return doShareCreate();
       if (key === 'share-copy') {
         const code = (res && res.code) || (window.WooriGamjaBrain && WooriGamjaBrain.shareInfo ? WooriGamjaBrain.shareInfo().code : '');
@@ -22283,8 +22352,8 @@ body { overscroll-behavior-x: none; }
     function placeGamjaBubble() {
       if (!bubble || !wrap) return;
       const r = wrap.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      const vh = Math.max(160, document.documentElement.clientHeight || window.innerHeight || 800);
+      const vw = Math.max(120, document.documentElement.clientWidth || window.innerWidth || 360);
       const down = (r.top + r.height / 2) < vh * 0.48;
       wrap.classList.toggle('fab-bubble-down', down);
       const topLimit = safeInsetPx('top', 28) + 12;
@@ -22302,6 +22371,24 @@ body { overscroll-behavior-x: none; }
       const maxH = Math.max(120, Math.min(Math.round(vh * 0.72), Math.floor(avail)));
       bubble.style.maxHeight = maxH + 'px';
       bubble.style.overflowY = 'auto';
+    }
+    /** 허브(메인 화면)가 실제로 그려질 때까지 기다렸다가 콜백 — 콜드 스타트 시 감자 말풍선이 빈 배경 위에 먼저 뜨지 않게 (2026-12-27) */
+    function hubReadyEnough() {
+      try {
+        const v = document.querySelector('.hub-view.active');
+        const w = document.querySelector('.wrap');
+        if (!v || !w) return false;
+        const r = w.getBoundingClientRect();
+        return r.width > 40 && r.height > 40;
+      } catch (e) { return false; }
+    }
+    function whenHubReady(cb, tries) {
+      tries = tries || 0;
+      if ((document.readyState !== 'loading' && hubReadyEnough()) || tries > 80) {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(cb, 30); }); });
+        return;
+      }
+      setTimeout(function () { whenHubReady(cb, tries + 1); }, 40);
     }
     function openBubble(opts) {
       opts = opts || {};
@@ -22351,6 +22438,27 @@ body { overscroll-behavior-x: none; }
       let intent = null;
       try { intent = window.WooriGamjaBrain ? WooriGamjaBrain.interpret(text) : null; } catch (e) {}
       if (intent && intent.kind && intent.kind !== 'none') {
+        if (intent.kind === 'multi') {
+          // 🔀 한 문장 복합 명령 — 질문 부분은 말풍선에 바로 답하고, 기록 부분은 받아 적기 미리보기로 확인 후 저장
+          let qRes = null;
+          try {
+            const qi = window.WooriGamjaBrain.interpret(intent.queryText, { skipMulti: true });
+            if (qi && qi.kind && qi.kind !== 'none') qRes = window.WooriGamjaBrain.execute(qi);
+          } catch (eMu1) {}
+          const qLine = qRes ? (String(qRes.title || '').replace(/\s+/g, ' ').trim() + (qRes.lines && qRes.lines.length ? ' — ' + String(qRes.lines[0]).replace(/\s+/g, ' ').trim() : '')) : '';
+          if (qRes) { showResult(qRes); refreshBrief(); }
+          try {
+            if (window.WooriQuickRecord && WooriQuickRecord.presentActions) {
+              WooriQuickRecord.presentActions(intent.actions, { text: intent.recordText || text, source: 'free', summary: '🐱 기록 ' + intent.actions.length + '건을 준비했어요 · ' + (qLine ? ('질문 답: ' + qLine) : '확인 후 저장해 주세요') });
+            } else if (window.WooriQuickRecord && WooriQuickRecord.runText) WooriQuickRecord.runText(text);
+          } catch (eMu2) {}
+          return;
+        }
+        if (intent.kind === 'fallback-ai') {
+          const resF = (window.WooriGamjaBrain && WooriGamjaBrain.execute) ? WooriGamjaBrain.execute(intent) : null;
+          if (resF) { showResult(resF); refreshBrief(); }
+          return;
+        }
         if (intent.kind === 'actions') {
           closeBubble(false, true);
           try {
@@ -22586,7 +22694,7 @@ body { overscroll-behavior-x: none; }
 
     /* ----- 버튼 ----- */
     if ($('gamjaCloseBtn')) $('gamjaCloseBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} closeBubble(); };
-    if ($('gamjaCloseBtn2')) $('gamjaCloseBtn2').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} closeBubble(); };
+    if ($('gamjaTalkBtn')) $('gamjaTalkBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; startListening(); };
     if ($('gamjaHelpBtn')) $('gamjaHelpBtn').onclick = (e) => {
       try { e.stopPropagation(); } catch (e0) {}
       if (guideEl) guideEl.hidden = !guideEl.hidden;
@@ -22601,21 +22709,39 @@ body { overscroll-behavior-x: none; }
     // 🐱 감자 버튼 — 짧게 탭 = 말풍선 열고 바로 듣기 시작 · 길게 눌러(드래그) = 끌어서 옮기기(위치 저장)
     const FAB_SIZE = 56;
     let fabDragging = false, fabMoved = false, fabHoldTimer = null, fabStart = null, fabSuppressClick = false;
+    function fabViewport() {
+      const de = document.documentElement;
+      const vw = Math.max(120, (de && de.clientWidth) || window.innerWidth || 360);
+      const vh = Math.max(160, (de && de.clientHeight) || window.innerHeight || 640);
+      return { vw: vw, vh: vh };
+    }
     function setFabPos(x, y) {
-      const maxX = Math.max(4, window.innerWidth - FAB_SIZE - 4), maxY = Math.max(4, window.innerHeight - FAB_SIZE - 4);
+      const vp = fabViewport(); const vw = vp.vw, vh = vp.vh;
+      const maxX = Math.max(4, vw - FAB_SIZE - 4), maxY = Math.max(4, vh - FAB_SIZE - 4);
       // 🚫 위로는 상태바(safe-area-inset-top)+56px · 상단 탭 줄 아래까지만 — 상태바·탭 줄 위로 감자가 넘어가지 않게
       let minTop = safeInsetPx('top', 28) + 56;
       try { const tw = document.querySelector('.hub-tabs-wrap'); const tb = tw ? tw.getBoundingClientRect().bottom : 0; if (tb > 0 && tb + 4 > minTop) minTop = tb + 4; } catch (eTb) {}
       minTop = Math.min(minTop, maxY);
+      if (!isFinite(x)) x = maxX; if (!isFinite(y)) y = maxY;
       x = Math.max(4, Math.min(maxX, x)); y = Math.max(minTop, Math.min(maxY, y));
+      // 🔒 찌그러짐 방지 — 위치 클램프 중에도 56×56 고정 크기를 다시 못 박는다 (2026-12-27)
+      wrap.style.width = '56px'; wrap.style.height = '56px'; wrap.style.minWidth = '56px'; wrap.style.minHeight = '56px'; wrap.style.maxWidth = '56px'; wrap.style.maxHeight = '56px';
       wrap.style.left = Math.round(x) + 'px'; wrap.style.top = Math.round(y) + 'px'; wrap.style.right = 'auto'; wrap.style.bottom = 'auto';
-      wrap.classList.toggle('fab-left', x + FAB_SIZE / 2 < window.innerWidth / 2);
+      wrap.classList.toggle('fab-left', x + FAB_SIZE / 2 < vw / 2);
       try { placeGamjaBubble(); } catch (ePl2) {}
     }
-    function restoreFabPos() {
-      try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p && typeof p.x === 'number' && typeof p.y === 'number') setFabPos(p.x, p.y); } catch (e0) {}
+    function restoreFabPos(tries) {
+      tries = tries || 0;
+      try {
+        const vp = fabViewport();
+        if ((vp.vw < 120 || vp.vh < 160) && tries < 30) { setTimeout(() => restoreFabPos(tries + 1), 80); return; }
+        const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null');
+        if (p && typeof p.x === 'number' && typeof p.y === 'number' && isFinite(p.x) && isFinite(p.y)) setFabPos(p.x, p.y);
+      } catch (e0) {}
     }
     restoreFabPos();
+    window.addEventListener('load', () => { try { restoreFabPos(); } catch (eRf0) {} });
+    window.addEventListener('orientationchange', () => { try { setTimeout(function () { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else setFabPos(fabViewport().vw - FAB_SIZE - 16, fabViewport().vh - FAB_SIZE - 60); }, 120); } catch (eRf1) {} });
     window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else { wrap.style.left = ''; wrap.style.top = ''; wrap.style.right = ''; wrap.style.bottom = ''; } } catch (e1) {} try { placeGamjaBubble(); } catch (ePl3) {} });
     fab.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
@@ -22652,7 +22778,13 @@ body { overscroll-behavior-x: none; }
     fab.addEventListener('pointercancel', fabEnd);
     fab.addEventListener('click', (e) => {
       if (fabSuppressClick) { fabSuppressClick = false; return; }
-      if (wrap.classList.contains('open')) { closeBubble(); return; }
+      // 🎙️ 말풍선이 이미 열려 있고 듣는 중이 아니면(결과 화면 등) 닫지 않고 바로 다음 음성 듣기 시작 — 연속 말하기 (2026-12-27)
+      if (wrap.classList.contains('open')) {
+        if (listening) { closeBubble(); return; }
+        if (liveEl) liveEl.hidden = true;
+        startListening();
+        return;
+      }
       openBubble({ listen: true });
     });
     // 📌 상단바에 감자 꽂기 — 1탭 켜기(안드로이드 앱) / 웹·PWA는 설정 안내로 이동
@@ -22697,9 +22829,10 @@ body { overscroll-behavior-x: none; }
     }, 1200);
 
     window.WooriGamjaFab = {
+      syncVisibility: function () { try { syncPjsFab(); } catch (eSv) {} },
       open: function () { openBubble({ listen: true }); },
       // 🐱 상단바 퀵 바·홈 위젯 「🎙️ 말로 시키기」(openFromNative('voice')) → 빠른 기록 시트 없이 감자 말풍선에서 바로 듣는다
-      openVoiceFromNative: function () { openBubble({ listen: true }); },
+      openVoiceFromNative: function () { whenHubReady(function () { try { refreshBrief(); } catch (eRf) {} openBubble({ listen: true }); }); },
       openWithPhoto: function () { openBubble({ listen: false }); askPhoto(); },
       close: function (silent) { closeBubble(!!silent); },
       refresh: function () { refreshBrief(); },
@@ -24480,6 +24613,8 @@ body { overscroll-behavior-x: none; }
       renderSmartAlertPanel();
     },
     get people() { return getPeople(); },
+    syncInsOwnersOnPeopleRename: syncInsOwnersOnPeopleRename,
+    getInsOwners: getInsOwners,
     categories: CATEGORIES.map(c => c.name),
     methods: METHODS.map(m => m.name)
   };
