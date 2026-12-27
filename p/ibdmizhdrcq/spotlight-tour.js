@@ -29,6 +29,14 @@
   /* ---------------- 가계부 4단계 투어 ---------------- */
   var MAIN_STEPS = [
     {
+      key: 'tabby',
+      // 🐱 오른쪽 아래 감자(포켓집사 비서) 플로팅 버튼 — 누르면 바로 듣는 음성 우선 도우미
+      targets: ['#pjsFabBtn'],
+      fallback: ['#pjsFabWrap'],
+      title: '🐱 만능 비서 감자',
+      body: '<b>버튼을 누르고 편하게 말만 하세요!</b> 가계부·냉장고·약·일정 기록부터 수정, 질문까지 감자가 알아서 챙겨 드려요.'
+    },
+    {
       key: 'ai',
       targets: ['#openAiHeroBtn'],
       // 가계부 히어로의 [📸 AI 자동입력] 버튼(상단 탭에서는 AI 자동입력 버튼을 뺐다 · 2026-12-26)
@@ -594,8 +602,15 @@
   }
 
   /* ---------------- 단계 렌더 ---------------- */
+  function stepTargetsFab(step) {
+    var t = (step && step.targets) || [];
+    for (var i = 0; i < t.length; i++) { if (String(t[i]).indexOf('pjsFab') >= 0) return true; }
+    return false;
+  }
   function renderStep() {
     var step = steps[stepIdx];
+    // 🔦 이 단계가 감자 플로팅 버튼을 비추면 버튼이 투어 중에도 숨지 않고 빛나도록 표시
+    try { document.body.classList.toggle('spotlight-tour-fab', stepTargetsFab(step)); } catch (e0) {}
     var badge = $('spotlightTourStepBadge');
     var dots = $('spotlightTourDots');
     var title = $('spotlightTourTitle');
@@ -681,6 +696,7 @@
     var bd = $(BACKDROP_ID);
     if (bd) bd.classList.remove('open');
     document.body.classList.remove('spotlight-tour-open');
+    document.body.classList.remove('spotlight-tour-fab');
     window.removeEventListener('resize', onViewportChange);
     window.removeEventListener('scroll', onViewportChange, true);
     if (rafPending) { cancelAnimationFrame(rafPending); rafPending = 0; }
@@ -812,7 +828,9 @@
     maybeAutoStart: maybeAutoStart,
     onTabShown: onTabShown,
     isOpen: function () { return isOpen; },
+    isTargetingFab: function () { return isOpen && stepTargetsFab(steps[stepIdx]); },
     currentStep: function () { return stepIdx; },
+    currentKey: function () { return (steps[stepIdx] && steps[stepIdx].key) || ''; },
     activeTab: function () { return activeTab; },
     isTabTourDone: isTabTourDone,
     activeTabKey: activeTabKey,

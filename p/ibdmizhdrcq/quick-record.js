@@ -237,7 +237,7 @@
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '' };
+    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '', answer: null };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -268,11 +268,54 @@
     }
   }
 
-  /** 상단 알림 1줄 퀵 바 알약 → openFromNative('line' | 'ai' | 'voice') */
+  /** 상단 알림 1줄 퀵 바 알약 → openFromNative('line' | 'ai' | 'voice') · 위젯 「🎙️ 말로 시키기」도 여기로(voice) */
   function openFromNative(start) {
     var s = (typeof start === 'string' && start) ? start : ((start && start.start) || 'line');
+    if (s === 'gamja') { try { if (window.WooriGamjaFab && WooriGamjaFab.open) { WooriGamjaFab.open(); return true; } } catch (eG) {} s = 'voice'; }
     if (s !== 'ai' && s !== 'voice') s = 'line';
     open({ native: true, start: s });
+    return true;
+  }
+
+  /** 🐱 감자 두뇌가 만든 항목(복합 문장 포함)을 미리보기로 바로 열기 — 확인 후 [기록하기]로 저장 */
+  function presentActions(actions, opts) {
+    opts = opts || {};
+    ensureDom();
+    if (!QR) resetState();
+    var ov = $(OVERLAY_ID);
+    ov.classList.add('open');
+    document.documentElement.classList.remove('qr-native');
+    nativeOpening = false;
+    sessionStart = 'line';
+    setMode('text');
+    seq++;
+    QR.state = 'preview';
+    QR.source = opts.source || 'free';
+    QR.summary = opts.summary || '';
+    QR.text = String(opts.text || '');
+    QR.recordText = QR.text;
+    QR.actions = Array.isArray(actions) ? actions : [];
+    QR.unchecked = {}; QR._previewActsRef = null;
+    QR.error = ''; QR.questions = []; QR.answers = []; QR.pendingActions = null;
+    QR.commandResult = null; QR.answer = null;
+    try { if ($('qrText')) $('qrText').value = QR.text; } catch (e) {}
+    render();
+    return true;
+  }
+
+  /** 🐱 감자 말풍선·상단바·위젯에서 받아쓴 문장을 그대로 빠른 기록 파이프라인으로 넘긴다 (0원 → AI 폴백) */
+  function runText(text) {
+    ensureDom();
+    if (!QR || QR.state === 'saved') resetState();
+    var ov = $(OVERLAY_ID);
+    ov.classList.add('open');
+    document.documentElement.classList.remove('qr-native');
+    nativeOpening = false;
+    sessionStart = 'line';
+    setMode('text');
+    try { if ($('qrText')) $('qrText').value = String(text == null ? '' : text); } catch (e) {}
+    if (QR) QR.text = String(text == null ? '' : text);
+    analyzeNow();
     return true;
   }
 
@@ -401,8 +444,63 @@
     analyzeText(txt, skipCommand);
   }
 
+  /** 🐱 감자 두뇌 (0원 로컬) — 조회·길잡이·수정·삭제·복합·되돌리기·사진·유통기한 */
+  function gamjaTry(txt) {
+    if (!txt || !window.WooriGamjaBrain) return false;
+    var gInt = null;
+    try { gInt = window.WooriGamjaBrain.interpret(txt); } catch (eG) { gInt = null; }
+    if (!gInt || !gInt.kind || gInt.kind === 'none') return false;
+    if (gInt.kind === 'actions') {
+      seq++;
+      QR.state = 'preview'; QR.source = 'free';
+      QR.summary = '🐱 감자가 0원으로 나눠 적었어요 — 확인 후 저장해 주세요';
+      QR.actions = gInt.actions || []; QR.unchecked = {}; QR._previewActsRef = null;
+      QR.error = ''; QR.questions = []; QR.commandResult = null; QR.answer = null;
+      render();
+      return true;
+    }
+    var res = null;
+    try { res = window.WooriGamjaBrain.execute(gInt); } catch (eX) { res = null; }
+    if (!res) return false;
+    if (res.needsPhotoChoice || gInt.kind === 'photo') {
+      seq++;
+      QR.state = 'photo_choice'; QR.source = 'free';
+      QR.error = ''; QR.actions = []; QR.questions = [];
+      QR.summary = '📷 사진 촬영이나 캡처 이미지가 필요해 보여요! 어떻게 올릴까요?';
+      render();
+      return true;
+    }
+    if (res.needsContextChoice || gInt.kind === 'context-ask') {
+      seq++;
+      QR.state = 'context_ask'; QR.source = 'free';
+      QR.contextAsk = { name: (res.stateName || gInt.name || ''), text: gInt.text || txt };
+      QR.error = ''; QR.actions = []; QR.questions = [];
+      QR.summary = '🐾 ‘' + QR.contextAsk.name + '’ — 반려동물일까요, 식재료일까요?';
+      render();
+      return true;
+    }
+    seq++;
+    QR.error = ''; QR.actions = []; QR.questions = []; QR.unchecked = {};
+    if (gInt.kind === 'answer' || gInt.kind === 'guide') {
+      QR.state = 'answer'; QR.source = 'free';
+      QR.answer = { icon: res.icon || '🐱', title: res.title || '', lines: res.lines || [] };
+      render();
+      if (res.tab && window.WooriAppHooks && WooriAppHooks.switchHub) { try { WooriAppHooks.switchHub(res.tab); } catch (eSw) {} }
+      if (res.focusSel) setTimeout(function () { try { var el = document.querySelector(res.focusSel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } catch (eF) {} }, 120);
+      return true;
+    }
+    QR.state = 'command_done'; QR.source = 'free';
+    QR.commandResult = { id: gInt.kind, icon: res.icon || '✨', label: res.title || '', message: res.message || ((res.lines || []).join(' · ')), learned: false, undoable: !!(res.undo || res.undoable), tab: res.tab || (gInt.kind === 'expiry' ? 'fridge' : 'ledger') };
+    QR.summary = (gInt.kind === 'undo' || gInt.kind === 'edit' || gInt.kind === 'delete' || gInt.kind === 'expiry') ? '' : (QR.summary || '');
+    render();
+    try { if (window.WooriGamjaFab && WooriGamjaFab.refresh) WooriGamjaFab.refresh(); } catch (eR) {}
+    return true;
+  }
+
   /** 🗣️ 말로 앱 기능 명령 + 0원 로컬 파서 → (전용판) 이해 못 하거나 복합 문장이면 자동 AI 전환 */
   function analyzeText(txt, skipCommand) {
+    // 🐱 감자 두뇌 (0원 로컬) — 어느 탭에서 불러도 조회·수정·삭제·이동·복합·되돌리기·사진·유통기한을 먼저 처리
+    if (!skipCommand && txt) { try { if (gamjaTry(txt)) return; } catch (eGamja) {} }
     // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 버튼 확인 팝업
     if (!skipCommand && txt && window.WooriAppCommands) {
       var cmdRes = null;
@@ -936,7 +1034,7 @@
     var html = '';
     hint.textContent = '';
     if (QR.state === 'typing') {
-      hint.textContent = '짧게 입력을 멈추면 바로 인식해요 · 단순 가계부 한 줄은 0원(로컬), 사진·복합 문장만 AI로 읽어요.';
+      hint.textContent = '🐱 감자에게 말하듯 적어 주세요 — “스타벅스 4,500원 롯데카드” · “이번 달 식비 얼마 썼어?” · “영수증 찍을래”';
     } else if (QR.state === 'loading') {
       html = '<div class="qr-hint" style="font-size:13px;font-weight:700;"><span class="qr-spin"></span> ' + esc(QR.loadingText || '인식하는 중…') + '</div>';
     } else if (QR.state === 'preview') {
@@ -1014,8 +1112,14 @@
     } else if (QR.state === 'error') {
       html = '<div class="qr-error" id="qrError">' + esc(QR.error || '인식에 실패했어요.') + '</div>';
     } else if (QR.state === 'saved') {
+      var UCi = window.WooriUiChips || {};
+      var icS = function (key) { return (typeof UCi.icon === 'function' && (!UCi.has || UCi.has(key))) ? UCi.icon(key, { size: 18 }) : ''; };
       html = '<div class="qr-ok" id="qrSaved">✅ ' + esc(String((QR.saved && QR.saved.length) || 0)) + '개 항목을 포켓집사에 기록했어요.</div>' +
-        '<div class="qr-lines">' + (QR.saved || []).map(function (s) { return '<div class="qr-line"><span class="qr-ico">✅</span><span>' + esc(s) + '</span></div>'; }).join('') + '</div>';
+        '<div class="qr-lines">' + (QR.saved || []).map(function (s) { return '<div class="qr-line"><span class="qr-ico">✅</span><span>' + esc(s) + '</span></div>'; }).join('') + '</div>' +
+        '<div class="qr-act-row" id="qrSavedActRow">' +
+          '<button type="button" class="qr-act-btn" id="qrUndoBtn">' + icS('tool_undo') + '<span>취소</span></button>' +
+          '<button type="button" class="qr-act-btn" id="qrEditBtn">' + icS('tool_edit') + '<span>수정</span></button>' +
+        '</div>';
     } else if (QR.state === 'command_confirm') {
       html = '<div class="qr-result" id="qrCommandConfirm">' +
         '<div class="qr-result-head"><span id="qrCommandConfirmTitle">혹시 이 기능을 실행할까요?</span><span class="qr-badge">확인</span></div>' +
@@ -1025,6 +1129,33 @@
         }).join('') +
         '<button type="button" class="btn-soft" id="qrCommandCancel" style="height:40px;font-size:13px;">취소</button>' +
       '</div>';
+    } else if (QR.state === 'answer') {
+      var an = QR.answer || {};
+      html = '<div class="qr-result" id="qrAnswerCard">' +
+        '<div class="qr-result-head"><span id="qrAnswerTitle">' + esc((an.icon || '🐱') + ' ' + (an.title || '')) + '</span><span class="qr-badge free">0원 로컬</span></div>' +
+        '<div class="qr-lines" id="qrAnswerLines">' + (an.lines || []).map(function (l) {
+          return '<div class="qr-line"><span class="qr-line-text">' + esc(l) + '</span></div>';
+        }).join('') + '</div>' +
+      '</div>';
+    } else if (QR.state === 'photo_choice') {
+      html = '<div class="qr-result" id="qrPhotoChoice">' +
+        '<div class="qr-result-head"><span id="qrPhotoChoiceTitle">📷 사진 촬영이나 캡처 이미지가 필요해 보여요!</span><span class="qr-badge free">감자 확인</span></div>' +
+        '<div class="qr-hint" id="qrPhotoChoiceLead">어떻게 올릴까요?</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' +
+          '<button type="button" class="btn-primary" id="qrPhotoCamBtn" style="height:48px;font-size:12.5px;font-weight:800;padding:0 4px;">📸 카메라로 바로 찍기</button>' +
+          '<button type="button" class="btn-soft accent" id="qrPhotoGalBtn" style="height:48px;font-size:12.5px;font-weight:800;padding:0 4px;">🖼️ 캡처·앨범에서 고르기</button>' +
+        '</div>' +
+      '</div>';
+    } else if (QR.state === 'context_ask') {
+      var ca = QR.contextAsk || {};
+      html = '<div class="qr-result" id="qrContextAsk">' +
+        '<div class="qr-result-head"><span id="qrContextAskTitle">🐾 ‘' + esc(ca.name || '') + '’ — 어느 쪽인가요?</span><span class="qr-badge free">감자 확인</span></div>' +
+        '<div class="qr-hint">고른 대로 기억해 두고 다음부터는 문맥으로 알아들어요. (내 기기에만 저장)</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' +
+          '<button type="button" class="btn-primary" id="qrCtxPetBtn" style="height:48px;font-size:12.5px;font-weight:800;padding:0 4px;">🐾 반려동물</button>' +
+          '<button type="button" class="btn-soft accent" id="qrCtxFoodBtn" style="height:48px;font-size:12.5px;font-weight:800;padding:0 4px;">🥬 식재료</button>' +
+        '</div>' +
+      '</div>';
     } else if (QR.state === 'command_done') {
       var cr = QR.commandResult || {};
       html = '<div class="qr-result" id="qrCommandCard">' +
@@ -1032,11 +1163,12 @@
         '<div class="qr-lines"><div class="qr-line"><span class="qr-ico" aria-hidden="true">' + esc(cr.icon || '✨') + '</span><span id="qrCommandLabel">' + esc(cr.label || '') + '</span></div></div>' +
         (cr.message ? '<div class="qr-hint" id="qrCommandMsg">' + esc(cr.message) + '</div>' : '') +
         (QR.summary ? '<div class="qr-hint" id="qrCommandNote">' + esc(QR.summary) + '</div>' : '') +
+        (cr.undoable ? '<div class="qr-act-row" id="qrCmdActRow"><button type="button" class="qr-act-btn" id="qrUndoBtn">' + (function () { try { var U = window.WooriUiChips; return (U && U.icon && U.has('tool_undo')) ? U.icon('tool_undo', { size: 18 }) : ''; } catch (e) { return ''; } })() + '<span>취소</span></button><button type="button" class="qr-act-btn" id="qrEditBtn">' + (function () { try { var U = window.WooriUiChips; return (U && U.icon && U.has('tool_edit')) ? U.icon('tool_edit', { size: 18 }) : ''; } catch (e) { return ''; } })() + '<span>수정</span></button></div>' : '') +
       '</div>';
     } else if (QR.state === 'idle') {
       hint.textContent = (sessionStart === 'ai')
-        ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 AI가 자동으로 읽어요. 한 줄로 적어도 AI가 정리해요.'
-        : '💬 "스타벅스 4,500원 롯데카드" 같은 한 줄은 0원으로 바로 인식 · 사진·복합 문장(냉장고+약+가계부)은 AI로 인식해요.';
+        ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 감자가 자동으로 읽어요. 한 줄로 적어도 돼요.'
+        : '🐱 감자에게 말하듯 적어 주세요 — “스타벅스 4,500원 롯데카드” · “우유 냉장고 넣어 줘” · “이번 달 식비 얼마야?”';
     }
     body.innerHTML = html;
     // 버튼 상태
@@ -1093,6 +1225,36 @@
     });
     var cmdCancel = $('qrCommandCancel');
     if (cmdCancel) cmdCancel.onclick = function () { QR.state = 'idle'; QR.actions = []; QR.commandCandidates = null; QR.commandResult = null; render(); };
+    var qUndo = $('qrUndoBtn'); if (qUndo) qUndo.onclick = function () {
+      try {
+        var ur = (window.WooriGamjaBrain && WooriGamjaBrain.undoLast) ? WooriGamjaBrain.undoLast() : { ok: false, message: '되돌릴 작업이 없어요' };
+        if (typeof toast === 'function') toast((ur && ur.message) || '↩️ 되돌렸어요');
+        if (QR) { QR.state = 'command_done'; QR.commandResult = { icon: '↩️', label: '되돌렸어요', message: (ur && ur.message) || '', undoable: false }; QR.actions = []; render(); }
+        reloadApp();
+        try { if (window.WooriGamjaFab && WooriGamjaFab.refresh) WooriGamjaFab.refresh(); } catch (eU1) {}
+      } catch (eU0) {}
+    };
+    var qEdit = $('qrEditBtn'); if (qEdit) qEdit.onclick = function () {
+      try {
+        var tb = (QR && QR.tab) || 'ledger';
+        close();
+        if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub(tb);
+        if (typeof toast === 'function') toast('✏️ 수정할 항목을 눌러 고쳐 주세요');
+      } catch (eE0) {}
+    };
+    var pCam = $('qrPhotoCamBtn'); if (pCam) pCam.onclick = function () { try { var i = $('gamjaCameraInput'); if (i) i.click(); } catch (e) {} };
+    var pGal = $('qrPhotoGalBtn'); if (pGal) pGal.onclick = function () { try { var i = $('gamjaGalleryInput'); if (i) i.click(); } catch (e) {} };
+    var cPet = $('qrCtxPetBtn'), cFood = $('qrCtxFoodBtn');
+    function pickCtx(route) {
+      var ca = (QR && QR.contextAsk) || {};
+      try { if (window.WooriGamjaBrain && WooriGamjaBrain.savePetRoute) WooriGamjaBrain.savePetRoute(ca.name, route); } catch (e) {}
+      QR.contextAsk = null; QR.state = 'typing';
+      try { if ($('qrText')) $('qrText').value = ca.text || ''; } catch (e2) {}
+      QR.text = ca.text || '';
+      analyzeNow();
+    }
+    if (cPet) cPet.onclick = function () { pickCtx('pet'); };
+    if (cFood) cFood.onclick = function () { pickCtx('fridge'); };
   }
 
   function save() {
@@ -1110,11 +1272,15 @@
       acts.forEach(function (a) { if (a && a.kind === 'fridge_item' && a.data && !a.data.photo) { a.data.photo = QR.thumb; a.data.photoShow = 'photo'; } });
     }
     var saved = [];
+    var undoSnap = (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.snapshotKeys === 'function') ? window.WooriGamjaBrain.snapshotKeys() : null;
+    var approval = [];
     try {
       for (var i = 0; i < picked.length; i++) {
         var a = picked[i].a;
         if (typeof internals.applyOne !== 'function') throw new Error('적용 모듈을 불러오지 못했어요.');
         var r = internals.applyOne(a, 'qr' + picked[i].i);
+        if (a && a.kind === 'fridge_item' && a.data) approval.push(a.data);
+        if (a && a.kind === 'tx' && r && typeof r === 'object') approval.push('__tx__');
         // 🧾 사진으로 읽은 지출에는 올린 영수증·캡처 사진을 지출 ID와 연결
         if (a && a.kind === 'tx' && r && typeof r === 'object' && window.WooriReceipts && QR.image) {
           try { var rcKey = window.WooriReceipts.keyOf(r); if (rcKey) window.WooriReceipts.attach(rcKey, QR.image); } catch (eRc) {}
@@ -1139,10 +1305,31 @@
       }
       QR.saved = saved;
       QR.state = 'saved';
+      QR.tab = (function () { try { var m = (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.kindToTab) || {}; for (var qi = 0; qi < acts.length; qi++) { var tb = m[acts[qi].kind]; if (tb && tb !== 'ledger') return tb; } } catch (eQt) {} return 'ledger'; })();
       QR.actions = [];
       render();
       reloadApp();
-      if (ruleAppliedLines.length) toast(ruleAppliedLines[0]);
+      // ↩️ 감자가 실행한 직후 토스트에 [↩️ 되돌리기] — 저장 전후 스냅샷 차이를 원복한다
+      try {
+        if (undoSnap && window.WooriGamjaBrain && typeof window.WooriGamjaBrain.finishUndo === 'function') {
+          window.WooriGamjaBrain.finishUndo(undoSnap, (acts[0] && acts[0].title) || '기록', { byGamja: acts.length > 1, kind: 'save' });
+        }
+      } catch (eUn) {}
+      // 🧾 냉장고 품목이 방금 일괄 등록되고 유통기한이 비어 있으면 감자가 먼저 말을 건다
+      try {
+        var fridgeNew = approval.filter(function (x) { return x && typeof x === 'object' && x.name && !x.expiry && !(x.zone === 'storage' || x.loc === 'room_temp'); });
+        if (fridgeNew.length && window.WooriGamjaFab && typeof window.WooriGamjaFab.onFridgeSaved === 'function') {
+          setTimeout(function () { try { window.WooriGamjaFab.onFridgeSaved(fridgeNew); } catch (eFs) {} }, 400);
+        }
+      } catch (eFridgeAsk) {}
+      // 🙈 숨겨 둔 탭에 기록했으면 「다시 보이게 할까요?」 바로 묻기
+      try { if (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.offerForKinds) setTimeout(function () { WooriGamjaUnhideOffer.offerForKinds(acts.map(function (x) { return x.kind; })); }, 500); } catch (eUo) {}
+      var hasUndoRec = !!(window.WooriGamjaBrain && WooriGamjaBrain.getUndo && WooriGamjaBrain.getUndo());
+      if (hasUndoRec && window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') {
+        window.WooriAppHooks.undoToast(ruleAppliedLines.length ? ruleAppliedLines[0] : ('✅ ' + saved.length + '개 항목을 기록했어요'), function () {
+          try { var ur = WooriGamjaBrain.undoLast(); toast((ur && ur.message) || '↩️ 되돌렸어요'); try { if (window.WooriGamjaFab && WooriGamjaFab.refresh) WooriGamjaFab.refresh(); } catch (e3) {} } catch (e2) {}
+        }, 9000, '↩️ 되돌리기');
+      } else if (ruleAppliedLines.length) toast(ruleAppliedLines[0]);
       else toast('✅ ' + saved.length + '개 항목을 기록했어요');
     } catch (err) {
       QR.state = 'error';
@@ -1224,9 +1411,30 @@
     return Promise.resolve(null);
   }
 
+  /* ---------------- 📌🐱 상단 알림바 퀵 바 1탭 켜기 (감자 가이드 «1탭 켜기» 버튼·말로 제어 공용) ---------------- */
+  window.WooriQuickBar = {
+    isNative: function () { return !!nativePlugin(); },
+    /** 안드로이드 앱: 상단 알림 퀵 바를 1탭으로 켜고 상태를 돌려준다. 웹·PWA: 설정만 열어 주고 null */
+    start: function () {
+      if (!nativePlugin()) return Promise.resolve(null);
+      return callNative('setEnabled', { enabled: true }).then(function (res) {
+        try { if (res && typeof res.enabled === 'boolean') setQuickBarEnabled(res.enabled); } catch (e) {}
+        var out = (res && typeof res.enabled === 'boolean') ? res : { enabled: true };
+        try { localStorage.setItem('pocket_quickbar_setting', out.enabled ? '1' : '0'); } catch (e2) {}
+        return out;
+      }).catch(function () { return null; });
+    },
+    getEnabled: function () {
+      if (!nativePlugin()) return Promise.resolve({ enabled: false });
+      return callNative('getEnabled', {}).catch(function () { return { enabled: false }; });
+    }
+  };
+
   window.WooriQuickRecord = {
     open: open,
     openFromNative: openFromNative,
+    presentActions: presentActions,
+    runText: runText,
     close: close,
     isOpen: isOpen,
     state: function () { return QR; },

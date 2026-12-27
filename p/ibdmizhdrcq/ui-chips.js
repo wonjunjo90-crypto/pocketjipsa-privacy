@@ -113,6 +113,10 @@
     tool_fixed:   ['slate',  '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 15l2 2 4-4"/>'],
     tool_save:    ['green',  '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/>'],
     tool_ai_bolt: ['amber',  '<path d="M13 3L5 13h6l-1 8 8-11h-6z"/>']
+    ,tool_undo:    ['teal',   '<path d="M9 6L4 11l5 5"/><path d="M4 11h9.5a5.5 5.5 0 0 1 0 11H10"/>'],
+    tool_edit:    ['sky',    '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M4 20l.8-4"/>'],
+    tool_today:   ['green',  '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14.5h2v2H9z"/>'],
+    tool_clock:   ['slate',  '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
   };
 
   function escAttr(s) {

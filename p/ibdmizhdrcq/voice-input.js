@@ -478,7 +478,7 @@
       if (!el || el.nodeType !== 1) return false;
       var tag = el.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
-      if (el.hasAttribute('data-vi-ready') || el.hasAttribute('data-vi-skip')) return false;
+      if (el.hasAttribute('data-vi-ready') || el.hasAttribute('data-vi-skip') || el.hasAttribute('data-gamja-voice')) return false;
       if (el.closest && el.closest('[data-vi-wrap]')) return false;
       if (el.closest && el.closest(SKIP_CONTAINER_SEL)) return false;
       if (el.disabled || el.readOnly || el.hidden) return false;
@@ -743,6 +743,11 @@
   }
 
   function showBar(mode, target) {
+    // 🐱 감자 음성 우선 창(#gamjaVoiceSink)으로 듣는 중이면 기본 음성 바 대신 감자 말풍선이 상태·자막을 보여 준다
+    if (target && target.getAttribute && target.getAttribute('data-gamja-voice') === '1') {
+      try { if (window.WooriGamjaVoice && typeof window.WooriGamjaVoice.onLive === 'function') window.WooriGamjaVoice.onLive('', 'listening'); } catch (eG0) {}
+      return;
+    }
     var bar = ensureBar();
     setBarHint(target);
     updateBar(listeningText(target, ''));
@@ -777,6 +782,7 @@
 
   /** listeningText(...) 전체 문구를 상태 줄 + 실시간 큰 자막으로 나눠 보여 준다 (textContent 에 둘 다 들어간다) */
   function updateBar(txt) {
+    try { if (active && active.target && active.target.getAttribute && active.target.getAttribute('data-gamja-voice') === '1' && window.WooriGamjaVoice && typeof window.WooriGamjaVoice.onLive === 'function') window.WooriGamjaVoice.onLive(String(txt == null ? '' : txt), 'listening'); } catch (eGl) {}
     var s = String(txt == null ? '' : txt);
     var m = /^(.*?…)\s*(?:“([\s\S]*)”)?\s*$/.exec(s);
     if (m) { updateBarFull(m[1], m[2] || ''); return; }
@@ -798,6 +804,9 @@
       if (el && isNumericField(el)) return '예: “이만원” · “삼성전자 60만 원 3개월 할부”';
       var id = el && el.id ? String(el.id) : '';
       // 🎙️✨ 말로 자동 기록(#qrText) · AI 입력창(#aiNoteInput) — 기록·할부·말로 기능 실행까지 한 줄 예시
+      if (el && el.getAttribute && el.getAttribute('data-gamja-voice') === '1') {
+        return '예: “이번 달 식비 얼마 썼어?” · “영수증 찍을래” · “방금 적은 스타벅스 지워 줘”';
+      }
       if (id === 'qrText' || id === 'aiNoteInput' || (el && el.hasAttribute && el.hasAttribute('data-vi-force'))) {
         return '예: “스타벅스 4,500원 롯데카드” · “이마트 장보기 32,000원 체크카드” · “위 바 꺼 줘”';
       }
@@ -903,6 +912,138 @@
       if (native) startNative(el, btn, native); else startWeb(el, btn);
     }
     toast('🔄 다시 말해 주세요');
+  }
+
+  /* ============================================================
+   * 🗣️ 문맥 기반 동음이의어 자동 판별 (2026-12-27)
+   * ------------------------------------------------------------
+   * 발음이 같거나 비슷한 말을 앞뒤 문맥으로 바로잡는다.
+   *   · 모래 ↔ 모레 (고양이·화장실·사료·만원 → 모래 / 까지·유통기한·예약 → 모레)
+   *   · 내일 ↔ 네일 (아트·젤·손톱·샵 → 네일 / 까지·만기·일정 → 내일)
+   *   · 식구/시쿠 → 식후 (30분·복용·약·알·아침·점심·저녁 문맥)
+   *   · 결재 → 결제 · 주요 → 주유 · 배탈 → 배달 · 사울/나을 → 사흘/나흘
+   *   · 한 날/두 할/세 할 → 한 알/두 알/세 알 (약 문맥) · 일 시불→일시불 · 할 부→할부 · 이 체→이체
+   *   · 붙어야 하는 낱말 정규화 (대 파→대파 · 두 부→두부 · 엔진 오일→엔진오일 …)
+   *   · 감자(반려동물 ↔ 식재료)를 가리는 문맥은 gamjaContext()로 알려 준다.
+   * ============================================================ */
+  var HP_DATE_CTX = /(까지|유통\s*기한|소비\s*기한|만기|예약|병원|일정|오전|오후|아침|점심|저녁|내일|모레|약속|출발|도착|전까지|안에|날짜|일자)/;
+  var HP_CARE_CTX = /(고양이|냥이|집사|화장실|화장터|벤토|참숯|두부\s*모래|사료|포대|kg|키로|봉지|봉|사다|구매|샀|만원|원|결제|카드)/;
+  var HP_NAIL_CTX = /(아트|샵|젤|손톱|미용|네일)/;
+  var HP_USAGE_CTX = /(30\s*분|즉시|복용|약|알|정|캡슐|아침|점심|저녁|식전|공복|취침)/;
+  var HP_PAY_CTX = /(카드|페이|현금|이체|할부|승인|결제|금액|만원|원)/;
+  var HP_FUEL_CTX = /(리터|L|휘발유|경유|주유소|만땅|기름|차|차량|만원|원)/;
+  var HP_DELIV_CTX = /(음식|치킨|피자|앱|요기요|배민|쿠팡이츠|배달|배달비|배달료|만원|원)/;
+  var HP_MED_CTX = /(약|영양제|알약|캡슐|복용|식후|식전|공복|비타민|유산균|엽산|오메가)/;
+  function hpCtx(t, idx, len) { return t.slice(Math.max(0, idx - 14), idx) + ' ' + t.slice(idx + len, idx + len + 14); }
+  function resolveContextualHomophones(raw) {
+    var t = String(raw == null ? '' : raw);
+    if (!t) return '';
+    try {
+      // 1) 모래 ↔ 모레
+      t = t.replace(/모래/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_DATE_CTX.test(c) && !/(고양이|냥이|화장실|사료|벤토)/.test(c)) return '모레'; return m; });
+      t = t.replace(/모레/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_CARE_CTX.test(c) && !/(까지|기한|만기|예약|일정)/.test(c)) return '모래'; return m; });
+      // 2) 내일 ↔ 네일
+      t = t.replace(/네일/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_DATE_CTX.test(c) && !HP_NAIL_CTX.test(c)) return '내일'; return m; });
+      t = t.replace(/내일/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_NAIL_CTX.test(c) && !/(까지|기한|만기|예약|일정)/.test(c)) return '네일'; return m; });
+      // 3) 식구/시쿠 → 식후 (약 문맥)
+      t = t.replace(/(?:식구|시쿠)/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_USAGE_CTX.test(c) || HP_MED_CTX.test(c)) return '식후'; return m; });
+      // 4) 결재 → 결제 (결제 문맥)
+      t = t.replace(/결재/g, function (m, idx) { var c = hpCtx(t, idx, m.length); return HP_PAY_CTX.test(c + ' ' + t) && /(카드|페이|현금|이체|할부|승인|만원|원|금액)/.test(t) ? '결제' : m; });
+      // 5) 주요 → 주유 (주유 문맥)
+      t = t.replace(/주요/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_FUEL_CTX.test(c) && /(리터|L|휘발유|경유|주유소|만땅|기름|차|차량)/.test(t)) return '주유'; return m; });
+      // 6) 배탈 → 배달 (음식·배달 문맥)
+      t = t.replace(/배탈/g, function (m, idx) { var c = hpCtx(t, idx, m.length); if (HP_DELIV_CTX.test(c) && /(음식|치킨|피자|앱|요기요|배민|쿠팡이츠|배달|비|료)/.test(t)) return '배달'; return m; });
+      // 7) 사울 → 사흘 · 나을 → 나흘
+      t = t.replace(/사울/g, function (m, idx) { var c = hpCtx(t, idx, m.length); return /(뒤|후|까지|만|유통기한|정도|쯤|안에|날)/.test(c) ? '사흘' : m; });
+      t = t.replace(/나을/g, function (m, idx) { var c = hpCtx(t, idx, m.length); return /(뒤|후|까지|만|유통기한|정도|쯤|안에|날)/.test(c) ? '나흘' : m; });
+      // 8) 한 날/두 할/세 할 → 한 알/두 알/세 알 (약 문맥)
+      if (HP_MED_CTX.test(t) || HP_USAGE_CTX.test(t)) {
+        t = t.replace(/(한|두|세|네|다섯)\s*(날|할)(?=$|\s|[^가-힣])/g, '$1 알');
+      }
+      // 9) 떨어진 낱말 붙이기
+      t = t.replace(/일\s*시\s*불/g, '일시불').replace(/(?<![가-힣])할\s+부(?![가-힣])/g, '할부').replace(/(?<![가-힣])이\s+체(?![가-힣])/g, '이체');
+      // 10) 자주 붙는 띄어쓰기 오인식 정규화
+      t = t.replace(/(?<![가-힣])대\s+파(?![가-힣])/g, '대파').replace(/(?<![가-힣])양\s+파(?![가-힣])/g, '양파')
+        .replace(/(?<![가-힣])두\s+부(?=$|\s|[^가-힣])/g, function (m, idx) { var c = hpCtx(t, idx, m.length); return /(냉장|냉동|상온|박스|모|개|유통|찌개|조림|요리)/.test(c) || !/부분|부|번/.test(t.slice(idx + m.length, idx + m.length + 2)) ? '두부' : m; })
+        .replace(/(?<![가-힣])계\s+란(?![가-힣])/g, '계란').replace(/(?<![가-힣])감기\s+약(?![가-힣])/g, '감기약')
+        .replace(/(?<![가-힣])엔진\s+오일(?![가-힣])/g, '엔진오일').replace(/(?<![가-힣])와\s+이퍼(?![가-힣])/g, '와이퍼')
+        .replace(/(?<![가-힣])관\s+리비(?![가-힣])/g, '관리비').replace(/(?<![가-힣])보\s+증금(?![가-힣])/g, '보증금');
+      t = t.replace(/\s+/g, ' ').trim();
+    } catch (e) {}
+    return t;
+  }
+  /** 🐾 앱에 현재 등록된 반려동물 이름 목록 (pet_profile) */
+  function petNamesRegistered() {
+    var out = [];
+    try {
+      var o = JSON.parse(localStorage.getItem('pet_profile') || 'null');
+      if (o && o.name && String(o.name).trim() && String(o.name).trim() !== '우리 아이') out.push(String(o.name).trim());
+      var extra = JSON.parse(localStorage.getItem('pet_names_extra') || 'null');
+      if (Array.isArray(extra)) extra.forEach(function (n) { if (n && out.indexOf(String(n)) < 0) out.push(String(n)); });
+    } catch (e) {}
+    return out;
+  }
+  /** 🧠 「반려동물 ↔ 식재료」 선택 학습 규칙 (ai_rule_ · field: context_route) */
+  function learnedContextRoute(text) {
+    try {
+      var t = String(text || '');
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('ai_rule_') !== 0) continue;
+        var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { o = null; }
+        if (!o || o.field !== 'context_route' || !o.keyword || !o.result) continue;
+        if (t.indexOf(String(o.keyword)) >= 0) return String(o.result);
+      }
+    } catch (e2) {}
+    return '';
+  }
+  var HP_PET_CTX = /(접종|백신|심장사상충|구충제|사료|모래|간식|병원|미용|목욕|발톱|케어|배변|산책|동물병원|펫|예방)/;
+  var HP_FOOD_CTX = /(냉장|냉동|상온|유통\s*기한|소비\s*기한|박스|봉지|봉|팩|요리|볶음|국|장보기|채소|찌개|조림|반찬|식재료|\d+\s*모|\d+\s*kg|한\s*모)/;
+  /** 🐱🐾 반려동물 이름과 식재료 이름이 겹칠 때 문맥으로 가린다
+   *    · pet / fridge / ambiguous(1탭 선택 필요)
+   *    · 등록된 반려동물 이름(pet_profile.name) 실시간 사용 + 사용자가 고른 규칙(context_route) 우선 */
+  function gamjaContext(text) {
+    var t = String(text || '');
+    if (!t) return '';
+    var names = petNamesRegistered();
+    // 🐾 반려동물 탭에 등록된 펫 이름이 없으면(0마리) 묻지 않고 바로 식재료로 처리한다
+    if (!names.length) return '';
+    var hasPetName = false;
+    for (var i = 0; i < names.length; i++) { if (names[i] && t.indexOf(names[i]) >= 0) { hasPetName = true; break; } }
+    if (!hasPetName) return '';
+    var learned = learnedContextRoute(t);
+    if (learned === 'pet' || learned === 'fridge') return learned;
+    var pet = HP_PET_CTX.test(t), food = HP_FOOD_CTX.test(t);
+    if (pet && !food) return 'pet';
+    if (food && !pet) return 'fridge';
+    if (pet && food) return 'ambiguous';
+    // 뚜렷한 문맥도 없고 배우지도 않았으면 1탭 선택으로 물어본다
+    return 'ambiguous';
+  }
+  /** 🐾🆚🥬 1탭 선택에서 고른 결과를 내 기기 학습 규칙(context_route)으로 저장 — 공동 사전에는 올리지 않는다 */
+  function saveContextRoute(name, route) {
+    var nm = String(name || '').trim(); var r = (route === 'pet') ? 'pet' : 'fridge';
+    if (!nm) return false;
+    try {
+      if (window.WooriAILearningRules && typeof window.WooriAILearningRules.applyCommands === 'function') {
+        var res = window.WooriAILearningRules.applyCommands([{ action: 'upsert', field: 'context_route', keyword: nm, result: r }]);
+        return !!(res && res.length);
+      }
+    } catch (e) {}
+    return false;
+  }
+  /** 후보 점수 보정 — 문맥과 어긋나는 동음이의어에 감점 */
+  function homophoneContextScore(raw) {
+    var t = String(raw || ''); var s = 0;
+    if (/모레/.test(t) && HP_CARE_CTX.test(t) && !/(까지|기한|만기|예약|일정)/.test(t)) s -= 18;
+    if (/모래/.test(t) && HP_DATE_CTX.test(t) && !/(고양이|냥이|화장실|사료|벤토)/.test(t)) s -= 18;
+    if (/내일/.test(t) && HP_NAIL_CTX.test(t)) s -= 18;
+    if (/네일/.test(t) && HP_DATE_CTX.test(t) && !HP_NAIL_CTX.test(t)) s -= 18;
+    if (/식구|시쿠/.test(t) && (HP_USAGE_CTX.test(t) || HP_MED_CTX.test(t))) s -= 12;
+    if (/결재/.test(t) && HP_PAY_CTX.test(t)) s -= 12;
+    if (/주요/.test(t) && HP_FUEL_CTX.test(t) && /(리터|L|휘발유|경유|주유소|만땅|기름|차|차량)/.test(t)) s -= 12;
+    if (/배탈/.test(t) && HP_DELIV_CTX.test(t)) s -= 12;
+    return s;
   }
 
   /* ---------------- 한국어 발음 · 금액 · 가맹점 오인식 교정 ---------------- */
@@ -1155,6 +1296,7 @@
         else if (procL.length >= 2 && w.indexOf(procL) >= 0) vocabScore = Math.max(vocabScore, 20);
       }
       score += vocabScore;
+      score += homophoneContextScore(raw);
       if (CAND_QTY_RE.test(proc)) score += (raw !== proc ? 25 : 12);
       if (CAND_LEFTOVER_QTY_RE.test(proc)) score -= 10;
       if (!best || score > best.score) best = { text: proc, raw: raw, score: score, index: i };
@@ -1280,6 +1422,8 @@
       else if (window.WooriFreeOCR && typeof window.WooriFreeOCR.normalizeDialect === 'function') t = window.WooriFreeOCR.normalizeDialect(t);
     } catch (eDial) {}
     if (!t) return '';
+    // 🗣️ 문맥 기반 동음이의어 자동 판별 (모래↔모레 · 식구→식후 · 결재→결제 · 주요→주유 …)
+    try { t = resolveContextualHomophones(t); } catch (eHp) {}
     try {
       // 🧠 우리집 말·글자 바꿈 학습 규칙 → 🎤 생활 단어 표기 보정 → 수량·단위 변환 (한 모 → 1모)
       t = applyVoiceReplaceRules(t);
@@ -1908,7 +2052,7 @@
   }
   function modalMicHint(modal) {
     var kind = getModalKind(modal);
-    if (kind === 'med') return '예: “비타민D 은희 평일 8시 30분 식후 1알” · “혈압약 원준 매일 아침 식후 1정”';
+    if (kind === 'med') return '예: “비타민D 은희 평일 8시 30분 식후 30분” · “혈압약 원준 매일 아침 식전 30분”';
     if (kind === 'fridgeAdd' || kind === 'fridgeEdit') return '예: “두부 1모 냉장 12월 30일까지” · “우유 2개 냉동실”';
     if (kind === 'pantry') return '예: “물티슈 3개 세탁실” · “세제 1통 팬트리 2단”';
     if (kind === 'tx') return '예: “스타벅스 4,500원 체크카드 #외식” · “아반떼 30,000,000원 60개월 할부”';
@@ -2219,7 +2363,7 @@
 
   /* ---------------- 약·영양제 ---------------- */
   var MED_HOUR_WORDS = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10, '열한': 11, '열두': 12, '스물한': 21, '스물두': 22, '스물세': 23 };
-  var MED_USAGE_WORDS = ['식후 즉시', '식후 바로', '식사 후 30분', '식후 30분', '식전 30분', '식사 후', '식사 전', '매 식후', '매식후', '식후', '식전', '공복', '취침 전', '취침전', '자기 전', '자기전', '잠자기 전', '기상 직후', '기상직후', '기상 후', '출근 전', '출근전', '아침저녁', '아침·저녁', '아침 저녁', '아침 점심 저녁'];
+  var MED_USAGE_WORDS = ['식사 후 30분', '식사 30분 후', '식사 후 1시간', '식사 직후', '식사직후', '식사 후 즉시', '식사 후 바로', '식후 30분 후', '식후 30분', '식후 1시간', '식후 즉시', '식후 즉각', '식후 바로', '식후 곧바로', '식전 30분', '식전 1시간', '식전 즉시', '식사 후', '식사 전', '매 식후', '매식후', '식후', '식전', '공복', '취침 전', '취침전', '자기 전', '자기전', '잠자기 전', '기상 직후', '기상직후', '기상 후', '출근 전', '출근전', '아침저녁', '아침·저녁', '아침 저녁', '아침 점심 저녁'];
   var MED_TOD_MAP = { '아침': '08:00', '점심': '12:00', '저녁': '19:00', '밤': '22:00', '오전': '09:00', '오후': '15:00', '새벽': '06:00' };
 
   function medOwnerAliases(ownerF) {
@@ -2313,7 +2457,18 @@
       if (hit) { viCut(state, hit.start, hit.end); viRouteSet(state, ownerF, hit.value, { from: 'owner' }); }
     }
     if (timesF) {
-      var tRes = viExtractMedTimes(state.remaining);
+      // 🛡️ 용법 낱말('식후 30분'·'식사 직후'·'공복'·'취침 전' …) 구간을 먼저 비워 두고 시간을 뽑는다
+      //    → '식후 30분'의 '30분'이 복용 시간에 절대 섞이지 않는다 (예: “평일 8시 30분 식후 30분” → 08:30 / 식후 30분)
+      var timesSrc = state.remaining;
+      if (noteF) {
+        var uPre = viExtractMedUsage(state.remaining);
+        if (uPre && uPre.spans && uPre.spans.length) {
+          var chArr = timesSrc.split('');
+          uPre.spans.forEach(function (sp) { for (var ci = sp[0]; ci < sp[1] && ci < chArr.length; ci++) chArr[ci] = ' '; });
+          timesSrc = chArr.join('');
+        }
+      }
+      var tRes = viExtractMedTimes(timesSrc);
       if (tRes && tRes.value) {
         viCutSpans(state, tRes.spans);
         viRouteSet(state, timesF, tRes.value, { from: 'times' });
@@ -3037,6 +3192,13 @@
   }
   function deliverSpeechResult(el, rawText) {
     var text = String(rawText == null ? '' : rawText);
+    // 🐱 감자 음성 우선 창 — 받아쓴 말을 감자 두뇌로 넘긴다 (입력칸에 쓰지 않음)
+    if (el && el.getAttribute && el.getAttribute('data-gamja-voice') === '1') {
+      try {
+        if (window.WooriGamjaVoice && typeof window.WooriGamjaVoice.onResult === 'function') return window.WooriGamjaVoice.onResult(text);
+      } catch (eGv) {}
+      return null;
+    }
     if (isModalMic(el)) {
       var modal = modalOfMic(el);
       if (modal) { try { return smartFillModalFields(modal, text); } catch (e) { toast('🎙️ 나누는 중 문제가 생겼어요. 다시 말해 주세요'); return null; } }
@@ -3092,7 +3254,12 @@
     onAskPick: viOnAskPick,
     detectMovedFills: viDetectMovedFills,
     extractMedTimes: viExtractMedTimes,
-    extractMedUsage: viExtractMedUsage
+    extractMedUsage: viExtractMedUsage,
+    resolveContextualHomophones: resolveContextualHomophones,
+    gamjaContext: gamjaContext,
+    petNamesRegistered: petNamesRegistered,
+    saveContextRoute: saveContextRoute,
+    homophoneContextScore: homophoneContextScore
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

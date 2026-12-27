@@ -16,6 +16,9 @@
   var CACHE_KEY = 'community_dict_cache';      // { ts, map: { keyword: category } }
   var QUEUE_KEY = 'community_dict_queue';      // [{ keyword, category, ts }]
   var LAST_PULL_KEY = 'community_dict_last_pull';
+  // 👎 오답 차감(하향 투표) 대기열 — 사용자가 공동 사전 추천을 다른 값으로 고치거나 되돌리면 그 표를 내린다
+  var DOWN_QUEUE_KEY = 'community_dict_down_queue';        // [{ keyword, category, ts }]
+  var FOOD_DOWN_QUEUE_KEY = 'community_dict_food_down_queue'; // [{ keyword, zone, ts }]
   // 🥬 식재료 보관 칸 공동 통계 (2026-12-27) — 품목명 → 보관 칸(슬롯 id) 익명 투표
   var FOOD_CACHE_KEY = 'community_dict_food_cache';    // { ts, map: { keyword: zone } }
   var FOOD_QUEUE_KEY = 'community_dict_food_queue';    // [{ keyword, zone, ts }]
@@ -36,6 +39,28 @@
   // 공과금·금융·통신 기관/상품 이름 — 개인의 납부·보험·예금 상황이 드러날 수 있어 제외 (예: 한국전력 · 국민건강보험 · 삼성화재 · 신한은행 · SKT)
   var UTILITY_FIN_RE = /(전력|전기|가스|수도|상수도|하수도|통신|휴대폰|인터넷|케이티|유플러스|은행|증권|캐피탈|저축은행|새마을금고|금고|신협|우체국|농협|축협|수협|보험|화재|해상|생명|연금|건강보험|국민건강|국세|지방세|재산세|자동차세|과태료|범칙금|벌금|학자금|등록금|대출|이자|원리금|할부|청구서|영수증)/;
   var BAD_NAME_RE = /(원준|은희|은히)/;         // 가족 이름(개인정보)이 상호에 섞인 경우 제외
+  /** 🔒 개인·반려동물 고유명사 목록 (앱에 등록된 반려동물 이름·가족 구성원 이름) — 공동 사전에 절대 올리지 않는다 */
+  function privateNameList() {
+    var out = [];
+    function add(v) { var s = String(v == null ? '' : v).trim(); if (s && s !== '우리 아이' && out.indexOf(s) < 0) out.push(s); }
+    try {
+      var pp = JSON.parse(lsGet('pet_profile') || 'null'); if (pp && pp.name) add(pp.name);
+      var px = JSON.parse(lsGet('pet_names_extra') || 'null'); if (Array.isArray(px)) px.forEach(add);
+      var pn = JSON.parse(lsGet('people_names') || 'null'); if (Array.isArray(pn)) pn.forEach(add);
+      var ppl = JSON.parse(lsGet('people') || 'null'); if (Array.isArray(ppl)) ppl.forEach(add);
+    } catch (e) {}
+    return out;
+  }
+  function isPrivateKeyword(k) {
+    var nk = String(k == null ? '' : k).toLowerCase().replace(/\s+/g, '');
+    if (!nk) return false;
+    var list = privateNameList();
+    for (var i = 0; i < list.length; i++) {
+      var nn = String(list[i]).toLowerCase().replace(/\s+/g, '');
+      if (nn.length >= 1 && nk.indexOf(nn) >= 0) return true;
+    }
+    return BAD_NAME_RE.test(nk);
+  }
   // 사람 이름 가능성 — '○○님·○○씨·○○고객·○○회원' 같은 호칭이 붙은 짧은 이름 제외 (예: 홍길동님)
   var PERSON_TITLE_RE = /^[가-힣]{2,4}\s*(?:님|씨|고객|회원|님께|님에게)$/;
   // 허용 문자: 한글·영문·공백·가운데점·괄호(주) 정도만
@@ -72,6 +97,7 @@
     if (TRANSACTION_WORD_RE.test(k)) return '';         // 거래·공과금 용어(개인 금융정보 맥락) 제외
     if (UTILITY_FIN_RE.test(k)) return '';              // 공과금·금융·통신 기관/상품 이름 제외
     if (BAD_NAME_RE.test(k)) return '';
+    if (isPrivateKeyword(k)) return '';                // 🔒 반려동물·가족 고유명사가 섞인 말은 공동 사전에 올리지 않는다
     if (PERSON_TITLE_RE.test(k)) return '';             // '○○님' 같은 사람 이름 호칭 제외
     // 짧은 한글 이름(사람 이름 가능성: 1~3자) 제외 — 띄어쓰기가 있어도 제외 (예: 김 철수)
     var hangul = (k.match(/[가-힣]/g) || []).length;
@@ -100,6 +126,7 @@
     if (TRANSACTION_WORD_RE.test(k)) return '';
     if (UTILITY_FIN_RE.test(k)) return '';
     if (BAD_NAME_RE.test(k)) return '';
+    if (isPrivateKeyword(k)) return '';                // 🔒 반려동물·가족 고유명사 차단
     if (PERSON_TITLE_RE.test(k)) return '';
     return k;
   }
@@ -252,6 +279,85 @@
     return true;
   }
 
+  /** 👎 익명 오답 차감 — 사용자가 공동 사전 추천과 다른 값으로 수정·되돌리면 그 카테고리 표를 내린다 (동의한 경우에만) */
+  function downvote(merchant, category) {
+    if (!isOptedIn()) return false;
+    var k = sanitizeMerchant(merchant);
+    var c = sanitizeCategory(category);
+    if (!k || !c) return false;
+    // 로컬 캐시에서도 그 추천을 지운다 (이 기기에서 다시 추천되지 않도록)
+    try {
+      var cache = readCache();
+      if (cache.map && cache.map[k] === c) { delete cache.map[k]; lsSet(CACHE_KEY, JSON.stringify(cache)); }
+    } catch (e) {}
+    try {
+      var q = JSON.parse(lsGet(DOWN_QUEUE_KEY) || '[]');
+      if (!Array.isArray(q)) q = [];
+      if (!q.some(function (x) { return x && x.keyword === k && x.category === c; })) q.push({ keyword: k, category: c, ts: Date.now() });
+      if (q.length > 50) q = q.slice(-50);
+      lsSet(DOWN_QUEUE_KEY, JSON.stringify(q));
+    } catch (e2) {}
+    flushDownQueue();
+    return true;
+  }
+  function flushDownQueue() {
+    var url = endpoint(); var key = anonKey();
+    if (!url || !key || !isOptedIn()) return Promise.resolve(false);
+    var q; try { q = JSON.parse(lsGet(DOWN_QUEUE_KEY) || '[]'); } catch (e) { q = []; }
+    if (!Array.isArray(q) || !q.length) return Promise.resolve(true);
+    var batch = q.slice(0, 20);
+    var sent = batch.map(function (x) { return { keyword: x.keyword, category: x.category }; });
+    try {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'apikey': key }, body: JSON.stringify({ op: 'downvote', items: sent }) })
+        .then(function (res) {
+          if (!res.ok) throw new Error('http ' + res.status);
+          var cur; try { cur = JSON.parse(lsGet(DOWN_QUEUE_KEY) || '[]'); } catch (e) { cur = []; }
+          var done = {}; sent.forEach(function (x) { done[x.keyword + '\u0000' + x.category] = 1; });
+          cur = (Array.isArray(cur) ? cur : []).filter(function (x) { return !(x && done[x.keyword + '\u0000' + x.category]); });
+          lsSet(DOWN_QUEUE_KEY, JSON.stringify(cur));
+          return true;
+        }).catch(function () { return false; });
+    } catch (e3) { return Promise.resolve(false); }
+  }
+  /** 👎 익명 식재료 보관 칸 오답 차감 */
+  function downvoteFoodZone(name, zone) {
+    if (!isOptedIn()) return false;
+    var k = sanitizeFoodKeyword(name); var z = sanitizeFoodZone(zone);
+    if (!k || !z) return false;
+    try {
+      var cache = readFoodCache();
+      if (cache.map && cache.map[k] === z) { delete cache.map[k]; lsSet(FOOD_CACHE_KEY, JSON.stringify(cache)); }
+    } catch (e) {}
+    try {
+      var q = JSON.parse(lsGet(FOOD_DOWN_QUEUE_KEY) || '[]');
+      if (!Array.isArray(q)) q = [];
+      if (!q.some(function (x) { return x && foodNorm(x.keyword) === foodNorm(k) && x.zone === z; })) q.push({ keyword: k, zone: z, ts: Date.now() });
+      if (q.length > 50) q = q.slice(-50);
+      lsSet(FOOD_DOWN_QUEUE_KEY, JSON.stringify(q));
+    } catch (e2) {}
+    flushFoodDownQueue();
+    return true;
+  }
+  function flushFoodDownQueue() {
+    var url = endpoint(); var key = anonKey();
+    if (!url || !key || !isOptedIn()) return Promise.resolve(false);
+    var q; try { q = JSON.parse(lsGet(FOOD_DOWN_QUEUE_KEY) || '[]'); } catch (e) { q = []; }
+    if (!Array.isArray(q) || !q.length) return Promise.resolve(true);
+    var batch = q.slice(0, 20);
+    var sent = batch.map(function (x) { return { keyword: x.keyword, zone: x.zone }; });
+    try {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'apikey': key }, body: JSON.stringify({ op: 'food_zone_downvote', items: sent }) })
+        .then(function (res) {
+          if (!res.ok) throw new Error('http ' + res.status);
+          var cur; try { cur = JSON.parse(lsGet(FOOD_DOWN_QUEUE_KEY) || '[]'); } catch (e) { cur = []; }
+          var done = {}; sent.forEach(function (x) { done[x.keyword + '\u0000' + x.zone] = 1; });
+          cur = (Array.isArray(cur) ? cur : []).filter(function (x) { return !(x && done[x.keyword + '\u0000' + x.zone]); });
+          lsSet(FOOD_DOWN_QUEUE_KEY, JSON.stringify(cur));
+          return true;
+        }).catch(function () { return false; });
+    } catch (e3) { return Promise.resolve(false); }
+  }
+
   function endpoint() {
     try {
       var cfg = window.APP_CONFIG || {};
@@ -326,6 +432,8 @@
       // 동의 철회: 대기열 폐기 (이미 캐시된 공개 사전은 로컬에 남겨 두되 조회에는 동의가 필요)
       lsSet(QUEUE_KEY, '[]');
       lsSet(FOOD_QUEUE_KEY, '[]');
+      lsSet(DOWN_QUEUE_KEY, '[]');
+      lsSet(FOOD_DOWN_QUEUE_KEY, '[]');
     }
     return val === '1';
   }
@@ -337,16 +445,22 @@
     sanitizeCategory: sanitizeCategory,
     lookup: lookup,
     contribute: contribute,
+    downvote: downvote,
+    flushDownQueue: flushDownQueue,
+    downvoteFoodZone: downvoteFoodZone,
+    flushFoodDownQueue: flushFoodDownQueue,
     refresh: refresh,
     flushQueue: flushQueue,
     sanitizeFoodKeyword: sanitizeFoodKeyword,
+    isPrivateKeyword: isPrivateKeyword,
+    privateNameList: privateNameList,
     sanitizeFoodZone: sanitizeFoodZone,
     lookupFoodZone: lookupFoodZone,
     contributeFoodZone: contributeFoodZone,
     flushFoodQueue: flushFoodQueue,
     refreshFoodZones: refreshFoodZones,
     FOOD_ZONES: FOOD_ZONES,
-    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY, LAST_PULL_KEY: LAST_PULL_KEY, FOOD_CACHE_KEY: FOOD_CACHE_KEY, FOOD_QUEUE_KEY: FOOD_QUEUE_KEY, FOOD_LAST_PULL_KEY: FOOD_LAST_PULL_KEY },
+    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY, LAST_PULL_KEY: LAST_PULL_KEY, FOOD_CACHE_KEY: FOOD_CACHE_KEY, FOOD_QUEUE_KEY: FOOD_QUEUE_KEY, FOOD_LAST_PULL_KEY: FOOD_LAST_PULL_KEY, DOWN_QUEUE_KEY: DOWN_QUEUE_KEY, FOOD_DOWN_QUEUE_KEY: FOOD_DOWN_QUEUE_KEY },
     _multiPurposeRe: MULTI_PURPOSE_RE
   };
 

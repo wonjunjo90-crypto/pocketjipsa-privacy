@@ -313,6 +313,7 @@
         return true;
       }
       var changed = false;
+      var remoteFills = [];   // 🧊 가족이 새로 채운 냉장고·팬트리 재료만 알림 후보 (가계부는 절대 알리지 않는다)
       suppress = true;
       try {
         for (var i = 0; i < rows.length; i++) {
@@ -329,6 +330,12 @@
           } else if (cur !== next) {
             lsSet(r.k, next);
             changed = true;
+            try {
+              if (cur === null && /^(custom_|item_|pantry_item_)/.test(r.k)) {
+                var fo = JSON.parse(next);
+                if (fo && !fo.deleted && fo.name) remoteFills.push({ name: String(fo.name).replace(/\s*\(\d+\/\d+\)\s*$/, '').trim(), where: r.k.indexOf('pantry_item_') === 0 ? 'pantry' : 'fridge' });
+              }
+            } catch (eFl) {}
           }
           meta[r.k] = rt;
           if (dirty[r.k] && dirty[r.k] <= rt) delete dirty[r.k];
@@ -340,6 +347,9 @@
       saveDirty();
       lsSet(LAST_PULL_KEY, msToIso(Date.now()));
       if (!pushing) setStatus('ok');
+      if (remoteFills.length) {
+        try { if (window.WooriGamjaFab && typeof WooriGamjaFab.familyFillNotice === 'function') WooriGamjaFab.familyFillNotice(remoteFills); } catch (eFn) {}
+      }
       if (changed) scheduleReload(false);
       return true;
     }).catch(function (err) {

@@ -1355,9 +1355,10 @@
       '      <div style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">카드 문자·카톡·페이 알림을 길게 눌러 <b>[공유] → 포켓집사</b>를 고르면 인식한 뒤 <b>“○○○ 12,500원, 가계부에 등록할까요?”</b> 확인 팝업이 떠요. <b>[등록]</b>을 누를 때만 저장돼요. 복사한 문구는 아래에 붙여넣어도 돼요. ' + (isPersonalEdition() ? '(상단 알림 자동 읽기를 안 켜도 [공유]·붙여넣기로 바로 기록돼요)' : '(알림 접근 권한은 필요 없어요)') + '</div>' +
       '      <div id="notifTransferHint" style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);">💸 <b>토스뱅크·카카오뱅크 등 은행 이체 완료 알림</b>이나 <b>"아내에게 50만원 보냄" 같은 카톡 이체 메모</b>는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요.</div>' +
       '    </div>' +
-      '    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer;">' +
+      '    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:6px;cursor:pointer;">' +
       '      <input type="checkbox" id="notifAutoToggle" checked style="width:18px;height:18px;"> ' + (isPersonalEdition() ? '상단 알림·문자·카톡 자동 인식 (공유는 등록 전 확인 팝업) · 붙여넣기 자동 인식' : '문자·카톡 공유 문구 자동 인식 (공유 시 등록 전 확인 팝업) · 붙여넣기 자동 인식') +
       '    </label>' +
+      '    <div id="notifAutoConsentNote" style="font-size:11px;line-height:1.5;color:#9A4A12;font-weight:800;margin-bottom:12px;">🔒 <b>동의하지 않으면</b> 결제 문자·카톡 자동 기록과 카드 실적 자동 합산이 동작하지 않아요 — 직접·음성 기록은 그대로 쓸 수 있어요. (켜기 = 동의 · 알림 접근 권한은 직접 허용)</div>' +
       '    <div class="field-group" style="margin-bottom:10px;">' +
       '      <div class="field-label">알림 자동 기입 방식</div>' +
       '      <div class="who-seg" id="notifModeSeg" role="group" aria-label="알림 자동 기입 방식">' +

@@ -134,6 +134,8 @@
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
       needCredits: 0, lastAdReward: null, serverUsage: null, progress: null,
       ruleCommands: null, aiRuleCommands: null, ruleResults: null,
+      // 🐱 감자 0원 로컬 조회 응답 결과
+      answerResult: null,
       // 🧊 'fridge_layout' = 냉장고 문 연 구조 사진 전용 모드 (식재료 actions 무시 · fridgeLayout만 적용)
       forceMode: ''
     };
@@ -840,6 +842,13 @@
     try { S.forceMode = (opts && opts.forceMode) ? String(opts.forceMode) : ''; } catch (e0) {}
     try { if (S && S.view === 'input') renderModal(); } catch (e) {}
   }
+  /** 🐱 감자 말풍선 «직접 묻기»·질문 라우팅 — 메모를 채워 열고 바로 0원 로컬(→ 필요 시 AI)로 답한다 */
+  function openAssistantWithText(text) {
+    openAssistant();
+    S.note = String(text || '');
+    try { if ($('aiNoteInput')) $('aiNoteInput').value = S.note; } catch (e0) {}
+    if (S.note.trim()) setTimeout(function () { try { analyzeInput(false); } catch (e) {} }, 40);
+  }
   function resetToInput() {
     var keepNote = S.note;
     S.view = 'input'; S.image = null; S.images = []; S.docs = []; S.note = keepNote; S.error = ''; S.notice = '';
@@ -862,6 +871,7 @@
     else if (S.view === 'rule_done') { els.aiBody.innerHTML = htmlRuleDone(); bindRuleDone(); }
     else if (S.view === 'success') { els.aiBody.innerHTML = htmlSuccess(); bindSuccess(); }
     else if (S.view === 'command_done') { els.aiBody.innerHTML = htmlCommandDone(); bindCommandDone(); }
+    else if (S.view === 'answer') { els.aiBody.innerHTML = htmlAnswer(); bindAnswer(); }
     else { els.aiBody.innerHTML = htmlInput(); bindInput(); }
   }
 
@@ -927,6 +937,8 @@
     } else {
       S.ruleCommands = null;
     }
+    // 0차-b: 🐱 감자 두뇌 (0원 로컬) — 조회·수정·삭제·이동·복합·사진·유통기한
+    if (handleGamjaNote(recordText)) return { done: true };
     // 0차-a: 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 규칙 명령 다음, 기록 파서보다 먼저 확인
     if (handleNoteAppCommands(txt)) return { done: true };
     // 복합 문장(여러 항목·다른 탭 품목·이체 등)은 바로 AI로 — 0원 로컬은 단순 한 줄만
@@ -952,6 +964,103 @@
     }
     // 2차: 확신이 낮거나 복합 문장 → 이대로 AI로 자동 전환 (아래 analyzeInput 이 AI 호출)
     return { done: false };
+  }
+
+  /* ------------------------------------------------------------------
+   * 🐱 감자 두뇌 (0원 로컬) — 조회·길잡이·수정·삭제·복합·사진·유통기한
+   *    어느 탭·어느 입구에서든 같은 두뇌를 거친다. 못 잡은 문장은 AI 문맥 해석으로 이어진다.
+   * ------------------------------------------------------------------ */
+  function openGamjaPhotoChoice(intent) {
+    var old = document.getElementById('aiCommandConfirm'); if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'aiCommandConfirm';
+    wrap.className = 'ai-confirm-backdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,32,26,.42);display:flex;align-items:center;justify-content:center;padding:18px;';
+    wrap.innerHTML = '<div class="ai-confirm-card" style="width:100%;max-width:360px;background:#FFFFFF;border-radius:20px;padding:18px 16px 14px;box-shadow:0 18px 50px rgba(15,32,26,.25);font-family:inherit;color:#16241E;">' +
+      '<div id="aiPhotoChoiceTitle" style="font-size:15.5px;font-weight:900;line-height:1.35;">📷 사진 촬영이나 캡처 이미지가 필요해 보여요!</div>' +
+      '<div style="font-size:12px;line-height:1.5;color:#4E625A;margin-top:6px;">어떻게 올릴까요? 사진 권한은 직접 고를 때만 쓰여요.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">' +
+        '<button type="button" class="btn-primary" id="aiPhotoCamBtn" style="height:48px;font-size:13.5px;font-weight:800;border-radius:12px;">📸 카메라로 바로 찍기</button>' +
+        '<button type="button" class="btn-soft accent" id="aiPhotoGalBtn" style="height:48px;font-size:13.5px;font-weight:800;border-radius:12px;">🖼️ 캡처·앨범에서 고르기</button>' +
+        '<button type="button" class="btn-soft" id="aiPhotoCancelBtn" style="height:40px;font-size:13px;border-radius:12px;">취소</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    var cam = document.getElementById('aiPhotoCamBtn'), gal = document.getElementById('aiPhotoGalBtn'), can = document.getElementById('aiPhotoCancelBtn');
+    var close = function () { try { wrap.remove(); } catch (e) {} };
+    if (cam) cam.onclick = function () { var inp = document.getElementById('gamjaCameraInput'); if (inp) inp.click(); close(); };
+    if (gal) gal.onclick = function () { var inp = document.getElementById('gamjaGalleryInput'); if (inp) inp.click(); close(); };
+    if (can) can.onclick = close;
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+  }
+  /** 🐾 반려동물 이름 ↔ 식재료 이름 — 1탭 선택 팝업 (고른 결과는 내 기기 ai-learning-rules에만 저장) */
+  function openGamjaContextChoice(intent) {
+    var old = document.getElementById('aiCommandConfirm'); if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'aiCommandConfirm';
+    wrap.className = 'ai-confirm-backdrop';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,32,26,.42);display:flex;align-items:center;justify-content:center;padding:18px;';
+    wrap.innerHTML = '<div class="ai-confirm-card" style="width:100%;max-width:360px;background:#FFFFFF;border-radius:20px;padding:18px 16px 14px;box-shadow:0 18px 50px rgba(15,32,26,.25);font-family:inherit;color:#16241E;">' +
+      '<div id="aiContextChoiceTitle" style="font-size:15px;font-weight:900;line-height:1.35;">🐾 ‘' + esc(String(intent.name || '')) + '’ — 반려동물일까요, 식재료일까요?</div>' +
+      '<div style="font-size:12px;line-height:1.5;color:#4E625A;margin-top:6px;">고른 대로 기억해 두고 다음부터는 문맥으로 알아들어요. 이 선택은 내 기기에만 저장되고 공동 사전에는 보내지 않아요.</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">' +
+        '<button type="button" class="btn-primary" id="aiCtxPetBtn" style="height:48px;font-size:13.5px;font-weight:800;border-radius:12px;">🐾 반려동물</button>' +
+        '<button type="button" class="btn-soft accent" id="aiCtxFoodBtn" style="height:48px;font-size:13.5px;font-weight:800;border-radius:12px;">🥬 식재료</button>' +
+      '</div>' +
+      '<button type="button" class="btn-soft" id="aiCtxCancelBtn" style="height:40px;font-size:13px;border-radius:12px;width:100%;margin-top:8px;">취소</button></div>';
+    document.body.appendChild(wrap);
+    function pick(route) {
+      try { if (window.WooriGamjaBrain && WooriGamjaBrain.savePetRoute) WooriGamjaBrain.savePetRoute(intent.name, route); } catch (e) {}
+      try { wrap.remove(); } catch (e2) {}
+      S.note = intent.text || S.note;
+      try { if ($('aiNoteInput')) $('aiNoteInput').value = S.note; } catch (e3) {}
+      setTimeout(function () { try { analyzeInput(false); } catch (e4) {} }, 30);
+    }
+    var bp = document.getElementById('aiCtxPetBtn'), bf = document.getElementById('aiCtxFoodBtn'), bc = document.getElementById('aiCtxCancelBtn');
+    if (bp) bp.onclick = function () { pick('pet'); };
+    if (bf) bf.onclick = function () { pick('fridge'); };
+    if (bc) bc.onclick = function () { try { wrap.remove(); } catch (e5) {} };
+    wrap.onclick = function (e) { if (e.target === wrap) { try { wrap.remove(); } catch (e6) {} } };
+  }
+  function handleGamjaNote(txt) {
+    if (!window.WooriGamjaBrain) return false;
+    var intent = null;
+    try { intent = window.WooriGamjaBrain.interpret(String(txt || '')); } catch (e0) { intent = null; }
+    if (!intent || !intent.kind || intent.kind === 'none') return false;
+    if (intent.kind === 'actions') {
+      S.result = { source: 'free_ocr', summary: '🐱 감자가 0원으로 나눠 적었어요', actions: intent.actions, questions: [] };
+      S.actions = intent.actions || []; S.questions = []; S.error = '';
+      S.view = 'preview'; renderModal(); return true;
+    }
+    var res = null;
+    try { res = window.WooriGamjaBrain.execute(intent); } catch (e1) { res = null; }
+    if (!res) return false;
+    try { if (window.WooriGamjaBrain && WooriGamjaBrain.pushChat) WooriGamjaBrain.pushChat('user', String(txt || '')); } catch (eC) {}
+    if (res.needsPhotoChoice || intent.kind === 'photo') { openGamjaPhotoChoice(intent); return true; }
+    if (res.needsContextChoice || intent.kind === 'context-ask') { openGamjaContextChoice({ name: res.stateName || intent.name, text: intent.text || String(txt || '') }); return true; }
+    if (intent.kind === 'answer' || intent.kind === 'guide') {
+      S.answerResult = { icon: res.icon || '🐱', title: res.title || '', lines: res.lines || [] };
+      S.view = 'answer'; S.error = ''; renderModal();
+      if (res.tab && window.WooriAppHooks && WooriAppHooks.switchHub) { try { WooriAppHooks.switchHub(res.tab); } catch (eS) {} }
+      if (res.focusSel) setTimeout(function () { try { var el = document.querySelector(res.focusSel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } catch (eF) {} }, 140);
+      return true;
+    }
+    S.view = 'command_done';
+    S.commandResult = { icon: res.icon || '✨', label: res.title || '', message: res.message || ((res.lines || []).join(' · ')), learned: false, source: 'local' };
+    renderModal();
+    return true;
+  }
+  function htmlAnswer() {
+    var a = S.answerResult || {};
+    return '<div class="ai-step">🐱 감자 · 0원 로컬 조회</div>' +
+      '<div class="ai-card" id="aiAnswerCard"><div class="ai-card-title"><strong>' + esc((a.icon || '🐱') + ' ' + (a.title || '')) + '</strong></div>' +
+      '<div class="ai-rule-list">' + (a.lines || []).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div></div>' +
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiAnswerNewBtn" style="height:42px;font-size:13.5px;">다른 내용 입력</button><button type="button" class="btn-primary ai-grow" id="aiAnswerCloseBtn" style="height:42px;font-size:13.5px;">닫기</button></div>';
+  }
+  function bindAnswer() {
+    var back = $('aiAnswerNewBtn'); if (back) back.addEventListener('click', resetToInput);
+    var close = $('aiAnswerCloseBtn'); if (close) close.addEventListener('click', closeAssistant);
   }
 
   function htmlRuleDone() {
@@ -1570,7 +1679,9 @@
     S.ocrText = String((res && res.ocrText) || '');
     S.ocrConfidence = Number(ocrConfidence) || 0;
     S.actions = attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }));
-    S.view = (res && res.confidenceLevel === 'high' && S.actions.length) ? 'preview' : 'ocr_low';
+    // 🧩 0원 OCR 결과에서 금액·날짜·가맹점 등 핵심 칸이 비었으면 AI 자동 보완(확인창)으로 이어 준다
+    var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
+    S.view = (res && res.confidenceLevel === 'high' && S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
     renderModal();
     // 🤖 OCR→AI 확인창: 0원 OCR이 미인식/저신뢰일 때 스토어판은 확인 없이 AI를 호출하지 않는다 (크레딧 보호)
     if (S.view === 'ocr_low') offerAiAfterFreeOcr(res);
@@ -1918,7 +2029,7 @@
     } catch (e) {}
     var fridgeNames = inventoryNames('custom_', function (o) { return o && o.status !== 'consumed' ? String(o.name || '') : ''; }, 35)
       .concat(inventoryNames('item_', function (o) { return o && o.status !== 'consumed' ? String(o.name || '') : ''; }, 15));
-    return {
+    var ctx = {
       today: todayIsoLocal(),
       people: people(),
       med_owners: medOwners(),
@@ -1932,6 +2043,9 @@
         med: inventoryNames('med_item_', function (o) { return String(o && o.name || ''); }, 30)
       }
     };
+    // 🐱 개인정보 제외 사용자 생활 데이터 자동 반영 (가계부 패턴·냉장고·팬트리·약·접종·학습 규칙)
+    try { if (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.aiContext === 'function') ctx.life = window.WooriGamjaBrain.aiContext(); } catch (eLife) {}
+    return ctx;
   }
 
   function aiEndpoint() {
@@ -1997,6 +2111,8 @@
       });
       return;
     }
+    // 🐱 감자 두뇌 (0원 로컬) — 사진 없이 메모만 있을 때 두 판 모두 먼저 확인 (조회·수정·삭제·복합·사진·유통기한)
+    if (!isFollowup && !imgs.length && S.note && !isPersonal() && handleGamjaNote(S.note)) return;
     // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 사진 없이 메모만 있을 때 먼저 확인
     if (!isFollowup && !imgs.length && S.note && handleNoteAppCommands(S.note)) return;
     var personal = isPersonal();
@@ -3113,6 +3229,13 @@
       // 🤝 선택 동의 시에만: 단일 업종 가게명 → 카테고리 짝을 익명 공유 (함수 내부에서 동의·필터 검사)
       try {
         if (obj.field === 'category' && obj.keyword && obj.result && window.WooriCommunityDict && typeof window.WooriCommunityDict.contribute === 'function') {
+          // 🔒 반려동물·가족 고유명사가 섞인 말은 내 기기 규칙에만 저장하고 공동 사전에는 절대 올리지 않는다
+          if (window.WooriCommunityDict.isPrivateKeyword && window.WooriCommunityDict.isPrivateKeyword(obj.keyword)) return;
+          // 👎 사용자가 공동 사전 추천과 다른 카테고리로 고쳤으면 그 추천을 내린다 (오염 방어)
+          try {
+            var cdPrev = window.WooriCommunityDict.lookup(obj.keyword);
+            if (cdPrev && cdPrev !== obj.result && typeof window.WooriCommunityDict.downvote === 'function') window.WooriCommunityDict.downvote(obj.keyword, cdPrev);
+          } catch (eDn) {}
           window.WooriCommunityDict.contribute(obj.keyword, obj.result);
         }
       } catch (eCd) {}
@@ -3851,12 +3974,16 @@
     var applied = [];
     var done = 0;
     try {
+      var fridgeAsk = [];
+      var undoSnapA = (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.snapshotKeys === 'function') ? window.WooriGamjaBrain.snapshotKeys() : null;
       for (var i = 0; i < S.actions.length; i++) {
         var a = S.actions[i];
         var result = applyOne(a, String(i));
+        if (a && a.kind === 'fridge_item' && a.data && a.data.name && !a.data.expiry && !(a.data.zone === 'storage' || a.data.loc === 'room_temp')) fridgeAsk.push(a.data);
         applied.push({ kind: a.kind, tab: a.tab, title: a.title || a.data.title || a.data.name || KIND_LABELS[a.kind], result: result });
         done++;
       }
+      try { if (undoSnapA && window.WooriGamjaBrain && WooriGamjaBrain.finishUndo) WooriGamjaBrain.finishUndo(undoSnapA, (S.actions[0] && (S.actions[0].title || (S.actions[0].data && S.actions[0].data.name))) || '기록', { byGamja: S.actions.length > 1, kind: 'save' }); } catch (eUnA) {}
       var savedRules = persistRules(rules);
       // 🗣️ 말·글로 지시한 학습 규칙 명령 반영 (로컬 명령 + AI가 인식한 rule_commands)
       var ruleCmdOut = [];
@@ -3895,6 +4022,14 @@
       S.ruleCommands = null; S.aiRuleCommands = null;
       S.view = 'success'; S.error = '';
       renderModal();
+      // 🧾 냉장고 품목이 방금 일괄 등록되고 유통기한이 비어 있으면 감자가 먼저 말을 건다
+      try {
+        if (fridgeAsk.length && window.WooriGamjaFab && typeof window.WooriGamjaFab.onFridgeSaved === 'function') {
+          setTimeout(function () { try { window.WooriGamjaFab.onFridgeSaved(fridgeAsk); } catch (eFs) {} }, 450);
+        }
+      } catch (eFa) {}
+      // 🙈 숨겨 둔 탭에 기록했으면 「다시 보이게 할까요?」 바로 묻기
+      try { if (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.offerForKinds) setTimeout(function () { WooriGamjaUnhideOffer.offerForKinds(applied.map(function (a) { return a.kind; })); }, 500); } catch (eUo) {}
     } catch (err) {
       S.error = '저장에 실패했어요: ' + String(err && err.message || err) + (done > 0 ? '\n앞의 ' + done + '개 항목은 이미 저장됐어요. 미리보기에서 남은 항목을 확인해 주세요.' : '');
       if (btn) { btn.disabled = false; btn.textContent = '✅ 확인 및 저장'; }
@@ -4555,6 +4690,7 @@
     open: openAssistant,
     openWithFile: openAssistantWithFile,
     openWithNoteAndFile: openAssistantWithNoteAndFile,
+    openWithText: openAssistantWithText,
     close: closeAssistant,
     rules: openRules,
     closeRules: closeRules,

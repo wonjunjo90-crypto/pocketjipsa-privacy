@@ -2625,6 +2625,7 @@
         img.onerror = function () { resolve(fallback); };
         img.onload = function () {
           try {
+            // 📐 EXIF·가로세로 방향 보정: createImageBitmap(imageOrientation:'from-image')가 가능하면 그 비트맵을 쓴다
             var w0 = img.naturalWidth || img.width || 0;
             var h0 = img.naturalHeight || img.height || 0;
             if (!w0 || !h0) { resolve(fallback); return; }
@@ -2729,8 +2730,12 @@
       return worker.recognize(preparedUrl).then(function (r) {
         var text = r && r.data ? String(r.data.text || '') : '';
         var confidence = r && r.data ? Number(r.data.confidence) || 0 : 0;
+        // 🧭 좌표 기반 같은 줄(Y좌표) 묶기 — 영수증 왼쪽 품목명과 오른쪽 금액을 정확히 같은 줄로 잇는다
+        var yLines = [];
+        try { yLines = groupLinesByY(r && r.data); } catch (eY) { yLines = []; }
+        if (yLines && yLines.length) text = yLines.join('\n');
         terminate();
-        return { text: text, confidence: confidence, lines: splitLines(text) };
+        return { text: text, confidence: confidence, lines: splitLines(text), yLines: yLines };
       }, function (err) {
         terminate();
         throw err;
@@ -2739,6 +2744,49 @@
       terminate();
       throw err;
     });
+  }
+
+  /** 🧭 OCR 결과의 줄/단어 boundingBox(Y좌표)로 같은 줄을 묶는다.
+   *  · y 중심이 비슷한 조각(±0.6줄 높이)을 한 줄로 보고 왼쪽→오른쪽(x0) 순으로 이어 붙인다.
+   *  · 영수증 “품목명 … 금액” 이 한 줄로 정확히 묶여 금액·품목 파싱이 쉬워진다. */
+  function groupLinesByY(data) {
+    if (!data) return [];
+    var src = Array.isArray(data.lines) && data.lines.length ? data.lines : (Array.isArray(data.words) && data.words.length ? data.words : []);
+    var items = [];
+    for (var i = 0; i < src.length; i++) {
+      var it = src[i]; if (!it) continue;
+      var bb = it.bbox || it.baseline || null;
+      var tx = String(it.text == null ? '' : it.text).replace(/\s+/g, ' ').trim();
+      if (!tx) continue;
+      if (!bb || typeof bb.y0 !== 'number' || typeof bb.y1 !== 'number') return [];
+      items.push({ text: tx, x0: Number(bb.x0) || 0, y0: Number(bb.y0) || 0, y1: Number(bb.y1) || 0, yc: ((Number(bb.y0) || 0) + (Number(bb.y1) || 0)) / 2, h: Math.max(1, (Number(bb.y1) || 0) - (Number(bb.y0) || 0)) });
+    }
+    if (items.length < 2) return items.map(function (x) { return x.text; });
+    var hs = items.map(function (x) { return x.h; }).sort(function (a, b) { return a - b; });
+    var medH = hs[Math.floor(hs.length / 2)] || 12;
+    var tol = Math.max(4, medH * 0.6);
+    items.sort(function (a, b) { return a.yc - b.yc || a.x0 - b.x0; });
+    var rows = [];
+    items.forEach(function (it) {
+      var last = rows[rows.length - 1];
+      if (last && Math.abs(it.yc - last.yc) <= tol) { last.parts.push(it); last.yc = (last.yc * (last.parts.length - 1) + it.yc) / last.parts.length; }
+      else rows.push({ yc: it.yc, parts: [it] });
+    });
+    return rows.map(function (r) {
+      r.parts.sort(function (a, b) { return a.x0 - b.x0; });
+      return r.parts.map(function (p) { return p.text; }).join(' ');
+    }).filter(function (t) { return t.length > 0; });
+  }
+  /** 핵심 칸(금액·날짜·가맹점)이 비었거나 신뢰도가 낮은지 — 이때만 AI로 빈틈을 채우게 한다 */
+  function coreFieldsMissing(res) {
+    try {
+      if (!res) return true;
+      var p = res.parsed || {};
+      var lacks = !(Number(p.amount) > 0) || !p.merchant || !p.hasDate;
+      if (lacks) return true;
+      if (res.confidenceLevel && res.confidenceLevel !== 'high') return true;
+      return false;
+    } catch (e) { return true; }
   }
 
   function recognize(dataUrl, onProgress, variant) {
@@ -2803,6 +2851,9 @@
     version: '1.1.0',
     recognize: recognize,
     recognizeAndBuild: recognizeAndBuild,
+    groupLinesByY: groupLinesByY,
+    coreFieldsMissing: coreFieldsMissing,
+    preprocessForOcr: preprocessForOcr,
     terminate: terminate,
     parsePaymentText: parsePaymentText,
     detectInstallment: detectInstallment,

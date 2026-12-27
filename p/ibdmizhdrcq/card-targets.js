@@ -41,6 +41,56 @@
     return out;
   }
 
+  /** 카드 끝 4자리·구분 키워드 정리 (예: '1234' · '6*2*' · 'taptap') */
+  function normLast4(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, '').toLowerCase();
+    if (!s) return '';
+    if (s.length < 2 || s.length > 8) return '';
+    if (!/^[0-9*]+$/.test(s)) return '';
+    return s;
+  }
+  function normKw(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toLowerCase(); }
+  function issuerCore(card) {
+    return norm(card && card.name).replace(/카드$/, '').replace(/체크$/, '').replace(/신용$/, '');
+  }
+  function isMethodCard(card) {
+    var n = String(card && card.name || '');
+    if (METHOD_NAMES.indexOf(n) >= 0) return true;
+    var k = (card && card.kind) || kindOf(n);
+    if (k === '지역화폐') return true;
+    return false;
+  }
+  /** 이 카드만 알아보는 구분 표식 — 끝 4자리와 사용자 키워드(발급사 이름과 다른 경우만) */
+  function selfKeysOf(card) {
+    var out = [];
+    if (card.last4) out.push(card.last4);
+    var kw = normKw(card.keyword);
+    var core = issuerCore(card);
+    if (kw && kw.length >= 2 && kw !== core && kw !== norm(card.name)) out.push(kw);
+    return out;
+  }
+  /** 🧠 사용자가 「어느 카드?」에서 고른 학습 규칙 (ai_rule_* · field: card_target) */
+  function learnedCardFor(tx) {
+    try {
+      var hay = txHaystack(tx);
+      var title = norm(String(tx && tx.title || ''));
+      var best = null;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('ai_rule_') !== 0) continue;
+        var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { o = null; }
+        if (!o || o.field !== 'card_target' || !o.result) continue;
+        var kw = normKey(o.keyword || '');
+        if (!kw || kw.length < 2) continue;
+        if ((title && (title.indexOf(kw) >= 0 || kw.indexOf(title) >= 0)) || hay.indexOf(kw) >= 0) {
+          if (!best || kw.length > best.len) best = { id: String(o.result), len: kw.length };
+        }
+      }
+      return best ? best.id : '';
+    } catch (e) { return ''; }
+  }
+  function normKey(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); }
+
   function list() {
     try {
       var raw = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -52,6 +102,7 @@
           target: Math.round(Number(c.target) || 0),
           kind: c.kind || kindOf(c.name),
           keyword: c.keyword || String(c.name).replace(/\s*카드\s*$/, '').trim(),
+          last4: normLast4(c.last4 || ''),
           createdAt: c.createdAt || Date.now()
         };
       });
@@ -78,7 +129,8 @@
       name: String(card.name).trim(),
       target: Math.round(Number(card.target) || 0),
       kind: card.kind || kindOf(card.name),
-      keyword: String(card.keyword || String(card.name).replace(/\s*카드\s*$/, '').trim()),
+      keyword: String(card.keyword || String(card.name).replace(/\s*카드\s*$/, '').trim()).trim(),
+      last4: normLast4(card.last4 || (found ? found.last4 : '') || ''),
       createdAt: found ? found.createdAt : Date.now()
     };
     if (found) {
@@ -131,29 +183,91 @@
 
   function matches(tx, card) {
     if (!isExpenseTx(tx) || !card || !card.name) return false;
+    var cards = list();
+    var res = assignTx(tx, cards);
+    return !res.ambiguous && res.cardId === card.id;
+  }
+
+  /** 거래 1건 → 어느 카드 실적인지 판정
+   *  ① 학습 규칙 ② 끝4자리·구분 키워드 ③ 발급사(카드명) ④ 일반 결제수단 카드
+   *  같은 발급사 카드가 2장 이상인데 구분 표식이 없으면 ambiguous(임의 합산 안 함) */
+  function assignTx(tx, cards) {
+    if (!isExpenseTx(tx) || !cards || !cards.length) return { cardId: '' };
     var hay = txHaystack(tx);
-    var kws = keywordsOf(card.name);
-    for (var i = 0; i < kws.length; i++) {
-      if (kws[i].length >= 2 && hay.indexOf(kws[i]) >= 0) return true;
+    // ① 학습 규칙
+    var learned = learnedCardFor(tx);
+    if (learned) {
+      for (var li = 0; li < cards.length; li++) { if (cards[li].id === learned || norm(cards[li].name) === norm(learned)) return { cardId: cards[li].id, by: 'learned' }; }
     }
-    var name = String(card.name);
-    var method = methodNameOf(tx);
-    if (METHOD_NAMES.indexOf(name) >= 0 && method === name) return true;
-    var kind = card.kind || kindOf(name);
-    if (kind === '지역화폐' && /여수페이|지역화폐|섬섬|지역사랑|온누리/.test(name) && method === '지역화폐') return true;
-    if (kind === '체크카드' && method === '체크카드') return true;
-    if (kind === '신용카드' && /^신용카드$/.test(name) && method === '신용카드') return true;
-    return false;
+    var own = [], issuer = [], method = [];
+    var methodName = methodNameOf(tx);
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (isMethodCard(c)) {
+        if ((METHOD_NAMES.indexOf(c.name) >= 0 && methodName === c.name) || (c.kind === '체크카드' && methodName === '체크카드') || (c.kind === '지역화폐' && methodName === '지역화폐')) method.push(c);
+        continue;
+      }
+      var sk = selfKeysOf(c), hitOwn = false;
+      for (var j = 0; j < sk.length; j++) { var tok = norm(sk[j]); if (tok.length >= 2 && hay.indexOf(tok) >= 0) { hitOwn = true; break; } }
+      if (hitOwn) { own.push(c); continue; }
+      var core = issuerCore(c);
+      if (hay.indexOf(norm(c.name)) >= 0 || (core.length >= 2 && hay.indexOf(core) >= 0)) issuer.push(c);
+      else if (c.kind === '체크카드' && methodName === '체크카드') method.push(c);
+      else if (c.kind === '지역화폐' && methodName === '지역화폐') method.push(c);
+    }
+    var tier = own.length ? own : (issuer.length ? issuer : method);
+    if (!tier.length) return { cardId: '' };
+    if (tier.length === 1) return { cardId: tier[0].id, by: own.length ? 'own' : (issuer.length ? 'issuer' : 'method') };
+    // 같은 등급 2장 이상 — 카드 구분 표식(끝4자리·키워드)이 있는 카드가 딱 1장이면 그 카드
+    return { ambiguous: true, candidates: tier.map(function (c) { return c.id; }) };
   }
 
   function spentFor(card, txs, ym) {
     ym = ym || todayYm();
+    var cards = list();
     var sum = 0;
     (txs || []).forEach(function (tx) {
       if (!tx || String(tx.date || '').indexOf(ym) !== 0) return;
-      if (matches(tx, card)) sum += Number(tx.amount || 0);
+      var r = assignTx(tx, cards);
+      if (!r.ambiguous && r.cardId === card.id) sum += Number(tx.amount || 0);
     });
     return sum;
+  }
+
+  var lastUnassigned = [];
+  /** 같은 발급사 카드가 여러 장인데 어느 카드인지 알 수 없는 지출 목록 (확인 대기·선택 바용) */
+  function unassigned(txs, ym) {
+    ym = ym || todayYm();
+    var cards = list();
+    var out = [];
+    (txs || []).forEach(function (tx) {
+      if (!tx || String(tx.date || '').indexOf(ym) !== 0) return;
+      if (!isExpenseTx(tx) || !(Number(tx.amount) > 0)) return;
+      var r = assignTx(tx, cards);
+      if (r.ambiguous) out.push({ txId: tx.id || tx._key || '', title: String(tx.title || ''), amount: Number(tx.amount) || 0, date: tx.date, candidates: r.candidates.map(function (id) { return cards.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean) });
+    });
+    lastUnassigned = out;
+    return out;
+  }
+
+  /** 사용자가 「어느 카드 실적인가요?」에서 고른 카드 → 그 지출에 표시 + 가맹점 학습(다음부터 자동) */
+  function assign(txId, cardId) {
+    var cards = list(); var card = null;
+    for (var i = 0; i < cards.length; i++) if (cards[i].id === cardId) card = cards[i];
+    if (!card || !txId) return false;
+    var realKey = localStorage.getItem('tx_' + txId) ? ('tx_' + txId) : txId;
+    var tx = null; try { tx = JSON.parse(localStorage.getItem(realKey) || 'null'); } catch (e) { tx = null; }
+    if (!tx) return false;
+    tx.cardTargetId = card.id;
+    if (card.last4) tx.cardLast4 = card.last4;
+    tx.note = (tx.note ? tx.note + ' · ' : '') + card.name + (card.last4 ? ' ' + card.last4 : '') + ' 실적으로 지정';
+    try { localStorage.setItem(realKey, JSON.stringify(tx)); } catch (e2) { return false; }
+    try {
+      if (window.WooriAILearningRules && typeof window.WooriAILearningRules.applyCommands === 'function' && tx.title) {
+        window.WooriAILearningRules.applyCommands([{ action: 'upsert', field: 'card_target', keyword: String(tx.title), result: card.id }]);
+      }
+    } catch (e3) {}
+    return tx;
   }
 
   /** 이번 달 카드 실적 요약 + 마감·신호등 계산 */
@@ -170,8 +284,23 @@
     var lastDay = ym + '-' + pad2(daysInMonth);
     var nowIso = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
     var daysToEnd = Math.max(0, Math.round((new Date(y, m - 1, daysInMonth) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
-    return list().map(function (card) {
-      var spent = spentFor(card, txs, ym);
+    var cardsAll = list();
+    var spentMap = {};
+    cardsAll.forEach(function (c) { spentMap[c.id] = 0; });
+    var amb = [];
+    (txs || []).forEach(function (tx) {
+      if (!tx || String(tx.date || '').indexOf(ym) !== 0) return;
+      if (!isExpenseTx(tx)) return;
+      var r = assignTx(tx, cardsAll);
+      if (r.ambiguous) amb.push(tx);
+      else if (r.cardId) spentMap[r.cardId] = (spentMap[r.cardId] || 0) + (Number(tx.amount) || 0);
+    });
+    lastUnassigned = amb.map(function (tx) {
+      var r = assignTx(tx, cardsAll);
+      return { txId: tx.id || tx._key || '', title: String(tx.title || ''), amount: Number(tx.amount) || 0, date: tx.date, candidates: (r.candidates || []).map(function (id) { return cardsAll.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean) };
+    });
+    return cardsAll.map(function (card) {
+      var spent = spentMap[card.id] || 0;
       var target = card.target;
       var remain = Math.max(0, target - spent);
       var ratio = target > 0 ? spent / target : 0;
@@ -225,6 +354,17 @@
     if (!hasTargetWord) return null;
     // 카드/결제수단 이름
     var nameMatch = /((?:[가-힣A-Za-z]{1,8})?\s*카드|여수페이|섬섬여수페이|지역화폐|간편결제|신용카드|체크카드|현금영수증)/.exec(s);
+    // 🆔 카드 끝 4자리·구분 키워드 (예: “삼성카드 1234 실적 30만원” · “삼성카드 taptap 40만원” · “삼성카드 6*2* 50만”)
+    var last4 = '', distKeyword = '';
+    if (nameMatch) {
+      var afterName = s.slice(nameMatch.index + nameMatch[0].length, nameMatch.index + nameMatch[0].length + 24);
+      var idm = /^\s*(?:끝\s*자리\s*)?([0-9]{2,4}[*][0-9*]{0,4}|[0-9]{4})(?=$|\s|[가-힣])/.exec(afterName);
+      if (idm) last4 = idm[1];
+      else {
+        var kwm = /^\s*(?:키워드\s*)?([A-Za-z]{2,16})(?=$|\s)/.exec(afterName);
+        if (kwm && !/^(?:check|card|taptap)$/i.test(kwm[1] || '')) distKeyword = kwm[1].toLowerCase(); else if (kwm) distKeyword = kwm[1].toLowerCase();
+      }
+    }
     var name = '';
     if (nameMatch) {
       name = String(nameMatch[1] || '').replace(/\s+/g, '');
@@ -252,9 +392,10 @@
     if (!(amount > 0)) return null;
     if (amount < 10000) amount = amount * 10000;   // "40만" 처럼 원이 빠진 만 단위 보정
     var kind = kindOf(name);
+    var kwOut = distKeyword || name.replace(/\s*카드$/, '');
     return {
       ok: true, kind: 'card_target',
-      card: { name: name, target: Math.round(amount), kind: kind, keyword: name.replace(/\s*카드$/, '') },
+      card: { name: name, target: Math.round(amount), kind: kind, keyword: kwOut, last4: last4 },
       confident: /(실적|목표|최소|달성|채워|맞춰)/.test(s) && (amount >= 10000 && amount <= 100000000)
     };
   }
@@ -291,6 +432,12 @@
     remove: remove,
     clear: clear,
     matches: matches,
+    assignTx: assignTx,
+    assign: assign,
+    unassigned: unassigned,
+    learnedCardFor: learnedCardFor,
+    selfKeysOf: selfKeysOf,
+    issuerCore: issuerCore,
     spentFor: spentFor,
     summary: summary,
     chipItems: chipItems,
