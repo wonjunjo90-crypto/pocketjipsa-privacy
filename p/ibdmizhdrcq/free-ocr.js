@@ -866,14 +866,16 @@
             fzMatch = FZ.matchSlot(it.name, fzZone);
             if (fzMatch && fzMatch.slot) { fzLoc = fzMatch.slot; if (fzMatch.zone) fzZone = fzMatch.zone; }
           }
-          if (fzLoc && typeof FZ.defaultExpiryForSlot === 'function') { var ae = FZ.defaultExpiryForSlot(fzLoc, date || ''); if (ae) fzExpiry = ae; }
+          if (fzLoc && typeof FZ.defaultExpiryForSlot === 'function') { var ae = FZ.defaultExpiryForSlot(fzLoc, date || '', it.name); if (ae) fzExpiry = ae; }
         } catch (eFz) {}
+        var fzTip = '';
+        try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipOf === 'function') fzTip = window.WooriFoodStorage.tipOf(it.name) || ''; } catch (eTip) {}
         out.push({
           kind: 'fridge_item', tab: 'fridge', title: it.name,
           data: {
             name: it.name, zone: fzZone, loc: fzLoc || undefined, qty: it.qty,
             price: it.qty > 1 ? Math.round(it.amount / it.qty) : it.amount,
-            expiry: fzExpiry, note: note
+            expiry: fzExpiry, note: note, tip: fzTip
           },
           _originSource: 'free_ocr', _receiptItem: true
         });
@@ -1869,13 +1871,14 @@
       if (!name || name.length > 24 || /^[\d\s]+$/.test(name)) return;
       // 날짜·위치 같은 단어만 남은 경우 제외
       if (/^(?:원|개|개월|이번|오늘|어제|냉장|냉동|유통기한)$/.test(name)) return;
-      // 🗺️ 위치를 말하지 않았으면 사용자 맞춤 3D 냉장고 맵(칸 이름·모드)에 맞춰 자동 배치
-      if (!explicitLoc) {
+      // 🗺️ 위치를 말하지 않았거나 '냉장고'라고만 말했으면 사용자 맞춤 맵·식재료 보관 사전(냉장/냉동/상온·구역)으로 자동 배치
+      var genericLoc = !explicitLoc || (loc === 'fridge_veg' && /(냉장실|냉장고|냉장)/.test(seg) && !/(야채실|야채칸|하단|아래칸|맨\s*아래)/.test(seg));
+      if (genericLoc) {
         try {
           var FZ2 = window.WooriFridgeZones;
           if (FZ2 && typeof FZ2.matchSlot === 'function') {
             var mt = FZ2.matchSlot(name, zone);
-            if (mt && mt.slot) { loc = mt.slot; if (mt.zone) zone = mt.zone; }
+            if (mt && mt.slot && (mt.slot !== 'fridge_veg' || !explicitLoc)) { loc = mt.slot; if (mt.zone) zone = mt.zone; }
           }
         } catch (eFz2) {}
       }
@@ -1883,15 +1886,17 @@
         try {
           var FZ3 = window.WooriFridgeZones;
           if (FZ3 && typeof FZ3.defaultExpiryForSlot === 'function') {
-            var ae2 = FZ3.defaultExpiryForSlot(loc, purchaseDate || todayStr);
+            var ae2 = FZ3.defaultExpiryForSlot(loc, purchaseDate || todayStr, name);
             if (ae2) expiry = ae2;
           }
         } catch (eFz3) {}
       }
+      var fzTipLife = '';
+      try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipOf === 'function') fzTipLife = window.WooriFoodStorage.tipOf(name) || ''; } catch (eTipLife) {}
       var amount = lifeAmountIn(seg);
       items.push({
         type: 'fridge', name: name, qty: qty, zone: zone, loc: loc,
-        expiry: expiry, purchaseDate: purchaseDate, amount: amount
+        expiry: expiry, purchaseDate: purchaseDate, amount: amount, tip: fzTipLife
       });
     });
     return items.length ? items : null;
@@ -2196,9 +2201,11 @@
         if (it.expiry) noteBits.push('소비기한 ' + it.expiry);
         noteBits.push('말로 자동 기록 (0원)');
         var price = it.amount > 0 ? Math.round(it.amount / Math.max(1, it.qty || 1)) : 0;
+        var fzTipSpeech = it.tip || '';
+        if (!fzTipSpeech) { try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipOf === 'function') fzTipSpeech = window.WooriFoodStorage.tipOf(it.name) || ''; } catch (eTipS) {} }
         actions.push({
           kind: 'fridge_item', tab: 'fridge', title: it.name,
-          data: { name: it.name, zone: it.zone || 'fridge', loc: it.loc || 'fridge_veg', qty: it.qty || 1, price: price, expiry: it.expiry || '', boughtDate: it.purchaseDate || '', note: noteBits.join(' · ') },
+          data: { name: it.name, zone: it.zone || 'fridge', loc: it.loc || 'fridge_veg', qty: it.qty || 1, price: price, expiry: it.expiry || '', boughtDate: it.purchaseDate || '', note: noteBits.join(' · '), tip: fzTipSpeech },
           _originSource: 'free_ocr', _life: true
         });
         if (it.amount > 0) addTx(it.purchaseDate, it.name, it.amount, (function () { var c = classifyCategory(it.name, it.name, parsedRules, validCategories); return c.category || '식재료·반찬'; })(), '냉장·식재료 구매');

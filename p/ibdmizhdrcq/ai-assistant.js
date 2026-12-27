@@ -2389,6 +2389,9 @@
       }
       var locOpts = (fz && typeof fz.options === 'function') ? fz.options(curLoc) : [['fridge', '❄️ 냉장'], ['freezer', '🧊 냉동'], ['pantry', '🥫 실온 · 소스/양념'], ['storage', '📦 창고']];
       var curZone = (curLoc && fz && typeof fz.kindOf === 'function' && fz.isSlot(curLoc)) ? fz.kindOf(curLoc) : ((d.zone && ['fridge', 'freezer', 'pantry', 'storage'].indexOf(d.zone) >= 0) ? d.zone : 'fridge');
+      // 🥬 식재료 보관 사전에서 한 줄 보관 팁 (0원 로컬)
+      var ftip = String(d.tip || '');
+      if (!ftip) { try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipLine === 'function') ftip = window.WooriFoodStorage.tipLine(d.name || '') || ''; } catch (_ft) {} }
       return '<div class="ai-grid-2">' +
         inputHtml('품목명', 'name', d.name || '', 'text', 'text') +
         selectHtml('📍 보관 위치', 'loc', curLoc || (locOpts[0] && locOpts[0][0]) || '', locOpts) +
@@ -2396,7 +2399,8 @@
         inputHtml('수량', 'qty', d.qty || 1, 'number', 'number') +
         inputHtml('개당 가격 (원, 선택)', 'price', d.price == null ? '' : d.price, 'number', 'number') +
         inputHtml('소비기한', 'expiry', d.expiry || '', 'date', 'text') +
-        '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text');
+        '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text') +
+        (ftip ? '<div class="ai-food-tip" id="aiFoodTip">보관 팁 · ' + esc(ftip) + '</div>' : '');
     }
     if (kind === 'pantry_item') {
       return '<div class="ai-grid-2">' +

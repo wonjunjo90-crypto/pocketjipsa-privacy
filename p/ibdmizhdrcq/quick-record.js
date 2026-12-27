@@ -953,10 +953,13 @@
         '<div class="qr-result-head"><span>함께 저장될 항목 (빼려면 탭)</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a, idx) {
           var ln = actionLine(a);
+          var qrFoodTip = '';
+          if (a && a.kind === 'fridge_item' && a.data) { try { qrFoodTip = a.data.tip || (window.WooriFoodStorage && window.WooriFoodStorage.tipOf ? window.WooriFoodStorage.tipOf(a.data.name) : '') || ''; } catch (_t) {} }
+          var tipHtml = qrFoodTip ? ('<span class="qr-tip">' + esc(qrFoodTip) + '</span>') : '';
           var off = !!un[idx];
           return '<div class="qr-line qr-select-line' + (off ? ' qr-off' : '') + '" data-qr-idx="' + idx + '" role="checkbox" aria-checked="' + (off ? 'false' : 'true') + '" tabindex="0">' +
             '<input type="checkbox" class="qr-check" data-qr-check="' + idx + '"' + (off ? '' : ' checked') + ' aria-label="이 항목 저장">' +
-            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + '</span>' +
+            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + tipHtml + '</span>' +
             (a && a.kind === 'tx' && a.data ? ('<button type="button" class="qr-method-chip" data-qr-method="' + idx + '" title="탭해서 결제수단 바꾸기" aria-label="결제수단 ' + esc(String(a.data.method || '신용카드')) + ' · 탭해서 바꾸기">💳 ' + esc(String(a.data.method || '신용카드')) + ' ⇄</button>') : '') +
             '</div>';
         }).join('') + rulePendingHtml + '</div>' +

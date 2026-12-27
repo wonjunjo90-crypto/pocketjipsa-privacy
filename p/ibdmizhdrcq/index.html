@@ -1676,6 +1676,31 @@
   .fz-kim-body .fz-block-count { background: #15803d; box-shadow: none; }
   .fz-kim-body .fz-block-count[data-empty="1"] { background: rgb(100 116 139 / .3); color: var(--fz-tile-sub); }
 
+  /* ➕ 이미지 맵 아래 별도 맞춤 칸(+칸) 카드 (2026-12-27) — 메인 시안 이미지는 그대로 두고 추가 칸만 아래에 따로 보여 준다 */
+  .fz-custom-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 16px;
+    background: linear-gradient(155deg, #f8fafc 0%, #eef2f7 55%, #e2e8f0 100%); border: 1px solid #cbd5e1;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 8px 16px rgb(15 23 42 / .1); }
+  .fz-custom-panel .fz-comp-title { font-size: 11px; font-weight: 800; color: #334155; padding: 0 3px; }
+  .fz-custom-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .fz-custom-body .fz-block { border-color: #cbd5e1; }
+
+  /* 🔔 알림 자동 기입 — 방식 선택 · 확인 후 기입 대기함 · 최근 자동 기입 · 차단 목록 (2026-12-27) */
+  .notif-pending-item { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border-radius: 10px; background: #fff; border: 1px solid rgb(217 119 6 / .22); min-width: 0; }
+  .notif-pending-title { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .notif-pending-meta { font-size: 11.5px; font-weight: 600; color: var(--quiet); margin-top: 2px; }
+  .notif-pending-actions { display: flex; gap: 6px; min-width: 0; }
+  .notif-pending-actions > .btn-primary, .notif-pending-actions > .btn-soft { flex: 1 1 0; min-width: 0; height: auto; min-height: 40px; padding: 5px 6px; font-size: 11.5px; font-weight: 800; line-height: 1.25; white-space: normal; word-break: keep-all; }
+  .notif-recent-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 10px; background: #fff; border: 1px solid rgb(37 99 235 / .14); min-width: 0; }
+  .notif-recent-item .notif-pending-title { flex: 1 1 auto; min-width: 0; font-size: 12.5px; }
+  .notif-recent-item > .btn-soft { flex: 0 0 auto; height: 36px; padding: 0 10px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .notif-chip-x { margin-left: 4px; font-weight: 800; opacity: .7; }
+  .notif-ignore-empty { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+  /* 🥬 식재료 보관 팁 (식재료 추가 모달 · 빠른 기록 · AI 미리보기) */
+  .fz-food-tip { margin: -4px 0 10px; padding: 8px 10px; border-radius: 10px; background: #EEF6F1; border: 1px solid #CFE3D7; color: #24513F; font-size: 11.5px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+  .fz-food-tip b { color: #173D2E; }
+  .qr-tip { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--quiet); line-height: 1.4; word-break: keep-all; }
+  .ai-food-tip { margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: #EEF6F1; border: 1px solid #CFE3D7; color: #24513F; font-size: 11.5px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+
   /* 공통 상온·양념장 — 따뜻한 앰버 글래스 바 */
   .fz-room-temp { display: flex; min-width: 0; }
   .fz-block.fz-room-block { flex-direction: row; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 14px;
@@ -4392,6 +4417,7 @@ body { overscroll-behavior-x: none; }
       <label class="field-label" for="fNewName">품목명</label>
       <input class="input" id="fNewName" type="text" placeholder="예: 두부 1모, 물티슈, 세탁세제">
     </div>
+    <div id="fNewFoodTip" class="fz-food-tip" style="display:none;"></div>
     <div class="field-group">
       <label class="field-label">📍 보관 위치 (1탭 선택)</label>
       <div class="fz-loc-chips" id="fNewLocChips"></div>
@@ -8864,15 +8890,70 @@ body { overscroll-behavior-x: none; }
     saveFridgeSlotModes(map);
     return true;
   }
-  /** 모드별 기본 유통기한 기준(일) — 김치 30일 · 냉장 7일 · 냉동 90일 */
-  function fridgeDefaultExpiryForSlot(loc, baseIso) {
-    const mode = fridgeSlotMode(loc);
-    if (!mode || !FRIDGE_SLOT_MODES[mode]) return '';
+  /** 모드별 기본 유통기한 기준(일) — 김치 30일 · 냉장 7일 · 냉동 90일 (🥬 식재료 보관 사전에 권장일이 있으면 그걸 우선) */
+  function fridgeDefaultExpiryForSlot(loc, baseIso, name) {
+    let days = 0;
+    if (name && window.WooriFoodStorage && typeof window.WooriFoodStorage.daysOf === 'function') {
+      try { const sd = Number(window.WooriFoodStorage.daysOf(name)) || 0; if (sd >= 1 && sd <= 730) days = sd; } catch (_) {}
+    }
+    if (!days) {
+      const mode = fridgeSlotMode(loc);
+      if (!mode || !FRIDGE_SLOT_MODES[mode]) return '';
+      days = FRIDGE_SLOT_MODES[mode].defaultDays;
+    }
     let d = null;
     if (baseIso && /^\d{4}-\d{2}-\d{2}$/.test(baseIso)) { const [y, m, dd] = baseIso.split('-').map(Number); d = new Date(y, m - 1, dd); }
     else d = new Date();
-    d.setDate(d.getDate() + FRIDGE_SLOT_MODES[mode].defaultDays);
+    d.setDate(d.getDate() + days);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  // 🥬 식재료 보관 사전(food-storage-dict.js) zoneHint → 지금 냉장고 형태의 칸 id
+  const FOOD_ZONE_SLOT = {
+    '4door':    { veg: 'fridge_veg', top: 'fridge_shelf_top', mid: 'fridge_shelf_mid', door_l: 'fridge_door_l', door_r: 'fridge_door_r', door: 'fridge_door_r', egg: 'fridge_egg', freezer: 'freezer', room: 'room_temp' },
+    'sidemount':{ veg: 'fridge_veg', top: 'fridge_shelf_top', mid: 'fridge_shelf_mid', door_l: 'fridge_door_r', door_r: 'fridge_door_r', door: 'fridge_door_r', egg: 'fridge_veg', freezer: 'freezer', room: 'room_temp' },
+    'twodoor':  { veg: 'fridge_veg', top: 'fridge_shelf_top', mid: 'fridge_shelf_mid', door_l: 'fridge_door', door_r: 'fridge_door', door: 'fridge_door', egg: 'fridge_veg', freezer: 'freezer', room: 'room_temp' },
+    'minidoor': { veg: 'fridge_veg', top: 'fridge_shelf_top', mid: 'fridge_shelf_top', door_l: 'fridge_door', door_r: 'fridge_door', door: 'fridge_door', egg: 'fridge_veg', freezer: 'freezer', room: 'room_temp' }
+  };
+  function foodZoneSlotId(zh, slotsNow) {
+    const zhk = String(zh || '').trim();
+    if (zhk === 'kimchi' && slotsNow && slotsNow.some(s => /^kimchi_/.test(s))) return slotsNow.filter(s => /^kimchi_/.test(s))[0];
+    const t = getFridgeType();
+    const map = FOOD_ZONE_SLOT[t] || FOOD_ZONE_SLOT['4door'];
+    const sid = map[zhk] || '';
+    if (sid && (!slotsNow || slotsNow.indexOf(sid) >= 0)) return sid;
+    if (zhk === 'freezer') return 'freezer';
+    if (zhk === 'room') return 'room_temp';
+    return 'fridge_veg';
+  }
+  /** 🥬 사용자가 직접 옮기거나 고른 보관 칸을 food_zone 학습 규칙으로 기억 (+ 동의 시 익명 통계 조용히 전송) */
+  function learnFoodZone(name, slot, opts) {
+    const nm = String(name || '').trim();
+    if (!nm || !slot || !FRIDGE_ZONE_SLOTS[slot]) return false;
+    try {
+      if (window.WooriAILearningRules && typeof window.WooriAILearningRules.applyCommands === 'function') {
+        window.WooriAILearningRules.applyCommands([{ action: 'upsert', field: 'food_zone', keyword: nm, result: slot }]);
+      }
+    } catch (_) {}
+    try {
+      if (window.WooriCommunityDict && typeof window.WooriCommunityDict.contributeFoodZone === 'function') {
+        window.WooriCommunityDict.contributeFoodZone(nm, slot);
+      }
+    } catch (_) {}
+    return true;
+  }
+  /** 🥬 기본 보관 사전 조회 · 한 줄 팁 */
+  function foodStorageLookup(name) {
+    try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.lookup === 'function') return window.WooriFoodStorage.lookup(name); } catch (_) {}
+    return null;
+  }
+  function foodStorageTip(name) {
+    const it = foodStorageLookup(name);
+    return it ? it.tip : '';
+  }
+  function foodStorageTipLine(name) {
+    const it = foodStorageLookup(name);
+    if (!it) return '';
+    return it.storage + ' 보관 · 약 ' + it.days + '일 · ' + it.tip;
   }
   // 🗺️ 맞춤 3D 냉장고 맵(칸 이름·김치/냉장/냉동 모드) 자동 구역 매칭용 식재료 그룹
   const FRIDGE_FOOD_GROUPS = [
@@ -8901,6 +8982,51 @@ body { overscroll-behavior-x: none; }
       const words = cl.split(/[\/·,\(\)\[\]\s]+/).filter(w => w.length >= 2);
       if (words.some(w => nm.indexOf(w) >= 0 || w.indexOf(nm) >= 0)) return { slot: sid, zone: fridgeSlotKind(sid), mode: fridgeSlotMode(sid), score: 120, by: 'custom-label' };
     }
+    // 1-b) 🧠 사용자 학습 규칙(food_zone) — "식빵은 냉동실에 넣어줘" 로 기억한 보관 칸이 최우선
+    try {
+      const L = window.WooriAILearningRules;
+      if (L && typeof L.findFoodZone === 'function') {
+        const lr = L.findFoodZone(nm);
+        if (lr && lr.slot) {
+          let lslot = lr.slot;
+          if (slots.indexOf(lslot) < 0) {
+            if (lslot === 'freezer') lslot = 'freezer';
+            else if (lslot === 'room_temp') lslot = 'room_temp';
+            else if (slots.indexOf('fridge_veg') >= 0) lslot = 'fridge_veg';
+            else lslot = slots[0];
+          }
+          if (lslot && FRIDGE_ZONE_SLOTS[lslot]) return { slot: lslot, zone: fridgeSlotKind(lslot), mode: fridgeSlotMode(lslot), score: 200, by: 'food-zone-rule' };
+        }
+      }
+    } catch (_) {}
+    // 1-c) 🥬 한국 식재료 보관 사전(food-storage-dict.js) — 냉장/냉동/상온·기본 구역·권장일·한 줄 팁
+    const fdict = foodStorageLookup(nm);
+    if (fdict) {
+      let zh = fdict.zoneHint;
+      const kimchiWord = /김치|깍두기|총각김치|동치미|무말랭이|장아찌|오이지/.test(nm);
+      if (kimchiWord && getFridgeKimchiOn() && slots.some(s => /^kimchi_/.test(s))) zh = 'kimchi';
+      const fslot = foodZoneSlotId(zh, slots);
+      if (fslot && FRIDGE_ZONE_SLOTS[fslot]) {
+        return { slot: fslot, zone: fridgeSlotKind(fslot), mode: fridgeSlotMode(fslot), score: 160, by: 'food-dict', storage: fdict.storage, days: fdict.days, tip: fdict.tip };
+      }
+    }
+    // 1-d) 🤝 익명 공동 보관 칸 통계 (동의한 경우 · 3명 이상 + 60% 일치만 서버가 내려줌)
+    try {
+      const CD = window.WooriCommunityDict;
+      if (CD && typeof CD.lookupFoodZone === 'function') {
+        const cz = CD.lookupFoodZone(nm);
+        if (cz) {
+          let cslot = cz;
+          if (slots.indexOf(cslot) < 0) {
+            if (cslot === 'freezer') cslot = 'freezer';
+            else if (cslot === 'room_temp') cslot = 'room_temp';
+            else if (slots.indexOf('fridge_veg') >= 0) cslot = 'fridge_veg';
+            else cslot = '';
+          }
+          if (cslot && FRIDGE_ZONE_SLOTS[cslot]) return { slot: cslot, zone: fridgeSlotKind(cslot), mode: fridgeSlotMode(cslot), score: 140, by: 'community-food-zone' };
+        }
+      }
+    } catch (_) {}
     // 2) 식재료 그룹 → 모드 + 칸 이름·힌트 점수
     for (const g of FRIDGE_FOOD_GROUPS) {
       const mm = g.re.exec(nm);
@@ -9143,7 +9269,8 @@ body { overscroll-behavior-x: none; }
     const L3i = (window.WooriFridge3D && typeof window.WooriFridge3D.read === 'function') ? window.WooriFridge3D.read() : { main: 0, door: 0, freezer: 0, drawer: 0 };
     const hasCustom3d = !!(L3i.main || L3i.door || L3i.freezer || L3i.drawer);
     if (type === 'sidemount') {
-      useImgMap = !kimchiOn && !hasCustom3d;
+      // 🖼️ 양문형은 김치냉장고·맞춤 +칸이 있어도 항상 시안 이미지(fridge-sbs-v2.png) 유지 — 김치/추가 칸은 아래 별도 카드로
+      useImgMap = true;
       if (useImgMap) {
         // 🖼️ 양문형 기본 — 시안 이미지(fridge-sbs-v2.png 636×684) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
         html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="sidemount">
@@ -9185,7 +9312,8 @@ body { overscroll-behavior-x: none; }
       </div></div>`;
       }
     } else if (type === 'twodoor') {
-      useImgMap = !kimchiOn && !hasCustom3d && !flip;
+      // 🖼️ 2도어는 위아래 전환(flip)만 전용 이미지가 없어 기존 뷰 사용 — 그 외에는 김치·맞춤 칸이 있어도 시안 이미지 유지
+      useImgMap = !flip;
       if (useImgMap) {
         // 🖼️ 2도어 기본 — 시안 이미지(fridge-2door-v2.png 552×876) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
         html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="twodoor">
@@ -9235,7 +9363,8 @@ body { overscroll-behavior-x: none; }
         </div>
       </div></div></div>`;
     } else {
-      useImgMap = !kimchiOn && !hasCustom3d;
+      // 🖼️ 4도어는 김치냉장고·맞춤 +칸이 있어도 항상 시안 이미지(fridge-4door-v2.png) 유지
+      useImgMap = true;
       if (useImgMap) {
         // 🖼️ 기본 4도어 — 시안 이미지(fridge-4door-v2.png) 그대로 + 투명 히트박스·실시간 개수 배지 (2026-12-27)
         const capline = (aSlot, bSlot, st) => `<div class="fz-img-capline" style="${st}"><button type="button" class="fz-img-capbtn" data-fz-slot="${aSlot}" aria-label="${esc(fridgeSlotLabel(aSlot))} ${cOf(aSlot)}개">선반·서랍 ${cOf(aSlot)}</button><span>·</span><button type="button" class="fz-img-capbtn" data-fz-slot="${bSlot}" aria-label="${esc(fridgeSlotLabel(bSlot))} ${cOf(bSlot)}개">문짝 ${cOf(bSlot)}</button></div>`;
@@ -9299,6 +9428,19 @@ body { overscroll-behavior-x: none; }
         <div class="fz-comp-title">🥬 김치냉장고 <span style="font-weight:700;opacity:.8;">· ${kimchiForm === 'lid' ? '뚜껑형(좌·우)' : '스탠드형(상·중·하)'}</span></div>
         ${kimBody}
       </div>`;
+    }
+    // ➕ 시안 이미지 맵일 때 추가한 맞춤 칸(+칸)은 메인 이미지를 바꾸지 않고 아래쪽 깔끔한 별도 카드로만 보여 준다
+    if (useImgMap && hasCustom3d) {
+      const cCells = [];
+      ['main', 'door', 'freezer', 'drawer'].forEach(g => {
+        for (let ci = 1; ci <= L3i[g]; ci++) cCells.push(blockHtml('fz3_' + g + '_' + ci, 'fz-row-block'));
+      });
+      if (cCells.length) {
+        html += `<div class="fz-custom-panel" data-fz-extra="custom">
+          <div class="fz-comp-title">추가한 맞춤 칸 <span style="font-weight:700;opacity:.8;">· ${cCells.length}개</span></div>
+          <div class="fz-custom-body">${cCells.join('')}</div>
+        </div>`;
+      }
     }
     if (!useImgMap) html += `<div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div>`;
     mapEl.innerHTML = html;
@@ -9791,6 +9933,8 @@ body { overscroll-behavior-x: none; }
     it.loc = slot;
     it.zone = FRIDGE_ZONE_SLOTS[slot].kind || 'fridge';
     if (!it.expiry) it.kind = fridgeKindFor('', slot);
+    // 🥬 사용자가 직접 옮긴 칸을 food_zone 학습 규칙으로 기억 (+ 동의 시 익명 통계 조용히 전송)
+    try { learnFoodZone(it.name, slot); } catch (_) {}
     saveFridgeItem(it);
     fridgeZoomMoveId = '';
     renderFridgeHub();
@@ -10551,14 +10695,37 @@ body { overscroll-behavior-x: none; }
     if (bd && !bd.dataset.bound) { bd.dataset.bound = '1'; bd.onclick = (e) => { if (e.target === bd) closeFridge3dSuggest(); }; }
   }
   if ($('fNewLocChips')) $('fNewLocChips').addEventListener('fzlocchange', (e) => { if ($('fNewLoc')) $('fNewLoc').value = e.detail.value; });
+  if ($('fNewLocChips')) $('fNewLocChips').addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('[data-fz-loc-chip]')) fridgeAddManualLoc = true; });
   $('fridgeConsumedToggle').onclick = () => { fridgeShowConsumed = !fridgeShowConsumed; renderFridgeHub(); };
   if ($('fridgeWasteToggle')) $('fridgeWasteToggle').onclick = () => { fridgeShowWaste = !fridgeShowWaste; renderFridgeHub(); };
+  let fridgeAddManualLoc = false;
+  /** 🥬 품목명을 입력하면 보관 사전·학습 규칙으로 보관 칸 자동 선택 + 한 줄 보관 팁 표시 */
+  function refreshFridgeAddSuggestion() {
+    const nameEl = $('fNewName'); const tipEl = $('fNewFoodTip');
+    const nm = nameEl ? String(nameEl.value || '').trim() : '';
+    const tip = nm ? foodStorageTipLine(nm) : '';
+    if (tipEl) {
+      if (tip) { tipEl.style.display = ''; tipEl.innerHTML = '🥬 <b>보관 팁</b> · ' + esc(tip); }
+      else { tipEl.style.display = 'none'; tipEl.innerHTML = ''; }
+    }
+    if (!nm || fridgeAddManualLoc) return;
+    let sg = null;
+    try { sg = fridgeMatchSlotForName(nm, 'fridge'); } catch (_) {}
+    if (sg && sg.slot && FRIDGE_ZONE_SLOTS[sg.slot]) {
+      const sel = renderFridgeLocChips($('fNewLocChips'), sg.slot, sg.slot);
+      if ($('fNewLoc')) $('fNewLoc').value = sel || sg.slot;
+    }
+  }
+  if ($('fNewName')) $('fNewName').addEventListener('input', () => { refreshFridgeAddSuggestion(); });
   function openFridgeAddModalWithSlot(presetSlot) {
     const prev = (presetSlot && FRIDGE_ZONE_SLOTS[presetSlot]) ? presetSlot : (($('fNewLoc') && $('fNewLoc').value) || '');
+    fridgeAddManualLoc = !!presetSlot;
     const sel = renderFridgeLocChips($('fNewLocChips'), prev && FRIDGE_ZONE_SLOTS[prev] ? prev : defaultFridgeSlot(), prev);
     if ($('fNewLoc')) $('fNewLoc').value = sel || defaultFridgeSlot();
     if ($('fNewPhoto')) $('fNewPhoto').value = '';
     if ($('fNewPhotoPrev')) $('fNewPhotoPrev').innerHTML = '🖼️';
+    if ($('fNewFoodTip')) { $('fNewFoodTip').style.display = 'none'; $('fNewFoodTip').innerHTML = ''; }
+    const fm = $('fNewName'); if (fm && String(fm.value || '').trim()) { fridgeAddManualLoc = false; refreshFridgeAddSuggestion(); }
     $('fridgeAddBackdrop').classList.add('open');
   }
   if ($('fNewPhotoFile')) $('fNewPhotoFile').onchange = () => {
@@ -10605,12 +10772,18 @@ body { overscroll-behavior-x: none; }
     let expiry = $('fNewExpiry').value.trim();
     let autoExpiryNote = '';
     if (!expiry) {
-      const defExp = fridgeDefaultExpiryForSlot(loc);
+      const defExp = fridgeDefaultExpiryForSlot(loc, undefined, name);
       if (defExp) { expiry = defExp; autoExpiryNote = ' (기본 ' + fridgeSlotLabel(loc) + ' 기준 ' + expiry + ')'; }
     }
     const qty = Math.max(1, Math.floor(Number($('fNewQty').value) || 1));
     const newPhoto = String(($('fNewPhoto') && $('fNewPhoto').value) || '');
     const doSave = () => {
+      // 🥬 자동 추천과 다른 칸을 직접 골랐다면 이 품목의 보관 칸을 학습(food_zone) + 익명 통계 전송
+      try {
+        const sg = fridgeMatchSlotForName(name, zone);
+        const alreadyRule = sg && sg.by === 'food-zone-rule' && sg.slot === loc;
+        if (!alreadyRule && (!sg || sg.slot !== loc)) learnFoodZone(name, loc);
+      } catch (_) {}
       const newItem = {
         id,
         name,
@@ -10630,6 +10803,8 @@ body { overscroll-behavior-x: none; }
       $('fNewNote').value = '';
       if ($('fNewPhoto')) $('fNewPhoto').value = '';
       if ($('fNewPhotoPrev')) $('fNewPhotoPrev').innerHTML = '🖼️';
+      if ($('fNewFoodTip')) { $('fNewFoodTip').style.display = 'none'; $('fNewFoodTip').innerHTML = ''; }
+      fridgeAddManualLoc = false;
       $('fridgeAddBackdrop').classList.remove('open');
       renderFridgeHub();
       if (autoExpiryNote) { try { pocketBackShowToast('🧊 ' + name + ' 저장' + autoExpiryNote); } catch (_) {} }
@@ -22472,6 +22647,7 @@ body { overscroll-behavior-x: none; }
 <!-- Standalone app layer: config + Supabase 공용 동기화 + 무료 OCR + AI 자동입력 -->
 <script src="config.js"></script>
 <script src="ai-learning-rules.js"></script>
+<script src="food-storage-dict.js"></script>
 <script src="ledger-extras.js"></script>
 <script src="app-commands.js"></script>
 <script src="community-dict.js"></script>

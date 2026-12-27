@@ -57,6 +57,11 @@
     // 알림 자동 기입 설정과 기기별 중복 방지 기록은 이 기기에서만 쓰므로 동기화하지 않는다.
     notif_auto_enabled: 1,
     notif_ledger_seen_v1: 1,
+    // 🔔 알림 자동 기입 방식(바로/확인 후)·확인 대기함·최근 자동 기입은 이 기기의 알림함 상태라 동기화하지 않는다.
+    //    (차단 규칙 ignore_notif 는 ai_rule_* 학습 규칙으로 가구에 동기화된다.)
+    notif_auto_mode_v1: 1,
+    notif_pending_review_v1: 1,
+    notif_recent_auto_v1: 1,
     // 🔔 폰 로컬 푸시 알림의 오늘 확인(ack)·예약 상태·재고 알림 끄기 사본은 기기별 상태라 동기화하지 않는다.
     // (실제 항목 데이터의 restockMute 는 항목 JSON 에 함께 저장되어 동기화된다.)
     pocketjipsa_notif_ack_v1: 1,

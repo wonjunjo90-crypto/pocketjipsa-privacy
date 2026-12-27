@@ -20,6 +20,10 @@
   var SEEN_KEY = 'notif_ledger_seen_v1';
   var DEDUPE_WINDOW_MS = 10 * 60 * 1000; // 10분 안의 같은 문구/같은 금액+가맹점 중복 방지
   var POLL_MS = 2500;
+  // 🔔 알림 자동 기입 방식 · 대기함 · 최근 자동 기입 (기기별 상태 — 가구 동기화 제외)
+  var MODE_KEY = 'notif_auto_mode_v1';          // 'auto'(기본 · 바로 자동 기입) | 'confirm'(확인 후 기입 · 대기함)
+  var PENDING_KEY = 'notif_pending_review_v1';  // 확인 후 기입 대기함
+  var RECENT_KEY = 'notif_recent_auto_v1';      // 바로 자동 기입된 최근 알림 (1탭 차단용)
   // 🏠 전용판(personal)에서만 상단 알림 자동 읽기(NotificationListenerService) UI·큐를 쓴다. 스토어판(main)은 [공유]·붙여넣기만.
   function isPersonalEdition() {
     try { var c = window.APP_CONFIG || {}; return c.EDITION === 'personal' || c.AI_UNLIMITED === true; } catch (e) { return false; }
@@ -50,6 +54,54 @@
     if (CHAT_MARK_RE.test(s)) return true;
     if (s.length > 140 && !STRONG_PAY_RE.test(s)) return true;
     return false;
+  }
+
+  /* ------------------------------------------------------------
+   * 0-c. 🏦 모임통장·세이프박스 자체 입출금 알림 기본 차단 (2026-12-27)
+   *   · 특정 계좌번호를 하드코딩하지 않고, 알림의 '앞머리'가
+   *     모임통장(1234) · 모임통장 (5678) · 세이프박스 모임통장 · 세이프박스(9999) 처럼
+   *     시작하는 모든 모임통장·세이프박스 자체 입출금 알림을 동적으로 차단한다.
+   *   · 단, 본인 일반 계좌에서 모임통장·회비·월회비로 출금·이체하는 알림은 정상 허용.
+   *   · 실제 세이프박스 이자 입금·지금 이자 받기·결산이자·배당금은 이자 수입으로 유지.
+   * ------------------------------------------------------------ */
+  function stripNotifHead(s) {
+    var h = normText(String(s || '')).trim();
+    for (var i = 0; i < 8; i++) {
+      var b = h;
+      h = h.replace(/^[\s\[\](){}<>·•|:：\-]+/, '');
+      h = h.replace(/^(?:web\s*발신|국제발신|국외발신|광고|알림톡|알림|자동)\s*[\]:：\-]?\s*/i, '');
+      h = h.replace(/^(?:카카오뱅크|카뱅|카카오\s*뱅크|토스뱅크|토스\s*뱅크|케이뱅크|케이\s*뱅크|우리\s*WON\s*뱅킹|우리WON뱅킹|우리\s*원\s*뱅킹|우리은행|신한은행|국민은행|KB국민은행|하나은행|농협은행|기업은행|IBK기업은행)\s*[\]:：\-·]?\s*/i, '');
+      h = h.replace(/^(?:입출금\s*알림|입출금|거래\s*알림|계좌\s*알림|통장\s*알림)\s*[·:：\-]?\s*/, '');
+      if (h === b) break;
+    }
+    return h.trim();
+  }
+  function isGroupOrSafeSelfNotification(text) {
+    var t = normText(String(text || ''));
+    if (!t) return false;
+    // 💰 실제 이자 입금(세이프박스 이자·지금 이자 받기·결산이자·배당금)은 차단하지 않는다 (모임통장 제외)
+    try {
+      var ITN = window.WooriInterest;
+      if (ITN && typeof ITN.isInterestText === 'function' && ITN.isInterestText(t) && !/모임\s*통장/.test(t)) return false;
+    } catch (e) {}
+    var lines = t.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var heads = [];
+    var h0 = stripNotifHead(lines[0] || '');
+    if (h0) heads.push(h0);
+    else if (lines[1]) heads.push(stripNotifHead(lines[1]));
+    heads.push(stripNotifHead(t));
+    var selfHead = false;
+    for (var i = 0; i < heads.length; i++) {
+      var h = heads[i];
+      if (!h) continue;
+      if (/^(?:세이프박스\s*)?모임\s*통장/.test(h) || /^세이프박스/.test(h)) { selfHead = true; break; }
+    }
+    if (!selfHead) return false;
+    // 예외 1) 본인 일반 계좌 은행 알림의 [출금] 내역이 받는 쪽으로 모임통장·회비·월회비를 가리키면 본인 출금 → 허용
+    if (!/세이프박스/.test(t) && /\[\s*출금\s*\]/.test(t) && /(출금|이체|송금|보냄|보냈)/.test(t) && /(모임\s*통장|회비|월회비)/.test(t)) return false;
+    // 예외 2) "모임통장(1234)으로 50,000원 이체/송금" 처럼 받는 쪽을 가리키는 문장 → 허용
+    if (!/세이프박스/.test(t) && /모임\s*통장[^\n]{0,16}(?:으로|로)\s*[^\n]{0,16}(?:이체|송금|출금|보냄|보냈)/.test(t)) return false;
+    return true;
   }
 
   var DEFAULT_CATEGORIES = ['식비', '카페·간식', '배달·외식', '편의점', '술·유흥', '베이커리·디저트', '식재료·반찬', '주거·월세', '공과금·관리비', '통신비', '구독·OTT', '생필품·마트', '세탁·수선', '가구·인테리어', '가전·디지털', '식물·원예', '집수리·청소', '택배·우편', '육아·가족', '사진·인쇄', '주유·충전', '세차·정비', '주차', '통행료', '대중교통·택시', '항공·철도', '쇼핑', '의류·잡화', '화장품·뷰티', '미용·관리', '보험', '병원·진료', '약국', '치과', '영양제·건강식품', '안경·렌즈', '운동·헬스', '여가·문화', '영화·공연', '취미·레저', '캠핑·아웃도어', '게임·앱결제', '여행·숙박', '도서·문구', '교육·자기계발', '시험·자격증', '반려동물', '펫병원·미용', '경조사·선물', '축의·조의금', '모임·회비', '기부·후원', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '업무·부업', '용돈', '기타'];
@@ -440,6 +492,9 @@
     // 🚫 일반 채팅·설명 문장은 금액이 보여도 결제로 오인식하지 않는다
     if (isChatLikeNotification(text)) { result.looksLikeChat = true; result.canAutoAdd = false; return result; }
 
+    // 🏦 모임통장·세이프박스 자체 입출금 알림은 기본 차단 (본인 계좌에서 월회비 출금·이체는 예외)
+    var groupSelfBlocked = isGroupOrSafeSelfNotification(text);
+
     // 💰 이자 입금(세이프박스·지금 이자 받기·예금이자·결산이자·배당금) → 수입(부수입·기타수입) 자동 기입
     try {
       var ITN = window.WooriInterest;
@@ -453,7 +508,14 @@
           result.amount = intrN.amount; result.amountScore = 95;
           result.merchant = intrN.title; result.title = intrN.title;
           result.noteDraft = (opts.source || '문자·알림') + ' · 💰 이자 입금';
-          result.tags = ['이자']; result.canAutoAdd = true; result.notifKind = 'interest';
+          result.tags = ['이자']; result.notifKind = 'interest';
+          var igInt = findIgnoreRuleForNotif(text, result.title || '');
+          if (groupSelfBlocked || igInt) {
+            result.canAutoAdd = false;
+            result.ignored = !!igInt; result.ignoreRule = igInt ? igInt.keyword : '';
+            result.blockedReason = groupSelfBlocked ? 'group_account' : 'ignore_notif';
+            result.blockedLabel = groupSelfBlocked ? '모임통장·세이프박스 자체 입출금' : '자동등록 안 함 규칙';
+          } else result.canAutoAdd = true;
           result.who = people[0] || '사용자 1';
           result.date = today; result.hasDate = false;
           return result;
@@ -649,7 +711,11 @@
       };
     }
     result.ok = result.amount > 0;
-    result.canAutoAdd = result.ok && !isCancel && !!result.title;
+    // 🔕 학습 규칙 ignore_notif ('모임통장 알림 자동등록 막아줘' · 1탭 차단) — 원문·가맹점에 걸리면 자동 기입 차단
+    var ignoreHit = findIgnoreRuleForNotif(text, merchant || result.title || '');
+    if (groupSelfBlocked) { result.blockedReason = 'group_account'; result.blockedLabel = '모임통장·세이프박스 자체 입출금'; }
+    if (ignoreHit) { result.ignored = true; result.ignoreRule = ignoreHit.keyword; result.blockedReason = 'ignore_notif'; result.blockedLabel = '자동등록 안 함 규칙'; }
+    result.canAutoAdd = result.ok && !isCancel && !!result.title && !groupSelfBlocked && !ignoreHit;
     result.dedupeKey = result.amount + '|' + normKey(result.merchant) + '|' + normKey(brand) + '|' + direction;
     return result;
   }
@@ -715,6 +781,236 @@
     } catch (e2) {}
     callNative('setAutoEnabled', { enabled: enabled });
     if (!opts || !opts.silent) showToast(enabled ? '🔔 결제 알림 자동 기입을 켰어요' : '🔕 결제 알림 자동 기입을 껐어요');
+  }
+
+  /* ------------------------------------------------------------
+   * 2-b. 🔕 알림 자동등록 차단(ignore_notif) · 바로/확인 후 기입 · 대기함 (2026-12-27)
+   * ------------------------------------------------------------ */
+  function findIgnoreRuleForNotif(text, merchant) {
+    var rules = readNotifRules();
+    var L = window.WooriAILearningRules;
+    if (L && typeof L.findIgnoreRule === 'function') {
+      try { var hit = L.findIgnoreRule(text || '', merchant || '', rules); if (hit) return hit; } catch (e) {}
+    }
+    var tn = normKey(text || ''), mn = normKey(merchant || '');
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || !/^(?:ignore_notif|no_notif|notif_ignore)$/i.test(String(r.field || ''))) continue;
+      var kw = normKey(r.keyword || '');
+      if (kw.length < 2) continue;
+      if (tn.indexOf(kw) >= 0 || (mn && mn.indexOf(kw) >= 0)) return { keyword: String(r.keyword || ''), slug: r.slug || '', field: 'ignore_notif' };
+    }
+    return null;
+  }
+
+  /** 알림 원문에서 1탭 차단에 쓸 통장·계좌 키워드를 동적으로 뽑는다 (계좌번호 하드코딩 없음) */
+  function extractAccountKeywords(rawText, parsed) {
+    var s = normText(String(rawText || ''));
+    var out = [];
+    function add(kw) { kw = String(kw || '').replace(/\s+/g, ' ').trim(); if (kw.length >= 2 && out.indexOf(kw) < 0) out.push(kw); }
+    var m;
+    var reAcct = /(세이프박스\s*모임\s*통장|세이프박스|모임\s*통장|[가-힣A-Za-z]{2,10}\s*(?:통장|계좌|카드|페이|뱅크|박스))\s*[\(\（]?\s*([0-9]{2,6})?/g;
+    while ((m = reAcct.exec(s))) {
+      var nm = String(m[1] || '').replace(/\s+/g, ' ').trim();
+      var num = String(m[2] || '');
+      if (num) add(nm + '(' + num + ')'); else add(nm);
+    }
+    out = out.filter(function (k) {
+      return !/^(?:카카오뱅크|카뱅|토스뱅크|케이뱅크|우리WON뱅킹|우리\s*WON\s*뱅킹|우리은행|신한은행|국민은행|KB국민은행|하나은행|농협은행|기업은행|IBK기업은행|입출금)/i.test(k);
+    });
+    if (parsed) {
+      var merch = String(parsed.merchant || parsed.title || '').replace(/\s+/g, ' ').trim();
+      if (merch && merch.length >= 2 && !BRAND_RE.test(merch)) add(merch);
+    }
+    return out.slice(0, 4);
+  }
+  function isAccountKeyword(kw) {
+    return /(?:통장|계좌|카드|박스|뱅크)\s*[\(\（]?\d|(?:통장|계좌|카드|박스)\s*$/i.test(String(kw || ''));
+  }
+
+  function getAutoMode() {
+    try { var v = localStorage.getItem(MODE_KEY); return v === 'confirm' ? 'confirm' : 'auto'; } catch (e) { return 'auto'; }
+  }
+  function refreshModeUI() {
+    var m = getAutoMode();
+    var a = $('notifModeAuto'), c = $('notifModeConfirm');
+    if (a) { a.classList.toggle('active', m === 'auto'); a.setAttribute('aria-pressed', m === 'auto' ? 'true' : 'false'); }
+    if (c) { c.classList.toggle('active', m === 'confirm'); c.setAttribute('aria-pressed', m === 'confirm' ? 'true' : 'false'); }
+    var hint = $('notifModeHint');
+    if (hint) hint.textContent = m === 'confirm' ? '새 결제 알림은 바로 넣지 않고 아래 확인 후 기입 대기함에 담아 둬요.' : '결제 알림이 오면 확인 없이 가계부에 바로 기입해요.';
+  }
+  function setAutoMode(mode, opts) {
+    var m = mode === 'confirm' ? 'confirm' : 'auto';
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+    refreshModeUI();
+    if (!opts || !opts.silent) showToast(m === 'confirm' ? '확인 후 기입 모드로 바꿨어요' : '바로 자동 기입 모드로 바꿨어요');
+  }
+
+  function readPendingReview() {
+    try { var arr = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+  }
+  function writePendingReview(arr) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify((arr || []).slice(0, 30))); } catch (e) {}
+    renderPendingReview();
+    updateQueueNote();
+  }
+  function queueForReview(parsed, rawText) {
+    var arr = readPendingReview();
+    var rk = (parsed && parsed.rawKey) || '';
+    if (rk && arr.some(function (x) { return x && x.parsed && x.parsed.rawKey === rk; })) return false;
+    arr.push({ id: 'pr_' + base36(), ts: Date.now(), parsed: parsed, text: String(rawText || ''), keywords: extractAccountKeywords(rawText, parsed) });
+    writePendingReview(arr);
+    return true;
+  }
+  function readRecentAuto() {
+    try { var arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+  }
+  function writeRecentAuto(arr) {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify((arr || []).slice(0, 8))); } catch (e) {}
+    renderRecentAuto();
+  }
+  function pushRecentAuto(parsed, rawText) {
+    var kws = extractAccountKeywords(rawText, parsed);
+    var ent = {
+      id: 'ra_' + base36(), ts: Date.now(), label: shareConfirmLabel(parsed),
+      title: parsed.title || parsed.merchant || '', amount: Math.round(Number(parsed.amount) || 0),
+      type: parsed.type || '지출', date: parsed.date || '', keywords: kws,
+      blockKw: kws[0] || '', isAccount: !!(kws[0] && isAccountKeyword(kws[0]))
+    };
+    var arr = readRecentAuto();
+    arr.unshift(ent);
+    writeRecentAuto(arr);
+  }
+  function addNotifIgnoreRule(keyword, opts) {
+    var kw = String(keyword || '').trim();
+    if (kw.length < 2) return false;
+    var L = window.WooriAILearningRules;
+    if (L && typeof L.addIgnoreRule === 'function') { try { L.addIgnoreRule(kw); } catch (e) {} }
+    else {
+      try {
+        var slug = '명령_ignore_notif_' + kw.replace(/[^\p{L}\p{N}_-]+/gu, '_');
+        localStorage.setItem('ai_rule_' + slug, JSON.stringify({ slug: slug, title: kw + ' → 알림 자동등록 안 함', value: kw + ' 알림은 앞으로 자동등록하지 않는다.', source: 'manual', field: 'ignore_notif', keyword: kw, result: '차단', updatedAt: new Date().toISOString() }));
+      } catch (e2) {}
+    }
+    refreshIgnoreUI();
+    if (!opts || !opts.silent) showToast('"' + kw + '" 알림은 앞으로 자동등록하지 않아요');
+    return true;
+  }
+  function removeNotifIgnoreRule(keyword, opts) {
+    var kw = String(keyword || '').trim();
+    if (!kw) return 0;
+    var n = 0;
+    var L = window.WooriAILearningRules;
+    if (L && typeof L.removeIgnoreRule === 'function') { try { n = L.removeIgnoreRule(kw); } catch (e) {} }
+    refreshIgnoreUI();
+    if (!opts || !opts.silent) showToast(n > 0 ? ('"' + kw + '" 알림 자동등록 차단을 풀었어요') : '차단 규칙을 찾지 못했어요');
+    return n;
+  }
+  function refreshIgnoreUI() {
+    var box = $('notifIgnoreChips');
+    if (!box) return;
+    var L = window.WooriAILearningRules;
+    var list = (L && typeof L.listIgnoreRules === 'function') ? L.listIgnoreRules() : [];
+    if (!list.length) {
+      box.innerHTML = '<span class="notif-ignore-empty">아직 차단한 알림이 없어요</span>';
+      return;
+    }
+    box.innerHTML = list.map(function (r) {
+      return '<button type="button" class="pill-chip" data-ign-del="' + esc(r.keyword) + '"><span class="uic-label">' + esc(r.keyword) + '</span><span class="notif-chip-x" aria-hidden="true">✕</span></button>';
+    }).join('');
+    box.querySelectorAll('[data-ign-del]').forEach(function (b) {
+      b.onclick = function () { removeNotifIgnoreRule(b.getAttribute('data-ign-del')); };
+    });
+  }
+  function renderPendingReview() {
+    var box = $('notifPendingBox'), list = $('notifPendingList'), cnt = $('notifPendingCount');
+    if (!box || !list) return;
+    var arr = readPendingReview();
+    if (!arr.length) { box.style.display = 'none'; list.innerHTML = ''; if (cnt) cnt.textContent = ''; return; }
+    box.style.display = '';
+    if (cnt) cnt.textContent = arr.length + '건';
+    list.innerHTML = arr.map(function (it) {
+      var p = it.parsed || {};
+      var kws = Array.isArray(it.keywords) && it.keywords.length ? it.keywords : extractAccountKeywords(it.text || '', p);
+      var blockKw = kws[0] || '';
+      var lbl = (blockKw && isAccountKeyword(blockKw)) ? '이 통장 자동등록 안 함' : '이 알림 자동등록 안 함';
+      var meta = [p.date || '', p.category || '기타', p.method || '기타'].filter(Boolean).join(' · ');
+      return '<div class="notif-pending-item" data-notif-pending="' + esc(it.id) + '">' +
+        '<div><div class="notif-pending-title">' + esc(shareConfirmLabel(p)) + '</div>' +
+        '<div class="notif-pending-meta">' + esc(meta) + '</div></div>' +
+        '<div class="notif-pending-actions">' +
+          '<button type="button" class="btn-primary" data-pending-act="add" data-pending-id="' + esc(it.id) + '">등록</button>' +
+          '<button type="button" class="btn-soft danger" data-pending-act="block" data-pending-id="' + esc(it.id) + '" data-block-kw="' + esc(blockKw) + '">' + lbl + '</button>' +
+          '<button type="button" class="btn-soft" data-pending-act="skip" data-pending-id="' + esc(it.id) + '">건너뛰기</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    list.querySelectorAll('[data-pending-act]').forEach(function (b) {
+      b.onclick = function () { onPendingAction(b.getAttribute('data-pending-act'), b.getAttribute('data-pending-id'), b.getAttribute('data-block-kw')); };
+    });
+  }
+  function renderRecentAuto() {
+    var box = $('notifRecentBox'), list = $('notifRecentList');
+    if (!box || !list) return;
+    var arr = readRecentAuto();
+    if (!arr.length) { box.style.display = 'none'; list.innerHTML = ''; return; }
+    box.style.display = '';
+    list.innerHTML = arr.map(function (r) {
+      var lbl = r.isAccount ? '이 통장 자동등록 안 함' : '이 알림 자동등록 안 함';
+      return '<div class="notif-recent-item" data-notif-recent="' + esc(r.id) + '">' +
+        '<div class="notif-pending-title">' + esc(r.label || r.title || '') + '</div>' +
+        '<button type="button" class="btn-soft danger" data-recent-block="' + esc(r.id) + '" data-block-kw="' + esc(r.blockKw || '') + '">' + lbl + '</button>' +
+      '</div>';
+    }).join('');
+    list.querySelectorAll('[data-recent-block]').forEach(function (b) {
+      b.onclick = function () { onRecentBlock(b.getAttribute('data-recent-block'), b.getAttribute('data-block-kw')); };
+    });
+  }
+  function onPendingAction(act, id, blockKw) {
+    var arr = readPendingReview();
+    var idx = -1;
+    for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === id) { idx = i; break; } }
+    if (idx < 0) return;
+    var it = arr[idx];
+    var p = it.parsed || {};
+    if (act === 'add') {
+      if (isDuplicate(p)) { showToast('이미 10분 안에 등록한 같은 결제예요'); }
+      else {
+        var tx = addTxFromParsed(p, { note: p.noteDraft });
+        if (tx) { pushRecentAuto(p, it.text || ''); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p)); }
+        else { showToast('가계부에 등록하지 못했어요'); return; }
+      }
+      arr.splice(idx, 1);
+      writePendingReview(arr);
+    } else if (act === 'block') {
+      var kw = String(blockKw || '').trim() || (extractAccountKeywords(it.text || '', p)[0] || '');
+      if (kw.length >= 2) addNotifIgnoreRule(kw, { silent: true });
+      arr.splice(idx, 1);
+      writePendingReview(arr);
+      showToast(kw ? ('"' + kw + '" 알림은 앞으로 자동등록하지 않아요') : '알림을 건너뛰었어요');
+    } else if (act === 'skip') {
+      arr.splice(idx, 1);
+      writePendingReview(arr);
+      showToast('이 알림은 건너뛰었어요');
+    }
+  }
+  function onRecentBlock(id, blockKw) {
+    var arr = readRecentAuto();
+    var hit = null;
+    for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === id) { hit = arr[i]; break; } }
+    var kw = String(blockKw || '').trim() || (hit && hit.blockKw) || '';
+    if (kw.length < 2) { showToast('차단할 키워드를 찾지 못했어요'); return; }
+    addNotifIgnoreRule(kw, { silent: true });
+    arr = arr.filter(function (x) { return x && x.id !== id; });
+    writeRecentAuto(arr);
+    showToast('"' + kw + '" 알림은 앞으로 자동등록하지 않아요');
+  }
+  function onIgnoreAddClick() {
+    var inp = $('notifIgnoreInput');
+    var kw = inp ? String(inp.value || '').trim() : '';
+    if (kw.length < 2) { showToast('차단할 통장·알림 이름을 2글자 이상 입력해 주세요'); if (inp) { try { inp.focus(); } catch (e) {} } return; }
+    addNotifIgnoreRule(kw);
+    if (inp) inp.value = '';
   }
 
   function showToast(text) {
@@ -894,7 +1190,13 @@
     var parsed = parsePaymentMessage(combined, { source: '알림 자동 기입' });
     if (!parsed.canAutoAdd) return { added: false, skipped: true, parsed: parsed };
     if (isDuplicate(parsed)) return { added: false, dup: true, parsed: parsed };
+    // 🖐 확인 후 기입 모드 — 바로 가계부에 넣지 않고 대기함에 담아 둔다
+    if (getAutoMode() === 'confirm') {
+      var queued = queueForReview(parsed, combined);
+      return { added: false, queued: queued, parsed: parsed };
+    }
     var tx = addTxFromParsed(parsed, { note: parsed.noteDraft });
+    if (tx) pushRecentAuto(parsed, combined);
     return { added: !!tx, parsed: parsed, tx: tx };
   }
 
@@ -908,10 +1210,11 @@
       _queueLastCount = items.length;
       if (!items.length) { _refreshingQueue = false; updateQueueNote(); return 0; }
       items.sort(function (a, b) { return (Number(a.postedAt) || 0) - (Number(b.postedAt) || 0); });
-      var added = 0, dup = 0, skipped = 0;
+      var added = 0, dup = 0, skipped = 0, queued = 0;
       for (var i = 0; i < items.length; i++) {
         var r = processQueueItem(items[i]);
         if (r.added) added++;
+        else if (r.queued) queued++;
         else if (r.dup) dup++;
         else skipped++;
       }
@@ -919,7 +1222,8 @@
         _queueLastCount = 0;
         _refreshingQueue = false;
         updateQueueNote();
-        if (added > 0) showToast('🔔 결제 알림 ' + added + '건 자동 기록됐어요');
+        if (queued > 0) showToast('확인 후 기입 대기함에 ' + queued + '건이 담겼어요');
+        else if (added > 0) showToast('🔔 결제 알림 ' + added + '건 자동 기록됐어요');
         else if (dup > 0) showToast('이미 10분 안에 기록한 같은 결제 알림이에요');
         return added;
       });
@@ -931,7 +1235,11 @@
     var el = $('notifQueueNote');
     if (!el) return;
     var n = typeof count === 'number' ? count : _queueLastCount;
-    el.textContent = n > 0 ? ('대기 중인 결제 알림 ' + n + '건이 있어요. 자동 기입을 켜 두면 앱을 열 때 바로 가계부에 반영돼요.') : '';
+    var pn = readPendingReview().length;
+    var bits = [];
+    if (n > 0) bits.push('대기 중인 결제 알림 ' + n + '건이 있어요. 자동 기입을 켜 두면 앱을 열 때 ' + (getAutoMode() === 'confirm' ? '확인 후 기입 대기함에 담겨요.' : '바로 가계부에 반영돼요.'));
+    if (pn > 0) bits.push('확인 후 기입 대기함에 ' + pn + '건이 있어요.');
+    el.textContent = bits.join(' ');
   }
 
   function shareConfirmLabel(p) {
@@ -1082,6 +1390,30 @@
       '    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer;">' +
       '      <input type="checkbox" id="notifAutoToggle" checked style="width:18px;height:18px;"> ' + (isPersonalEdition() ? '상단 알림·문자·카톡 자동 인식 (공유는 등록 전 확인 팝업) · 붙여넣기 자동 인식' : '문자·카톡 공유 문구 자동 인식 (공유 시 등록 전 확인 팝업) · 붙여넣기 자동 인식') +
       '    </label>' +
+      '    <div class="field-group" style="margin-bottom:10px;">' +
+      '      <div class="field-label">알림 자동 기입 방식</div>' +
+      '      <div class="who-seg" id="notifModeSeg" role="group" aria-label="알림 자동 기입 방식">' +
+      '        <button type="button" class="seg-btn active" id="notifModeAuto" data-notif-mode="auto" aria-pressed="true"><span data-uic="tool_ai_bolt" data-uic-size="16"></span><span class="uic-label">바로 자동 기입</span></button>' +
+      '        <button type="button" class="seg-btn" id="notifModeConfirm" data-notif-mode="confirm" aria-pressed="false"><span data-uic="tool_check" data-uic-size="16"></span><span class="uic-label">확인 후 기입</span></button>' +
+      '      </div>' +
+      '      <div id="notifModeHint" style="font-size:11.5px;line-height:1.5;color:var(--quiet,#5B6170);margin-top:5px;"></div>' +
+      '    </div>' +
+      '    <div id="notifPendingBox" style="display:none;border:1px solid rgb(217 119 6 / .25);background:rgb(217 119 6 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
+      '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">확인 후 기입 대기함 <span id="notifPendingCount" style="font-weight:700;color:var(--quiet,#5B6170);"></span></div>' +
+      '      <div id="notifPendingList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+      '    </div>' +
+      '    <div id="notifRecentBox" style="display:none;border:1px solid rgb(37 99 235 / .18);background:rgb(37 99 235 / .06);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
+      '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">최근 자동 기입 알림</div>' +
+      '      <div id="notifRecentList" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+      '    </div>' +
+      '    <div id="notifIgnoreBox" style="border:1px solid rgb(148 163 184 / .28);background:var(--fill,#f3f4f6);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
+      '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">자동등록 안 함 목록</div>' +
+      '      <div id="notifIgnoreChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>' +
+      '      <div style="display:flex;gap:6px;align-items:center;">' +
+      '        <input class="input" id="notifIgnoreInput" type="text" placeholder="예: 모임통장, 세이프박스, 배달의민족" style="flex:1 1 auto;min-width:0;height:40px;">' +
+      '        <button type="button" class="btn-soft" id="notifIgnoreAddBtn" style="flex:0 0 auto;height:40px;padding:0 12px;font-size:12.5px;">추가</button>' +
+      '      </div>' +
+      '    </div>' +
       '    <label class="field-label" for="notifPasteInput">문자 · 카톡 · 카드/페이 앱 알림 내용 붙여넣기</label>' +
       '    <textarea class="input" id="notifPasteInput" rows="4" placeholder="[Web발신] 신한카드(1234) 12/23 14:32 15,000원 일시불 스타벅스 승인" style="width:100%;min-height:86px;resize:vertical;line-height:1.45;margin-bottom:8px;"></textarea>' +
       '    <div id="notifPreview" style="font-size:12.5px;font-weight:700;line-height:1.45;margin-bottom:8px;"></div>' +
@@ -1137,6 +1469,15 @@
     if ($('notifPasteInput')) $('notifPasteInput').oninput = function () { onPasteInput(); };
     if ($('notifRegisterBtn')) $('notifRegisterBtn').onclick = onRegisterClick;
     if ($('notifAccessBtn')) $('notifAccessBtn').onclick = onAccessClick;
+    var mseg = $('notifModeSeg');
+    if (mseg) mseg.onclick = function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-notif-mode]') : null;
+      if (!b) return;
+      setAutoMode(b.getAttribute('data-notif-mode'));
+    };
+    if ($('notifIgnoreAddBtn')) $('notifIgnoreAddBtn').onclick = onIgnoreAddClick;
+    if ($('notifIgnoreInput')) $('notifIgnoreInput').onkeydown = function (e) { if (e && e.key === 'Enter') { e.preventDefault(); onIgnoreAddClick(); } };
+    try { if (window.WooriUiChips && typeof window.WooriUiChips.hydrate === 'function') window.WooriUiChips.hydrate(); } catch (eH) {}
   }
 
   /* ------------------------------------------------------------
@@ -1246,6 +1587,10 @@
     else if ($('notifAutoToggle')) $('notifAutoToggle').checked = isAutoEnabled();
     refreshSelectOptions();
     refreshAccessStatus();
+    refreshModeUI();
+    refreshIgnoreUI();
+    renderPendingReview();
+    renderRecentAuto();
     updateQueueNote();
     if (isPersonalEdition()) {
       try {
@@ -1412,7 +1757,7 @@
   }
 
   window.WooriNotificationLedger = {
-    version: '1.2.0',
+    version: '1.3.0',
     DEDUPE_WINDOW_MS: DEDUPE_WINDOW_MS,
     parsePaymentMessage: parsePaymentMessage,
     parseStructuredNotification: parseStructuredNotification,
@@ -1421,6 +1766,17 @@
     markSeen: markSeen,
     isAutoEnabled: isAutoEnabled,
     setAutoEnabled: setAutoEnabled,
+    getAutoMode: getAutoMode,
+    setAutoMode: setAutoMode,
+    extractAccountKeywords: extractAccountKeywords,
+    addNotifIgnoreRule: addNotifIgnoreRule,
+    removeNotifIgnoreRule: removeNotifIgnoreRule,
+    pendingReview: function () { return readPendingReview().slice(); },
+    recentAuto: function () { return readRecentAuto().slice(); },
+    isGroupOrSafeSelfNotification: isGroupOrSafeSelfNotification,
+    ignoreRuleFor: findIgnoreRuleForNotif,
+    onPendingAction: onPendingAction,
+    onRecentBlock: onRecentBlock,
     refreshShared: refreshShared,
     refreshQueue: refreshQueue,
     refreshNotifications: refreshNotifications,
@@ -1440,7 +1796,10 @@
       walletList: walletList,
       deductWallet: deductWallet,
       normMerchantCore: normMerchantCore,
-      sameMerchantCore: sameMerchantCore
+      sameMerchantCore: sameMerchantCore,
+      stripNotifHead: stripNotifHead,
+      extractAccountKeywords: extractAccountKeywords,
+      isAccountKeyword: isAccountKeyword
     }
   };
 

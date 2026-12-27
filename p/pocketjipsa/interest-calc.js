@@ -323,11 +323,18 @@
   function isInterestText(text) {
     var s = normText(text);
     if (!s) return false;
+    // 🏦 모임통장 입출금 알림은 실제 '이자'라는 글자가 있어도 이자 수입이 아니다 (모든 모임통장(계좌번호) 대상 · 번호 하드코딩 없음)
+    if (/모임\s*통장/.test(s)) return false;
     if (/(대출|연체|리볼빙|할부|카드)\s*이자|이자\s*(?:비용|납부|상환|결제|청구)|이자율|이율|무이자/.test(s)) return false;
     return /(지금\s*이자\s*받기|이자\s*받기|이자\s*입금|이자입금|이자\s*소득|이자소득|결산\s*이자|결산이자|예금\s*이자|예금이자|보통예금\s*이자|보통예금이자|정기예금\s*이자|정기예금이자|적금\s*이자|적금이자|파킹통장\s*이자|세이프박스\s*이자|저금통\s*이자|플러스박스\s*이자|배당금|이자\s+[0-9][0-9,]*\s*원|이자\s*[0-9][0-9,]*원|[0-9][0-9,]*\s*원\s*이자)/.test(s);
   }
   function parseInterestDeposit(text, todayStr) {
     var s = normText(text);
+    // 🏦 모임통장(계좌번호)·세이프박스 모임통장 알림은 이자 수입으로 잡지 않는다 (모든 계좌번호 공통)
+    if (/모임\s*통장/.test(s)) return { ok: false, blocked: 'group_account' };
+    // 💤 '이자'·'결산이자'·'배당' 문구가 없는 단순 세이프박스 이동/입출금도 이자 수입이 아니다
+    //    (실제 '세이프박스 이자 입금'·'지금 이자 받기'·'결산이자'·'배당금'은 그대로 유지)
+    if (/세이프박스/.test(s) && !/(이자|결산\s*이자|배당)/.test(s)) return { ok: false, blocked: 'safe_move' };
     if (!isInterestText(s)) return { ok: false };
     var amount = extractWon(s);
     if (!(amount > 0)) return { ok: false };

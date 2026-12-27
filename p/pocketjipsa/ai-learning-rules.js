@@ -103,9 +103,9 @@
       var field = String(r.field || '');
       var keyword = String(r.keyword || '');
       var result = String(r.result || '');
-      // 1) 구조화된 규칙
-      if (field && keyword && result) {
-        var ruleObj = { field: field, keyword: keyword, result: result, slug: slug, source: r.source || '' };
+      // 1) 구조화된 규칙 (ignore_notif 알림 차단 규칙은 result 가 비어 있어도 '차단'으로 본다)
+      if (field && keyword && (result || isIgnoreField(field))) {
+        var ruleObj = { field: field === 'ignore_notif' ? 'ignore_notif' : field, keyword: keyword, result: result || '차단', slug: slug, source: r.source || '' };
         if (Number(r.cycleMonths) > 0) ruleObj.cycleMonths = Math.max(1, Math.round(Number(r.cycleMonths)));
         if (r.petKind) ruleObj.petKind = String(r.petKind);
         out.push(ruleObj);
@@ -295,6 +295,13 @@
     if (v && typeof v === 'object') return String(v.name || v.label || v.value || '').trim();
     return String(v == null ? '' : v).trim();
   }
+  // 🥬 식재료 보관 칸 슬롯 id → 사람이 읽는 이름 (food_zone 학습 규칙 설명용)
+  var FOOD_SLOT_LABEL = {
+    fridge_veg: '냉장 신선·야채칸', fridge_shelf_top: '냉장 상단 선반', fridge_shelf_mid: '냉장 중단 선반',
+    fridge_door_l: '냉장 왼쪽 문짝', fridge_door_r: '냉장 오른쪽 문짝', fridge_door: '냉장 문짝',
+    fridge_egg: '계란·멀티수납', freezer: '냉동실', room_temp: '상온·양념장',
+    kimchi_top: '김치냉장고 상칸', kimchi_mid: '김치냉장고 중칸', kimchi_bot: '김치냉장고 하칸', kimchi_l: '김치냉장고 왼칸', kimchi_r: '김치냉장고 오른칸'
+  };
   function commandUniverse(opts) {
     var cats = [];
     function addCat(c) { var n = optName(c); if (n && cats.indexOf(n) < 0) cats.push(n); }
@@ -396,12 +403,38 @@
       commands.push({ action: 'delete', field: '', keyword: kdel, result: '' });
       spans.push([m.index, m.index + m[0].length]);
     }
+    // 2-b) 🔕 알림 자동등록 차단 해제 — "모임통장 알림 자동등록 다시 허용해 줘" / "모임통장 알림 차단 풀어줘"
+    var ignDelRe = /(?:앞으로(?:는)?\s*)?([^,;。.\n]{1,24}?)\s*(?:알림|문자|알림톡|푸시)\s*(?:은|는|이|가)?\s*(?:자동\s*등록\s*|자동\s*기입\s*)?(?:다시\s*)?(?:허용해|허용|해제해|해제|풀어\s*줘|풀어줘|풀어|받아\s*줘|받아줘|지워\s*줘|지워줘|지워|지우|삭제해|삭제|없애)\s*(?:줘|주세요|줘요|라|어|버려|버려줘)*/g;
+    while ((m = ignDelRe.exec(text))) {
+      var kid = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      if (!kid || overlaps(m.index, m.index + m[0].length)) continue;
+      commands.push({ action: 'ignore_remove', field: 'ignore_notif', keyword: kid, result: '' });
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    // 2-c) 🔕 알림 자동등록 차단 — "모임통장 알림 자동등록 막아줘" / "세이프박스 알림 차단해 줘"
+    var ignRe = /(?:앞으로(?:는)?\s*)?([^,;。.\n]{1,24}?)\s*(?:알림|문자|알림톡|푸시)\s*(?:은|는|이|가)?\s*(?:자동\s*등록|자동\s*기입|등록|기입)?\s*(?:을|를)?\s*(?:막아\s*줘|막아줘|막아|막|차단해\s*줘|차단해줘|차단|제외해\s*줘|제외해줘|제외|무시해\s*줘|무시해줘|무시|안\s*되게|안\s*돼게|안\s*하게|안\s*해\s*줘|안\s*해줘|안\s*해|하지\s*마|하지\s*말아|하지\s*말|하지말|빼\s*줘|빼줘|오지\s*마|오지\s*말)/g;
+    while ((m = ignRe.exec(text))) {
+      var kig = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      if (!kig || kig.length < 2 || overlaps(m.index, m.index + m[0].length)) continue;
+      commands.push({ action: 'upsert', field: 'ignore_notif', keyword: kig, result: '차단' });
+      spans.push([m.index, m.index + m[0].length]);
+    }
     // 2) 재고 제외 명령 — "파티용품은 팬트리에 넣지 마"
     var noStockRe = /([^\s,;。.\n]{1,24}?)(?:은|는|이|가)?\s*(?:팬트리|냉장고|냉동고|재고|창고|식재료|장바구니)\s*(?:에|에는|에다)?\s*(?:넣지\s*(?:마|말|말아|말아줘|마줘|마요)|등록하지\s*(?:마|말)|추가하지\s*(?:마|말)|빼\s*줘|빼줘|제외해\s*줘|제외해)/g;
     while ((m = noStockRe.exec(text))) {
       var kns = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
       if (!kns || overlaps(m.index, m.index + m[0].length)) continue;
       commands.push({ action: 'upsert', field: 'no_stock', keyword: kns, result: '1' });
+      spans.push([m.index, m.index + m[0].length]);
+    }
+    // 2-e) 🥬 식재료 보관 칸 학습 — "식빵은 냉동실에 넣어줘" / "대파는 야채칸으로 기억해줘" / "양파 상온 보관으로 기억해"
+    var fzRe = /(?:앞으로(?:는)?\s*)?([^\s,;。.\n]{1,20}?)(?:은|는|이|가)?\s*(냉동실|냉동칸|냉동|냉장실|야채칸|신선야채실|신선칸|상단\s*선반|중단\s*선반|왼쪽\s*문짝|오른쪽\s*문짝|문짝|상온\s*[·\/]?\s*양념장|상온|실온)\s*(?:에|으로|로|쪽)?\s*(?:넣어\s*(?:줘|주세요|줘요|둬|놔)?|보관해\s*(?:줘|주세요|줘요)?|기억해\s*(?:줘|주세요|줘요)?|저장해\s*(?:줘|주세요|줘요)?|두라고\s*(?:해|해줘)|넣어둬|넣어놔)/g;
+    while ((m = fzRe.exec(text))) {
+      var kfz = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      var phz = String(m[2] || '').replace(/\s+/g, '');
+      if (!kfz || kfz.length < 2 || overlaps(m.index, m.index + m[0].length)) continue;
+      var slotR = /냉동/.test(phz) ? 'freezer' : (/(상온|실온|양념장)/.test(phz) ? 'room_temp' : (/왼쪽/.test(phz) ? 'fridge_door_l' : (/오른쪽|문짝/.test(phz) ? 'fridge_door_r' : (/(상단|선반)/.test(phz) ? 'fridge_shelf_top' : (/중단/.test(phz) ? 'fridge_shelf_mid' : 'fridge_veg')))));
+      commands.push({ action: 'upsert', field: 'food_zone', keyword: kfz, result: slotR });
       spans.push([m.index, m.index + m[0].length]);
     }
     // 3) 기억(학습) 명령 — "앞으로 보람주유소는 차량·유지 변동비로 기억해 줘"
@@ -457,6 +490,11 @@
       if (!kw) continue;
       var kwN = normKey(kw);
       if (!kwN) continue;
+      if (c.action === 'ignore_remove') {
+        var remIgn = removeIgnoreRule(kw);
+        results.push({ action: 'delete', field: 'ignore_notif', keyword: kw, count: remIgn, ok: remIgn > 0 });
+        continue;
+      }
       if (c.action === 'delete') {
         var removed = 0;
         var entries = readAllRuleEntries();
@@ -502,16 +540,19 @@
         var o2 = entries2[e].obj || {};
         if (o2.field === field && normKey(o2.keyword || '') === kwN) { found = entries2[e]; break; }
       }
-      var slug = found ? String(found.key).slice(RULE_PREFIX.length) : ((field === 'no_stock' ? '명령_no_stock_' : '분류_' + field + '_') + slugify(kw));
-      var resTxt = field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : (field === 'installment' ? (resultVal === '1' ? '일시불' : resultVal + '개월 할부') : (field === 'tag' ? '#' + resultVal : (field === 'app_cmd' ? (resultVal + ' 기능 실행') : resultVal)))));
+      var isIgn = isIgnoreField(field);
+      if (isIgn) field = 'ignore_notif';
+      if (field === 'food_zone') { field = 'food_zone'; resultVal = FOOD_SLOT_LABEL[resultVal] ? resultVal : 'fridge_veg'; }
+      var slug = found ? String(found.key).slice(RULE_PREFIX.length) : ((isIgn ? '명령_ignore_notif_' : (field === 'food_zone' ? '명령_food_zone_' : (field === 'no_stock' ? '명령_no_stock_' : '분류_' + field + '_'))) + slugify(kw));
+      var resTxt = isIgn ? '알림 자동등록 안 함' : (field === 'food_zone' ? (FOOD_SLOT_LABEL[resultVal] || resultVal) : (field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : (field === 'installment' ? (resultVal === '1' ? '일시불' : resultVal + '개월 할부') : (field === 'tag' ? '#' + resultVal : (field === 'app_cmd' ? (resultVal + ' 기능 실행') : resultVal)))))));
       var objNew = {
         slug: slug,
-        title: kw + ' → ' + resTxt + ' (말·글로 기억)',
-        value: kw + '은(는) 앞으로 ' + resTxt + (field === 'no_stock' ? ' — 냉장고·팬트리 재고에 자동 등록하지 않는다.' : '로 정리한다. (사용자가 말·글로 직접 지정)'),
+        title: kw + ' → ' + resTxt + (isIgn ? ' (알림 자동 기입 차단)' : (field === 'food_zone' ? ' (보관 칸 학습)' : ' (말·글로 기억)')),
+        value: kw + (isIgn ? ' 알림은 앞으로 자동등록하지 않는다. (사용자가 직접 차단)' : (field === 'food_zone' ? ('은(는) 앞으로 ' + resTxt + '에 보관한다. (식재료 보관 칸)') : ('은(는) 앞으로 ' + resTxt + (field === 'no_stock' ? ' — 냉장고·팬트리 재고에 자동 등록하지 않는다.' : '로 정리한다. (사용자가 말·글로 직접 지정)')))),
         source: 'manual',
         field: field,
         keyword: kw,
-        result: resultVal,
+        result: isIgn ? '차단' : resultVal,
         updatedAt: new Date().toISOString()
       };
       try { localStorage.setItem(RULE_PREFIX + slug, JSON.stringify(objNew)); } catch (e3) {}
@@ -532,6 +573,112 @@
       }
     });
     return lines;
+  }
+
+  /* ============================================================
+   * 🔕 알림 자동등록 차단 규칙 (ignore_notif)
+   * ------------------------------------------------------------
+   * · 말·글로 "모임통장 알림 자동등록 막아줘" 또는 앱의 1탭 차단 버튼으로 저장한다.
+   * · keyword(통장명·계좌 끝자리·가게 이름 등)가 알림 원문·가맹점에 들어 있으면
+   *   알림 자동 기입(notification-ledger)을 건너뛴다. 계좌번호를 하드코딩하지 않고
+   *   알림에서 뽑아낸 패턴을 그대로 기억한다.
+   * ============================================================ */
+  function isIgnoreField(field) {
+    var f = String(field || '').trim().toLowerCase();
+    return f === 'ignore_notif' || f === 'no_notif' || f === 'notif_ignore';
+  }
+  function listIgnoreRules(parsedRules) {
+    var rules = Array.isArray(parsedRules) ? parsedRules : all();
+    var out = [];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || !isIgnoreField(r.field)) continue;
+      var kw = String(r.keyword || '').trim();
+      if (!kw) continue;
+      var kwn = normKey(kw);
+      var dup = false;
+      for (var j = 0; j < out.length; j++) { if (normKey(out[j].keyword) === kwn) { dup = true; break; } }
+      if (dup) continue;
+      out.push({ keyword: kw, slug: r.slug || '', source: r.source || '' });
+    }
+    return out;
+  }
+  /** 알림 원문·가맹점이 차단 규칙(ignore_notif)에 걸리는지 → 규칙 또는 null */
+  function findIgnoreRule(text, merchant, parsedRules) {
+    var rules = Array.isArray(parsedRules) ? parsedRules : all();
+    var tn = normKey(text || '');
+    var mn = normKey(merchant || '');
+    var best = null;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || !isIgnoreField(r.field)) continue;
+      var kwRaw = String(r.keyword || '').trim();
+      var kw = normKey(kwRaw);
+      if (!kw || kw.length < 2) continue;
+      var hit = (tn && tn.indexOf(kw) >= 0) || (mn && mn.indexOf(kw) >= 0);
+      if (!hit) continue;
+      if (!best || kw.length > best.score) best = { keyword: kwRaw, slug: r.slug || '', field: 'ignore_notif', score: kw.length };
+    }
+    return best;
+  }
+  /** 키워드로 알림 차단 규칙 추가(이미 있으면 그대로) */
+  function addIgnoreRule(keyword) {
+    var kw = String(keyword == null ? '' : keyword).trim();
+    if (!kw) return null;
+    var res = applyCommands([{ action: 'upsert', field: 'ignore_notif', keyword: kw, result: '차단' }]);
+    return (res && res[0]) || null;
+  }
+  /** 키워드에 해당하는 알림 차단 규칙(ignore_notif)만 삭제 — 다른 학습 규칙은 건드리지 않는다 */
+  function removeIgnoreRule(keyword) {
+    var kwN = normKey(keyword || '');
+    if (!kwN) return 0;
+    var removed = 0;
+    var entries = readAllRuleEntries();
+    for (var i = 0; i < entries.length; i++) {
+      var o = entries[i].obj || {};
+      if (!isIgnoreField(o.field)) continue;
+      var k2 = normKey(o.keyword || '');
+      if (k2 && (k2 === kwN || k2.indexOf(kwN) >= 0 || kwN.indexOf(k2) >= 0)) {
+        try { localStorage.removeItem(entries[i].key); removed++; } catch (e) {}
+      }
+    }
+    try {
+      var alt = localStorage.getItem(ALT_KEY);
+      if (alt) {
+        var parsed = JSON.parse(alt);
+        var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.rules) ? parsed.rules : null);
+        if (arr) {
+          var keep = arr.filter(function (r) {
+            if (!r || !isIgnoreField(r.field)) return true;
+            var k3 = normKey(r.keyword || '');
+            return !(k3 && (k3 === kwN || k3.indexOf(kwN) >= 0 || kwN.indexOf(k3) >= 0));
+          });
+          if (keep.length !== arr.length) {
+            removed += (arr.length - keep.length);
+            localStorage.setItem(ALT_KEY, JSON.stringify(Array.isArray(parsed) ? keep : Object.assign({}, parsed, { rules: keep })));
+          }
+        }
+      }
+    } catch (e2) {}
+    return removed;
+  }
+
+  /** 🥬 식재료 보관 칸 학습 — 사용자가 지정한 품목 보관 칸(food_zone) 규칙 찾기 */
+  function findFoodZone(text, parsedRules) {
+    var rules = Array.isArray(parsedRules) ? parsedRules : all();
+    var tn = normKey(text || '');
+    if (!tn) return null;
+    var best = null;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || String(r.field || '') !== 'food_zone') continue;
+      var kw = normKey(r.keyword || '');
+      var res = String(r.result || '').trim();
+      if (!kw || kw.length < 1 || !res) continue;
+      if (tn.indexOf(kw) < 0) continue;
+      if (!best || kw.length > best.score) best = { slot: res, result: res, keyword: String(r.keyword || ''), slug: r.slug || '', score: kw.length };
+    }
+    return best;
   }
 
   /** '재고에 넣지 마' 로 기억한 품목인지 — 일회성 품목 제외 필터(isOneTimeItem)가 함께 쓴다 */
@@ -568,6 +715,12 @@
     interpretCommand: interpretCommand,
     applyCommands: applyCommands,
     describeResults: describeResults,
-    isNoStock: isNoStock
+    isNoStock: isNoStock,
+    isIgnoreField: isIgnoreField,
+    listIgnoreRules: listIgnoreRules,
+    findIgnoreRule: findIgnoreRule,
+    addIgnoreRule: addIgnoreRule,
+    removeIgnoreRule: removeIgnoreRule,
+    findFoodZone: findFoodZone
   };
 })();

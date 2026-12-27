@@ -16,6 +16,12 @@
   var CACHE_KEY = 'community_dict_cache';      // { ts, map: { keyword: category } }
   var QUEUE_KEY = 'community_dict_queue';      // [{ keyword, category, ts }]
   var LAST_PULL_KEY = 'community_dict_last_pull';
+  // 🥬 식재료 보관 칸 공동 통계 (2026-12-27) — 품목명 → 보관 칸(슬롯 id) 익명 투표
+  var FOOD_CACHE_KEY = 'community_dict_food_cache';    // { ts, map: { keyword: zone } }
+  var FOOD_QUEUE_KEY = 'community_dict_food_queue';    // [{ keyword, zone, ts }]
+  var FOOD_LAST_PULL_KEY = 'community_dict_food_last_pull';
+  var FOOD_ZONES = ['fridge_veg', 'fridge_shelf_top', 'fridge_shelf_mid', 'fridge_door_l', 'fridge_door_r', 'fridge_door', 'fridge_egg', 'freezer', 'room_temp', 'kimchi_top', 'kimchi_mid', 'kimchi_bot', 'kimchi_l', 'kimchi_r'];
+  var FOOD_ALLOWED_RE = /^[가-힣A-Za-z()\s·&.\-]+$/;
   var REFRESH_MS = 12 * 3600 * 1000;           // 12시간마다 갱신
   var CACHE_TTL_MS = 7 * 24 * 3600 * 1000;     // 7일 지난 캐시는 안전하게 비움
 
@@ -80,6 +86,121 @@
     if (!c || c.length > 20) return '';
     if (valid && valid.length && valid.indexOf(c) < 0) return '';
     return c;
+  }
+
+  /** 🥬 식재료 품목명 정리 — 익명 보관 통계용 (숫자·수량·친족 이름·거래 용어 제외, 2~20자) */
+  function sanitizeFoodKeyword(name) {
+    var k = normKeyword(name).replace(/\s+/g, ' ').trim();
+    if (!k) return '';
+    if (k.length < 2 || k.length > 20) return '';
+    if (DIGIT_RE.test(k)) return '';
+    if (SPELLED_NUM_RE.test(k)) return '';
+    if (EMAIL_URL_RE.test(k)) return '';
+    if (!FOOD_ALLOWED_RE.test(k)) return '';
+    if (TRANSACTION_WORD_RE.test(k)) return '';
+    if (UTILITY_FIN_RE.test(k)) return '';
+    if (BAD_NAME_RE.test(k)) return '';
+    if (PERSON_TITLE_RE.test(k)) return '';
+    return k;
+  }
+  function sanitizeFoodZone(zone) {
+    var z = String(zone == null ? '' : zone).trim();
+    return FOOD_ZONES.indexOf(z) >= 0 ? z : '';
+  }
+  function readFoodCache() {
+    try {
+      var raw = JSON.parse(lsGet(FOOD_CACHE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object' || !raw.map) return { ts: 0, map: {} };
+      if (raw.ts && (Date.now() - raw.ts) > CACHE_TTL_MS) return { ts: 0, map: {} };
+      return { ts: raw.ts || 0, map: raw.map || {} };
+    } catch (e) { return { ts: 0, map: {} }; }
+  }
+  function foodNorm(s) { return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/\s+/g, ''); }
+  /** 🔎 익명 식재료 보관 칸 조회 — 품목명 → 보관 칸 슬롯 id (없으면 '') */
+  function lookupFoodZone(name) {
+    if (!isOptedIn()) return '';
+    var k = sanitizeFoodKeyword(name);
+    if (!k) return '';
+    var cache = readFoodCache();
+    var map = cache.map || {};
+    if (map[k]) return map[k];
+    var kn = foodNorm(k);
+    var best = '', bestLen = 0;
+    for (var key in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
+      var kk = foodNorm(key);
+      if (!kk) continue;
+      if (kk === kn) return map[key];
+      if (kn.indexOf(kk) >= 0 && kk.length > bestLen) { best = map[key]; bestLen = kk.length; }
+    }
+    return best;
+  }
+  /** 익명 보관 칸 투표 전송 (동의한 경우에만 · 실패해도 무해한 대기열에 남김) */
+  function contributeFoodZone(name, zone) {
+    if (!isOptedIn()) return false;
+    var k = sanitizeFoodKeyword(name);
+    var z = sanitizeFoodZone(zone);
+    if (!k || !z) return false;
+    try {
+      var cache = readFoodCache();
+      cache.map[k] = z; cache.ts = Date.now();
+      lsSet(FOOD_CACHE_KEY, JSON.stringify(cache));
+    } catch (e) {}
+    try {
+      var q = JSON.parse(lsGet(FOOD_QUEUE_KEY) || '[]');
+      if (!Array.isArray(q)) q = [];
+      var exists = q.some(function (x) { return x && foodNorm(x.keyword) === foodNorm(k) && x.zone === z; });
+      if (!exists) q.push({ keyword: k, zone: z, ts: Date.now() });
+      if (q.length > 50) q = q.slice(-50);
+      lsSet(FOOD_QUEUE_KEY, JSON.stringify(q));
+    } catch (e2) {}
+    flushFoodQueue();
+    return true;
+  }
+  function flushFoodQueue() {
+    var url = endpoint(); var key = anonKey();
+    if (!url || !key || !isOptedIn()) return Promise.resolve(false);
+    var q;
+    try { q = JSON.parse(lsGet(FOOD_QUEUE_KEY) || '[]'); } catch (e) { q = []; }
+    if (!Array.isArray(q) || !q.length) return Promise.resolve(true);
+    var batch = q.slice(0, 20);
+    var sent = batch.map(function (x) { return { keyword: x.keyword, zone: x.zone }; }); // 금액·날짜·ID 등 일절 미포함
+    try {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'apikey': key },
+        body: JSON.stringify({ op: 'food_zone_contribute', items: sent })
+      }).then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        var cur; try { cur = JSON.parse(lsGet(FOOD_QUEUE_KEY) || '[]'); } catch (e) { cur = []; }
+        var done = {}; sent.forEach(function (x) { done[x.keyword + '\u0000' + x.zone] = 1; });
+        cur = (Array.isArray(cur) ? cur : []).filter(function (x) { return !(x && done[x.keyword + '\u0000' + x.zone]); });
+        lsSet(FOOD_QUEUE_KEY, JSON.stringify(cur));
+        return true;
+      }).catch(function () { return false; });
+    } catch (e3) { return Promise.resolve(false); }
+  }
+  /** 🥬 익명 식재료 보관 칸 목록 갱신 — 서버가 3명 이상 + 60% 이상 일치한 칸만 내려준다 */
+  function refreshFoodZones(force) {
+    if (!isOptedIn()) return Promise.resolve(false);
+    var url = endpoint(); var key = anonKey();
+    if (!url || !key) return Promise.resolve(false);
+    var last = Number(lsGet(FOOD_LAST_PULL_KEY) || 0);
+    if (!force && last && (Date.now() - last) < REFRESH_MS) return Promise.resolve(false);
+    return fetch(url + '?op=food_zone_list', { headers: { 'Authorization': 'Bearer ' + key, 'apikey': key } })
+      .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
+      .then(function (data) {
+        var map = (data && data.map) || {};
+        var clean = {};
+        Object.keys(map).forEach(function (k) {
+          var sk = sanitizeFoodKeyword(k);
+          var z = sanitizeFoodZone(map[k]);
+          if (sk && z) clean[sk] = z;
+        });
+        lsSet(FOOD_CACHE_KEY, JSON.stringify({ ts: Date.now(), map: clean }));
+        lsSet(FOOD_LAST_PULL_KEY, String(Date.now()));
+        return true;
+      }).catch(function () { return false; });
   }
 
   function readCache() {
@@ -187,6 +308,8 @@
         });
         lsSet(CACHE_KEY, JSON.stringify({ ts: Date.now(), map: clean }));
         lsSet(LAST_PULL_KEY, String(Date.now()));
+        // 🥬 익명 식재료 보관 칸 공동 통계도 함께 갱신 (실패해도 무해)
+        try { refreshFoodZones(force); flushFoodQueue(); } catch (eF) {}
         return true;
       }).catch(function () { return false; });
   }
@@ -198,9 +321,11 @@
     if (on) {
       refresh(true);
       flushQueue();
+      flushFoodQueue();
     } else {
       // 동의 철회: 대기열 폐기 (이미 캐시된 공개 사전은 로컬에 남겨 두되 조회에는 동의가 필요)
       lsSet(QUEUE_KEY, '[]');
+      lsSet(FOOD_QUEUE_KEY, '[]');
     }
     return val === '1';
   }
@@ -214,7 +339,14 @@
     contribute: contribute,
     refresh: refresh,
     flushQueue: flushQueue,
-    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY, LAST_PULL_KEY: LAST_PULL_KEY },
+    sanitizeFoodKeyword: sanitizeFoodKeyword,
+    sanitizeFoodZone: sanitizeFoodZone,
+    lookupFoodZone: lookupFoodZone,
+    contributeFoodZone: contributeFoodZone,
+    flushFoodQueue: flushFoodQueue,
+    refreshFoodZones: refreshFoodZones,
+    FOOD_ZONES: FOOD_ZONES,
+    _keys: { OPTIN_KEY: OPTIN_KEY, CACHE_KEY: CACHE_KEY, QUEUE_KEY: QUEUE_KEY, LAST_PULL_KEY: LAST_PULL_KEY, FOOD_CACHE_KEY: FOOD_CACHE_KEY, FOOD_QUEUE_KEY: FOOD_QUEUE_KEY, FOOD_LAST_PULL_KEY: FOOD_LAST_PULL_KEY },
     _multiPurposeRe: MULTI_PURPOSE_RE
   };
 
@@ -262,7 +394,7 @@
   // 앱 시작 시 (동의한 경우에만) 백그라운드 갱신
   try {
     if (isOptedIn()) {
-      setTimeout(function () { refresh(false); flushQueue(); }, 2500);
+      setTimeout(function () { refresh(false); flushQueue(); refreshFoodZones(false); flushFoodQueue(); }, 2500);
     }
   } catch (e) {}
 })();
