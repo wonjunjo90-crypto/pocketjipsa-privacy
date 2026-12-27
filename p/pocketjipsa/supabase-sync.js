@@ -929,6 +929,86 @@
     fallback();
   }
 
+  /* ------------------------------------------------------------------
+   * 📤 초대 링크 (?join=방코드) — 아이폰 사파리에서 열면 원탭 자동 연결
+   * ------------------------------------------------------------------ */
+  var INVITE_BASE = {
+    personal: 'https://wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/ibdmizhdrcq/',
+    store: 'https://wonjunjo90-crypto.github.io/pocketjipsa-privacy/p/pocketjipsa/'
+  };
+  function editionOf() { try { var c = window.APP_CONFIG || {}; return (c.EDITION === 'personal' || c.AI_UNLIMITED === true) ? 'personal' : 'store'; } catch (e) { return 'store'; } }
+  function inviteUrl(code) {
+    var c = normalizeCode(code || hcode || '');
+    if (!c) return '';
+    return INVITE_BASE[editionOf()] + '?join=' + c;
+  }
+  function inviteText(code) {
+    var c = normalizeCode(code || hcode || '');
+    return '🏠 포켓집사 공용 가계부 초대\n초대 코드: ' + c + '\n아래 링크를 열면 공용 방(' + c + ')에 바로 연결돼요.\n' + inviteUrl(c);
+  }
+  function shareInvite(code) {
+    var c = normalizeCode(code || hcode || '');
+    if (!c) return;
+    var url = inviteUrl(c), txt = inviteText(c);
+    try {
+      if (navigator.share) {
+        navigator.share({ title: '포켓집사 공용 가계부 초대', text: txt, url: url }).then(function () { showMsg('초대 링크를 보냈어요: ' + url, 'ok'); }).catch(function () { copyText(url, function (ok) { showMsg(ok ? ('초대 링크를 복사했어요: ' + url) : ('초대 링크: ' + url), ok ? 'ok' : ''); }); });
+        return;
+      }
+    } catch (e) {}
+    copyText(url, function (ok) { showMsg(ok ? ('초대 링크를 복사했어요: ' + url) : ('초대 링크: ' + url), ok ? 'ok' : ''); });
+  }
+  function showJoinBanner(code) {
+    try {
+      var old = document.getElementById('houseJoinDoneBanner');
+      if (old) old.remove();
+      var b = document.createElement('div');
+      b.id = 'houseJoinDoneBanner';
+      b.setAttribute('role', 'status');
+      b.innerHTML = '<span style="flex:1;min-width:0;">🏠 공용 방(' + escHtml(code) + ') 연결 완료! 아래 [공유 ⬆️ → 홈 화면에 추가]를 누르면 앱처럼 바로 써요</span>' +
+        '<button type="button" id="houseJoinDoneClose" aria-label="닫기" style="flex:0 0 auto;border:0;background:transparent;font:inherit;font-size:15px;font-weight:800;cursor:pointer;color:#14513A;">✕</button>';
+      b.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;border:1.5px solid #B9D8C8;background:#F1FAF5;color:#14513A;font-size:12.5px;font-weight:800;line-height:1.45;box-shadow:0 10px 26px -12px rgba(20,60,45,.55);';
+      document.body.appendChild(b);
+      var cl = document.getElementById('houseJoinDoneClose'); if (cl) cl.onclick = function () { try { b.remove(); } catch (e2) {} };
+      try { if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast('🏠 공용 방(' + code + ') 연결 완료!'); } catch (e3) {}
+      try { if (typeof window.__pocketToast === 'function') window.__pocketToast('🏠 공용 방(' + code + ') 연결 완료!'); } catch (e4) {}
+    } catch (e) {}
+  }
+  function cleanJoinQuery() {
+    try {
+      if (!/join=/.test(location.search || '')) return;
+      var u = location.pathname + (location.hash || '');
+      if (window.history && history.replaceState) history.replaceState(null, '', u);
+    } catch (e) {}
+  }
+  function handleJoinQuery() {
+    var code = '';
+    try { code = normalizeCode(new URLSearchParams(location.search || '').get('join') || ''); } catch (e) {}
+    if (!code) return;
+    cleanJoinQuery();
+    if (code.length !== 6) return;
+    if (!CFG.configured) return;
+    try { loadHousehold(); } catch (e1) {}
+    if (hid && hcode === code) { showJoinBanner(code); return; }
+    if (hid && hcode && hcode !== code) {
+      var okGo = false;
+      try { okGo = window.confirm('지금 연결된 공용 방(' + hcode + ') 대신 새 방(' + code + ')으로 연결할까요?'); } catch (e2) { okGo = false; }
+      if (!okGo) return;
+    }
+    window.__houseJoinPending = true;
+    setStatus('syncing');
+    joinHousehold(code).then(function () {
+      window.__houseJoinPending = false;
+      showJoinBanner(code);
+      try { if (window.WooriAppHooks && typeof WooriAppHooks.reloadAll === 'function') WooriAppHooks.reloadAll(); } catch (e3) {}
+    }).catch(function (err) {
+      window.__houseJoinPending = false;
+      var m = String((err && err.message) || err);
+      var t = m.indexOf('not_found') >= 0 ? '그런 초대 코드를 찾지 못했어요. 코드를 다시 확인해 주세요.' : (m.indexOf('invalid_code') >= 0 ? '초대 코드는 6자리예요.' : ('공용 방에 연결하지 못했어요: ' + m));
+      try { if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast('🏠 ' + t); } catch (e4) {}
+    });
+  }
+
   function showMsg(text, type) {
     var el = document.getElementById('houseSyncMsg');
     if (!el) return;
@@ -968,8 +1048,10 @@
       h += '<div class="house-sync-box" style="text-align:center;gap:2px;">' +
         '<div class="house-sync-lead">🎉 가구가 만들어졌어요!</div>' +
         '<div class="house-sync-code">' + escHtml(justCreatedCode) + '</div>' +
-        '<div class="house-sync-sub">배우자 폰에서 <b>🏠 우리집 공용 연결 → 초대 코드로 참여</b>에 이 코드를 입력하면 연결돼요. 이 코드는 가구를 열 수 있는 열쇠이니 아무에게나 알려주지 마세요.</div>' +
+        '<div class="house-sync-sub">가족 폰에서 <b>🏠 우리집 공용 연결 → 초대 코드로 참여</b>에 이 코드를 입력하거나, 아래 초대 링크를 보내면 아이폰 사파리에서 <b>원탭으로 바로 연결</b>돼요. 이 코드는 가구를 열 수 있는 열쇠이니 아무에게나 알려주지 마세요.</div>' +
+        '<div class="house-sync-sub" id="houseSyncInviteUrl" style="word-break:break-all;">📤 초대 링크: ' + escHtml(inviteUrl(justCreatedCode)) + '</div>' +
         '</div>' +
+        '<button type="button" class="btn-primary" id="houseSyncInviteBtn" style="flex:none;width:100%;">📤 초대 링크 보내기 (아이폰 원탭 연결)</button>' +
         '<button type="button" class="btn-primary" id="houseSyncCopyBtn" style="flex:none;width:100%;">📋 초대 코드 복사</button>';
       return h;
     }
@@ -1003,7 +1085,9 @@
         '<div class="house-sync-row"><span>가구 이름</span><b>' + escHtml(hname || '우리집') + '</b></div>' +
         '<div class="house-sync-row"><span>초대 코드</span><b style="letter-spacing:.12em;">' + escHtml(hcode) + '</b></div>' +
         '<div class="house-sync-row"><span>마지막 동기화</span><b id="houseSyncLastText">' + escHtml(fmtClock(lastSyncAt)) + '</b></div>' +
+        '<div class="house-sync-row"><span>초대 링크</span><b id="houseSyncInviteUrl" style="word-break:break-all;font-size:11px;">' + escHtml(inviteUrl(hcode)) + '</b></div>' +
         '</div>' +
+        '<button type="button" class="btn-primary" id="houseSyncInviteBtn" style="flex:none;width:100%;">📤 초대 링크 보내기 (아이폰 원탭 연결)</button>' +
         '<button type="button" class="btn-primary" id="houseSyncNowBtn" style="flex:none;width:100%;">🔄 지금 동기화</button>' +
         '<div style="display:flex;gap:8px;">' +
         '<button type="button" class="btn-soft" id="houseSyncCopyBtn" style="flex:1 1 0;min-width:0;height:40px;font-size:13px;">📋 코드 복사</button>' +
@@ -1057,6 +1141,8 @@
         showMsg(ok ? ('초대 코드 ' + code + ' 를 복사했어요.') : ('코드: ' + code), ok ? 'ok' : '');
       });
     });
+
+    bind('houseSyncInviteBtn', 'click', function () { shareInvite(justCreatedCode || hcode); });
 
     bind('houseSyncCreateBtn', 'click', function () {
       var btn = document.getElementById('houseSyncCreateBtn');
@@ -1190,6 +1276,7 @@
     loadMeta();
     installFetch();
     buildUI();
+    try { handleJoinQuery(); } catch (eJq0) {}
     document.addEventListener('visibilitychange', function () {
       try { if (document.visibilityState === 'visible') tick(); } catch (e) {}
     });
@@ -1205,7 +1292,7 @@
       startTimers();
       connectRealtime();
       tick();
-    } else {
+    } else if (!window.__houseJoinPending) {
       tryAutoSeed();
     }
     updatePill();
@@ -1219,6 +1306,11 @@
     open: openModal,
     close: closeModal,
     join: function (code) { return joinHousehold(code); },
+    create: function () { return createHousehold(); },
+    inviteUrl: inviteUrl,
+    shareInvite: shareInvite,
+    shareCode: function (code) { return inviteUrl(code); },
+    inviteBase: function () { return INVITE_BASE[editionOf()]; },
     exportBackup: exportBackup,
     state: function () {
       return {

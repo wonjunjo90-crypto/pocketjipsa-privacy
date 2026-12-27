@@ -190,7 +190,35 @@
       return (o && typeof o === 'object' && typeof o[key] === 'string') ? o[key] : '';
     } catch (e) { return ''; }
   }
+  /* 🎨 탭별 파스텔 아이콘 선택 (localStorage hub_tab_icons) — 기본은 TAB_ICON · 사용자가 고른 아이콘 */
+  var TAB_ICON_STORE_KEY = 'hub_tab_icons';
+  function readTabIcons() {
+    try { var o = JSON.parse(localStorage.getItem(TAB_ICON_STORE_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function defaultTabIconKey(key) {
+    if (key === 'gamja') { try { var p = JSON.parse(localStorage.getItem('pet_profile') || 'null') || {}; if (p.species === '강아지') return 'pet_dog'; if (p.species === '기타') return PET_ICON_KEY[p.petIcon] || 'pet_paw'; return 'pet_cat'; } catch (e) { return 'pet_cat'; } }
+    return TAB_ICON[key] || 'zone_all';
+  }
+  function getTabIcon(key) {
+    var m = readTabIcons();
+    return (m[key] && DEFS[m[key]]) ? m[key] : defaultTabIconKey(key);
+  }
+  function setTabIcon(key, iconKey) {
+    if (!key) return;
+    var m = readTabIcons();
+    if (iconKey && DEFS[iconKey] && iconKey !== defaultTabIconKey(key)) m[key] = iconKey; else delete m[key];
+    try { localStorage.setItem(TAB_ICON_STORE_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function clearTabIcon(key) {
+    var m = readTabIcons(); delete m[key];
+    try { localStorage.setItem(TAB_ICON_STORE_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  /** ✏️ 탭 이름 바꾸기 시트의 파스텔 아이콘 빠른 선택 목록 */
+  function tabIconChoices() {
+    return ['tab_ledger', 'tab_fridge', 'tab_pantry', 'tab_gamja', 'tab_subs', 'tab_events', 'tab_car', 'tab_home', 'tab_asset', 'tab_ins', 'tab_tax', 'tab_med', 'tab_plan', 'zone_fresh', 'tool_shop', 'tool_voice', 'tool_ai', 'tool_receipt', 'tool_recipe', 'tool_fund', 'pet_cat', 'pet_dog'];
+  }
   function isCustomEmoji(key) {
+    if (readTabIcons()[key]) return false;
     var stored = readStoredTabName(key);
     if (!stored) return false;
     var cur = splitEmojiTitle(stored, DEFAULT_TAB_NAMES[key]);
@@ -210,6 +238,8 @@
   }
 
   function tabIconKey(key) {
+    var ov = readTabIcons()[key];
+    if (ov && DEFS[ov]) return ov;
     if (key === 'gamja') return isCustomEmoji('gamja') ? 'tab_gamja' : petIconKey();
     return TAB_ICON[key] || 'zone_all';
   }
@@ -291,9 +321,17 @@
     petIconKey: petIconKey,
     tabIconKey: tabIconKey,
     isCustomEmoji: isCustomEmoji,
+    ic: function (key, opts) { return icon(key, opts); },
+    getTabIcon: getTabIcon,
+    setTabIcon: setTabIcon,
+    clearTabIcon: clearTabIcon,
+    defaultTabIconKey: defaultTabIconKey,
+    tabIconChoices: tabIconChoices,
     splitEmojiTitle: splitEmojiTitle,
     has: function (key) { return !!DEFS[key]; }
   };
+  /* 별칭 — 프로젝트 표준 이름(WooriChips.ic)으로도 같은 파스텔 벡터 아이콘을 쓴다 */
+  window.WooriChips = window.WooriUiChips;
   if (typeof document !== 'undefined' && document.readyState !== 'loading') {
     injectStyle();
   } else if (typeof document !== 'undefined') {

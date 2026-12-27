@@ -26,6 +26,7 @@
   var pollTimer = null;
   var nativeOpening = false;
   var sessionStart = 'line';   // 이번 팝업을 연 퀵 바 알약: 'line'(한줄) | 'ai'(AI 자동) | 'voice'(음성)
+  var nativeSession = false;   // 이번 세션이 상단바 퀵 바·위젯(투명 액티비티)에서 시작됐는지
 
   function $(id) { return document.getElementById(id); }
   function esc(v) {
@@ -144,7 +145,7 @@
       /* 🏠 네이티브 빠른 기록 Activity: 페이지 배경을 투명하게 (홈 화면 위에 바텀시트만) */
       'html.qr-native,html.qr-native body{background:transparent!important;}',
       'html.qr-native #quickRecordOverlay{background:rgb(15 23 42 / .42);}',
-      'html.qr-native .app-shell,html.qr-native > body > *:not(#quickRecordOverlay):not(#voiceInputBar){visibility:hidden!important;}'
+      'html.qr-native .app-shell,html.qr-native > body > *:not(#quickRecordOverlay):not(#voiceInputBar):not(#pjsFabWrap){visibility:hidden!important;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -255,8 +256,10 @@
     if (!QR) resetState();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
-    document.documentElement.classList.toggle('qr-native', !!opts.native);
-    nativeOpening = !!opts.native;
+    if (opts.native) nativeSession = true;
+    var nat = nativeSession;
+    document.documentElement.classList.toggle('qr-native', nat);
+    nativeOpening = nat;
     sessionStart = (opts.start === 'ai' || opts.start === 'voice') ? opts.start : 'line';
     setMode(sessionStart === 'ai' ? 'photo' : 'text');
     render();
@@ -272,6 +275,19 @@
   function openFromNative(start) {
     var s = (typeof start === 'string' && start) ? start : ((start && start.start) || 'line');
     if (s === 'gamja') { try { if (window.WooriGamjaFab && WooriGamjaFab.open) { WooriGamjaFab.open(); return true; } } catch (eG) {} s = 'voice'; }
+    if (s === 'voice') {
+      // 🎙️ 음성 우선(상단바 퀵 바·홈 위젯 「말로 시키기」) — 받아 적기 시트(#quickRecordOverlay)를 먼저 띄우지 않는다.
+      //     먼저 감자 말풍선에서 말을 듣고 “질문·명령 vs 기록”을 판별한 뒤, 기록일 때만 시트를 연다.
+      ensureDom();
+      nativeSession = true; nativeOpening = true;
+      document.documentElement.classList.add('qr-native');
+      sessionStart = 'voice';
+      try {
+        if (window.WooriGamjaFab && typeof WooriGamjaFab.openVoiceFromNative === 'function') { WooriGamjaFab.openVoiceFromNative(); return true; }
+      } catch (eGv2) {}
+      open({ native: true, start: 'voice' });
+      return true;
+    }
     if (s !== 'ai' && s !== 'voice') s = 'line';
     open({ native: true, start: s });
     return true;
@@ -284,8 +300,7 @@
     if (!QR) resetState();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
-    document.documentElement.classList.remove('qr-native');
-    nativeOpening = false;
+    if (!nativeSession) { document.documentElement.classList.remove('qr-native'); nativeOpening = false; }
     sessionStart = 'line';
     setMode('text');
     seq++;
@@ -309,8 +324,7 @@
     if (!QR || QR.state === 'saved') resetState();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
-    document.documentElement.classList.remove('qr-native');
-    nativeOpening = false;
+    if (!nativeSession) { document.documentElement.classList.remove('qr-native'); nativeOpening = false; }
     sessionStart = 'line';
     setMode('text');
     try { if ($('qrText')) $('qrText').value = String(text == null ? '' : text); } catch (e) {}
@@ -345,13 +359,17 @@
     var ov = $(OVERLAY_ID);
     if (ov) ov.classList.remove('open');
     debounceTimer && clearTimeout(debounceTimer);
-    if (nativeOpening) {
+    if (nativeSession || nativeOpening) {
       callNative('closeQuickRecord', {});
-    } else {
-      document.documentElement.classList.remove('qr-native');
     }
+    document.documentElement.classList.remove('qr-native');
+    nativeSession = false; nativeOpening = false;
     sessionStart = 'line';
     try { if (QR) { QR.state = 'idle'; } } catch (e) {}
+  }
+  /** 🐱 상단바·위젯 음성(투명 액티비티)에서 감자 말풍선만 닫혔을 때 — 시트가 안 떠 있으면 액티비티도 닫는다 */
+  function finishNativeIfIdle() {
+    try { if (nativeSession && !isOpen()) close(); } catch (e) {}
   }
 
   function isOpen() {
@@ -1436,6 +1454,8 @@
     presentActions: presentActions,
     runText: runText,
     close: close,
+    finishNativeIfIdle: finishNativeIfIdle,
+    isNativeSession: function () { return nativeSession; },
     isOpen: isOpen,
     state: function () { return QR; },
     analyzeNow: analyzeNow,

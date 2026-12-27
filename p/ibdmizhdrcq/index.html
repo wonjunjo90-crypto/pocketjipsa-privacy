@@ -1373,6 +1373,15 @@
   .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 11px; font-weight: 700; line-height: 1.45; }
   .hub-card { background: var(--card); border-radius: 16px; padding: 14px; }
   .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto -4px; }
+  /* 🎯 모든 시트 공통 — 상단 회색 막대를 잡고 아래로 당겨 닫기 (터치 영역 12px 확대 · 스크롤과 안 겹침) */
+  .sheet-handle, .qr-handle, .modal-handle { touch-action: none; cursor: grab; position: relative; -webkit-user-select: none; user-select: none; }
+  .sheet-handle::after, .qr-handle::after, .modal-handle::after { content: ""; position: absolute; left: -18px; right: -18px; top: -12px; bottom: -12px; }
+  .sheet { overscroll-behavior: contain; }
+  /* 🚫 시트를 아래로 당기는 동안 뒷배경·페이지가 함께 내려가거나 당겨서 새로고침되지 않게 */
+  .sheet-backdrop, #quickRecordOverlay { overscroll-behavior: contain; overscroll-behavior-y: none; }
+  body.sheet-pulling { overflow: hidden !important; overscroll-behavior: none !important; touch-action: none !important; }
+  body.sheet-pulling, body.sheet-pulling .sheet-backdrop, body.sheet-pulling .app-shell { overscroll-behavior: none !important; }
+  html:has(body.sheet-pulling) { overscroll-behavior-y: none !important; }
 
   /* 좁은 화면(360px)에서 제목·버튼이 뭉개지지 않게 */
   .chip, .pill-chip, .seg-btn { white-space: nowrap; }
@@ -2648,12 +2657,27 @@
 .pjs-tabby-name{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);max-width:212px;overflow:hidden;text-overflow:ellipsis;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.97);border:1px solid #CBE3D8;color:#14513A;font-size:11.5px;font-weight:900;display:flex;align-items:center;gap:3px;box-shadow:0 4px 10px -5px rgba(27,59,49,.45),0 2px 0 #D6E5DE;white-space:nowrap;pointer-events:none;transition:opacity .15s ease, transform .15s ease;}
 #pjsFabWrap.open .pjs-tabby-name,#pjsFabWrap.pjs-fab-dragging .pjs-tabby-name{opacity:0;transform:translateY(-50%) translateX(6px);}
 #pjsFabWrap.fab-left .pjs-tabby-name{right:auto;left:calc(100% + 8px);}
+.pjs-tabby-name .pjs-brief-chip{display:inline-flex;align-items:center;gap:1px;}
+.pjs-tabby-name .pjs-brief-chip .uic-badge{width:16px!important;height:16px!important;border-radius:5px;margin:0;}
+.pjs-tabby-name .pjs-brief-chip b{font-size:11.5px;font-weight:900;color:#14513A;line-height:1;}
+/* 🎨 감자 말풍선 내부 — 원색 이모지 대신 파스텔 벡터 아이콘 칩(.wc-chip) */
+.wc-chip{display:inline-flex;align-items:center;vertical-align:middle;}
+.gamja-title .wc-chip .uic-badge{width:18px!important;height:18px!important;border-radius:6px;margin-right:1px;}
+.gamja-brief .wc-chip{gap:2px;}
+.gamja-brief .wc-chip .uic-badge,.gamja-guide .wc-chip .uic-badge,.gamja-res-title .wc-chip .uic-badge,.gamja-res-line .wc-chip .uic-badge,.gamja-choice-btn .wc-chip .uic-badge,.gamja-mini .wc-chip .uic-badge{width:14px!important;height:14px!important;border-radius:4px;margin-right:2px;}
+.gamja-mini .wc-chip .uic-badge{margin-right:0;}
+.gamja-guide .wc-chip .uic-badge{vertical-align:-2px;}
 /* 🗨️ 감자 음성 우선 말풍선 — 누르면 바로 듣는 도우미 카드 1개 */
 #gamjaBubble{position:absolute;right:0;bottom:calc(100% + 13px);width:330px;max-width:calc(100vw - 32px);padding:12px 12px 10px;border-radius:20px;border:1.5px solid #CFE3D9;background:#FFFFFF;box-shadow:0 16px 32px -14px rgba(20,60,45,.5),0 4px 0 #D9E7E0,inset 0 1px 0 #FFFFFF;display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transform:translateY(10px) scale(.96);transform-origin:100% 100%;transition:opacity .18s ease, transform .18s ease;}
 #gamjaBubble::after{content:"";position:absolute;right:24px;bottom:-7.5px;width:13px;height:13px;background:#FFFFFF;border-right:1.5px solid #CFE3D9;border-bottom:1.5px solid #CFE3D9;border-bottom-right-radius:3px;transform:rotate(45deg);pointer-events:none;}
 #pjsFabWrap.open #gamjaBubble{opacity:1;pointer-events:auto;transform:translateY(0) scale(1);}
 #pjsFabWrap.fab-left #gamjaBubble{right:auto;left:0;transform-origin:0 100%;}
 #pjsFabWrap.fab-left #gamjaBubble::after{right:auto;left:24px;}
+/* ⬇️ 감자를 화면 위쪽 절반에 두면 말풍선이 감자 아래로 열린다 (상단 상태바 침범 방지 · 2026-12-27) */
+#pjsFabWrap.fab-bubble-down #gamjaBubble{bottom:auto;top:calc(100% + 13px);transform-origin:100% 0;transform:translateY(-10px) scale(.96);}
+#pjsFabWrap.fab-bubble-down.open #gamjaBubble{transform:translateY(0) scale(1);}
+#pjsFabWrap.fab-bubble-down.fab-left #gamjaBubble{transform-origin:0 0;}
+#pjsFabWrap.fab-bubble-down #gamjaBubble::after{bottom:auto;top:-7.5px;border:0;border-left:1.5px solid #CFE3D9;border-top:1.5px solid #CFE3D9;border-top-left-radius:3px;transform:rotate(45deg);}
 .gamja-head{display:flex;align-items:flex-start;gap:6px;padding:0 2px;}
 .gamja-head-main{flex:1;min-width:0;}
 .gamja-title{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;color:#14513A;letter-spacing:-.02em;line-height:1.3;}
@@ -2808,15 +2832,28 @@ body { overscroll-behavior-x: none; }
 }
 #hubNav .hub-tab { box-shadow: var(--btn-key-shadow); }
 #hubNav .hub-tab.active { box-shadow: var(--btn-key-shadow-strong); }
-.hub-tabs-wrap { display: flex; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; }
-.hub-tabs-wrap .hub-nav { flex: 1 1 auto; min-width: 0; }
+/* 🧷 상단 탭 바 — 스크롤되는 탭(#hubNav)과 고정 ☰ 전체(#hubAllMenuBtn)를 별도 flex 자식으로 분리 (겹침·파고듦 제거 · 2026-12-27) */
+.hub-tabs-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.hub-tabs-wrap .hub-nav {
+  flex: 1 1 auto; min-width: 0; margin: 0; padding: 4px 16px 4px 2px;
+  /* 오른쪽 끝 페이드 마스크 — 스크롤로 잘린 탭이 ☰ 전체에 부딪히지 않고 자연스럽게 사라진다 */
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
 .hub-all-menu-btn {
-  flex: 0 0 auto; appearance: none; height: 44px; padding: 0 12px; margin: 4px 0 6px;
+  flex: 0 0 auto; appearance: none; height: 44px; padding: 0 12px; margin: 0;
   border-radius: 999px; border: 1px solid var(--btn-edge); background: var(--btn-face); color: var(--ink);
   font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   box-shadow: var(--btn-key-shadow);
 }
+/* 🚫 길게 눌러 드래그해도 텍스트 선택 파란 핸들·복사/번역 팝업이 뜨지 않게 (안드로이드 WebView) */
+.hub-tabs-wrap, .hub-tabs-wrap *, #hubNav, .hub-tab, #hubAllMenuBtn, .hub-all-menu-btn,
+#pjsFabBtn, #gamjaBubble .gamja-head, #gamjaBubble .gamja-res-line, #gamjaBubble .gamja-res-title, #gamjaBubble .gamja-choice-btn, #gamjaBubble .gamja-act-btn,
+.hub-all-card, .card-longpress-lift, .card-longpress-lift *, .tab-longpress-lift, .house-sync-pill, .gamja-act-btn, .gamja-choice-btn {
+  -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important;
+}
+#pjsFabBtn, .card-longpress-lift { touch-action: none; }
 /* ── 눌리는 키감: 80ms 쏙 들어가기 ── */
 .pill-chip:active:not(.tab-longpress-lift), .seg-btn:active, .btn-soft:active, .btn-primary:active, .btn-danger:active,
 .ghost-btn:active, .hero-help-btn:active, .tab-help-btn:active, .add-btn:active, .cal-add-mini:active,
@@ -2848,6 +2885,37 @@ body { overscroll-behavior-x: none; }
   box-shadow: var(--btn-key-shadow);
 }
 .hub-all-card.active { background: #E6F4EC; border-color: #BFE0CD; color: #1C6B49; box-shadow: var(--btn-key-shadow-strong); }
+/* 🟢🔴 ☰ 전체 메뉴 — 타일 우상단 상태 버튼으로 바로 보임/숨김 · 보임=눌린 입체 타일 · 숨김=올라온 흐릿한 타일 (2026-12-27) */
+.hub-all-card.ham-state-tile {
+  position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out, background-color 120ms ease-out, color 120ms ease-out, opacity 120ms ease-out;
+}
+.hub-all-card.ham-state-tile.ham-visible {
+  background: #CFE9DA; border-color: #8FC2A8; color: #14513A;
+  box-shadow: inset 0 3px 7px rgba(20, 60, 45, .28), inset 0 -1px 0 rgba(255, 255, 255, .55);
+  transform: translateY(2px);
+}
+.hub-all-card.ham-state-tile.ham-visible.active { background: #B9E0CB; border-color: #5FA787; box-shadow: inset 0 3px 7px rgba(20, 60, 45, .34), 0 0 0 2px #2E8B6E; }
+.hub-all-card.ham-state-tile.ham-hidden {
+  background: #F7F8F8; border-color: #D9DEDC; color: #8A9691;
+  box-shadow: 0 3px 0 #CDD3D0, 0 6px 10px -4px rgba(20, 40, 30, .22);
+  transform: translateY(-1px); opacity: .8;
+}
+.hub-all-card.ham-state-tile.ham-dragging { z-index: 5; outline: 2px solid #2E8B6E; outline-offset: 2px; transform: translateY(-2px) scale(1.03) !important; opacity: 1; }
+.hub-all-card.ham-state-tile.ham-drop { outline: 2px dashed #2E8B6E; outline-offset: 2px; }
+/* 우상단 상태 버튼 — 터치 영역 28×28 · 가운데 10px 원형 불빛만 */
+.hub-all-card.ham-state-tile .ham-dot-btn {
+  position: absolute; top: 0; right: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: transparent; border: 0; padding: 0; -webkit-tap-highlight-color: transparent;
+}
+.hub-all-card.ham-state-tile .ham-dot-btn .ham-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #16a34a; box-shadow: 0 0 0 2px rgba(22, 163, 74, .24);
+  transition: background-color 120ms ease-out, box-shadow 120ms ease-out, transform 80ms ease-out;
+}
+.hub-all-card.ham-state-tile.ham-hidden .ham-dot-btn .ham-dot { background: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, .22); }
+.hub-all-card.ham-state-tile .ham-dot-btn:active .ham-dot { transform: scale(.82); }
 .hub-all-lbl { display: block; line-height: 1.25; word-break: keep-all; white-space: normal; max-width: 100%; }
 .hub-all-on { display: inline-block; font-size: 10px; font-weight: 800; color: #1C6B49; background: #fff; border-radius: 999px; padding: 1px 6px; }
 /* ── 📸 성적표 미리보기 모달 ── */
@@ -4290,6 +4358,11 @@ body { overscroll-behavior-x: none; }
       </button>
     </div>
 
+    <div class="field-group" id="fFrequentGroup" hidden>
+      <div class="field-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>⚡ 자주 쓰는 단골 3칩</span><span style="font-weight:600;font-size:11px;color:var(--quiet);">1탭이면 오늘 날짜로 바로 저장</span></div>
+      <div id="fFrequentRow" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    </div>
+
     <div class="field-group">
       <div class="field-label">구분</div>
       <div class="who-seg type-seg4" id="typeSeg">
@@ -4731,6 +4804,12 @@ body { overscroll-behavior-x: none; }
     </div>
 
     <div class="field-group">
+      <label class="field-label" for="planCycleStart">📅 가계부 한 달 시작일 (월급날 기준)</label>
+      <select class="select" id="planCycleStart" aria-label="매월 시작일"></select>
+      <div id="planCycleHint" style="font-size:11px;color:var(--quiet);margin-top:2px;line-height:1.45;"></div>
+    </div>
+
+    <div class="field-group">
       <div class="field-label">가구원수별 평균 불러오기</div>
       <div id="krHouseholdBtns" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;"></div>
       <div id="krHouseholdDetail"></div>
@@ -4895,12 +4974,13 @@ body { overscroll-behavior-x: none; }
         <h3 style="margin:0;font-size:16.5px;" id="hubQuickNameTitle">✏️ 탭 이름 바꾸기</h3>
         <span id="hubQuickNameKeyBadge" style="font-size:11px;color:var(--quiet);font-weight:700;"></span>
       </div>
-      <div style="font-size:11.5px;color:var(--quiet);margin-bottom:10px;line-height:1.5;">상단 탭을 빠르게 두 번 탭(더블탭)하면 언제든 이 이름과 이모지를 바꿀 수 있어요. 한 번 탭하면 탭 이동, 길게 누르면 순서 변경이에요.</div>
-      <label class="field-label" for="hubQuickNameInput">탭 이름 (이모지 포함)</label>
-      <input class="input" id="hubQuickNameInput" type="text" placeholder="예: 🧊 냉장고" style="margin-top:4px;">
-      <div style="font-size:11px;color:var(--quiet);margin:9px 0 5px;">이모지 빠른 선택</div>
-      <div id="hubQuickEmojiRow" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;"></div>
+      <div style="font-size:11.5px;color:var(--quiet);margin-bottom:10px;line-height:1.5;">상단 탭을 빠르게 두 번 탭(더블탭)하면 언제든 이 이름과 아이콘을 바꿀 수 있어요. 한 번 탭하면 탭 이동, 길게 누르면 순서 변경이에요.</div>
+      <label class="field-label" for="hubQuickNameInput">탭 이름</label>
+      <input class="input" id="hubQuickNameInput" type="text" placeholder="예: 냉장고" style="margin-top:4px;">
+      <div style="font-size:11px;color:var(--quiet);margin:9px 0 5px;">🎨 파스텔 아이콘 빠른 선택</div>
+      <div id="hubQuickEmojiRow" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:14px;"></div>
       <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-soft" id="resetHubQuickNameBtn" style="flex:1 1 0;min-width:0;height:42px;">↺ 기본으로</button>
         <button type="button" class="btn-soft" id="closeHubQuickNameBtn" style="flex:1 1 0;min-width:0;height:42px;">취소</button>
         <button type="button" class="seg-btn active" id="saveHubQuickNameBtn" style="flex:1 1 0;min-width:0;height:42px;">저장</button>
       </div>
@@ -4984,24 +5064,20 @@ body { overscroll-behavior-x: none; }
   </div>
 <!-- ☰ 전체 메뉴 그리드 시트 (2026-12-27) -->
   <div class="sheet-backdrop" id="hubAllMenuBackdrop" role="dialog" aria-modal="true" aria-labelledby="hubAllMenuTitle" style="z-index:135;">
-    <div class="sheet" style="max-width:460px;">
+    <div class="sheet" style="max-width:460px;padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px));">
       <div class="sheet-handle"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <h3 class="sheet-title" id="hubAllMenuTitle">☰ 전체 메뉴</h3>
         <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
-          <button type="button" class="btn-soft" id="hubAllMenuModeBtn" aria-pressed="false" style="height:36px;padding:0 12px;font-size:12px;font-weight:800;">✏️ 편집</button>
           <button type="button" class="btn-soft" id="closeHubAllMenuBtn" style="height:36px;padding:0 12px;font-size:12px;">닫기</button>
         </div>
       </div>
-      <div id="hubAllMenuEditHint" style="display:none;font-size:11px;font-weight:700;color:#4E625A;line-height:1.45;margin:2px 0 6px;word-break:keep-all;">✏️ <b>편집 중</b> — ◀ ▶로 순서 변경 · 👁️/🙈로 숨기기·보이기 · 이름/이모지를 고친 뒤 <b>✓ 완료</b>를 누르면 바로 저장돼요.</div>
-      <div id="hubAllMenuPosRow" style="display:none;align-items:center;gap:6px;margin:0 0 8px;">
+      <div id="hubAllMenuEditHint" style="display:block;font-size:11.5px;font-weight:800;color:#14513A;line-height:1.45;margin:2px 0 8px;word-break:keep-all;">🟢/🔴 눌러 상단 탭 보임·숨김 · 길게 눌러 순서 이동</div>
+      <div class="hub-all-grid" id="hubAllMenuGrid" role="list" aria-label="포켓집사 탭 전체 메뉴"></div>
+      <div id="hubAllMenuPosRow" style="display:flex;align-items:center;gap:6px;margin:12px 0 2px;">
         <span style="font-size:11.5px;font-weight:900;color:#14513A;flex:0 0 auto;">☰ 전체 위치</span>
         <button type="button" class="btn-soft" data-ham-allpos="left" aria-pressed="false" style="flex:1 1 0;min-width:0;height:34px;font-size:11.5px;font-weight:800;padding:0 4px;">◀ 왼쪽 끝</button>
         <button type="button" class="btn-soft" data-ham-allpos="right" aria-pressed="true" style="flex:1 1 0;min-width:0;height:34px;font-size:11.5px;font-weight:800;padding:0 4px;">▶ 오른쪽 끝</button>
-      </div>
-      <div class="hub-all-grid" id="hubAllMenuGrid" role="list" aria-label="포켓집사 탭 전체 메뉴"></div>
-      <div id="hubAllMenuEditDoneRow" style="display:none;margin-top:10px;gap:6px;">
-        <button type="button" class="btn-primary" id="hubAllMenuDoneBtn" style="width:100%;height:44px;font-size:13.5px;font-weight:800;">✓ 완료</button>
       </div>
     </div>
   </div>
@@ -5335,7 +5411,7 @@ body { overscroll-behavior-x: none; }
   <div id="gamjaBubble" role="dialog" aria-label="감자 비서" aria-hidden="true">
     <div class="gamja-head">
       <div class="gamja-head-main">
-        <div class="gamja-title" id="gamjaTitle"><span aria-hidden="true">🐱</span> <span id="gamjaTitleText">감자가 듣고 있어요!</span> <span class="gamja-tabpill" id="gamjaTabPill">가계부</span></div>
+        <div class="gamja-title" id="gamjaTitle"><span class="wc-chip" id="gamjaTitleIcon" data-mico="tab_gamja" data-mico-size="18" aria-hidden="true"></span> <span id="gamjaTitleText">감자가 듣고 있어요!</span> <span class="gamja-tabpill" id="gamjaTabPill">가계부</span></div>
         <div class="gamja-lead" id="gamjaLead">필요한 걸 편하게 말씀해 주세요</div>
       </div>
       <button type="button" class="gamja-x" id="gamjaHelpBtn" aria-label="감자 안내">? 안내</button>
@@ -5345,27 +5421,27 @@ body { overscroll-behavior-x: none; }
     <div class="gamja-brief" id="gamjaBrief"></div>
     <div class="gamja-guide" id="gamjaGuide" hidden>
       <b>정해진 말투 없이 평소처럼 편하게 말씀하세요</b>
-      <div><b>🎙️ 말로 기록</b> — “스타벅스 4,500원 롯데카드 · 우유 냉장고 넣어 줘”</div>
-      <div><b>📷 사진·영수증</b> — “영수증 정리해 줘” 하면 카메라·앨범을 바로 열어 드려요</div>
-      <div><b>🔍 조회·수정·취소</b> — “이번 달 식비 얼마야? · 방금 거 취소해 줘”</div>
-      <div><b>⏰ 먼저 챙기기</b> — 약 먹기·유통기한·고정비 마감을 뱃지로 먼저 알려 드려요</div>
+      <div><b><span class="wc-chip" data-mico="tool_voice" data-mico-size="14"></span> 말로 기록</b> — “스타벅스 4,500원 롯데카드 · 우유 냉장고 넣어 줘”</div>
+      <div><b><span class="wc-chip" data-mico="tool_camera" data-mico-size="14"></span> 사진·영수증</b> — “영수증 정리해 줘” 하면 카메라·앨범을 바로 열어 드려요</div>
+      <div><b><span class="wc-chip" data-mico="tool_search" data-mico-size="14"></span> 조회·수정·취소</b> — “이번 달 식비 얼마야? · 방금 거 취소해 줘”</div>
+      <div><b><span class="wc-chip" data-mico="tool_clock" data-mico-size="14"></span> 먼저 챙기기</b> — 약 먹기·유통기한·고정비 마감을 뱃지로 먼저 알려 드려요</div>
       <div style="height:1px;background:#D5E7DE;margin:3px 0;"></div>
-      <div><b>📌 상단바에 감자 꽂기</b> — 알림창만 내려서 바로 말로 시켜요 <button type="button" id="gamjaQuickBarBtn" style="height:26px;padding:0 10px;margin-left:4px;border-radius:999px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E9F4EE);color:#14513A;font-family:inherit;font-size:11px;font-weight:900;box-shadow:0 2px 0 #B9D3C7;cursor:pointer;">1탭 켜기</button><span id="gamjaQuickBarState" style="margin-left:4px;font-size:10.5px;color:#5A6E66;"></span></div>
-      <div><b>📱 홈 화면 감자 위젯</b> — ① 홈 화면 길게 누르기 → ② 위젯 → 포켓집사 → 🎙️ 말로 시키기</div>
-      <div><b>🔐 권한·동의</b> — 마이크·사진·알림은 직접 누를 때만 켜져요. 미동의 시 말로 듣기·사진 자동 정리·상단바 1탭 호출만 못 쓰고, 글자 입력·앱 안 감자 버튼은 그대로 써요.</div>
+      <div><b><span class="wc-chip" data-mico="tool_bell" data-mico-size="14"></span> 상단바에 감자 꽂기</b> — 알림창만 내려서 바로 말로 시켜요 <button type="button" id="gamjaQuickBarBtn" style="height:26px;padding:0 10px;margin-left:4px;border-radius:999px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E9F4EE);color:#14513A;font-family:inherit;font-size:11px;font-weight:900;box-shadow:0 2px 0 #B9D3C7;cursor:pointer;">1탭 켜기</button><span id="gamjaQuickBarState" style="margin-left:4px;font-size:10.5px;color:#5A6E66;"></span></div>
+      <div><b><span class="wc-chip" data-mico="tool_today" data-mico-size="14"></span> 홈 화면 감자 위젯</b> — ① 홈 화면 길게 누르기 → ② 위젯 → 포켓집사 → 1×1 감자·2×1·4×1 위젯으로 바로 불러요</div>
+      <div><b><span class="wc-chip" data-mico="tool_lock" data-mico-size="14"></span> 권한·동의</b> — 마이크·사진·알림은 직접 누를 때만 켜져요. 미동의 시 말로 듣기·사진 자동 정리·상단바 1탭 호출만 못 쓰고, 글자 입력·앱 안 감자 버튼은 그대로 써요.</div>
     </div>
     <div class="gamja-result" id="gamjaResult" hidden></div>
     <div class="gamja-choice" id="gamjaChoice" hidden></div>
     <div class="gamja-row" id="gamjaRow">
-      <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco" aria-hidden="true">📷</span>사진·촬영</button>
-      <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco" aria-hidden="true">⌨️</span>직접 쓰기</button>
+      <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco wc-chip" data-mico="tool_camera" data-mico-size="16" aria-hidden="true"></span>사진·촬영</button>
+      <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco wc-chip" data-mico="tool_edit" data-mico-size="16" aria-hidden="true"></span>직접 쓰기</button>
       <button type="button" class="gamja-mini gamja-mini-x" id="gamjaCloseBtn2"><span class="mIco" aria-hidden="true">✕</span>닫기</button>
     </div>
   </div>
   <button type="button" id="pjsFabBtn" aria-label="감자 비서 열기 — 누르면 바로 말로 도와줘요" aria-expanded="false">
     <img class="pjs-tabby-img" src="assets/cheese-tabby/default-192.png" alt="" draggable="false">
     <span class="pjs-tabby-badge" id="pjsTabbyBadge" aria-hidden="true">✨</span>
-    <span class="pjs-tabby-name" id="pjsTabbyName" aria-hidden="true">🐱 감자</span>
+    <span class="pjs-tabby-name" id="pjsTabbyName" aria-hidden="true"></span>
   </button>
 </div>
 <textarea id="gamjaVoiceSink" data-vi-force="1" data-gamja-voice="1" data-vi-skip="1" aria-hidden="true" tabindex="-1" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;resize:none;border:0;padding:0;"></textarea>
@@ -7290,7 +7366,37 @@ body { overscroll-behavior-x: none; }
     renderBudgetPlanner();
   }
 
+  function getCycleStartDay() {
+    const d = Number(localStorage.getItem('ledger_cycle_start') || 1);
+    return (d >= 1 && d <= 28) ? Math.floor(d) : 1;
+  }
+  function ledgerCycleRange(y, m, startDay) {
+    const sd = startDay || getCycleStartDay();
+    const p2 = n => String(n).padStart(2, '0');
+    if (sd <= 1) { const last = new Date(y, m, 0).getDate(); return { from: `${y}-${p2(m)}-01`, to: `${y}-${p2(m)}-${p2(last)}`, sd: 1, label: '' }; }
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+    return { from: `${y}-${p2(m)}-${p2(sd)}`, to: `${ny}-${p2(nm)}-${p2(sd - 1)}`, sd: sd, label: ` (${m}/${sd}~${nm}/${sd - 1})` };
+  }
+  window.WooriLedgerCycle = { getStartDay: getCycleStartDay, range: ledgerCycleRange };
+  function renderCycleStartOptions(sel) {
+    if (!sel) return;
+    const cur = getCycleStartDay();
+    let html = '';
+    for (let d = 1; d <= 28; d++) {
+      html += `<option value="${d}">${d === 1 ? '1일 (기본 · 1일~말일)' : `${d}일 (매월 ${d}일 ~ 다음 달 ${d - 1}일)`}</option>`;
+    }
+    sel.innerHTML = html;
+    sel.value = String(cur);
+    const hint = $('planCycleHint');
+    if (hint) hint.textContent = cur === 1 ? '기본은 1일 시작(1일~말일)이에요. 월급날을 고르면 남은 변동 예산·하루 가능 금액·월간 요약이 그 날짜 기준 주기로 계산돼요.' : `지금은 매월 ${cur}일 시작 주기예요 — ${cur}일 ~ 다음 달 ${cur - 1}일 기준으로 계산해요.`;
+    sel.onchange = () => {
+      const h2 = $('planCycleHint');
+      const v = Number(sel.value) || 1;
+      if (h2) h2.textContent = v === 1 ? '기본은 1일 시작(1일~말일)이에요.' : `매월 ${v}일 시작 주기로 저장돼요 — ${v}일 ~ 다음 달 ${v - 1}일 기준으로 계산해요.`;
+    };
+  }
   function openBudgetPlanner() {
+    try { renderCycleStartOptions($('planCycleStart')); } catch (eCys) {}
     const fixed = getPlannerFixed();
     const ym = ymStr(currentYear, currentMonth);
     const varBudget = Math.max(0, TOTAL_SPEND_BUDGET - fixed.deducted);
@@ -7319,6 +7425,10 @@ body { overscroll-behavior-x: none; }
     });
     localStorage.setItem('plan_total', String(goal));
     localStorage.setItem('plan_buckets', JSON.stringify(arr));
+    if ($('planCycleStart')) {
+      const csd = Math.min(28, Math.max(1, Math.round(Number($('planCycleStart').value) || 1)));
+      localStorage.setItem('ledger_cycle_start', String(csd));
+    }
     if (budgetDraft.household && KR_HOUSEHOLD_STATS.households[budgetDraft.household]) {
       localStorage.setItem('plan_stats_ref', JSON.stringify({ household: budgetDraft.household, period: KR_HOUSEHOLD_STATS.period, source: KR_HOUSEHOLD_STATS.source }));
     } else {
@@ -7411,10 +7521,14 @@ body { overscroll-behavior-x: none; }
   function render() {
     refreshPlanConfig();
     const ym = ymStr(currentYear, currentMonth);
-    $('monthLabel').textContent = `${currentYear}년 ${currentMonth}월`;
+    const cycleSd = getCycleStartDay();
+    const cycleR = ledgerCycleRange(currentYear, currentMonth, cycleSd);
+    const cycTag = cycleSd > 1 ? cycleR.label : '';
+    $('monthLabel').textContent = `${currentYear}년 ${currentMonth}월` + cycTag;
 
     const all = loadAllTx();
-    const monthAll = all.filter(t => t.date.startsWith(ym));
+    // 📅 월급날(매월 시작일) 설정이 있으면 ‘설정일 ~ 다음 달 설정일 전날’ 주기로 집계 (기본 1일이면 기존 달력 월과 같다)
+    const monthAll = cycleSd > 1 ? all.filter(t => t.date >= cycleR.from && t.date <= cycleR.to) : all.filter(t => t.date.startsWith(ym));
     const monthTx = monthAll.filter(t => txType(t) === '지출');
     const monthFixedTx = monthTx.filter(t => txFixed(t));
     const monthVarTx = monthTx.filter(t => !txFixed(t));
@@ -7443,8 +7557,8 @@ body { overscroll-behavior-x: none; }
       $('totalAmount').style.color = '#14211B';
     } else {
       $('heroLabel').textContent = remain >= 0
-        ? `${currentMonth}월 남은 변동 예산 · ${budgetPct}% 사용`
-        : `${currentMonth}월 변동 예산 초과 · ${budgetPct}% 사용`;
+        ? `${currentMonth}월 남은 변동 예산${cycTag} · ${budgetPct}% 사용`
+        : `${currentMonth}월 변동 예산 초과${cycTag} · ${budgetPct}% 사용`;
       $('totalAmount').textContent = remain >= 0 ? fmt(remain) : `-${fmt(Math.abs(remain))}`;
       $('totalAmount').style.color = remain < 0 ? '#B91C1C' : '#14211B';
     }
@@ -7456,21 +7570,30 @@ body { overscroll-behavior-x: none; }
       : `${fmt(fixedSpent)}원`;
 
     const daysInCurMonth = new Date(currentYear, currentMonth, 0).getDate();
-    const curYmNum = currentYear * 100 + currentMonth;
-    const todayYmNum = today.getFullYear() * 100 + (today.getMonth() + 1);
-    if (curYmNum === todayYmNum) {
-      const remainDays = Math.max(1, daysInCurMonth - today.getDate() + 1);
+    const cycleDays = Math.max(1, Math.round((new Date(cycleR.to + 'T12:00:00') - new Date(cycleR.from + 'T12:00:00')) / 86400000) + 1);
+    const todayIsoStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    if (todayIsoStr >= cycleR.from && todayIsoStr <= cycleR.to) {
+      const remainDays = Math.max(1, Math.round((new Date(cycleR.to + 'T12:00:00') - new Date(todayIsoStr + 'T12:00:00')) / 86400000) + 1);
       $('dailyLabel').textContent = `하루 가능 (${remainDays}일 남음)`;
       $('dailyAmount').textContent = remain >= 0
         ? `${fmt(Math.floor(remain / remainDays))}원`
         : '0원 (초과)';
-    } else if (curYmNum > todayYmNum) {
-      $('dailyLabel').textContent = `하루 가능 (${daysInCurMonth}일 기준)`;
-      $('dailyAmount').textContent = `${fmt(Math.floor(Math.max(0, remain) / daysInCurMonth))}원`;
+    } else if (todayIsoStr < cycleR.from) {
+      $('dailyLabel').textContent = `하루 가능 (${cycleDays}일 기준)`;
+      $('dailyAmount').textContent = `${fmt(Math.floor(Math.max(0, remain) / cycleDays))}원`;
     } else {
       $('dailyLabel').textContent = `일 평균 변동 소비`;
-      $('dailyAmount').textContent = `${fmt(Math.round(varSpent / daysInCurMonth))}원`;
+      $('dailyAmount').textContent = `${fmt(Math.round(varSpent / cycleDays))}원`;
     }
+    // 🏠 홈 화면 위젯(4×1 · 2×1 · 1×1) 에 하루 가능 금액까지 동기화
+    try {
+      let todayCap = 0;
+      if (hasSpendPlan && remain >= 0) {
+        if (todayIsoStr >= cycleR.from && todayIsoStr <= cycleR.to) todayCap = Math.floor(remain / Math.max(1, Math.round((new Date(cycleR.to + 'T12:00:00') - new Date(todayIsoStr + 'T12:00:00')) / 86400000) + 1));
+        else if (todayIsoStr < cycleR.from) todayCap = Math.floor(Math.max(0, remain) / cycleDays);
+      }
+      if (window.WooriWidget && typeof window.WooriWidget.sync === 'function') window.WooriWidget.sync({ remain: remain, budget: varBudget, spent: varSpent, total: total, monthLabel: `${currentMonth}월`, hasPlan: hasSpendPlan, today: todayCap });
+    } catch (eWg3) {}
     if (!hasSpendPlan) {
       $('dailyLabel').textContent = '하루 가능 금액';
       $('dailyAmount').textContent = '예산 미설정';
@@ -8210,7 +8333,55 @@ body { overscroll-behavior-x: none; }
     if ($('fTransferApply')) $('fTransferApply').checked = selectedTransferApply;
     syncWhoBtns();
     try { syncInstUI(); refreshSheetTagChips(); } catch (eSheet) {}
+    try { renderFrequentChips(!!tx); } catch (eFq) {}
     $('sheetBackdrop').classList.add('open');
+  }
+
+  /* ---------- ⚡ 자주 쓰는 단골 3칩 (최근 지출에서 반복된 상호+카테고리+결제수단 TOP 3 · 1탭 자동 채움+저장) ---------- */
+  let frequentList = [];
+  function frequentCandidates() {
+    const all = loadAllTx().filter(t => txType(t) === '지출' && !t.deleted && t.title && Number(t.amount) > 0);
+    all.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    const recent = all.slice(0, 150);
+    const map = new Map();
+    recent.forEach((t, idx) => {
+      const title = String(t.title || '').trim();
+      const key = title + '|' + String(t.category || '') + '|' + txMethod(t);
+      if (!map.has(key)) map.set(key, { key, title, category: t.category || '기타', method: txMethod(t), amount: Number(t.amount) || 0, who: t.who || P_A, fixed: txFixed(t), count: 0, lastRank: idx });
+      map.get(key).count++;
+    });
+    return [...map.values()].filter(c => c.count >= 2).sort((a, b) => (b.count - a.count) || (a.lastRank - b.lastRank)).slice(0, 3);
+  }
+  function renderFrequentChips(editing) {
+    const grp = $('fFrequentGroup'), row = $('fFrequentRow');
+    if (!grp || !row) return;
+    frequentList = editing ? [] : frequentCandidates();
+    if (!frequentList.length) { grp.hidden = true; row.innerHTML = ''; return; }
+    row.innerHTML = frequentList.map((c, i) => '<button type="button" class="pill-chip" data-frequent="' + i + '" title="' + esc(c.title) + ' · 1탭으로 오늘 날짜에 바로 저장">' + esc(c.title) + ' · ' + fmt(c.amount) + '원</button>').join('');
+    row.querySelectorAll('[data-frequent]').forEach(b => {
+      b.onclick = () => {
+        const c = frequentList[Number(b.dataset.frequent)];
+        if (!c) return;
+        selectedType = '지출';
+        selectedFixed = !!c.fixed;
+        selectedWho = PEOPLE.indexOf(c.who) >= 0 ? c.who : P_A;
+        const nowD = new Date();
+        const todayS = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+        $('fDate').value = todayS;
+        $('fCat').value = c.category; $('fMethod').value = c.method; $('fTitle').value = c.title;
+        setCommaVal($('fAmount'), c.amount);
+        $('fNote').value = '⚡ 자주 쓰는 단골 1탭 저장';
+        if ($('fTags')) $('fTags').value = '';
+        if ($('fInst')) $('fInst').value = '1';
+        if ($('fInstFree')) $('fInstFree').checked = true;
+        renderWhoSeg(c.who); syncWhoBtns();
+        try { syncInstUI(); } catch (e1) {}
+        try { syncCatChips(); } catch (e2) {}
+        $('saveTxBtn').click();
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('⚡ 단골 “' + c.title + '” ' + fmt(c.amount) + '원 바로 저장했어요'); } catch (e3) {}
+      };
+    });
+    grp.hidden = false;
   }
 
   function closeSheet() {
@@ -8820,7 +8991,20 @@ body { overscroll-behavior-x: none; }
         renderFixedBudgetModal(true);
       };
 
-      row.append(titleIn, amtIn, delBtn);
+      const payBtn = document.createElement('button');
+      payBtn.type = 'button';
+      payBtn.className = 'btn-soft';
+      const paidNow = matchFixedPlanTx(p, all.filter(t => t.date.startsWith(ym) && txType(t) === '지출')).length > 0;
+      payBtn.textContent = paidNow ? '납부됨 ✓' : '✅ 냈어요';
+      payBtn.title = paidNow ? '이번 달 납부 완료 — 이번 달 내역에 기록돼 있어요' : '이번 달 냈어요 — 가계부에 바로 기록';
+      payBtn.style.cssText = 'flex:0 0 auto;height:38px;padding:0 8px;font-size:11px;font-weight:800;white-space:nowrap;';
+      payBtn.disabled = paidNow;
+      payBtn.onclick = () => {
+        if (paidNow) return;
+        payFixedPlanNow(p, () => { try { renderFixedBudgetModal(true); } catch (e0) {} });
+      };
+
+      row.append(titleIn, amtIn, payBtn, delBtn);
       listEl.appendChild(row);
     }
   }
@@ -11973,6 +12157,37 @@ body { overscroll-behavior-x: none; }
     });
   }
 
+  /** ✅ 고정지출 1탭 납부 체크 — 이번 달(보고 있는 달) 지출로 바로 기록 + 납부됨 처리 */
+  function inferFixedCategory(title) {
+    const t = String(title || '');
+    if (/월세|집세|전세/.test(t)) return '주거·월세';
+    if (/관리비|가스|수도|전기|난방/.test(t)) return '공과금·관리비';
+    if (/통신|핸드폰|휴대폰|인터넷|SKT|KT|유플러스/.test(t)) return '통신비';
+    if (/보험|실손|손해|생명|화재|라이프/.test(t)) return '보험';
+    if (/구독|넷플릭스|유튜브|멤버십|정수기|렌탈|OTT/.test(t)) return '구독·OTT';
+    if (/대출|이자|마통/.test(t)) return '대출이자·수수료';
+    return '기타';
+  }
+  function payFixedPlanNow(p, afterFn) {
+    if (!p || !p.title) return;
+    const ym = ymStr(currentYear, currentMonth);
+    const now = new Date();
+    const nowIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const dayNum = (() => { const m = /(\d{1,2})\s*일/.exec(String(p.day || '')); return m ? Math.min(31, Math.max(1, Number(m[1]))) : 1; })();
+    const date = nowIso.startsWith(ym) ? nowIso : `${ym}-${String(dayNum).padStart(2, '0')}`;
+    const util = window.WooriTxUtil;
+    const id = util && util.baseTxId ? util.baseTxId(date) : `tx_${date.replace(/-/g, '')}_${Date.now().toString(36)}`;
+    const obj = { id, type: '지출', fixed: true, date, category: inferFixedCategory(p.title), method: '신용카드', title: p.title, amount: Math.max(0, Number(p.amount) || 0), who: P_A, note: '✅ 고정지출 1탭 납부 체크' };
+    try { localStorage.setItem(id, JSON.stringify(obj)); } catch (e) { return; }
+    try { if (window.WooriTxUtil && WooriTxUtil.markLastSaved) WooriTxUtil.markLastSaved(obj); } catch (e1) {}
+    const msg = '✅ “' + p.title + '” 이번 달 납부 완료 — 가계부에 ' + fmt(obj.amount) + '원 기록했어요';
+    const undo = () => { try { localStorage.removeItem(id); } catch (e2) {} try { renderSubsHub(); } catch (e3) {} try { if ($('fixedBudgetBackdrop') && $('fixedBudgetBackdrop').classList.contains('open')) renderFixedBudgetModal(true); } catch (e4) {} try { render(); } catch (e5) {} try { pocketBackShowToast('↩️ 납부 기록을 되돌렸어요'); } catch (e6) {} };
+    try { renderSubsHub(); } catch (e7) {}
+    try { render(); } catch (e8) {}
+    if (typeof afterFn === 'function') { try { afterFn(); } catch (e9) {} }
+    try { if (typeof showUndoToast === 'function') showUndoToast(msg, undo, 8000, '↩️ 되돌리기'); else pocketBackShowToast(msg); } catch (e10) {}
+  }
+
   let subsOpenGroups = new Set(['top_event_2027']);
 
   function renderSubsHub() {
@@ -12143,6 +12358,7 @@ body { overscroll-behavior-x: none; }
               </div>
               <strong style="font-size:13.5px;flex:0 0 auto;">${(isPaid ? paidAmt : p.amount).toLocaleString('ko-KR')}원 ${isPaid ? (isOpen ? '▾' : '▸') : ''}</strong>
             </button>
+            ${(!isPaid && !p.preview2027) ? `<button type="button" data-pay-fplan="${esc(p.id)}" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 9px;font-size:11.5px;font-weight:800;white-space:nowrap;">✅ 이번 달 냈어요</button>` : ''}
             <button type="button" data-edit-fplan="${esc(p.id)}" title="예정 항목 수정" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--ink);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">✏️</button>
             <button type="button" data-del-fplan="${esc(p.id)}" title="예정 항목 삭제" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--red);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">🗑️</button>
           </div>
@@ -12229,6 +12445,13 @@ body { overscroll-behavior-x: none; }
           e.stopPropagation();
           const p = [...fplans, ...topPlans].find(x => x.id === btn.dataset.editFplan);
           if (p) editFplan(p);
+        };
+      });
+      root.querySelectorAll('[data-pay-fplan]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const p = [...fplans, ...topPlans].find(x => x.id === btn.dataset.payFplan);
+          if (p) payFixedPlanNow(p);
         };
       });
       root.querySelectorAll('[data-del-fplan]').forEach(btn => {
@@ -15660,12 +15883,12 @@ body { overscroll-behavior-x: none; }
       return `
         <div class="hub-edit-row" data-hub-row-key="${k}" data-hub-idx="${idx}" style="display:flex;flex-direction:column;gap:6px;transition:transform .12s ease;">
           <div style="display:flex;align-items:center;gap:7px;">
-            <button type="button" class="btn-soft" data-hub-emoji-pick="${k}" style="width:42px;height:38px;padding:0;font-size:18px;flex-shrink:0;border:1.5px solid ${isPick ? 'var(--accent)' : 'var(--line)'};">${esc(part.emoji)}</button>
+            <button type="button" class="btn-soft" data-hub-emoji-pick="${k}" style="width:42px;height:38px;padding:0;font-size:18px;flex-shrink:0;border:1.5px solid ${isPick ? 'var(--accent)' : 'var(--line)'};display:flex;align-items:center;justify-content:center;">${(window.WooriUiChips && window.WooriUiChips.icon) ? window.WooriUiChips.icon((window.WooriUiChips.getTabIcon ? window.WooriUiChips.getTabIcon(k) : 'zone_all'), { size: 24 }) : esc(part.emoji)}</button>
             <input class="input" data-hub-name-key="${k}" value="${esc(part.title)}" placeholder="탭 이름" style="flex:1;min-width:0;height:38px;font-size:13px;">
             <button type="button" class="btn-soft" data-hub-hide-toggle="${k}" style="flex:0 0 auto;width:68px;height:38px;padding:0;font-size:11.5px;font-weight:800;${draftHubHidden.includes(k) ? 'color:var(--red);background:rgb(217 56 58 / .12);' : 'color:var(--text);'}" title="상단 탭에서 숨기기 / 다시 보이기">${draftHubHidden.includes(k) ? '🙈 숨김' : '👁️ 표시'}</button>
           </div>
-          ${isPick ? `<div style="display:flex;flex-wrap:wrap;gap:5px;padding:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);">
-            ${HUB_EMOJI_CHOICES.map(em => `<button type="button" data-hub-set-emoji="${em}" data-hub-target="${k}" style="width:34px;height:34px;border-radius:9px;border:1px solid ${em === part.emoji ? 'var(--accent)' : 'transparent'};background:${em === part.emoji ? 'rgb(37 99 235 / .14)' : 'transparent'};font-size:18px;cursor:pointer;">${em}</button>`).join('')}
+          ${isPick ? `<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);">
+            ${((window.WooriUiChips && window.WooriUiChips.tabIconChoices) ? window.WooriUiChips.tabIconChoices() : []).map(ik => { const curIcon = (window.WooriUiChips.getTabIcon ? window.WooriUiChips.getTabIcon(k) : ''); const on = ik === curIcon; return `<button type="button" data-hub-set-icon="${ik}" data-hub-target="${k}" style="height:40px;border-radius:11px;border:1.5px solid ${on ? '#2E8B6E' : 'var(--line)'};background:${on ? '#E6F4EC' : '#FFFFFF'};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">${window.WooriUiChips.icon(ik, { size: 24 })}</button>`; }).join('')}
           </div>` : ''}
         </div>
       `;
@@ -15690,10 +15913,11 @@ body { overscroll-behavior-x: none; }
         renderHubEditRows();
       };
     });
-    $('hubNameFields').querySelectorAll('[data-hub-set-emoji]').forEach(btn => {
+    $('hubNameFields').querySelectorAll('[data-hub-set-icon]').forEach(btn => {
       btn.onclick = () => {
         const k = btn.dataset.hubTarget;
-        if (draftHubParts[k]) draftHubParts[k].emoji = btn.dataset.hubSetEmoji;
+        try { if (window.WooriUiChips && window.WooriUiChips.setTabIcon) window.WooriUiChips.setTabIcon(k, btn.dataset.hubSetIcon); } catch (eIc) {}
+        if (draftHubParts[k]) draftHubParts[k].emoji = splitHubEmojiTitle(DEFAULT_HUB_NAMES[k], DEFAULT_HUB_NAMES[k]).emoji;
         openEmojiPickerKey = null;
         renderHubEditRows();
       };
@@ -15871,27 +16095,41 @@ body { overscroll-behavior-x: none; }
   };
 
   // ⚙️ 상단 탭 더블탭(320ms 이내 두 번 탭) → 이름·이모지 바로 편집
+  let quickRenameIcon = '';
+  function paintHubQuickIconRow(row, selected) {
+    if (!row) return;
+    const UC = window.WooriUiChips;
+    const choices = (UC && typeof UC.tabIconChoices === 'function') ? UC.tabIconChoices() : [];
+    const list = [selected].concat(choices.filter(c => c && c !== selected));
+    row.style.cssText = 'display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:14px;';
+    row.innerHTML = list.map(k => {
+      const on = k === selected;
+      return '<button type="button" class="hub-qicon" data-hub-quick-icon="' + esc(k) + '" aria-label="파스텔 아이콘 선택" aria-pressed="' + (on ? 'true' : 'false') + '" style="height:44px;border-radius:12px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid ' + (on ? '#2E8B6E' : 'var(--line)') + ';background:' + (on ? '#E6F4EC' : '#FFFFFF') + ';box-shadow:' + (on ? 'inset 0 2px 5px rgba(20,60,45,.22)' : 'var(--btn-key-shadow)') + ';">' + ((UC && UC.icon) ? UC.icon(k, { size: 26 }) : '') + '</button>';
+    }).join('');
+    row.querySelectorAll('[data-hub-quick-icon]').forEach(b => {
+      b.onclick = () => {
+        quickRenameIcon = b.dataset.hubQuickIcon;
+        row.querySelectorAll('[data-hub-quick-icon]').forEach(x => {
+          const on = x === b;
+          x.style.borderColor = on ? '#2E8B6E' : 'var(--line)';
+          x.style.background = on ? '#E6F4EC' : '#FFFFFF';
+          x.style.boxShadow = on ? 'inset 0 2px 5px rgba(20,60,45,.22)' : 'var(--btn-key-shadow)';
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      };
+    });
+  }
   function openHubQuickNameModal(key) {
     if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_HUB_NAMES, key)) return;
     quickRenameKey = key;
+    const UC = window.WooriUiChips;
     const names = getHubNames();
     const raw = names[key] || DEFAULT_HUB_NAMES[key];
-    $('hubQuickNameInput').value = raw;
-    if ($('hubQuickNameKeyBadge')) $('hubQuickNameKeyBadge').textContent = key;
     const part = splitHubEmojiTitle(raw, DEFAULT_HUB_NAMES[key]);
-    const row = $('hubQuickEmojiRow');
-    if (row) {
-      const emojis = [part.emoji].concat(HUB_EMOJI_CHOICES.filter(e => e !== part.emoji));
-      row.innerHTML = emojis.map(em => `<button type="button" data-hub-quick-emoji="${esc(em)}" style="width:34px;height:34px;border-radius:9px;border:1px solid ${em === part.emoji ? 'var(--accent)' : 'var(--line)'};background:${em === part.emoji ? 'rgb(37 99 235 / .14)' : 'var(--fill)'};font-size:18px;cursor:pointer;">${esc(em)}</button>`).join('');
-      row.querySelectorAll('[data-hub-quick-emoji]').forEach(b => {
-        b.onclick = () => {
-          const em = b.dataset.hubQuickEmoji;
-          const cur = splitHubEmojiTitle($('hubQuickNameInput').value || raw, DEFAULT_HUB_NAMES[key]);
-          $('hubQuickNameInput').value = `${em} ${cur.title}`.trim();
-          row.querySelectorAll('[data-hub-quick-emoji]').forEach(x => x.style.borderColor = x === b ? 'var(--accent)' : 'var(--line)');
-        };
-      });
-    }
+    $('hubQuickNameInput').value = part.title || raw;
+    if ($('hubQuickNameKeyBadge')) $('hubQuickNameKeyBadge').textContent = key;
+    quickRenameIcon = (UC && typeof UC.getTabIcon === 'function') ? UC.getTabIcon(key) : '';
+    paintHubQuickIconRow($('hubQuickEmojiRow'), quickRenameIcon);
     $('hubQuickNameBackdrop').classList.add('open');
     setTimeout(() => { try { $('hubQuickNameInput').focus(); $('hubQuickNameInput').select(); } catch (e) {} }, 40);
   }
@@ -15904,19 +16142,36 @@ body { overscroll-behavior-x: none; }
     const raw = String(($('hubQuickNameInput') && $('hubQuickNameInput').value) || '').trim();
     if (!raw) { try { pocketBackShowToast('탭 이름을 입력해 주세요'); } catch (_) {} return; }
     const names = getHubNames();
-    const prevPart = splitHubEmojiTitle(names[key] || DEFAULT_HUB_NAMES[key], DEFAULT_HUB_NAMES[key]);
+    const defPart = splitHubEmojiTitle(DEFAULT_HUB_NAMES[key], DEFAULT_HUB_NAMES[key]);
     const parsed = splitHubEmojiTitle(raw, DEFAULT_HUB_NAMES[key]);
     const hasEmoji = /^[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u.test(raw);
-    const emoji = hasEmoji ? parsed.emoji : prevPart.emoji;
     const title = (hasEmoji ? parsed.title : raw).trim();
     if (!title) { try { pocketBackShowToast('탭 이름을 입력해 주세요'); } catch (_) {} return; }
-    names[key] = `${emoji} ${title}`.trim();
+    // 이름만 고쳐 저장해도 기존 파스텔 아이콘이 그대로 유지된다 (저장 형식은 ‘기본 이모지 + 이름’ · 아이콘은 hub_tab_icons)
+    names[key] = `${defPart.emoji} ${title}`.trim();
     localStorage.setItem('hub_tab_names', JSON.stringify(names));
     localStorage.setItem('hub_names', JSON.stringify(names));
+    try { const UC = window.WooriUiChips; if (UC && typeof UC.setTabIcon === 'function') UC.setTabIcon(key, quickRenameIcon); } catch (eIc) {}
     applyHubNames();
     if (typeof ensureVisibleActiveHub === 'function') ensureVisibleActiveHub();
+    try { if (window.WooriHubAllMenu && WooriHubAllMenu.render) WooriHubAllMenu.render(); } catch (eRm) {}
     closeHubQuickNameModal();
     try { pocketBackShowToast('✏️ 탭 이름을 바꿨어요'); } catch (_) {}
+  };
+  // ↺ 기본으로 — 원래 기본 이름 + 기본 파스텔 아이콘으로 1탭 복구
+  if ($('resetHubQuickNameBtn')) $('resetHubQuickNameBtn').onclick = () => {
+    const key = quickRenameKey;
+    if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_HUB_NAMES, key)) { closeHubQuickNameModal(); return; }
+    const names = getHubNames();
+    names[key] = DEFAULT_HUB_NAMES[key];
+    localStorage.setItem('hub_tab_names', JSON.stringify(names));
+    localStorage.setItem('hub_names', JSON.stringify(names));
+    try { const UC = window.WooriUiChips; if (UC && typeof UC.clearTabIcon === 'function') UC.clearTabIcon(key); } catch (eIc) {}
+    applyHubNames();
+    if (typeof ensureVisibleActiveHub === 'function') ensureVisibleActiveHub();
+    try { if (window.WooriHubAllMenu && WooriHubAllMenu.render) WooriHubAllMenu.render(); } catch (eRm) {}
+    closeHubQuickNameModal();
+    try { pocketBackShowToast('↺ 기본 모습으로 되돌렸어요'); } catch (_) {}
   };
   if ($('hubQuickNameInput')) $('hubQuickNameInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); if ($('saveHubQuickNameBtn')) $('saveHubQuickNameBtn').click(); }
@@ -18608,27 +18863,7 @@ body { overscroll-behavior-x: none; }
     window.__hubSwipeTabs = { swipeTo, visibleViewTabs, MIN_DX };
   })();
 
-  // ✨ 각 관리 탭(가계부·애완동물 제외) 히어로에 AI 자동 입력 안내 칩 — 클릭 시 AI 자동 입력 모달
-  (function injectAiHintChips() {
-    const HINT_TABS = ['fridge', 'pantry', 'subs', 'events', 'car', 'home', 'asset', 'ins', 'med'];
-    HINT_TABS.forEach(k => {
-      const view = HUB_VIEWS[k];
-      const hero = view && view.querySelector('.hub-hero');
-      if (!hero || hero.querySelector('.hero-ai-hint')) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hero-ai-hint';
-      btn.dataset.aiHint = k;
-      btn.title = '사진·PDF 서류는 📷 사진 버튼이나 + 빠른 기록에 올리면 AI가 알아서 정리해요';
-      btn.innerHTML = '✨ 사진·PDF 서류는 <b>📷 사진</b> 버튼이나 <b>+ 빠른 기록</b>에 올리면 AI가 알아서 정리해 줘요';
-      btn.addEventListener('click', () => {
-        const ai = window.WooriAssistant;
-        if (ai && typeof ai.open === 'function') ai.open();
-        else { const t = document.getElementById('openAiAssistantBtn'); if (t) t.click(); }
-      });
-      hero.appendChild(btn);
-    });
-  })();
+  // (2026-12-27) ✨ 사진·PDF 서류 안내 박스(.hero-ai-hint)는 중복 안내라 제거했다 — 감자(🐱)가 대신 안내한다
 
   try { ensureInsOwnersInitialized(); renderInsHub(); } catch (e) {}
   switchHub(activeHub);
@@ -21695,7 +21930,11 @@ body { overscroll-behavior-x: none; }
         if (st && typeof st.isTargetingFab === 'function' && st.isTargetingFab()) return false;
         return true;
       }
-      if (document.documentElement.classList.contains('qr-native')) return true;
+      if (document.documentElement.classList.contains('qr-native')) {
+        const fw = document.getElementById('pjsFabWrap');
+        if (fw && fw.classList.contains('open')) return false;   // 🐱 상단바·위젯 음성: 감자 말풍선이 떠 있으면 그대로 보여 준다
+        return true;
+      }
       if (document.querySelector('.sheet-backdrop.open, [id$="Backdrop"].open, #spotlightOverlay.open, #quickRecordOverlay.open, #voiceInputBar.vi-show, dialog[open], #aiCommandConfirm')) return true;
     } catch (e) {}
     return false;
@@ -21731,9 +21970,48 @@ body { overscroll-behavior-x: none; }
 
     function escG(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function briefNow() { try { return (window.WooriGamjaBrain && WooriGamjaBrain.brief()) ? WooriGamjaBrain.brief() : null; } catch (e) { return null; } }
+    // 🎨 감자 말풍선 내부 — 원색 이모지 → ui-chips 파스텔 벡터 아이콘(.wc-chip). WooriChips.ic = WooriUiChips.icon
+    const GAMJA_EMOJI_CHIP = { '💊': 'tab_med', '🥬': 'zone_fresh', '🧾': 'tool_receipt', '🔁': 'tab_subs', '💉': 'tool_vaccine', '🛡️': 'tab_ins', '🚗': 'tab_car', '🏠': 'tab_home', '🚿': 'tool_broom', '🍳': 'zone_kitchen', '🐱': 'tab_gamja', '🐾': 'pet_paw', '📒': 'tab_ledger', '📦': 'tab_pantry', '🧊': 'tab_fridge', '💼': 'tab_asset', '📅': 'tool_fixed', '🪙': 'tool_fund', '📈': 'tab_plan', '🏦': 'tab_asset', '💳': 'tab_ledger', '💰': 'tool_fund', '✏️': 'tool_edit', '🗑️': 'tool_trash', '↩️': 'tool_undo', '🧭': 'tool_map', '🔍': 'tool_search', '🔎': 'tool_search', '📷': 'tool_camera', '🎙️': 'tool_voice', '🔔': 'tool_bell', '⏰': 'tool_clock', '✅': 'tool_check', '⚠️': 'zone_low', '💡': 'tool_ai', '⭐': 'tool_ai', '✨': 'tool_ai', '🎯': 'tab_plan', '📌': 'tool_bell', '👤': 'tool_profile', '👥': 'tool_profile', '🛒': 'tool_cart', '🛍️': 'tool_shop', '🔐': 'tool_lock', '🔄': 'tab_subs', '🎁': 'tab_events', '🏥': 'tool_hospital', '🏡': 'tab_home', '🌙': 'tool_clock', '⚡': 'tool_ai_bolt', '🤖': 'tool_ai', '📄': 'tool_receipt', '📝': 'tool_edit', '🎉': 'tab_events', '📊': 'tab_plan', '📱': 'tool_today', '🍽️': 'zone_kitchen', '🥗': 'zone_fresh', '☀️': 'tool_today' };
+    function gamjaChipify(txt, size) {
+      let s = escG(String(txt == null ? '' : txt));
+      const UC = window.WooriUiChips || window.WooriChips;
+      if (!UC || typeof UC.icon !== 'function') return s;
+      try {
+        s = s.replace(/([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}][\u{FE0F}\u{200D}]?([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]?))/gu, (m) => {
+          const k = GAMJA_EMOJI_CHIP[m] || GAMJA_EMOJI_CHIP[m.replace(/\uFE0F/g, '')];
+          return k ? '<span class="wc-chip">' + UC.icon(k, { size: size || 14 }) + '</span>' : m;
+        });
+      } catch (eCf) {}
+      return s;
+    }
+    function hydrateGamjaChipIcons() {
+      const UC = window.WooriUiChips || window.WooriChips;
+      if (!UC || typeof UC.icon !== 'function') return;
+      try {
+        const root = $('pjsFabWrap');
+        if (!root) return;
+        root.querySelectorAll('[data-mico]').forEach((el) => { el.innerHTML = UC.icon(el.dataset.mico, { size: Number(el.dataset.micoSize) || 16 }); el.classList.add('wc-chip'); });
+      } catch (eHg) {}
+    }
+    hydrateGamjaChipIcons();
+    // 🎨 요약 알약 뱃지 — ‘🐱 감자 ·’ 이름/이모지 없이, 아이콘도 ui-chips 파스텔 벡터 아이콘으로
+    const BRIEF_ICON_CHIP = { '💊': 'tab_med', '🥬': 'zone_fresh', '🧾': 'tool_receipt', '🔁': 'tab_subs', '💉': 'tool_vaccine', '🛡️': 'tab_ins', '🚗': 'tab_car', '🏠': 'tab_home', '🚿': 'tool_broom', '🍳': 'zone_kitchen' };
     function shortBrief(b) {
       if (!b || !b.parts || !b.parts.length) return '';
       return b.parts.slice(0, 4).map((p) => p.icon + (p.text.match(/\d+/g) ? p.text.match(/\d+/g).slice(-1)[0] : '')).join(' ');
+    }
+    function shortBriefHtml(b) {
+      if (!b || !b.parts || !b.parts.length) return '';
+      const UC = window.WooriUiChips;
+      return b.parts.slice(0, 4).map((p) => {
+        const m = p.text.match(/\d+/g);
+        const num = m ? m.slice(-1)[0] : '';
+        if (UC && typeof UC.icon === 'function') {
+          const key = BRIEF_ICON_CHIP[p.icon] || 'tab_ai_rules';
+          return '<span class="pjs-brief-chip">' + UC.icon(key, { size: 16 }) + (num ? '<b>' + num + '</b>' : '') + '</span>';
+        }
+        return p.icon + num;
+      }).join('');
     }
     function refreshBadge(b) {
       b = b || briefNow();
@@ -21742,7 +22020,10 @@ body { overscroll-behavior-x: none; }
         badgeEl.textContent = n > 0 ? (n > 9 ? '9+' : String(n)) : '✨';
         badgeEl.classList.toggle('has-count', n > 0);
       }
-      if (nameEl) nameEl.textContent = n > 0 ? ('🐱 감자 · ' + shortBrief(b)) : '🐱 감자';
+      if (nameEl) {
+        if (n > 0 && shortBriefHtml(b)) { nameEl.innerHTML = shortBriefHtml(b); nameEl.style.display = ''; }
+        else { nameEl.innerHTML = ''; nameEl.style.display = 'none'; }
+      }
     }
     function refreshBrief() {
       const tab = tabbyActiveTabKey();
@@ -21751,7 +22032,7 @@ body { overscroll-behavior-x: none; }
       refreshBadge(b);
       if (briefEl) {
         const line = (b && b.line) ? b.line : (TABBY_HINTS[tab] || TABBY_HINT_DEFAULT);
-        briefEl.textContent = line;
+        briefEl.innerHTML = gamjaChipify(line, 14);
         briefEl.dataset.briefSrc = (b && b.line) ? 'todo' : 'tab';
       }
     }
@@ -21784,9 +22065,10 @@ body { overscroll-behavior-x: none; }
       var gTtl = String(res.title || '');
       if (res.icon && gTtl.indexOf(res.icon) !== 0) gTtl = res.icon + ' ' + gTtl;
       resultEl.innerHTML =
-        (gTtl ? '<div class="gamja-res-title">' + escG(gTtl) + '</div>' : '') +
-        lines.map((l) => '<div class="gamja-res-line">' + escG(l) + '</div>').join('');
+        (gTtl ? '<div class="gamja-res-title">' + gamjaChipify(gTtl, 16) + '</div>' : '') +
+        lines.map((l) => '<div class="gamja-res-line">' + gamjaChipify(l, 14) + '</div>').join('');
       resultEl.scrollTop = 0;
+      try { if (choiceEl) { choiceEl.hidden = true; choiceEl.innerHTML = ''; } } catch (eCl0) {}
       try { if (window.WooriGamjaBrain && res.title) WooriGamjaBrain.pushChat('gamja', String(res.title) + (lines.length ? ' — ' + lines[0] : '')); } catch (e) {}
       // ↩️ 취소 · ✏️ 수정 — 수정·삭제·유통기한·되돌리기처럼 원복 가능한 결과에 1탭 버튼
       try {
@@ -21803,6 +22085,18 @@ body { overscroll-behavior-x: none; }
           if (eb) eb.onclick = () => { try { const tb = res.tab || 'ledger'; closeBubble(); if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub(tb); if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('✏️ 수정할 항목을 눌러 고쳐 주세요'); } catch (eU2) {} };
         }
       } catch (eAct) {}
+      // 🐱 1탭 선택 버튼 — 공용 가계부 시작·초대 코드·기록/명령 되묻기·일괄 삭제 확인·동일 이름 복수 건 고르기
+      try {
+        if (Array.isArray(res.choices) && res.choices.length && choiceEl) {
+          choiceEl.hidden = false;
+          const wrapCls = res.choices.length >= 3 ? 'gamja-choice-row3' : (res.choices.length === 2 ? 'gamja-choice-row' : '');
+          const btns = res.choices.map((c, i) => '<button type="button" class="gamja-choice-btn' + (c.primary ? ' primary' : '') + '" data-gamja-choice="' + i + '">' + gamjaChipify(c.label, 14) + '</button>').join('');
+          choiceEl.innerHTML = '<div class="' + wrapCls + '"' + (wrapCls ? '' : ' style="display:flex;"') + '>' + btns + '</div>';
+          choiceEl.querySelectorAll('[data-gamja-choice]').forEach((b) => {
+            b.onclick = () => { try { runGamjaChoice(res.choices[Number(b.dataset.gamjaChoice)], res); } catch (eGc) {} };
+          });
+        }
+      } catch (eChoices) {}
       // 🛒 최저가 찾기 — 쿠팡(파트너스 태그)·네이버 쇼핑 가격낮은순 버튼 + 공정위 문구
       try {
         if (res && res.shopItem) {
@@ -21838,7 +22132,7 @@ body { overscroll-behavior-x: none; }
     }
     function clearResult() { if (resultEl) { resultEl.hidden = true; resultEl.innerHTML = ''; } if (choiceEl) { choiceEl.hidden = true; choiceEl.innerHTML = ''; } }
 
-    function closeBubble(silent) {
+    function closeBubble(silent, keepNative) {
       if (listening) { try { if (window.WooriVoiceInput && WooriVoiceInput.cancel) WooriVoiceInput.cancel(); } catch (e) {} }
       setListeningUi(false);
       wrap.classList.remove('open', 'listening');
@@ -21846,12 +22140,175 @@ body { overscroll-behavior-x: none; }
       if (bubble) bubble.setAttribute('aria-hidden', 'true');
       expiryMode = false;
       if (!silent) { try { if (tabPill) tabPill.textContent = TABBY_TAB_LABELS[tabbyActiveTabKey()] || '우리집'; } catch (e) {} }
+      // 🐱 상단바·위젯 음성(투명 액티비티 qr-native)에서 말풍선을 닫으면 액티비티도 닫는다
+      if (!keepNative) {
+        try {
+          if (document.documentElement.classList.contains('qr-native') && window.WooriQuickRecord && typeof WooriQuickRecord.finishNativeIfIdle === 'function') WooriQuickRecord.finishNativeIfIdle();
+        } catch (eN0) {}
+      }
+    }
+    function copyGamjaText(txt) {
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+          document.body.removeChild(ta);
+          try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast((ok ? '📋 복사했어요: ' : '코드: ') + txt); } catch (e3) {}
+        } catch (e4) {}
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => { try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('📋 복사했어요: ' + txt); } catch (e) {} }, fallback);
+          return;
+        }
+      } catch (e1) {}
+      fallback();
+    }
+    function doShareCreate() {
+      const HS = window.HouseSync;
+      if (!HS || typeof HS.create !== 'function') {
+        showResult({ icon: '🏠', title: '🏠 공용 방 만들기를 지금 쓸 수 없어요', lines: ['공유 서버 설정이 없어요. 잠시 후 다시 시도해 주세요.'] });
+        return;
+      }
+      showResult({ icon: '🏠', title: '🏠 새 공용 방 만드는 중…', lines: ['6자리 초대 코드와 초대 링크를 만들고 있어요. 잠깐만요.'] });
+      Promise.resolve().then(() => HS.create()).then((r) => {
+        const code = (r && r.code) || (HS.state && HS.state().code) || '';
+        showResult({ icon: '🏠', title: '🎉 공용 방이 만들어졌어요! · ' + code, code: code, lines: [
+          '초대 코드: ' + code,
+          '초대 링크: ' + ((HS.inviteUrl && HS.inviteUrl(code)) || ''),
+          '[📤 초대 링크 보내기]를 누르면 아이폰 사파리에서 원탭으로 바로 연결돼요.'
+        ], choices: [
+          { key: 'share-invite', label: '📤 초대 링크 보내기', primary: true },
+          { key: 'share-copy', label: '📋 코드 복사' },
+          { key: 'share-open', label: '🏠 공유 창 열기' }
+        ] });
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('🎉 공용 방이 만들어졌어요 · 코드 ' + code); } catch (e) {}
+        refreshBrief();
+      }).catch((err) => {
+        const m = String((err && err.message) || err || '');
+        const msg = m.indexOf('supabase_unconfigured') >= 0 ? '지금은 공유 서버가 연결되지 않았어요.' : ('공용 방을 만들지 못했어요: ' + m);
+        showResult({ icon: '🏠', title: '🏠 공용 방을 만들지 못했어요', lines: [msg] });
+      });
+    }
+    function openEditForTx(item) {
+      if (!item) return;
+      try { closeBubble(); } catch (e0) {}
+      try { if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); } catch (e1) {}
+      try {
+        if (typeof openSheet === 'function') {
+          openSheet(item);
+          try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('✏️ ‘' + (item.title || '') + '’ 수정 창을 열었어요'); } catch (e2) {}
+        }
+      } catch (e3) {}
+    }
+    function runGamjaChoice(c, res) {
+      if (!c) return;
+      const key = String(c.key || '');
+      const nativeQr = document.documentElement.classList.contains('qr-native');
+      if (key === 'dismiss') { clearResult(); setHead('감자', '알겠어요, 그대로 둘게요'); return; }
+      if (key === 'share-create') return doShareCreate();
+      if (key === 'share-copy') {
+        const code = (res && res.code) || (window.WooriGamjaBrain && WooriGamjaBrain.shareInfo ? WooriGamjaBrain.shareInfo().code : '');
+        if (code) copyGamjaText(code);
+        return;
+      }
+      if (key === 'share-invite') {
+        const code = (res && res.code) || (window.WooriGamjaBrain && WooriGamjaBrain.shareInfo ? WooriGamjaBrain.shareInfo().code : '');
+        try {
+          if (window.HouseSync && typeof HouseSync.shareInvite === 'function') {
+            HouseSync.shareInvite(code);
+            try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('📤 초대 링크를 준비했어요' + (code ? ' · ' + code : '')); } catch (e) {}
+            return;
+          }
+        } catch (e1) {}
+        try { if (window.HouseSync && HouseSync.inviteUrl) copyGamjaText(HouseSync.inviteUrl(code)); } catch (e2) {}
+        return;
+      }
+      if (key === 'share-open' || key === 'share-join') {
+        closeBubble(true, true);
+        try { if (window.HouseSync && typeof HouseSync.open === 'function') HouseSync.open(); } catch (e3) {}
+        if (key === 'share-join') setTimeout(() => { try { const el = $('houseSyncCodeInput'); if (el) el.focus(); } catch (e4) {} }, 240);
+        return;
+      }
+      if (key === 'bulk-delete') {
+        try {
+          const r2 = (window.WooriGamjaBrain && WooriGamjaBrain.confirmBulkDelete) ? WooriGamjaBrain.confirmBulkDelete() : null;
+          if (r2) { showResult(r2); refreshBrief(); }
+        } catch (e5) {}
+        return;
+      }
+      if (key.indexOf('pick-tx:') === 0) {
+        try {
+          const idx = Number(key.slice(8));
+          const r3 = (window.WooriGamjaBrain && WooriGamjaBrain.pickTx) ? WooriGamjaBrain.pickTx(idx) : null;
+          if (r3 && r3.action === 'open-edit' && r3.item) { openEditForTx(r3.item); return; }
+          if (r3) { showResult(r3); refreshBrief(); }
+        } catch (e5b) {}
+        return;
+      }
+      if (key === 'record-open') {
+        const tx = (res && res.text) || '';
+        closeBubble(false, true);
+        try { if (window.WooriQuickRecord && WooriQuickRecord.runText) WooriQuickRecord.runText(tx); else tabbyQuickRecord('line'); } catch (e6) {}
+        return;
+      }
+      if (key === 'ask-ai') {
+        const tx = (res && res.text) || '';
+        if (nativeQr) { closeBubble(true, true); try { if (window.WooriQuickRecord && WooriQuickRecord.open) WooriQuickRecord.open({ native: true, start: 'ai' }); } catch (e7) {} return; }
+        closeBubble();
+        try { if (window.WooriAssistant && WooriAssistant.openWithText) WooriAssistant.openWithText(tx); else if (window.WooriAssistant && WooriAssistant.open) WooriAssistant.open(); } catch (e8) {}
+        return;
+      }
+      if (key === 'say-again') {
+        clearResult();
+        setHead('감자', '다시 말씀해 주세요');
+        startListening();
+        return;
+      }
+      if (key === 'open-quick') { closeBubble(false, true); tabbyQuickRecord('line'); return; }
+    }
+    function safeInsetPx(side, fallback) {
+      try {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;left:0;visibility:hidden;pointer-events:none;width:1px;' + (side === 'top' ? 'top:0;height:env(safe-area-inset-top,0px);' : 'bottom:0;height:env(safe-area-inset-bottom,0px);');
+        document.body.appendChild(d);
+        const h = d.getBoundingClientRect().height || 0;
+        d.remove();
+        return Math.max(h, fallback);
+      } catch (e) { return fallback; }
+    }
+    /* 🗨️ 말풍선 자동 방향·높이 — 감자 중심이 화면 상단 절반이면 아래로, 하단 절반이면 위로.
+       어느 쪽이든 상태바 아래(topLimit) ~ 하단 내비게이션 바 위(bottomLimit) 안을 절대 넘지 않게 maxHeight·스크롤을 건다 */
+    function placeGamjaBubble() {
+      if (!bubble || !wrap) return;
+      const r = wrap.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      const down = (r.top + r.height / 2) < vh * 0.48;
+      wrap.classList.toggle('fab-bubble-down', down);
+      const topLimit = safeInsetPx('top', 28) + 12;
+      const bottomLimit = vh - safeInsetPx('bottom', 20) - 12;
+      const gap = 13;
+      bubble.style.maxHeight = '';
+      bubble.style.left = ''; bubble.style.right = '';
+      const bw = bubble.offsetWidth || Math.min(330, vw - 32);
+      if (wrap.classList.contains('fab-left')) {
+        if (r.left + bw > vw - 8) { bubble.style.left = 'auto'; bubble.style.right = (r.right - (vw - 8)) + 'px'; }
+      } else {
+        if (r.right - bw < 8) { bubble.style.right = 'auto'; bubble.style.left = (8 - r.left) + 'px'; }
+      }
+      const avail = down ? (bottomLimit - (r.bottom + gap)) : ((r.top - gap) - topLimit);
+      const maxH = Math.max(120, Math.min(Math.round(vh * 0.72), Math.floor(avail)));
+      bubble.style.maxHeight = maxH + 'px';
+      bubble.style.overflowY = 'auto';
     }
     function openBubble(opts) {
       opts = opts || {};
       wrap.classList.add('open');
       fab.setAttribute('aria-expanded', 'true');
       if (bubble) bubble.setAttribute('aria-hidden', 'false');
+      try { placeGamjaBubble(); } catch (ePl) {}
       refreshBrief();
       if (!opts.keepResult) clearResult();
       if (opts.listen !== false) startListening();
@@ -21895,7 +22352,7 @@ body { overscroll-behavior-x: none; }
       try { intent = window.WooriGamjaBrain ? WooriGamjaBrain.interpret(text) : null; } catch (e) {}
       if (intent && intent.kind && intent.kind !== 'none') {
         if (intent.kind === 'actions') {
-          closeBubble();
+          closeBubble(false, true);
           try {
             if (window.WooriQuickRecord && WooriQuickRecord.presentActions) WooriQuickRecord.presentActions(intent.actions, { text: text, source: 'free', summary: '🐱 감자가 0원으로 나눠 적었어요 — 확인 후 저장해 주세요' });
             else if (window.WooriQuickRecord && WooriQuickRecord.runText) WooriQuickRecord.runText(text);
@@ -21909,6 +22366,7 @@ body { overscroll-behavior-x: none; }
           if (res.needsPhotoChoice) { lastPhotoIntent = intent; showPhotoChoice(intent); return; }
           if (res.needsContextChoice) { showContextAsk({ name: res.stateName || intent.name, text: intent.text }); return; }
           if (!res.ok && intent.kind === 'expiry') { showResult({ icon: '🧾', title: '유통기한을 못 찾았어요', lines: ['예: “우유 1월 5일, 두부 12월 30일” 처럼 말해 주세요.'] }); return; }
+          if (res.action === 'open-edit' && res.item) { openEditForTx(res.item); return; }
           showResult(res);
           refreshBrief();
           return;
@@ -21947,8 +22405,33 @@ body { overscroll-behavior-x: none; }
           }
         }
       } catch (eC2) {}
-      // 4) 🤖 0원 로컬이 못 잡은 문장 → 빠른 기록으로 넘겨 0원 파서 → (전용판) AI 문맥 해석으로 이어 간다
-      closeBubble();
+      // 4) 🗣️ 0원 로컬·앱 명령이 못 잡은 문장 — “질문·명령”인지 “기록”인지 구조적으로 먼저 판별한다
+      let cls = null;
+      try { cls = (window.WooriGamjaBrain && WooriGamjaBrain.classifyUtterance) ? WooriGamjaBrain.classifyUtterance(text) : null; } catch (eCls) {}
+      if (cls && cls.type === 'command') {
+        // ❓ 질문·명령이면 받아 적기(#quickRecordOverlay) 시트를 열지 않고 감자 말풍선 안에서 되묻는다
+        showResult({ icon: '🤔', title: '질문·명령으로 들었어요', text: text, lines: [
+          '“' + text + '”은(는) 질문·명령으로 알아들었는데 바로 실행할 결과를 못 찾았어요.',
+          '다르게 말해 보시거나, 기록하려던 말이면 아래 [📝 기록으로 적기]를 눌러 주세요.'
+        ], choices: [
+          { key: 'record-open', label: '📝 기록으로 적기' },
+          { key: 'ask-ai', label: '🤖 AI에게 묻기', primary: true },
+          { key: 'say-again', label: '🎙️ 다시 말하기' }
+        ] });
+        refreshBrief();
+        return;
+      }
+      if (cls && cls.type === 'ambiguous') {
+        showResult({ icon: '🤔', title: '기록일까요, 질문·명령일까요?', text: text, lines: ['“' + text + '”'],
+          choices: [
+            { key: 'record-open', label: '📝 기록으로 적기', primary: true },
+            { key: 'ask-ai', label: '🔎 질문·명령으로 보기' }
+          ] });
+        refreshBrief();
+        return;
+      }
+      // 5) 📝 실제 기록(금액·기록 표현이 있는 말)만 받아 적기 시트로 넘긴다
+      closeBubble(false, true);
       try {
         if (window.WooriQuickRecord && WooriQuickRecord.runText) WooriQuickRecord.runText(text);
         else tabbyQuickRecord('line');
@@ -21986,8 +22469,10 @@ body { overscroll-behavior-x: none; }
           '<button type="button" class="gamja-choice-btn primary" id="gamjaCamBtn">📸 카메라로 바로 찍기</button>' +
           '<button type="button" class="gamja-choice-btn" id="gamjaGalBtn">🖼️ 캡처·앨범에서 고르기</button></div>';
         const cam = $('gamjaCamBtn'), gal = $('gamjaGalBtn');
-        if (cam) cam.onclick = () => { try { const inp = $('gamjaCameraInput'); if (inp) inp.click(); } catch (e) {} };
-        if (gal) gal.onclick = () => { try { const inp = $('gamjaGalleryInput'); if (inp) inp.click(); } catch (e) {} };
+        const nativeQrPh = document.documentElement.classList.contains('qr-native');
+        const toNativeSheet = () => { closeBubble(true, true); try { if (window.WooriQuickRecord && WooriQuickRecord.open) WooriQuickRecord.open({ native: true, start: 'ai' }); else tabbyQuickRecord('ai'); } catch (eNp) {} };
+        if (cam) cam.onclick = () => { if (nativeQrPh) { toNativeSheet(); return; } try { const inp = $('gamjaCameraInput'); if (inp) inp.click(); } catch (e) {} };
+        if (gal) gal.onclick = () => { if (nativeQrPh) { toNativeSheet(); return; } try { const inp = $('gamjaGalleryInput'); if (inp) inp.click(); } catch (e) {} };
       }
       if (liveEl) liveEl.hidden = true;
     }
@@ -22109,7 +22594,7 @@ body { overscroll-behavior-x: none; }
     if ($('gamjaPhotoBtn')) $('gamjaPhotoBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; setHead('감자', '어떻게 올릴까요?'); askPhoto(); };
     if ($('gamjaTypeBtn')) $('gamjaTypeBtn').onclick = (e) => {
       try { e.stopPropagation(); } catch (e0) {}
-      closeBubble();
+      closeBubble(false, true);
       tabbyQuickRecord('line');
     };
     bindPhotoInputs();
@@ -22118,15 +22603,20 @@ body { overscroll-behavior-x: none; }
     let fabDragging = false, fabMoved = false, fabHoldTimer = null, fabStart = null, fabSuppressClick = false;
     function setFabPos(x, y) {
       const maxX = Math.max(4, window.innerWidth - FAB_SIZE - 4), maxY = Math.max(4, window.innerHeight - FAB_SIZE - 4);
-      x = Math.max(4, Math.min(maxX, x)); y = Math.max(4, Math.min(maxY, y));
+      // 🚫 위로는 상태바(safe-area-inset-top)+56px · 상단 탭 줄 아래까지만 — 상태바·탭 줄 위로 감자가 넘어가지 않게
+      let minTop = safeInsetPx('top', 28) + 56;
+      try { const tw = document.querySelector('.hub-tabs-wrap'); const tb = tw ? tw.getBoundingClientRect().bottom : 0; if (tb > 0 && tb + 4 > minTop) minTop = tb + 4; } catch (eTb) {}
+      minTop = Math.min(minTop, maxY);
+      x = Math.max(4, Math.min(maxX, x)); y = Math.max(minTop, Math.min(maxY, y));
       wrap.style.left = Math.round(x) + 'px'; wrap.style.top = Math.round(y) + 'px'; wrap.style.right = 'auto'; wrap.style.bottom = 'auto';
       wrap.classList.toggle('fab-left', x + FAB_SIZE / 2 < window.innerWidth / 2);
+      try { placeGamjaBubble(); } catch (ePl2) {}
     }
     function restoreFabPos() {
       try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p && typeof p.x === 'number' && typeof p.y === 'number') setFabPos(p.x, p.y); } catch (e0) {}
     }
     restoreFabPos();
-    window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else { wrap.style.left = ''; wrap.style.top = ''; wrap.style.right = ''; wrap.style.bottom = ''; } } catch (e1) {} });
+    window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else { wrap.style.left = ''; wrap.style.top = ''; wrap.style.right = ''; wrap.style.bottom = ''; } } catch (e1) {} try { placeGamjaBubble(); } catch (ePl3) {} });
     fab.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       const r = wrap.getBoundingClientRect();
@@ -22208,6 +22698,8 @@ body { overscroll-behavior-x: none; }
 
     window.WooriGamjaFab = {
       open: function () { openBubble({ listen: true }); },
+      // 🐱 상단바 퀵 바·홈 위젯 「🎙️ 말로 시키기」(openFromNative('voice')) → 빠른 기록 시트 없이 감자 말풍선에서 바로 듣는다
+      openVoiceFromNative: function () { openBubble({ listen: true }); },
       openWithPhoto: function () { openBubble({ listen: false }); askPhoto(); },
       close: function (silent) { closeBubble(!!silent); },
       refresh: function () { refreshBrief(); },
@@ -23502,8 +23994,67 @@ body { overscroll-behavior-x: none; }
   /* ============================================================
    * ☰ 전체 메뉴 그리드 · 📸 이번 달 살림 성적표 · 🎨 버튼 키감 (2026-12-27)
    * ============================================================ */
-  let hubAllEditMode = false;
-  let hamDraft = null;   // ✏️ 편집 중 임시본 { order:[key], parts:{key:{emoji,title}}, hidden:[] }
+  let hamDrag = null;
+  window.__hamJustDragged = false;
+  if (!window.__hamDragDocBound) {
+    window.__hamDragDocBound = true;
+    document.addEventListener('pointermove', (e) => {
+      if (!hamDrag || !hamDrag.active) return;
+      try {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const over = el && el.closest ? el.closest('#hubAllMenuGrid [data-hub-all]') : null;
+        document.querySelectorAll('#hubAllMenuGrid .ham-drop').forEach(x => { if (x !== over) x.classList.remove('ham-drop'); });
+        if (over && over.dataset.hubAll !== hamDrag.k) { over.classList.add('ham-drop'); hamDrag.over = over.dataset.hubAll; }
+        else hamDrag.over = '';
+      } catch (e0) {}
+    }, { passive: true });
+    document.addEventListener('pointerup', () => {
+      if (!hamDrag) return;
+      clearTimeout(hamDrag.t);
+      const d = hamDrag; hamDrag = null;
+      if (!d.active) return;
+      window.__hamJustDragged = true; setTimeout(() => { window.__hamJustDragged = false; }, 380);
+      const target = d.over;
+      if (target && target !== d.k) {
+        const cur = getHubOrder();
+        const arr = cur.filter(k => k !== 'alerts');
+        const i = arr.indexOf(d.k), j = arr.indexOf(target);
+        if (i >= 0 && j >= 0) {
+          arr.splice(j, 0, arr.splice(i, 1)[0]);
+          const full = cur.includes('alerts') ? arr.concat(['alerts']) : arr;
+          try { localStorage.setItem('hub_tab_order', JSON.stringify(full)); } catch (e4) {}
+          try { applyHubNames(); } catch (e5) {}
+          renderHubAllMenu();
+          try {
+            const nm = getHubNames()[d.k] || DEFAULT_HUB_NAMES[d.k] || d.k;
+            pocketBackShowToast('↔️ ‘' + splitHubEmojiTitle(nm, DEFAULT_HUB_NAMES[d.k]).title + '’ 순서를 옮겼어요');
+          } catch (e1) {}
+        }
+      }
+    });
+    document.addEventListener('pointercancel', () => { if (hamDrag) { clearTimeout(hamDrag.t); hamDrag = null; } });
+  }
+  /** 🟢 보임 ↔ 🔴 숨김 — 누르는 즉시 상단 탭에 저장·반영 (최소 1개는 남김) */
+  function toggleHubAllHidden(k) {
+    if (!k) return;
+    const hidden = getHubHidden();
+    const orderAll = getHubOrder().filter(x => x !== 'alerts' && HUB_VIEWS[x]);
+    if (hidden.includes(k)) {
+      try { localStorage.setItem('hub_tab_hidden', JSON.stringify(hidden.filter(x => x !== k))); } catch (e0) {}
+    } else {
+      const vis = orderAll.filter(x => !hidden.includes(x));
+      if (vis.length <= 1) { try { pocketBackShowToast('⚠️ 상단 탭은 최소 1개는 보여야 해요'); } catch (e2) {} return; }
+      const next = hidden.slice(); next.push(k);
+      try { localStorage.setItem('hub_tab_hidden', JSON.stringify(next)); } catch (e3) {}
+    }
+    try { applyHubNames(); } catch (e4) {}
+    try { ensureVisibleActiveHub(); } catch (e5) {}
+    renderHubAllMenu();
+    try {
+      const nm = splitHubEmojiTitle(getHubNames()[k] || DEFAULT_HUB_NAMES[k] || k, DEFAULT_HUB_NAMES[k]).title;
+      pocketBackShowToast(getHubHidden().includes(k) ? ('🔴 ‘' + nm + '’ 상단 탭에서 숨김') : ('🟢 ‘' + nm + '’ 상단 탭에 보임'));
+    } catch (e6) {}
+  }
   function renderHubAllMenu() {
     const grid = $('hubAllMenuGrid');
     if (!grid) return;
@@ -23511,85 +24062,50 @@ body { overscroll-behavior-x: none; }
     const hidden = getHubHidden();
     const order = getHubOrder();
     const UC = window.WooriUiChips;
-    const edit = hubAllEditMode;
-    if (edit && !hamDraft) {
-      const parts = {};
-      order.forEach(k => { if (k !== 'alerts') parts[k] = splitHubEmojiTitle(names[k] || DEFAULT_HUB_NAMES[k] || k); });
-      hamDraft = { order: order.filter(k => k !== 'alerts'), parts: parts, hidden: hidden.slice() };
-    }
-    grid.classList.toggle('ham-editing', edit);
-    if (edit) {
-      grid.innerHTML = hamDraft.order.map((k, idx) => {
-        const part = hamDraft.parts[k] || splitHubEmojiTitle(DEFAULT_HUB_NAMES[k] || k);
-        const isHidden = hamDraft.hidden.includes(k);
-        const iconKey = UC && typeof UC.tabIconKey === 'function' ? UC.tabIconKey(k) : 'zone_all';
-        const iconHtml = (UC && typeof UC.icon === 'function') ? UC.icon(iconKey, { size: 24 }) : '<span style="font-size:22px;line-height:1;">' + esc(part.emoji) + '</span>';
-        return '<div class="hub-all-card ham-edit-row' + (isHidden ? ' ham-hidden' : '') + '" data-ham-row="' + esc(k) + '" role="listitem" style="flex-direction:column;align-items:stretch;gap:5px;padding:7px 6px;' + (isHidden ? 'opacity:.55;' : '') + '">' +
-          '<div style="display:flex;align-items:center;justify-content:center;gap:4px;">' +
-            '<button type="button" class="ham-move" data-ham-move="' + esc(k) + ':-1" aria-label="앞으로" ' + (idx <= 0 ? 'disabled ' : '') + 'style="width:26px;height:28px;border-radius:8px;border:1px solid #BFD9CE;background:#FFFFFF;font-size:11px;font-weight:900;cursor:pointer;' + (idx <= 0 ? 'opacity:.35;' : '') + '">◀</button>' +
-            iconHtml +
-            '<button type="button" class="ham-move" data-ham-move="' + esc(k) + ':-1x" data-ham-move-r="' + esc(k) + ':1" aria-label="뒤로" ' + (idx >= hamDraft.order.length - 1 ? 'disabled ' : '') + 'style="width:26px;height:28px;border-radius:8px;border:1px solid #BFD9CE;background:#FFFFFF;font-size:11px;font-weight:900;cursor:pointer;' + (idx >= hamDraft.order.length - 1 ? 'opacity:.35;' : '') + '">▶</button>' +
-          '</div>' +
-          '<input class="ham-name" data-ham-name="' + esc(k) + '" value="' + esc(((part.emoji || '') + ' ' + (part.title || '')).trim()) + '" aria-label="탭 이름·이모지" placeholder="이름" style="width:100%;height:30px;border-radius:8px;border:1px solid #CFE3D9;font-family:inherit;font-size:11px;font-weight:800;text-align:center;padding:0 3px;box-sizing:border-box;">' +
-          '<button type="button" data-ham-eye="' + esc(k) + '" aria-pressed="' + (isHidden ? 'true' : 'false') + '" style="height:28px;border-radius:8px;border:1px solid ' + (isHidden ? '#E7B8B8' : '#C4DAD0') + ';background:' + (isHidden ? '#FDECEC' : '#EFF7F2') + ';font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;color:' + (isHidden ? '#B13B3B' : '#14513A') + ';">' + (isHidden ? '🙈 숨김' : '👁️ 표시') + '</button>' +
-        '</div>';
-      }).join('');
-      grid.querySelectorAll('[data-ham-move]').forEach(b => {
-        if (!b.dataset.hamMove || b.dataset.hamMove.indexOf(':') < 0) return;
-        if (b.dataset.hamMove.endsWith('x')) return;
-        b.onclick = (e) => {
-          e.stopPropagation();
-          const sp = b.dataset.hamMove.split(':'); const k = sp[0]; const dir = Number(sp[1]);
-          const arr = hamDraft.order; const i = arr.indexOf(k); const j = i + dir;
-          if (i < 0 || j < 0 || j >= arr.length) return;
-          arr.splice(j, 0, arr.splice(i, 1)[0]);
-          renderHubAllMenu();
-        };
-      });
-      grid.querySelectorAll('[data-ham-move-r]').forEach(b => {
-        b.onclick = (e) => {
-          e.stopPropagation();
-          const sp = b.dataset.hamMoveR.split(':'); const k = sp[0]; const dir = Number(sp[1]);
-          const arr = hamDraft.order; const i = arr.indexOf(k); const j = i + dir;
-          if (i < 0 || j < 0 || j >= arr.length) return;
-          arr.splice(j, 0, arr.splice(i, 1)[0]);
-          renderHubAllMenu();
-        };
-      });
-      grid.querySelectorAll('[data-ham-eye]').forEach(b => {
-        b.onclick = (e) => {
-          e.stopPropagation();
-          const k = b.dataset.hamEye;
-          if (hamDraft.hidden.includes(k)) hamDraft.hidden = hamDraft.hidden.filter(x => x !== k);
-          else {
-            const vis = hamDraft.order.filter(x => !hamDraft.hidden.includes(x));
-            if (vis.length <= 1) { try { pocketBackShowToast('⚠️ 상단 탭은 최소 1개는 보여야 해요'); } catch (e2) {} return; }
-            hamDraft.hidden.push(k);
-          }
-          renderHubAllMenu();
-        };
-      });
-      grid.querySelectorAll('[data-ham-name]').forEach(inp => {
-        inp.oninput = () => {
-          const k = inp.dataset.hamName;
-          const p = splitHubEmojiTitle(String(inp.value || '').trim() || DEFAULT_HUB_NAMES[k] || k);
-          hamDraft.parts[k] = { emoji: p.emoji, title: p.title };
-        };
-      });
-      return;
-    }
-    const keys = order.filter(k => k !== 'alerts' && HUB_VIEWS[k] && !hidden.includes(k));
+    const keys = order.filter(k => k !== 'alerts' && HUB_VIEWS[k]);
     grid.innerHTML = keys.map(k => {
       const raw = names[k] || DEFAULT_HUB_NAMES[k] || k;
       const part = splitHubEmojiTitle(raw, DEFAULT_HUB_NAMES[k]);
       const iconKey = UC && typeof UC.tabIconKey === 'function' ? UC.tabIconKey(k) : 'zone_all';
       const iconHtml = (UC && typeof UC.icon === 'function') ? UC.icon(iconKey, { size: 26 }) : '<span style="font-size:24px;line-height:1;">' + esc(part.emoji) + '</span>';
       const on = k === activeHub;
-      return '<button type="button" class="hub-all-card' + (on ? ' active' : '') + '" data-hub-all="' + esc(k) + '" role="listitem" aria-current="' + (on ? 'page' : 'false') + '">' +
-        iconHtml + '<span class="hub-all-lbl">' + esc(part.title || raw) + '</span>' + (on ? '<span class="hub-all-on">지금 탭</span>' : '') + '</button>';
+      const isHidden = hidden.includes(k);
+      const title = String(part.title || raw);
+      return '<button type="button" class="hub-all-card ham-state-tile' + (isHidden ? ' ham-hidden' : ' ham-visible') + (on ? ' active' : '') + '" data-hub-all="' + esc(k) + '" role="listitem" aria-current="' + (on ? 'page' : 'false') + '">' +
+        iconHtml + '<span class="hub-all-lbl">' + esc(title) + '</span>' + (on ? '<span class="hub-all-on">지금 탭</span>' : '') +
+        '<span class="ham-dot-btn' + (isHidden ? ' off' : '') + '" data-ham-dot="' + esc(k) + '" role="button" tabindex="0" aria-label="' + esc((isHidden ? '숨김 — 누르면 상단 탭에 보이기: ' : '보임 — 누르면 상단 탭에서 숨기기: ') + title) + '" title="' + (isHidden ? '누르면 상단 탭에 보여요' : '누르면 상단 탭에서 숨어요') + '"><span class="ham-dot"></span></span>' +
+      '</button>';
     }).join('');
-    grid.querySelectorAll('[data-hub-all]').forEach(b => {
-      b.onclick = () => { closeHubAllMenu(); switchHub(b.dataset.hubAll); };
+    grid.querySelectorAll('[data-hub-all]').forEach(tile => {
+      const k = tile.dataset.hubAll;
+      // 🟢🔴 우상단 상태 버튼 — 이벤트 전파를 막고 타일 이동 없이 즉시 보임↔숨김
+      const dot = tile.querySelector('[data-ham-dot]');
+      if (dot) {
+        dot.onclick = (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (e0) {} if (window.__hamJustDragged) return; toggleHubAllHidden(k); };
+        dot.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleHubAllHidden(k); } };
+      }
+      // 타일 본문 탭 → 탭 이동 (숨긴 탭이면 보여 주며 이동)
+      tile.onclick = (e) => {
+        if (window.__hamJustDragged) return;
+        if (e.target && e.target.closest && e.target.closest('[data-ham-dot]')) return;
+        try {
+          const h = getHubHidden();
+          if (h.includes(k)) { try { localStorage.setItem('hub_tab_hidden', JSON.stringify(h.filter(x => x !== k))); } catch (e1) {} try { applyHubNames(); } catch (e2) {} }
+        } catch (e3) {}
+        closeHubAllMenu(); switchHub(k);
+      };
+      // 길게 눌러 드래그 → 순서 이동
+      tile.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('[data-ham-dot]')) return;
+        if (hamDrag) clearTimeout(hamDrag.t);
+        hamDrag = { k, active: false, over: '', t: setTimeout(() => {
+          if (!hamDrag || hamDrag.k !== k) return;
+          hamDrag.active = true;
+          try { tile.classList.add('ham-dragging'); } catch (e0) {}
+          try { if (navigator.vibrate) navigator.vibrate(15); } catch (e1) {}
+          try { pocketBackShowToast('✋ 다른 타일 위에 놓아 주세요'); } catch (e2) {}
+        }, 450) };
+      });
     });
   }
   function getHubAllBtnPos() { try { const v = localStorage.getItem('hub_all_btn_pos'); return v === 'left' ? 'left' : 'right'; } catch (e) { return 'right'; } }
@@ -23606,59 +24122,13 @@ body { overscroll-behavior-x: none; }
       b.style.background = on ? '#E6F4EC' : ''; b.style.borderColor = on ? '#9CCDB4' : '';
     });
   }
-  function setHubAllEditMode(on) {
-    hubAllEditMode = !!on;
-    if (!on) hamDraft = null;
-    const mb = $('hubAllMenuModeBtn');
-    if (mb) {
-      mb.textContent = hubAllEditMode ? '✏️ 편집 중' : '✏️ 편집';
-      mb.setAttribute('aria-pressed', hubAllEditMode ? 'true' : 'false');
-      mb.style.background = hubAllEditMode ? '#E9F4EE' : '';
-      mb.style.borderColor = hubAllEditMode ? '#9CCDB4' : '';
-    }
-    const hint = $('hubAllMenuEditHint'); if (hint) hint.style.display = hubAllEditMode ? '' : 'none';
-    const pr = $('hubAllMenuPosRow'); if (pr) pr.style.display = hubAllEditMode ? 'flex' : 'none';
-    const dr = $('hubAllMenuEditDoneRow'); if (dr) dr.style.display = hubAllEditMode ? 'flex' : 'none';
-    if (hubAllEditMode) applyHubAllBtnPos();
-    renderHubAllMenu();
-  }
-  function commitHubAllEdit() {
-    if (!hamDraft) { setHubAllEditMode(false); return; }
-    const names = getHubNames();
-    const next = {};
-    Object.keys(names).forEach(k => { next[k] = names[k]; });
-    hamDraft.order.forEach(k => {
-      const part = hamDraft.parts[k] || splitHubEmojiTitle(DEFAULT_HUB_NAMES[k] || k);
-      const t = String(part.title || '').trim();
-      next[k] = t ? ((String(part.emoji || '').trim() + ' ' + t).trim()) : (DEFAULT_HUB_NAMES[k] || k);
-    });
-    const ordOut = hamDraft.order.slice();
-    const fullOrd = getHubOrder();
-    if (fullOrd.includes('alerts')) ordOut.push('alerts');
-    try {
-      localStorage.setItem('hub_tab_names', JSON.stringify(next));
-      localStorage.setItem('hub_names', JSON.stringify(next));
-      localStorage.setItem('hub_tab_order', JSON.stringify(ordOut));
-      localStorage.setItem('hub_tab_hidden', JSON.stringify(hamDraft.hidden));
-    } catch (e) {}
-    hubAllEditMode = false; hamDraft = null;
-    try { applyHubNames(); } catch (e2) {}
-    try { ensureVisibleActiveHub(); } catch (e3) {}
-    setHubAllEditMode(false);
-    try { pocketBackShowToast('✏️ 메뉴 편집을 저장했어요'); } catch (e4) {}
-  }
   function openHubAllMenu() {
-    hubAllEditMode = false; hamDraft = null;
-    setHubAllEditMode(false);
     const bd = $('hubAllMenuBackdrop');
     if (bd) bd.classList.add('open');
+    try { applyHubAllBtnPos(); } catch (e0) {}
+    renderHubAllMenu();
   }
   function closeHubAllMenu() {
-    hubAllEditMode = false; hamDraft = null;
-    const mt = $('hubAllMenuModeBtn'); if (mt) { mt.textContent = '✏️ 편집'; mt.setAttribute('aria-pressed', 'false'); mt.style.background = ''; }
-    const hint0 = $('hubAllMenuEditHint'); if (hint0) hint0.style.display = 'none';
-    const pr0 = $('hubAllMenuPosRow'); if (pr0) pr0.style.display = 'none';
-    const dr0 = $('hubAllMenuEditDoneRow'); if (dr0) dr0.style.display = 'none';
     const bd = $('hubAllMenuBackdrop');
     if (bd) bd.classList.remove('open');
   }
@@ -23925,10 +24395,6 @@ body { overscroll-behavior-x: none; }
     }
     const closeAll = $('closeHubAllMenuBtn');
     if (closeAll) closeAll.onclick = closeHubAllMenu;
-    const modeBtn = $('hubAllMenuModeBtn');
-    if (modeBtn) modeBtn.onclick = () => setHubAllEditMode(!hubAllEditMode);
-    const doneBtn = $('hubAllMenuDoneBtn');
-    if (doneBtn) doneBtn.onclick = commitHubAllEdit;
     document.querySelectorAll('[data-ham-allpos]').forEach(b => {
       b.onclick = () => {
         try { localStorage.setItem('hub_all_btn_pos', b.dataset.hamAllpos === 'left' ? 'left' : 'right'); } catch (e) {}
@@ -24020,6 +24486,191 @@ body { overscroll-behavior-x: none; }
   window.WooriExports = { exportBackupJSON, exportLedgerCSV, buildLedgerCSV, restoreBackupText, openLockSetup, runAppCommand, resetLedgerSearch, openViewer: null, renderTaxHub, renderCardTargets, renderRepeatSuggestion, scrollToCardTarget, renderInterestCard, scrollToInterestCard, donutMacroOf: donutMacroFor, donutMacros: () => DONUT_MACROS.map(m => ({ name: m.name, icon: m.icon, color: m.color, cats: m.cats.slice() })), donutEtcMacro: DONUT_ETC_MACRO };
 
   initUltimateUI();
+})();
+</script>
+<script>
+/* 🚫 길게 누르기 텍스트 선택·기본 메뉴 차단 — 상단 탭·☰ 전체·감자 FAB·길게 눌러 옮기는 카드 (안드로이드 WebView) */
+(function guardLongPressNoSelect() {
+  var SEL = '#hubAllMenuBtn, #hubNav, .hub-tabs-wrap, #pjsFabBtn, #pjsFabWrap, .hub-all-card, .hub-tab, .tab-longpress-lift, .card-longpress-lift, .house-sync-pill, .gamja-choice-btn, .gamja-act-btn';
+  function block(e) {
+    var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if (t) { try { e.preventDefault(); } catch (e0) {} }
+  }
+  document.addEventListener('contextmenu', block, { passive: false });
+  document.addEventListener('selectstart', block);
+  document.addEventListener('dragstart', block);
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#hubAllMenuBtn, #pjsFabBtn, .hub-tab, .hub-all-card') : null;
+    if (!t) return;
+    var clearSel = function () { try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (e1) {} };
+    clearSel();
+    clearTimeout(window.__lpSelT);
+    window.__lpSelT = setTimeout(clearSel, 380);
+    window.__lpSelT2 = setTimeout(clearSel, 750);
+  }, true);
+})();
+
+/* ============================================================
+ * 🎯 바텀시트 공통 — 상단 회색 막대(.sheet-handle) 자동 통일 + 아래로 당겨 닫기
+ *  · 모든 .sheet-backdrop > .sheet 에 손잡이 막대가 없으면 자동으로 넣는다.
+ *  · 손잡이 막대(또는 시트 scrollTop <= 2 일 때 시트를) 아래로 75px 이상 당겼다 놓으면 닫힌다.
+ *  · 75px 미만이면 제자리 복귀 · 내부 스크롤 중(scrollTop > 2)에는 방해하지 않는다.
+ * ============================================================ */
+(function unifySheetHandleSwipe() {
+  var THRESH = 75;
+  function ensureHandle(sheet) {
+    if (!sheet || !sheet.querySelector) return;
+    var has = false;
+    for (var i = 0; i < sheet.children.length; i++) {
+      var c = sheet.children[i];
+      if (c.classList && (c.classList.contains('sheet-handle') || c.classList.contains('qr-handle') || c.classList.contains('modal-handle'))) { has = true; break; }
+    }
+    if (has) return;
+    var h = document.createElement('div');
+    h.className = 'sheet-handle';
+    h.setAttribute('aria-hidden', 'true');
+    sheet.insertBefore(h, sheet.firstChild);
+  }
+  function ensureHandles(root) {
+    var scope = (root && root.querySelectorAll) ? root : document;
+    var list = scope.querySelectorAll('.sheet-backdrop > .sheet');
+    for (var i = 0; i < list.length; i++) ensureHandle(list[i]);
+  }
+  ensureHandles(document);
+  try {
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes || [];
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (n && n.nodeType === 1) {
+            if (n.classList && n.classList.contains('sheet')) ensureHandle(n);
+            else if (n.querySelectorAll) ensureHandles(n);
+          }
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  } catch (e0) {}
+
+  var pulling = null;
+  function sheetFrom(target) {
+    if (!target || !target.closest) return null;
+    var sheet = target.closest('.sheet, .qr-sheet');
+    if (!sheet) return null;
+    var bd = sheet.parentElement;
+    if (!bd || !bd.classList || !bd.classList.contains('open')) return null;
+    if (!(bd.classList.contains('sheet-backdrop') || bd.id === 'quickRecordOverlay')) return null;
+    // 전면 온보딩 등 시트가 아닌 오버레이는 제외
+    if (bd.id === 'budgetOnboardBackdrop') return null;
+    if (sheet.classList && sheet.classList.contains('fz-zoom-card')) return null;
+    return sheet;
+  }
+  function canStart(e, sheet) {
+    var t = e.target;
+    var nearHandle = !!(t && t.closest && t.closest('.sheet-handle, .qr-handle, .modal-handle'));
+    if (nearHandle) return { ok: true, fromHandle: true };
+    var r = sheet.getBoundingClientRect();
+    var inTop = (e.clientY - r.top) <= 56;
+    if (sheet.scrollTop > 2) return { ok: false };            // 내부 스크롤 중 — 방해 안 함
+    if (inTop) return { ok: true, fromHandle: false };
+    if (t && t.closest && t.closest('button, a, input, select, textarea, [contenteditable]')) return { ok: false };
+    return { ok: true, fromHandle: false };
+  }
+  function applyPull(p, dy, e) {
+    p.dy = dy;
+    if (!p.locked) { p.locked = true; try { document.body.classList.add('sheet-pulling'); } catch (eLk) {} }
+    p.sheet.style.transform = 'translateY(' + dy + 'px)';
+    try { p.bd.style.background = 'rgb(0 0 0 / ' + Math.max(0.06, 0.45 * (1 - dy / 320)).toFixed(3) + ')'; } catch (e1) {}
+    if (e && e.cancelable !== false) { try { e.preventDefault(); } catch (e2) {} }
+  }
+  function unlockPull(p) { try { if (p && p.locked) { p.locked = false; document.body.classList.remove('sheet-pulling'); } } catch (eUl) {} }
+  function finish(p) {
+    unlockPull(p);
+    var dy = p.dy || 0;
+    p.sheet.style.transition = 'transform .2s ease';
+    p.sheet.style.transform = '';
+    try { p.bd.style.background = ''; } catch (e3) {}
+    setTimeout(function () { try { p.sheet.style.transition = ''; } catch (e4) {} }, 230);
+    if (dy >= THRESH) {
+      setTimeout(function () {
+        var bd = p.bd, sheet = p.sheet;
+        try { sheet.style.transform = ''; } catch (e5) {}
+        try { bd.click(); } catch (e6) {}                       // target===bd → 기존 backdrop 닫기 핸들러
+        setTimeout(function () {
+          if (!bd.classList.contains('open')) return;
+          var cb = bd.querySelector('[id$="CloseBtn"], [id$="closeBtn"], [data-sheet-close]');
+          if (cb) { try { cb.click(); } catch (e7) {} }
+          if (!bd.classList.contains('open')) return;
+          if (typeof bd.onclick === 'function') { try { bd.onclick({ target: bd, currentTarget: bd }); } catch (e8) {} }
+        }, 40);
+      }, 0);
+    }
+  }
+  function cancel(p) {
+    if (!p) return;
+    unlockPull(p);
+    p.sheet.style.transition = 'transform .2s ease';
+    p.sheet.style.transform = '';
+    try { p.bd.style.background = ''; } catch (e9) {}
+    setTimeout(function () { try { p.sheet.style.transition = ''; } catch (e10) {} }, 230);
+  }
+
+  // 마우스·펜 (포인터 이벤트)
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch') return;
+    if (e.button !== undefined && e.button !== 0) return;
+    var sheet = sheetFrom(e.target); if (!sheet) return;
+    var c = canStart(e, sheet); if (!c.ok) return;
+    pulling = { sheet: sheet, bd: sheet.parentElement, startX: e.clientX, startY: e.clientY, dy: 0, fromHandle: c.fromHandle, via: 'pointer' };
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!pulling || pulling.via !== 'pointer') return;
+    var dy = e.clientY - pulling.startY;
+    if (dy <= 0) { if (pulling.fromHandle) { pulling.dy = 0; pulling.sheet.style.transform = ''; try { pulling.bd.style.background = ''; } catch (e11) {} } else { pulling = null; } return; }
+    if (!pulling.fromHandle && pulling.sheet.scrollTop > 2) { cancel(pulling); pulling = null; return; }
+    applyPull(pulling, dy, e);
+  }, { capture: true, passive: false });
+  document.addEventListener('pointerup', function (e) {
+    if (!pulling || pulling.via !== 'pointer') return;
+    var p = pulling; pulling = null; finish(p);
+  }, true);
+  document.addEventListener('pointercancel', function (e) {
+    if (!pulling || pulling.via !== 'pointer') return;
+    var p = pulling; pulling = null; cancel(p);
+  }, true);
+
+  // 손가락 터치 (터치 이벤트 · WebView 스크롤과 경쟁하지 않게 touchmove 에서만 preventDefault)
+  document.addEventListener('touchstart', function (e) {
+    if (pulling) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var sheet = sheetFrom(e.target); if (!sheet) return;
+    var c = canStart({ target: e.target, clientY: t.clientY }, sheet); if (!c.ok) return;
+    pulling = { sheet: sheet, bd: sheet.parentElement, startX: t.clientX, startY: t.clientY, dy: 0, fromHandle: c.fromHandle, via: 'touch' };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!pulling || pulling.via !== 'touch') return;
+    if (!e.touches || !e.touches.length) return;
+    var dy = e.touches[0].clientY - pulling.startY;
+    if (dy <= 0) {
+      if (pulling.fromHandle) { pulling.dy = 0; pulling.sheet.style.transform = ''; try { pulling.bd.style.background = ''; } catch (e12) {} }
+      else { pulling = null; }
+      return;
+    }
+    if (!pulling.fromHandle && pulling.sheet.scrollTop > 2) { cancel(pulling); pulling = null; return; }
+    applyPull(pulling, dy, e);
+  }, { capture: true, passive: false });
+  document.addEventListener('touchend', function (e) {
+    if (!pulling || pulling.via !== 'touch') return;
+    var p = pulling; pulling = null; finish(p);
+  }, true);
+  document.addEventListener('touchcancel', function (e) {
+    if (!pulling || pulling.via !== 'touch') return;
+    var p = pulling; pulling = null; cancel(p);
+  }, true);
+
+  window.WooriSheetSwipe = { ensureHandles: ensureHandles, THRESH: THRESH };
 })();
 </script>
 

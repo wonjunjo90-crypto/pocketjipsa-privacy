@@ -32,6 +32,7 @@
         budget: Math.round(Number(s.budget) || 0),
         spent: Math.round(Number(s.spent) || 0),
         total: Math.round(Number(s.total) || 0),
+        today: Math.round(Number(s.today) || 0),
         monthLabel: String(s.monthLabel || ''),
         hasPlan: !!s.hasPlan
       };
