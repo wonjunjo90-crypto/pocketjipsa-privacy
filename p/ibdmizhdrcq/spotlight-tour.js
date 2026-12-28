@@ -334,7 +334,12 @@
       '.spotlight-dots{display:flex;align-items:center;gap:4px;flex:1;min-width:0;}',
       '.spotlight-dot{width:6px;height:6px;border-radius:999px;background:rgb(15 23 42 / .16);transition:width .16s ease-out,background .16s ease-out;}',
       '.spotlight-dot.active{width:20px;background:var(--p1,#2563EB);}',
-      '.spotlight-skip-btn{flex:0 0 auto;appearance:none;border:0;background:transparent;color:var(--quiet,#6B7280);font-family:inherit;font-size:12px;font-weight:700;padding:6px 4px;min-height:32px;cursor:pointer;}',
+      '.spotlight-skip-btn{flex:0 0 auto;appearance:none;border:1.5px solid #CFDCD5;background:linear-gradient(180deg,#FFFFFF,#EEF5F1);color:#33463F;font-family:inherit;font-size:12px;font-weight:800;padding:0 11px;height:32px;border-radius:10px;box-shadow:0 2px 0 #D3DFD9;cursor:pointer;transition:transform .06s ease,box-shadow .06s ease;}',
+      '.spotlight-skip-btn:active{transform:translateY(1.5px);box-shadow:0 0 0 transparent;}',
+      '.spotlight-gamja-row{display:flex;align-items:center;gap:6px;margin:0 0 7px;}',
+      '.spotlight-gamja-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,#FFF8E8,#FBEBC9);border:1px solid #E8D39E;color:#6B4E16;font-size:11.5px;font-weight:900;line-height:1.35;box-shadow:0 1.5px 0 #E2CFA0;}',
+      '.spotlight-gamja-said{font-size:11px;color:var(--quiet,#6B7280);font-weight:700;}',
+      '.spotlight-tip::before{content:"";position:absolute;left:22px;top:-7px;width:14px;height:14px;background:var(--card,#ffffff);border-left:1px solid rgb(15 23 42 / .08);border-top:1px solid rgb(15 23 42 / .08);transform:rotate(45deg);border-radius:3px 0 0 0;}',
       '.spotlight-title{font-size:15.5px;font-weight:800;line-height:1.35;margin:9px 0 0;word-break:keep-all;}',
       '.spotlight-body{font-size:13px;line-height:1.55;color:var(--text,#14181F);opacity:.82;margin:5px 0 0;word-break:keep-all;}',
       '.spotlight-body strong,.spotlight-body b{font-weight:800;color:var(--text,#14181F);}',
@@ -363,6 +368,7 @@
           '<div class="spotlight-dots" id="spotlightTourDots" aria-hidden="true"></div>' +
           '<button type="button" class="spotlight-skip-btn" id="spotlightTourSkipBtn">건너뛰기</button>' +
         '</div>' +
+        '<div class="spotlight-gamja-row"><span class="spotlight-gamja-badge">🐱 감자 집사</span><span class="spotlight-gamja-said">가 하나씩 직접 알려 드려요</span></div>' +
         '<div class="spotlight-title" id="spotlightTourTitle"></div>' +
         '<div class="spotlight-body" id="spotlightTourBody"></div>' +
         '<div class="spotlight-actions">' +

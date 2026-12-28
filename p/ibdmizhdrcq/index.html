@@ -344,10 +344,15 @@
   .cat-detail-title {
     font-size: 13px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
   }
+  .cat-detail-item { flex-wrap: wrap; }
+  .cat-detail-sub { overflow-wrap: anywhere; }
   .cat-detail-sub {
     font-size: 11px;
     color: var(--quiet);
@@ -4093,7 +4098,7 @@ body { overscroll-behavior-x: none; }
           📄 서류 올리기
           <input type="file" id="taxDocInput" accept=".pdf,.html,.htm,.hwpx,.xlsx,.xls,.csv,.txt,image/*" style="display:none;">
         </label>
-        <span id="taxDocStatus" style="font-size:12px;color:var(--quiet);flex:1;min-width:160px;line-height:1.45;">세전 총급여 · 기납부세액(소득세/지방소득세)을 자동으로 뽑아요.</span>
+        <span id="taxDocStatus" style="font-size:12px;color:var(--quiet);flex:1;min-width:160px;line-height:1.45;">세전 총급여 · 기납부세액(소득세/지방소득세)을 자동으로 뽑아요. 🔒 HTML 급여명세서는 100% 기기 안에서만 읽고(서버·AI 전송 0) 주민번호·계좌·사번·회사명·원본은 저장하지 않아요.</span>
       </div>
       <div id="taxDocResult" style="margin-top:8px;"></div>
     </div>
@@ -4482,8 +4487,12 @@ body { overscroll-behavior-x: none; }
           <option value="생활·마트" hidden>생활·마트(이전)</option>
           <option value="차량·유지" hidden>차량·유지(이전)</option>
           <option value="의료·건강" hidden>의료·건강(이전)</option>
-          <option value="급여">급여</option>
-          <option value="부수입·기타수입">부수입·기타수입</option>
+          <option value="월급">월급</option>
+          <option value="알바비">알바비(투잡·쓰리잡)</option>
+          <option value="배당금">배당금</option>
+          <option value="부수입">부수입</option>
+          <option value="급여">급여(이전)</option>
+          <option value="부수입·기타수입">부수입·기타수입(이전)</option>
           <option value="적금·청약">적금·청약</option>
           <option value="청년미래적금">청년미래적금</option>
           <option value="청약">청약</option>
@@ -5203,12 +5212,32 @@ body { overscroll-behavior-x: none; }
     display: flex; flex-direction: column; gap: 8px;
   }
   .acc-item:not(.open) > .acc-body { display: none; }
-  .acc-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; font-size: 11.5px; line-height: 1.45; }
-  .acc-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; min-width: 0; }
+  /* 2026-12-29 모바일 겹침·잘림 0건: 상세 카드 값은 한 줄씩 세로 배치, 값은 줄바꿈 허용 */
+  .acc-kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; font-size: 12px; line-height: 1.45; }
+  @media (min-width: 480px) { .acc-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; } }
+  .acc-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
   .acc-kv > div > span:first-child { color: var(--quiet); flex: 0 0 auto; white-space: nowrap; }
-  .acc-kv > div > span:last-child, .acc-kv > div > b { font-weight: 700; color: var(--text); text-align: right; word-break: break-all; }
-  .acc-kv > div:not(.acc-kv-full) > b, .acc-kv > div:not(.acc-kv-full) > span:last-child { white-space: nowrap; }
+  .acc-kv > div > span:last-child, .acc-kv > div > b { font-weight: 700; color: var(--text); text-align: right; word-break: break-word; overflow-wrap: anywhere; white-space: normal; min-width: 0; flex: 1 1 auto; }
   .acc-kv .acc-kv-full { grid-column: 1 / -1; }
+  /* 주식·연금·코인 종목명은 잘리지 않고 줄바꿈해서 전체 표시 */
+  #assetStockList .acc-head, #assetPenList .acc-head, #assetPenStkList .acc-head, #assetCoinList .acc-head, #assetAcctList .acc-head { flex-wrap: wrap; row-gap: 2px; align-items: center; }
+  #assetStockList .acc-name, #assetPenList .acc-name, #assetPenStkList .acc-name, #assetCoinList .acc-name, #assetAcctList .acc-name { flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.3; }
+  #assetStockList .acc-val, #assetPenList .acc-val, #assetPenStkList .acc-val, #assetCoinList .acc-val, #assetAcctList .acc-val { margin-left: auto; }
+  #assetStockList .acc-chev, #assetPenList .acc-chev, #assetPenStkList .acc-chev, #assetCoinList .acc-chev, #assetAcctList .acc-chev { order: 9; }
+  /* 2026-12-29 큰 감자 표정 카드는 숨김(공간 절약) · 시즌 배지는 플로팅 버튼에만 */
+  #heroCatBadge { display: none !important; }
+  #pjsFabSeasonBadge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #BFDBCF; display: none; align-items: center; justify-content: center; font-size: 13px; line-height: 1; box-shadow: 0 3px 8px rgb(15 50 38 / .22); pointer-events: none; z-index: 2; }
+  #pjsGoalLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 4px; padding: 8px 10px; border-radius: 12px; background: #F1F8F4; border: 1px solid #D8EADF; font-size: 12.5px; font-weight: 700; color: #2B4538; line-height: 1.4; }
+  #pjsGoalLine .pjs-gl-k { color: #6B7F77; font-weight: 600; font-size: 11.5px; }
+  #pjsGoalLine .pjs-gl-v { font-weight: 900; font-size: 13.5px; color: #14211B; }
+  #pjsGoalLine .pjs-gl-rem { color: #1C6B49; }
+  #pjsGoalLine.over .pjs-gl-rem { color: #B91C1C; }
+  #pjsGoalLine .pjs-gl-gauge { flex: 1 1 100%; height: 5px; border-radius: 999px; background: #D9EAE1; overflow: hidden; margin-top: 2px; }
+  #pjsGoalLine .pjs-gl-gauge > i { display: block; height: 100%; border-radius: 999px; background: #2E9E7A; transition: width 200ms ease-out; }
+  #pjsTxToggleBtn { width: 100%; margin-top: 8px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .cal-day-actions { display: flex; gap: 6px; flex: 0 0 auto; align-items: center; }
+  .cal-day-btn { appearance: none; border: 1px solid var(--line); background: #FFFFFF; color: var(--text); border-radius: 9px; padding: 5px 8px; font: inherit; font-size: 11px; font-weight: 800; min-height: 32px; cursor: pointer; white-space: nowrap; }
+  .cal-day-btn.del { color: var(--red); }
   .acc-note { font-size: 12px; color: var(--quiet); line-height: 1.5; word-break: break-all; }
   .acc-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .acc-btn {
@@ -6776,6 +6805,10 @@ body { overscroll-behavior-x: none; }
     return m ? { icon: m.icon, color: m.color } : { icon: '📦', color: '#718096' };
   }
   const DONUT_INCOME_META = {
+    '월급': { icon: '💼', color: '#1C6B49' },
+    '알바비': { icon: '🧑‍🍳', color: '#D97736' },
+    '배당금': { icon: '💹', color: '#4F6FD6' },
+    '부수입': { icon: '💰', color: '#3182CE' },
     '급여': { icon: '💼', color: '#2F855A' },
     '부수입·기타수입': { icon: '💵', color: '#3182CE' }
   };
@@ -23937,6 +23970,42 @@ body { overscroll-behavior-x: none; }
     taxDocPendingFile = file;
     const status = $('taxDocStatus');
     const out = $('taxDocResult');
+    // 🔒 HTML 급여명세서: 100% 기기 내 파싱 · 외부 AI 전송 0 · 민감정보 미저장
+    if (/\.html?$/i.test(file.name || '') || /html/i.test(file.type || '')) {
+      try {
+        if (status) status.textContent = '🔒 HTML 급여명세서를 기기 안에서만 읽는 중… (서버 전송 0)';
+        if (!window.WooriDocReader) throw new Error('문서 리더 없음');
+        const rr = await window.WooriDocReader.readFile(file, { maxPages: 5 });
+        const htext = (rr && rr.text) || '';
+        const pp = window.WooriGamjaPlus && window.WooriGamjaPlus.parsePayslipHtml ? window.WooriGamjaPlus.parsePayslipHtml(htext) : { ok: false };
+        if (!pp || !pp.ok) {
+          if (status) status.textContent = '🔒 기기 안에서 급여명세서 숫자를 찾지 못했어요. 원본은 저장·전송하지 않았어요 — ✏️ 수정으로 직접 넣어 주세요.';
+          if (out) out.innerHTML = '<div class="ai-lead">HTML 급여명세서는 보안을 위해 기기 밖(AI 포함)으로 보내지 않아요. 숫자를 못 찾았으면 ✏️ 수정으로 직접 넣어 주세요.</div>';
+          return;
+        }
+        const f = pp.fields;
+        window.__pjsPayslipFields = f;
+        const lines = window.WooriGamjaPlus.payslipPreviewLines(f);
+        if (status) status.textContent = '✅ 기기 안에서 읽었어요 — 아래 미리보기를 확인하고 반영해 주세요. (원본 미저장 · 전송 0)';
+        if (out) {
+          out.innerHTML = '<div id="pjsPayslipPreview" style="font-size:12.5px;line-height:1.55;"><b>📄 급여명세서 미리보기 (100% 기기 내 파싱)</b><br>' + lines.map(function(x){return '· ' + esc(x);}).join('<br>') + '<div style="font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.5;">🔒 주민번호·계좌번호·사번·회사명·원본 HTML은 서버·AI로 보내지 않고 이 기기에도 저장하지 않아요. 숫자만 반영해요.</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button type="button" class="btn-soft accent" id="pjsPayslipApplyBtn" style="height:36px;font-size:12px;">반영하기 (월급 수입 + 연말정산 기납부세액)</button><button type="button" class="btn-soft" id="pjsPayslipCancelBtn" style="height:36px;font-size:12px;">취소</button></div></div>';
+          const ab = $('pjsPayslipApplyBtn');
+          if (ab) ab.onclick = function () {
+            const r2 = window.WooriGamjaPlus.applyPayslip(window.__pjsPayslipFields, { who: (typeof taxDocWho !== 'undefined' ? taxDocWho : 'A') });
+            window.__pjsPayslipFields = null;
+            if (out) out.innerHTML = '<div class="ai-lead">✅ 급여명세서 숫자를 반영했어요. 실수령액 ' + fmt(f.net) + '원은 이번 달 월급 수입으로, 세전 총급여 ' + fmt(f.gross) + '원·기납부세액은 연말정산에 들어갔어요. (원본·민감정보 미저장)</div>';
+            if (status) status.textContent = '✅ 반영 완료 · 원본은 즉시 파기했어요.';
+            renderTaxHub();
+          };
+          const cb = $('pjsPayslipCancelBtn');
+          if (cb) cb.onclick = function () { window.__pjsPayslipFields = null; if (out) out.innerHTML = ''; if (status) status.textContent = '취소했어요. 원본은 저장하지 않았어요.'; };
+        }
+        return;
+      } catch (eH) {
+        if (status) status.textContent = '🔒 HTML 급여명세서를 읽지 못했어요: ' + (eH && eH.message ? eH.message : eH) + ' — 원본은 전송·저장하지 않았어요.';
+        return;
+      }
+    }
     if (status) status.textContent = '📄 문서를 0원으로 읽는 중…';
     let text = '';
     try {
@@ -25030,6 +25099,7 @@ body { overscroll-behavior-x: none; }
 <script src="app-lock.js"></script>
 <script src="receipt-store.js"></script>
 <script src="widget-sync.js"></script>
+<script src="gamja-1229.js"></script>
 <script src="dynamic-icon.js"></script>
 <script src="coupang-banner.js"></script>
 </body>

@@ -894,6 +894,7 @@
           render();
           return;
         }
+        if (window.WooriGamjaPlus && typeof WooriGamjaPlus.mergePhotoHints === 'function') { try { d.actions = WooriGamjaPlus.mergePhotoHints(Array.isArray(d.actions) ? d.actions : [], noteForAi, d); } catch (ePh) {} }
         var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) {
           if (!a || !a.data || a.kind === 'tax_manual' || a.kind === 'tax_profile' || a.tab === 'tax') return false;
           // 🚫 일회성·즉석·단발 소품은 재고(fridge/pantry)로 자동 등록하지 않음 — 가계부 tx만

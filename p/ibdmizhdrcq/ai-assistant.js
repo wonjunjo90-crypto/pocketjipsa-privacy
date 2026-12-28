@@ -1181,7 +1181,7 @@
       htmlError() +
       photoTrayHtml() +
       (attachTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(attachTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : (hasDocFiles ? '<b>⚡ 0원 자동 읽기</b>는 크레딧 0장 · ✨ AI는 필요 크레딧 <b>' + cost + '장</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)')) + '</div>' : '') +
-      '<div class="ai-field"><span>한 줄 메모 (선택)</span><textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 이마트 영수증이야. 내 카드로 결제했어 / 아내에게 50만원 이체했어 / 우유는 냉장 보관" maxlength="2000">' + esc(S.note) + '</textarea></div>' +
+      '<div class="ai-field"><span>2. 감자에게 시키기 (말 🎤 / 글)</span><textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 농협에서 내 카드로 샀어, 냉동실에 넣어 줘" maxlength="2000">' + esc(S.note) + '</textarea></div>' +
       '<button type="button" class="btn-soft accent" id="aiVoiceAutoBtn" title="🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 달리 0원 로컬 → 미해결 시 AI 확인창" style="height:40px;font-size:13px;">' + voiceIco + '🎙️✨ 말로 자동 기록</button>' +
       '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요. 카톡·문자 붙여넣기에서도 똑같이 이체로 잡혀요.</div>' +
       '<div class="ai-lead">⚡ 무료 OCR·0원 자동 읽기는 파일을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI(Gemini/OpenAI)로 보내요. 저장 전에 탭·항목·카테고리·금액을 직접 고칠 수 있고, 마지막에 <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
@@ -1674,6 +1674,7 @@
   }
 
   function finishOcrResult(res, ocrConfidence) {
+    try { if (window.WooriGamjaPlus && res && !res.plusEnriched) res = WooriGamjaPlus.enrichOcrResult(res, S.note || ''); } catch (ePlus) {}
     S.result = res;
     S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.ocrText = String((res && res.ocrText) || '');
