@@ -3019,6 +3019,64 @@ body { overscroll-behavior-x: none; }
 .inst-free-check{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;margin-left:auto;}
 .inst-preview{padding:10px 12px;border-radius:12px;background:#EAF5EF;border:1px solid #CBE4D7;color:#173F30;font-size:12.5px;font-weight:800;line-height:1.45;text-align:center;margin:4px 0 10px;word-break:keep-all;}
 </style>
+<style id="gamjaListenRowStyle">
+.gamja-listen-row { display: grid !important; grid-template-columns: 1.15fr 1.5fr 0.75fr; gap: 7px; }
+.gamja-listen-row[hidden] { display: none !important; }
+#gamjaSendBtn { background: linear-gradient(180deg, #34B083 0%, #1F8E66 100%) !important; color: #fff !important; border-color: #177A57 !important; font-weight: 900 !important; box-shadow: 0 3px 0 #146B4C, 0 4px 10px rgb(28 107 73 / .18) !important; }
+#gamjaSendBtn:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 #146B4C !important; }
+#gamjaUndoChunkBtn, #gamjaCancelListenBtn { background: linear-gradient(180deg, #FFFFFF 0%, #EEF6F2 100%) !important; color: #14513A !important; border-color: #C4DAD0 !important; box-shadow: 0 2px 0 #C9DDD3 !important; }
+#gamjaCancelListenBtn { color: #8A4B44 !important; background: linear-gradient(180deg, #FFF9F8 0%, #FBE9E7 100%) !important; border-color: #EED0CC !important; box-shadow: 0 2px 0 #E6C9C5 !important; }
+</style>
+<style id="pjsGoalSingleStyle">
+/* 🧹 2026-12-29: 상단 3칩 바 제거 + 단일 목표 요약 카드 */
+#gamjaTodayStrip { display: none !important; }
+#pjsGoalLine { display: block; margin: 10px 0 2px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(180deg, #F7FCFA, #EAF5EF); border: 1px solid #CBE4D8; box-shadow: 0 2px 0 #D4E8DE; }
+#pjsGoalLine.over { background: linear-gradient(180deg, #FFF7F6, #FDECEA); border-color: #F2C2BC; box-shadow: 0 2px 0 #EFD2CD; }
+#pjsGoalLine .pjs-sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#pjsGoalLine .pjs-sum-lbl { font-size: 12px; font-weight: 800; color: #4E625A; letter-spacing: -0.01em; }
+#pjsGoalLine .pjs-sum-val { font-family: var(--font-num, inherit); font-size: 25px; font-weight: 900; color: #14211B; letter-spacing: -0.02em; line-height: 1.15; }
+#pjsGoalLine.over .pjs-sum-val { color: #B91C1C; }
+#pjsGoalLine .pjs-gl-gauge { height: 7px; border-radius: 999px; background: #D9EAE1; overflow: hidden; margin: 9px 0 7px; }
+#pjsGoalLine.over .pjs-gl-gauge { background: #F6D5D1; }
+#pjsGoalLine .pjs-gl-gauge > i { display: block; height: 100%; border-radius: 999px; background: #2E9E7A; transition: width 200ms ease-out; }
+#pjsGoalLine .pjs-sum-sub { font-size: 11.5px; font-weight: 700; color: #5A6E66; line-height: 1.45; word-break: keep-all; }
+#pjsGoalLine .pjs-sum-sub b { color: #17231D; font-weight: 900; }
+</style>
+<style id="pjsNoSelectStyle">
+/* ✋ 길게 누르기 순서 이동 팝업이 안드로이드 WebView 기본 텍스트 선택(번역·복사 메뉴)과 겹치지 않게 */
+.hub-view .card, .hub-view .card *, .hub-view .grid-2, .hub-view .grid-2 *, .hub-view .hub-hero, .hub-view .hub-hero *,
+.hub-tab, .chip, .pill-chip, .btn-soft, .btn-primary, .ghost-btn, .hub-row, .hub-stat, .hub-all-card, .cal-card, .cal-card *,
+#pjsReorderPop, #pjsReorderPop * {
+  -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important;
+}
+.hub-view input, .hub-view textarea, .hub-view select, .hub-view [contenteditable="true"],
+.hub-view .q-text, .hub-view .note-text, .hub-view .selectable, #ledgerSearchInput, .ai-note, .ai-input, .ai-textarea,
+#pjsReorderPop input, #pjsReorderPop textarea {
+  -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important;
+}
+#pjsReorderPop button { -webkit-tap-highlight-color: transparent; }
+</style>
+<script id="pjsNoSelectCtx">
+// ✋ 길게 누르기 대상(카드·섹션·칩·버튼)에서 안드로이드 기본 선택/컨텍스트 메뉴 차단 (입력칸·textarea 제외)
+(function(){
+  function isEditable(t){ return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')); }
+  document.addEventListener('contextmenu', function(e){
+    try {
+      if (window.__pjsLpOpen || (window.__pjsLpAt && Date.now() - window.__pjsLpAt < 1200)) { e.preventDefault(); return; }
+      var t = e.target;
+      if (isEditable(t)) return;
+      if (t && t.closest && t.closest('.hub-view .card, .hub-view .grid-2, .hub-view .hub-hero, .hub-tab, .chip, .pill-chip, .btn-soft, .btn-primary, .ghost-btn, .hub-row, .hub-stat, #pjsReorderPop')) {
+        e.preventDefault();
+      }
+    } catch(err){}
+  }, true);
+  document.addEventListener('selectionchange', function(){
+    try {
+      if (window.__pjsLpOpen) { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); }
+    } catch(err){}
+  });
+})();
+</script>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -3049,7 +3107,7 @@ body { overscroll-behavior-x: none; }
 
   <div class="hub-view active" id="hubLedger">
   <div class="gamja-today-strip" id="gamjaTodayStrip" role="group" aria-label="오늘 딱 3가지 요약"></div>
-  <div class="hero">
+  <div class="hero" id="hubLedgerHero">
     <div class="hero-top">
       <div class="month-nav">
         <button class="icon-btn" id="prevMonth" aria-label="이전 달">
@@ -3082,7 +3140,7 @@ body { overscroll-behavior-x: none; }
       </div>
     </div>
 
-    <div style="margin-top: 12px;">
+    <div id="heroBudgetBox" style="margin-top: 12px;">
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#4E625A;margin-bottom:6px;">
         <span id="budgetStatusText">변동 예산 0원 중 0% 사용</span>
         <span id="budgetRemainText" style="white-space:nowrap;">남은 예산 0원</span>
@@ -3145,7 +3203,7 @@ body { overscroll-behavior-x: none; }
     <div class="hub-list" id="repeatSuggestBody"></div>
   </div>
 
-  <div class="card cal-card">
+  <div class="card cal-card" id="ledgerCalendarCard">
     <div class="section-head">
       <h2 class="section-title">월간 달력</h2>
       <span class="section-meta" id="calSummaryMeta">날짜를 누르면 내역이 열려요</span>
@@ -3210,11 +3268,12 @@ body { overscroll-behavior-x: none; }
           <div class="ls-tag-row" id="ledgerTagRow" hidden></div>
           <div class="ls-summary" id="ledgerSearchSummary" hidden></div>
         </div>
-        <div class="ledger-filter-sticky" id="ledgerFilterSticky">
+        <div id="txListHint" style="font-size:12px;color:var(--quiet);padding:8px 2px 2px;line-height:1.5;">🔎 위 검색창에 <b>가게명 · 금액 · #태그</b>를 입력하거나 <b>필터</b>를 고르면 내역이 여기에 보여요. 날짜별 내역은 <b>달력</b>에서 날짜를 눌러 확인하세요.</div>
+        <div class="ledger-filter-sticky" id="ledgerFilterSticky" hidden>
           <div class="chips" id="filterChips"></div>
           <div class="chips" id="methodChips"></div>
         </div>
-        <div class="tx-groups" id="txGroups"></div>
+        <div class="tx-groups" id="txGroups" hidden></div>
       </div>
     </div>
   </div>
@@ -3230,7 +3289,7 @@ body { overscroll-behavior-x: none; }
     <div id="spendTrendBody"></div>
   </div>
 
-    <div class="card">
+    <div class="card" id="payWalletCard">
       <div class="section-head">
         <h3 class="section-title">💳 충전 페이 · 선불카드</h3>
         <button type="button" class="ghost-btn" id="addPayWalletBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 페이 추가</button>
@@ -3906,6 +3965,17 @@ body { overscroll-behavior-x: none; }
           <div class="v" id="homeLeaseDday">-</div>
         </div>
       </div>
+    </div>
+
+    <div class="card" id="homeRealEstateCard" style="display:none;">
+      <div class="section-head">
+        <h3 class="section-title">🏠 부동산 순자산</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="section-meta" id="homeRealEstateType"></span>
+          <button type="button" class="btn-soft" id="editRealEstateBtn" style="height:28px;font-size:11px;padding:0 10px;">✏️ 수정</button>
+        </div>
+      </div>
+      <div id="homeRealEstateBody"></div>
     </div>
 
     <div class="card" id="homeFeeCard">
@@ -5474,6 +5544,11 @@ body { overscroll-behavior-x: none; }
       <button type="button" class="gamja-mini" id="gamjaTalkBtn"><span class="mIco wc-chip" data-mico="tool_voice" data-mico-size="16" aria-hidden="true"></span>말하기</button>
       <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco wc-chip" data-mico="tool_camera" data-mico-size="16" aria-hidden="true"></span>사진·촬영</button>
       <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco wc-chip" data-mico="tool_edit" data-mico-size="16" aria-hidden="true"></span>직접 쓰기</button>
+    </div>
+    <div class="gamja-row gamja-listen-row" id="gamjaListenRow" hidden>
+      <button type="button" class="gamja-mini gamja-send-btn" id="gamjaSendBtn" aria-label="지금까지 들은 말 전송">📤 전송</button>
+      <button type="button" class="gamja-mini" id="gamjaUndoChunkBtn" aria-label="방금 말 지우기">↩️ 방금 말 지우기</button>
+      <button type="button" class="gamja-mini gamja-cancel-btn" id="gamjaCancelListenBtn" aria-label="듣기 취소">✕ 취소</button>
     </div>
   </div>
   <button type="button" id="pjsFabBtn" aria-label="감자 비서 열기 — 누르면 바로 말로 도와줘요" aria-expanded="false">
@@ -8096,6 +8171,14 @@ body { overscroll-behavior-x: none; }
 
     const groupsEl = $('txGroups');
     groupsEl.innerHTML = '';
+    // 🧹 기본 상태에서는 날짜별 지출 내역을 완전히 숨김 — 검색어·필터를 실제로 쓴 경우에만 결과를 보여준다
+    try {
+      groupsEl.hidden = !lsActive;
+      if ($('ledgerFilterSticky')) $('ledgerFilterSticky').hidden = !lsActive;
+      if ($('txListHint')) $('txListHint').style.display = lsActive ? 'none' : '';
+      if ($('txCountMeta')) $('txCountMeta').textContent = lsActive ? `${filtered.length}건` : '';
+      if (!lsActive) return;
+    } catch (eHideList) {}
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -15763,7 +15846,57 @@ body { overscroll-behavior-x: none; }
     }
   }
 
+  function renderHomeRealEstateCard() {
+    const card = $('homeRealEstateCard');
+    if (!card) return;
+    let re = null;
+    try { re = JSON.parse(localStorage.getItem('pjs_realestate_v1') || 'null'); } catch { re = null; }
+    const price = Number(re && re.price) || 0;
+    if (!re || !(price > 0)) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const mortgage = Number(re.mortgage) || 0;
+    const tenant = Number(re.tenantDeposit) || 0;
+    const equity = price - mortgage - tenant;
+    if ($('homeRealEstateType')) $('homeRealEstateType').textContent = (re.type || '자가') + (re.monthlyRent ? ' · 월세 ' + Number(re.monthlyRent).toLocaleString('ko-KR') + '원' : '');
+    const body = $('homeRealEstateBody');
+    if (body) {
+      body.innerHTML =
+        `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
+          `<span style="font-size:12px;color:var(--quiet);font-weight:700;">순수 내 집 지분</span>` +
+          `<strong style="font-size:22px;font-weight:900;color:${equity < 0 ? 'var(--red)' : 'var(--text)'};">${equity < 0 ? '-' : ''}${Math.abs(equity).toLocaleString('ko-KR')}원</strong>` +
+        `</div>` +
+        `<div style="font-size:12px;color:var(--quiet);line-height:1.6;margin-top:4px;">시세 ${price.toLocaleString('ko-KR')}원 − 주담대 ${mortgage.toLocaleString('ko-KR')}원 − 세입자 보증금 ${tenant.toLocaleString('ko-KR')}원</div>` +
+        `<div style="font-size:11px;color:var(--quiet);line-height:1.5;margin-top:4px;">연말정산 월세·전세대출·주담대·청약 공제 판별에도 연결돼요.</div>`;
+    }
+  }
+  function openRealEstateEdit() {
+    let re = {}; try { re = JSON.parse(localStorage.getItem('pjs_realestate_v1') || '{}') || {}; } catch {}
+    openHubEditModal('🏠 부동산 순자산 (시세 − 주담대 − 세입자 보증금)', [
+      { key: 'type', label: '형태', type: 'select', value: re.type || '자가', options: [
+        { value: '자가', label: '자가' }, { value: '분양권', label: '분양권' }, { value: '임대', label: '임대(전세·월세 내준 집)' },
+        { value: '전세', label: '전세' }, { value: '월세', label: '월세' }
+      ]},
+      { key: 'price', label: '현재 시세 (원)', type: 'number', value: re.price || '' },
+      { key: 'mortgage', label: '주담대 잔액 (원)', type: 'number', value: re.mortgage || '' },
+      { key: 'tenantDeposit', label: '세입자 보증금 (원 · 선택)', type: 'number', value: re.tenantDeposit || '' },
+      { key: 'monthlyRent', label: '월세 (원 · 선택)', type: 'number', value: re.monthlyRent || '' }
+    ], (v) => {
+      const price = Math.max(0, Number(v.price || 0));
+      if (!(price > 0)) return focusHubEditField('price', '현재 시세를 입력해 주세요');
+      localStorage.setItem('pjs_realestate_v1', JSON.stringify({
+        type: v.type || '자가', price, mortgage: Math.max(0, Number(v.mortgage || 0)),
+        tenantDeposit: Math.max(0, Number(v.tenantDeposit || 0)), monthlyRent: Math.max(0, Number(v.monthlyRent || 0)), updatedAt: Date.now()
+      }));
+      renderHomeHub();
+      try { pocketBackShowToast('🏠 부동산 순자산을 저장했어요'); } catch (_) {}
+    }, () => {
+      localStorage.removeItem('pjs_realestate_v1');
+      renderHomeHub();
+    });
+  }
+  if ($('editRealEstateBtn')) $('editRealEstateBtn').onclick = openRealEstateEdit;
   function renderHomeHub() {
+    try { renderHomeRealEstateCard(); } catch {}
     try { renderHomeLeaseInfo(); } catch {}
 
     try { renderMgmtFees(); } catch {}
@@ -17226,7 +17359,7 @@ body { overscroll-behavior-x: none; }
                   <div class="acc-kv">
                     <div><span>심볼</span><b>${esc(rawSym)}</b></div>
                     <div><span>보유 수량</span><b>${qty.toLocaleString('ko-KR', {maximumFractionDigits:6})}개</b></div>
-                    <div><span>매수평단</span><b>${avgKrw.toLocaleString('ko-KR')}원</b></div>
+                    <div><span>매수평단</span><b>${avgKrw.toLocaleString('ko-KR')}원${(Number(c.avgUsd) > 0) ? ' ($' + Number(c.avgUsd).toLocaleString('en-US', {maximumFractionDigits: 4}) + ')' : ''}</b></div>
                     <div><span>현재가</span><b>${curKrw.toLocaleString('ko-KR')}원</b></div>
                     <div><span>평가손익</span><b style="color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원</b></div>
                     <div><span>거래소</span><b>${esc(c.exchange || '거래소')}</b></div>
@@ -17309,14 +17442,20 @@ body { overscroll-behavior-x: none; }
               { key: 'symbol', label: '코인 심볼 (예: BTC, ETH, XRP, SOL)', value: c.symbol || '' },
               { key: 'name', label: '코인명 (예: 비트코인)', value: c.name || '' },
               { key: 'qty', label: '보유 수량', type: 'number', value: c.qty || 0 },
-              { key: 'avgKrw', label: '평균 매수가 (원화)', type: 'number', value: c.avgKrw || 0 }
+              { key: 'avgUsd', label: 'USDT / $ 평단 (해외 거래소 · 달러)', type: 'number', value: c.avgUsd || '' },
+              { key: 'avgKrw', label: '평균 매수가 (원화 · $ 입력 시 자동 계산)', type: 'number', value: c.avgKrw || 0 }
             ], (v) => {
               const sym = (v.symbol || '').trim().toUpperCase();
               if (!sym) return focusHubEditField('symbol', '코인 심볼을 입력해 주세요');
               const ex = (v.exchange || '').trim() || '거래소';
+              const usdVal = Math.max(0, Number(v.avgUsd || 0));
+              const fxNow = (() => { try { const m = JSON.parse(localStorage.getItem('asset_market_cache') || '{}'); const f = Number(m.fx); if (f > 500 && f < 3000) return f; } catch (_) {} return 1460; })();
+              let avgKrwVal = Math.max(0, Number(v.avgKrw || 0));
+              if (usdVal > 0) avgKrwVal = Math.round(usdVal * fxNow);
               localStorage.setItem(c.id, JSON.stringify({
                 id: c.id, symbol: sym, name: (v.name || '').trim(), exchange: ex,
-                qty: Math.max(0, Number(v.qty || 0)), avgKrw: Math.max(0, Number(v.avgKrw || 0))
+                qty: Math.max(0, Number(v.qty || 0)), avgKrw: avgKrwVal,
+                avgUsd: usdVal || Number(c.avgUsd || 0) || 0, currency: (usdVal > 0 || Number(c.avgUsd || 0) > 0) ? 'USD' : (c.currency || 'KRW')
               }));
               assetOpenGroups.add('coin:' + ex);
               renderAssetHub();
@@ -17998,14 +18137,20 @@ body { overscroll-behavior-x: none; }
         { key: 'name', label: '코인명 (선택 · 예: 비트코인)', value: '' },
         { key: 'exchange', label: '소속 거래소·계좌', value: defCGrp },
         { key: 'qty', label: '보유 수량', type: 'number', value: '' },
-        { key: 'avgKrw', label: '평균 매수가 (원화)', type: 'number', value: '' }
+        { key: 'avgUsd', label: 'USDT / $ 평단 (해외 거래소 · 달러)', type: 'number', value: '' },
+        { key: 'avgKrw', label: '평균 매수가 (원화 · $ 입력 시 자동 계산)', type: 'number', value: '' }
       ], (v) => {
         const sym = (v.symbol || '').trim().toUpperCase();
         if (!sym) return focusHubEditField('symbol', '코인 심볼을 입력해 주세요');
         const id = 'asset_coin_' + Date.now().toString(36);
+        const usdVal = Math.max(0, Number(v.avgUsd || 0));
+        const fxNow = (() => { try { const m = JSON.parse(localStorage.getItem('asset_market_cache') || '{}'); const f = Number(m.fx); if (f > 500 && f < 3000) return f; } catch (_) {} return 1460; })();
+        let avgKrwVal = Math.max(0, Number(v.avgKrw || 0));
+        if (usdVal > 0) avgKrwVal = Math.round(usdVal * fxNow);
         localStorage.setItem(id, JSON.stringify({
           id, symbol: sym, name: (v.name || '').trim(), exchange: (v.exchange || '').trim(),
-          qty: Math.max(0, Number(v.qty || 0)), avgKrw: Math.max(0, Number(v.avgKrw || 0))
+          qty: Math.max(0, Number(v.qty || 0)), avgKrw: avgKrwVal,
+          avgUsd: usdVal || 0, currency: usdVal > 0 ? 'USD' : 'KRW'
         }));
         renderAssetHub();
         fetchLiveQuotes(false);
@@ -18382,6 +18527,16 @@ body { overscroll-behavior-x: none; }
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(`hub_card_order_${hubKey}`) || 'null'); } catch {}
+    // 📐 2026-12-29 기본 순서: 가계부는 [목표 요약 카드] → [월간 달력] → 나머지 (사용자가 바꾼 저장 순서가 있으면 그 순서 유지)
+    const DEFAULT_ORDER = { ledger: ['hubLedgerHero', 'ledgerCalendarCard'] };
+    const defOrder = (!Array.isArray(saved) || !saved.length) ? DEFAULT_ORDER[hubKey] : null;
+    if (defOrder && defOrder.length) {
+      const byKey = new Map(blocks.map(el => [el.dataset.cardKey, el]));
+      const ordered = [];
+      defOrder.forEach(k => { if (byKey.has(k)) { ordered.push(byKey.get(k)); byKey.delete(k); } });
+      byKey.forEach(el => ordered.push(el));
+      ordered.forEach(el => container.appendChild(el));
+    }
     if (Array.isArray(saved) && saved.length > 0) {
       const byKey = new Map(blocks.map(el => [el.dataset.cardKey, el]));
       const ordered = [];
@@ -18601,9 +18756,50 @@ body { overscroll-behavior-x: none; }
     });
   })();
 
+  // 🪟 길게 누르기 순서 이동 미니 팝업 — 파스텔 칩 + 눌림 키감 (전 탭 카드·섹션 공통)
+  function openReorderPopup(title, label, idx, total, onPick) {
+    window.__pjsLpOpen = true; window.__pjsLpAt = Date.now();
+    try { const sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (eSel0) {}
+    const old = document.getElementById('pjsReorderPop');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    const wrap = document.createElement('div');
+    wrap.id = 'pjsReorderPop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(15,32,26,.30);display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom));';
+    const items = [
+      { di: 0, t: '⬆️ 맨 위로', dis: idx <= 0 },
+      { di: idx - 1, t: '🔼 한 칸 위로', dis: idx <= 0 },
+      { di: idx + 1, t: '🔽 한 칸 아래로', dis: idx >= total - 1 },
+      { di: total - 1, t: '⬇️ 맨 아래로', dis: idx >= total - 1 }
+    ];
+    wrap.innerHTML = '<div style="width:100%;max-width:390px;background:#fff;border-radius:20px;padding:14px 14px 12px;box-shadow:0 18px 46px rgba(15,32,26,.22);font-family:inherit;">' +
+      '<div style="font-size:13.5px;font-weight:900;color:#16241E;line-height:1.35;">' + String(title || '').replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }) + '</div>' +
+      (label ? '<div style="font-size:11.5px;color:#6B7F77;font-weight:700;margin:3px 2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + String(label).slice(0, 40).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }) + ' · ' + (idx + 1) + '/' + total + '</div>' : '<div style="height:8px;"></div>') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        items.map(function (it) {
+          return '<button type="button" data-rp-di="' + it.di + '"' + (it.dis ? ' disabled' : '') + ' style="appearance:none;border:1px solid ' + (it.dis ? '#E3E8E5' : '#B9D5C7') + ';background:linear-gradient(180deg,#F8FCFA,#EAF5EF);color:' + (it.dis ? '#A9B7B1' : '#14513A') + ';font-family:inherit;font-size:13px;font-weight:900;height:46px;border-radius:14px;cursor:' + (it.dis ? 'default' : 'pointer') + ';box-shadow:' + (it.dis ? 'none' : '0 2px 0 #B9D5C7') + ';-webkit-tap-highlight-color:transparent;">' + it.t + '</button>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" id="pjsReorderCancel" style="appearance:none;border:1px solid #E3E8E5;background:#fff;color:#5A6E66;font-family:inherit;font-size:13px;font-weight:800;height:42px;width:100%;border-radius:14px;margin-top:8px;cursor:pointer;">닫기</button>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    function close() { window.__pjsLpOpen = false; window.__pjsLpAt = Date.now(); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+    wrap.querySelector('#pjsReorderCancel').onclick = close;
+    wrap.querySelectorAll('[data-rp-di]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.disabled) return;
+        const di = Number(b.dataset.rpDi);
+        close();
+        try { onPick(di); } catch (e) {}
+      };
+    });
+  }
+
   // ---- 본문 큰 카드 길게 눌러 위아래 순서 변경 ----
   (function initCardLongPressDrag() {
-    const LONG_MS = 400;
+    const LONG_MS = 450;
     const EXCLUDE_SEL = [
       'button', 'a', 'input', 'select', 'textarea', 'label', 'summary', 'details',
       '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="switch"]', '[role="tab"]',
@@ -18642,17 +18838,24 @@ body { overscroll-behavior-x: none; }
     }
     function startDrag() {
       if (!st) return;
-      st.dragging = true;
-      st.timer = null;
-      st.block.classList.add('card-longpress-lift');
-      st.block.style.pointerEvents = 'none';
-      document.body.classList.add('card-order-dragging');
-      try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
-      autoTimer = setInterval(() => {
-        if (!st || !st.dragging) return;
-        if (st.lastY < 90) window.scrollBy(0, -14);
-        else if (st.lastY > window.innerHeight - 100) window.scrollBy(0, 14);
-      }, 50);
+      // ✋ 450ms 길게 누르면 드래그 대신 깔끔한 미니 팝업 [⬆️ 맨 위로][🔼 한 칸 위로][🔽 한 칸 아래로][⬇️ 맨 아래로]
+      window.__pjsLpAt = Date.now();
+      const _c = st.container, hubKey = st.hubKey, _blk = st.block;
+      clearPress();
+      const container = _c;
+      const blocks = cardBlocksOf(container);
+      const keys = blocks.map((b, i) => getCardStableKey(b, i));
+      const curIdx = blocks.indexOf(_blk);
+      if (curIdx < 0) return;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      openReorderPopup('↕️ 카드 순서 바꾸기', keys[curIdx] || '', curIdx, keys.length, function (nextIdx) {
+        if (nextIdx === curIdx || nextIdx < 0 || nextIdx >= keys.length) return;
+        const arr = keys.slice();
+        const [mv] = arr.splice(curIdx, 1);
+        arr.splice(nextIdx, 0, mv);
+        saveHubCardOrder(hubKey, arr);
+        try { applyHubCardOrder(hubKey); } catch (_) {}
+      });
     }
     function moveDrag(y) {
       if (!st || !st.dragging) return;
@@ -18747,7 +18950,7 @@ body { overscroll-behavior-x: none; }
 
   // ---- 💳 충전 페이 · 선불카드 길게 눌러 위아래 순서 변경 (400ms → 드래그 → 손 떼면 pay_wallet_order 자동 저장) ----
   (function initPayWalletLongPressDrag() {
-    const LONG_MS = 400;
+    const LONG_MS = 450;
     let st = null;
     let autoTimer = null;
 
@@ -18778,17 +18981,31 @@ body { overscroll-behavior-x: none; }
     }
     function startDrag() {
       if (!st) return;
-      st.dragging = true;
-      st.timer = null;
-      st.row.classList.add('card-longpress-lift');
-      st.row.style.pointerEvents = 'none';
-      document.body.classList.add('card-order-dragging');
-      try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
-      autoTimer = setInterval(() => {
-        if (!st || !st.dragging) return;
-        if (st.lastY < 90) window.scrollBy(0, -14);
-        else if (st.lastY > window.innerHeight - 100) window.scrollBy(0, 14);
-      }, 50);
+      // ✋ 450ms 길게 누르기 → 페이도 미니 팝업으로 순서 이동
+      window.__pjsLpAt = Date.now();
+      const row = st.row;
+      clearPress();
+      const rows = rowsOf();
+      const curIdx = rows.indexOf(row);
+      if (curIdx < 0) return;
+      const nmEl = row.querySelector('.hub-row-title'); const label = nmEl ? nmEl.textContent.trim() : '';
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      openReorderPopup('↕️ 페이 순서 바꾸기', label, curIdx, rows.length, function (nextIdx) {
+        if (nextIdx === curIdx || nextIdx < 0 || nextIdx >= rows.length) return;
+        const list = $('payWalletList'); if (!list) return;
+        const cur = rowsOf(); const mv = cur[curIdx];
+        if (!mv) return;
+        list.removeChild(mv);
+        const others = rowsOf().filter(r => r !== mv);
+        if (nextIdx >= others.length) list.appendChild(mv); else list.insertBefore(mv, others[nextIdx]);
+        const keys = [];
+        rowsOf().forEach(r => {
+          String(r.dataset.pwRowKeys || '').split(',').map(x => x.trim()).filter(Boolean).forEach(k => keys.push(k));
+        });
+        try { localStorage.setItem('pay_wallet_order', JSON.stringify(keys)); } catch (_) {}
+        try { pocketBackShowToast('📌 페이 순서를 저장했어요'); } catch (_) {}
+        try { renderPayWallets(); } catch (_) {}
+      });
     }
     function moveDrag(y) {
       if (!st || !st.dragging) return;
@@ -21217,7 +21434,7 @@ body { overscroll-behavior-x: none; }
         tgs.forEach(tg => { (map[tg] ||= { n: 0, sum: 0 }); map[tg].n++; if (txType(t) !== '이체') map[tg].sum += t.amount; });
       });
       const tags = Object.keys(map).sort((a, b) => map[b].sum - map[a].sum).slice(0, 12);
-      if (!tags.length) { row.hidden = true; row.innerHTML = ''; return; }
+      if (!tags.length || !isLedgerSearchActive(ledgerSearch)) { row.hidden = true; row.innerHTML = ''; return; }
       row.hidden = false;
       row.innerHTML = tags.map(tg => `<button type="button" class="ls-tag-chip${ledgerSearch.tag === tg ? ' active' : ''}" data-lstag="${esc(tg)}" aria-pressed="${ledgerSearch.tag === tg ? 'true' : 'false'}">🏷️ #${esc(tg)} <span style="opacity:.7;font-weight:700;">${map[tg].n}</span></button>`).join('');
     } catch (e) { row.hidden = true; }
@@ -22216,8 +22433,10 @@ body { overscroll-behavior-x: none; }
       listening = !!on;
       wrap.classList.toggle('listening', !!on);
       if (liveEl) liveEl.hidden = !on;
+      // 🎙️ 듣는 중에는 [📤 전송] · [↩️ 방금 말 지우기] · [✕ 취소] 버튼으로 전환 (평소 말하기/사진/직접쓰기 숨김)
+      try { if ($('gamjaRow')) $('gamjaRow').hidden = !!on; if ($('gamjaListenRow')) $('gamjaListenRow').hidden = !on; } catch (eLr) {}
       if (on) {
-        setHead('감자가 듣고 있어요!', '필요한 걸 편하게 말씀해 주세요');
+        setHead('감자가 듣고 있어요!', '길게 말해도 돼요 · 끝나면 [📤 전송]을 눌러 주세요');
         if (liveText) liveText.textContent = '듣는 중… 편하게 말씀해 주세요';
       }
       if (on && !liveWatch) {
@@ -22225,7 +22444,8 @@ body { overscroll-behavior-x: none; }
           try {
             if (!wrap.classList.contains('open') || !listening) return;
             const still = window.WooriVoiceInput && WooriVoiceInput.isListening && WooriVoiceInput.isListening();
-            if (!still) { setListeningUi(false); if (liveEl) liveEl.hidden = false; if (liveText) liveText.textContent = '말소리가 안 들렸어요 — 감자 버튼을 다시 눌러 주세요'; }
+            const manual = window.WooriVoiceInput && WooriVoiceInput.isManualActive && WooriVoiceInput.isManualActive();
+            if (!still && !manual) { setListeningUi(false); if (liveEl) liveEl.hidden = false; if (liveText) liveText.textContent = '말소리가 안 들렸어요 — 감자 버튼을 다시 눌러 주세요'; }
           } catch (e) {}
         }, 450);
       }
@@ -22533,6 +22753,16 @@ body { overscroll-behavior-x: none; }
         } catch (eCl) {}
         return;
       }
+      // 🧑‍🏫 자비스 감자 사용법 Q&A 1탭 이동 버튼 (2026-12-29)
+      if (key.indexOf('tab:') === 0) { const tb = key.slice(4); closeBubble(true, true); try { if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub(tb); } catch (eTb) {} return; }
+      if (key === 'allmenu') { closeBubble(true, true); try { const b = document.getElementById('hubAllMenuBtn'); if (b) b.click(); } catch (eAm) {} return; }
+      if (key === 'notif-open') { closeBubble(true, true); try { if (window.WooriNotificationLedger && WooriNotificationLedger.open) WooriNotificationLedger.open(); else { if (WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); const b = document.getElementById('notifLedgerOpenBtn'); if (b) b.click(); } } catch (eNo) {} return; }
+      if (key === 'report-open') { closeBubble(true, true); try { const b = document.getElementById('openHouseReportBtn'); if (b) b.click(); } catch (eRo) {} return; }
+      if (key === 'ai-open') { closeBubble(true, true); try { if (window.WooriAssistant && WooriAssistant.open) WooriAssistant.open(); } catch (eAo) {} return; }
+      if (key === 'pay-off') { try { const on = (localStorage.getItem('pay_manage_off_v1')||'0') === '1'; if (window.WooriGamjaPlus && WooriGamjaPlus.plusExecute) WooriGamjaPlus.plusExecute({ op: 'pay-toggle', on: !on }); } catch (ePo) {} return; }
+      if (key === 'bigfont-on') { try { const on = localStorage.getItem('pjs_big_font_v1') === '1'; if (window.WooriGamjaPlus && WooriGamjaPlus.plusExecute) WooriGamjaPlus.plusExecute({ op: 'bigfont', on: !on }); } catch (eBf) {} return; }
+      if (key === 'undo-now') { try { const ur = window.WooriGamjaBrain && WooriGamjaBrain.undoLast ? WooriGamjaBrain.undoLast() : null; if (ur) showResult({ icon: '↩️', title: ur.message || '되돌렸어요', lines: [] }); } catch (eUn) {} return; }
+      if (key === 'order-mode') { closeBubble(true, true); try { if (WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); const b = document.getElementById('cardReorderToggleBtn'); if (b) b.click(); } catch (eOm) {} return; }
       if (key === 'share-create') return doShareCreate();
       if (key === 'share-copy') {
         const code = (res && res.code) || (window.WooriGamjaBrain && WooriGamjaBrain.shareInfo ? WooriGamjaBrain.shareInfo().code : '');
@@ -22965,6 +23195,9 @@ body { overscroll-behavior-x: none; }
     /* ----- 버튼 ----- */
     if ($('gamjaCloseBtn')) $('gamjaCloseBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} closeBubble(); };
     if ($('gamjaTalkBtn')) $('gamjaTalkBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; startListening(); };
+    if ($('gamjaSendBtn')) $('gamjaSendBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.manualSend) WooriVoiceInput.manualSend(); } catch (eS) {} };
+    if ($('gamjaUndoChunkBtn')) $('gamjaUndoChunkBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.clearLastChunk) WooriVoiceInput.clearLastChunk(); } catch (eU) {} };
+    if ($('gamjaCancelListenBtn')) $('gamjaCancelListenBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.cancel) WooriVoiceInput.cancel(); } catch (eC) {} setListeningUi(false); };
     if ($('gamjaHelpBtn')) $('gamjaHelpBtn').onclick = (e) => {
       try { e.stopPropagation(); } catch (e0) {}
       if (guideEl) guideEl.hidden = !guideEl.hidden;
@@ -23623,6 +23856,8 @@ body { overscroll-behavior-x: none; }
   /* ---------- 🎯 오늘 딱 3가지 — 오늘 가능 금액 · 임박 재료 · 오늘 약 (1탭 이동) ---------- */
   function renderGamjaTodayStrip() {
     const el = $('gamjaTodayStrip'); if (!el) return;
+    // 🧹 2026-12-29: 오늘 딱 1줄·목표 요약과 중복이라 상단 3칩 바는 완전히 제거
+    el.style.display = 'none'; el.innerHTML = ''; return;
     const UC = window.WooriUiChips;
     const ic = (key, size) => { try { if (UC && typeof UC.icon === 'function' && (!UC.has || UC.has(key))) return UC.icon(key, { size: size || 18 }); } catch (e) {} return ''; };
     let b = null; try { b = (window.WooriGamjaBrain && WooriGamjaBrain.brief) ? WooriGamjaBrain.brief() : null; } catch (e) {}
@@ -24622,70 +24857,124 @@ body { overscroll-behavior-x: none; }
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     const won = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원';
-    const F = "Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif";
+    const F = "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif";
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#E5F4EC'); bg.addColorStop(0.5, '#F9FCFA'); bg.addColorStop(1, '#E3F1EA');
+    bg.addColorStop(0, '#E8F6EE'); bg.addColorStop(0.48, '#FBFDFC'); bg.addColorStop(1, '#FDF1E6');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(31,122,92,.08)'; ctx.beginPath(); ctx.arc(980, 130, 240, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(62,134,204,.08)'; ctx.beginPath(); ctx.arc(90, 1220, 280, 0, Math.PI * 2); ctx.fill();
-    const card = (x, y, w, h, r) => {
-      ctx.save(); ctx.shadowColor = 'rgba(30,70,55,.14)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
-      ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRectPath(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(46,158,122,.10)'; ctx.beginPath(); ctx.arc(950, 140, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(246,178,107,.12)'; ctx.beginPath(); ctx.arc(110, 1230, 300, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(151,197,231,.12)'; ctx.beginPath(); ctx.arc(520, 680, 190, 0, Math.PI * 2); ctx.fill();
+    const card = (x, y, w, h, r, fill) => {
+      ctx.save(); ctx.shadowColor = 'rgba(30,70,55,.12)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
+      ctx.fillStyle = fill || 'rgba(255,255,255,.94)'; roundRectPath(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
+    };
+    const pill = (x, y, text, bgC, fgC, size) => {
+      ctx.font = '800 ' + (size || 26) + 'px ' + F;
+      const tw = ctx.measureText(text).width + 44;
+      ctx.fillStyle = bgC; roundRectPath(ctx, x, y, tw, 50, 25); ctx.fill();
+      ctx.fillStyle = fgC; ctx.fillText(text, x + 22, y + 34);
+      return tw;
     };
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-    ctx.fillStyle = '#1F7A5C'; ctx.font = '800 30px ' + F;
-    ctx.fillText('🐾 포켓집사 · 살림 성적표', 64, 104);
-    ctx.fillStyle = '#16241E'; ctx.font = '900 68px ' + F;
-    ctx.fillText(s.year + '년 ' + s.month + '월 살림 성적표', 64, 196);
-    const badge = '이번 달 분위기 · ' + s.moodLabel;
-    ctx.font = '800 28px ' + F;
-    const bw = ctx.measureText(badge).width + 52;
-    ctx.fillStyle = s.mood >= 4 ? '#FDE2E1' : (s.mood >= 3 ? '#FEF1D6' : '#DDF2E4');
-    roundRectPath(ctx, 64, 226, bw, 56, 28); ctx.fill();
-    ctx.fillStyle = s.mood >= 4 ? '#B91C1C' : (s.mood >= 3 ? '#B45309' : '#1C6B49');
-    ctx.fillText(badge, 90, 264);
+
+    // 🐱 감자 집사 캐릭터 원형 배지 (분위기 표정)
+    const cx = W - 196, cy = 168, cr = 118;
+    ctx.save();
+    ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(cx, cy, cr + 12, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = 'rgba(30,70,55,.15)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fillStyle = '#E7F4EC'; ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.clip();
     try {
       const im = window.__houseReportCatImg;
-      if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, W - 290, 60, 230, 230);
+      if (im && im.complete && im.naturalWidth > 0) {
+        const r = Math.max(cr * 2 / im.naturalWidth, cr * 2 / im.naturalHeight);
+        const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
+        ctx.drawImage(im, cx - dw / 2, cy - dh / 2 - 6, dw, dh);
+      }
     } catch (e) {}
-    card(56, 320, W - 112, 270, 40);
-    ctx.fillStyle = '#586B63'; ctx.font = '800 30px ' + F; ctx.fillText('이번 달 총 지출', 96, 392);
-    ctx.fillStyle = '#16241E'; ctx.font = '900 84px ' + F; ctx.fillText(won(s.total), 92, 490);
-    ctx.fillStyle = '#586B63'; ctx.font = '700 28px ' + F;
-    ctx.fillText('변동 소비 ' + won(s.varSpent) + '  ·  고정비 ' + won(s.fixedSpent), 96, 548);
-    card(56, 620, W - 112, 250, 40);
-    ctx.fillStyle = '#586B63'; ctx.font = '800 30px ' + F; ctx.fillText('변동 예산 달성률', 96, 690);
-    const pctTxt = s.hasPlan ? (s.budgetPct + '%') : '예산 미설정';
-    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#B91C1C' : '#1C6B49'; ctx.font = '900 64px ' + F; ctx.textAlign = 'right';
-    ctx.fillText(pctTxt, W - 96, 698); ctx.textAlign = 'left';
-    const barX = 96, barY = 730, barW = W - 192, barH = 34;
-    ctx.fillStyle = '#E1EFE8'; roundRectPath(ctx, barX, barY, barW, barH, 17); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#CBE4D8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, cr + 12, 0, Math.PI * 2); ctx.stroke();
+
+    // 🏷️ 헤더
+    ctx.fillStyle = '#1F7A5C'; ctx.font = '800 28px ' + F;
+    ctx.fillText('포켓집사 · 감자 집사의 살림 성적표', 64, 96);
+    ctx.fillStyle = '#14211B'; ctx.font = '900 66px ' + F;
+    ctx.fillText(s.year + '년 ' + s.month + '월', 64, 178);
+    ctx.fillStyle = '#14211B'; ctx.font = '900 52px ' + F;
+    ctx.fillText('우리집 살림 성적표', 64, 242);
+    pill(64, 270, '이번 달 분위기 · ' + (s.moodLabel || '여유'), s.mood >= 4 ? '#FDE2E1' : (s.mood >= 3 ? '#FEF1D6' : '#DDF2E4'), s.mood >= 4 ? '#B91C1C' : (s.mood >= 3 ? '#B45309' : '#1C6B49'), 26);
+
+    // 💬 감자 한마디 (재치 있는 한 줄 평가)
+    let line;
+    if (!s.hasPlan) line = '월 소비 목표를 정하면 감자가 더 정확하게 챙겨 줄게요! 지금은 ' + won(s.total) + ' 썼어요.';
+    else if (s.remain < 0) line = '앗, 예산보다 ' + won(Math.abs(s.remain)) + ' 더 썼어요. 다음 달엔 장바구니 한 번 더 보고 담아요!';
+    else if (s.budgetPct >= 80) line = '예산의 ' + s.budgetPct + '%를 썼어요. 남은 ' + won(s.remain) + ', 주말 외식 한 번만 참아 볼까요?';
+    else if (s.budgetPct <= 50) line = '예산의 ' + s.budgetPct + '%만 썼어요! 이 속도면 이번 달은 여유롭게 마무리돼요.';
+    else line = '예산의 ' + s.budgetPct + '% 사용, 딱 좋은 페이스예요. 남은 ' + won(s.remain) + ' 알뜰하게 써요!';
+    card(56, 344, W - 112, 138, 34, 'rgba(234,245,239,.96)');
+    ctx.fillStyle = '#1C6B49'; ctx.font = '900 26px ' + F;
+    ctx.fillText('감자 한마디', 92, 390);
+    ctx.fillStyle = '#17231D'; ctx.font = '800 30px ' + F;
+    // 2줄 자동 줄바꿈
+    const maxW = W - 112 - 72;
+    const words = line.split(' ');
+    let l1 = '', l2 = '';
+    words.forEach(w => {
+      if (!l2 && ctx.measureText((l1 ? l1 + ' ' : '') + w).width <= maxW) l1 = (l1 ? l1 + ' ' : '') + w;
+      else l2 = (l2 ? l2 + ' ' : '') + w;
+    });
+    ctx.fillText(l1, 92, 432);
+    if (l2) ctx.fillText(l2, 92, 468);
+
+    // 💰 핵심 숫자 카드 1 — 이번 달 총 지출
+    card(56, 510, W - 112, 248, 40);
+    ctx.fillStyle = '#5A6E66'; ctx.font = '800 30px ' + F; ctx.fillText('이번 달 총 지출', 96, 576);
+    ctx.fillStyle = '#14211B'; ctx.font = '900 88px ' + F; ctx.fillText(won(s.total), 92, 682);
+    ctx.fillStyle = '#5A6E66'; ctx.font = '700 28px ' + F;
+    ctx.fillText('변동 소비 ' + won(s.varSpent) + '  ·  고정비 ' + won(s.fixedSpent), 96, 730);
+
+    // 🎯 카드 2 — 변동 예산 달성률 + 게이지
+    card(56, 786, W - 112, 232, 40);
+    ctx.fillStyle = '#5A6E66'; ctx.font = '800 30px ' + F; ctx.fillText('변동 예산 달성률', 96, 848);
+    const pctTxt = s.hasPlan ? (s.budgetPct + '%') : '미설정';
+    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#B91C1C' : '#1C6B49'; ctx.font = '900 62px ' + F; ctx.textAlign = 'right';
+    ctx.fillText(pctTxt, W - 96, 856); ctx.textAlign = 'left';
+    const barX = 96, barY = 884, barW = W - 192, barH = 32;
+    ctx.fillStyle = (s.hasPlan && s.remain < 0) ? '#F6D5D1' : '#DCEFE5'; roundRectPath(ctx, barX, barY, barW, barH, 16); ctx.fill();
     const fillW = s.hasPlan ? Math.max(0, Math.min(1, s.varSpent / Math.max(1, s.varBudget))) * barW : 0;
-    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#DC2626' : (s.budgetPct >= 80 ? '#D97706' : '#1C6B49');
-    if (fillW > 0) { roundRectPath(ctx, barX, barY, Math.max(barH, fillW), barH, 17); ctx.fill(); }
-    ctx.fillStyle = '#16241E'; ctx.font = '800 30px ' + F;
-    ctx.fillText(s.hasPlan ? ('변동 예산 ' + won(s.varBudget) + '  ·  ' + (s.remain >= 0 ? '남은 예산 ' + won(s.remain) : '초과 ' + won(Math.abs(s.remain)))) : '월 소비 목표를 설정하면 달성률이 보여요', 96, 828);
+    ctx.fillStyle = s.hasPlan && s.remain < 0 ? '#DC2626' : (s.budgetPct >= 80 ? '#D97706' : '#2E9E7A');
+    if (fillW > 0) { roundRectPath(ctx, barX, barY, Math.max(barH, fillW), barH, 16); ctx.fill(); }
+    ctx.fillStyle = '#14211B'; ctx.font = '800 28px ' + F;
+    ctx.fillText(s.hasPlan ? ('목표 ' + won(s.varBudget) + (s.remain >= 0 ? '  ·  남은 ' + won(s.remain) : '  ·  초과 ' + won(Math.abs(s.remain)))) : '월 소비 목표를 정하면 달성률이 보여요', 96, 978);
+
+    // 🧩 카드 3 — 수입 · 저축 · 고정비 (파스텔 타일)
     const tiles = [
-      { k: '이번 달 수입', v: won(s.totalInc), c: '#16241E' },
-      { k: '저축 · 투자', v: won(s.totalSave), c: '#1C6B49' },
-      { k: '필수 고정비', v: won(s.fixedSpent), c: '#16241E' }
+      { k: '이번 달 수입', v: won(s.totalInc), bg: '#EAF5EF', c: '#14513A' },
+      { k: '저축 · 투자', v: won(s.totalSave), bg: '#EEF4FD', c: '#28558F' },
+      { k: '필수 고정비', v: won(s.fixedSpent), bg: '#FEF5E6', c: '#8A5512' }
     ];
-    const tw = (W - 112 - 24) / 3;
+    const tw = (W - 112 - 36) / 3;
     tiles.forEach((t, i) => {
-      const x = 56 + i * (tw + 12);
-      card(x, 900, tw, 170, 32);
-      ctx.fillStyle = '#586B63'; ctx.font = '800 24px ' + F; ctx.textAlign = 'center';
-      ctx.fillText(t.k, x + tw / 2, 954);
-      ctx.fillStyle = t.c; ctx.font = '900 40px ' + F; ctx.fillText(t.v, x + tw / 2, 1016);
+      const x = 56 + i * (tw + 18);
+      card(x, 1042, tw, 150, 30, t.bg);
+      ctx.fillStyle = '#5A6E66'; ctx.font = '800 24px ' + F; ctx.textAlign = 'center';
+      ctx.fillText(t.k, x + tw / 2, 1090);
+      let fs = 36; ctx.font = '900 ' + fs + 'px ' + F;
+      while (ctx.measureText(t.v).width > tw - 28 && fs > 20) { fs -= 2; ctx.font = '900 ' + fs + 'px ' + F; }
+      ctx.fillStyle = t.c; ctx.fillText(t.v, x + tw / 2, 1150);
     });
     ctx.textAlign = 'left';
-    card(56, 1100, W - 112, 170, 40);
-    ctx.fillStyle = '#16241E'; ctx.font = '800 30px ' + F;
-    ctx.fillText('🧊 냉장·팬트리 보관 ' + (s.fridgeActive + s.pantryActive) + '품목  ·  이번 달 먹은 ' + s.fridgeConsumedMonth + '품목', 96, 1168);
-    ctx.fillStyle = s.wasteMonth > 0 ? '#B91C1C' : '#586B63'; ctx.font = '700 28px ' + F;
-    ctx.fillText(s.wasteMonthCnt > 0 ? ('버린 식재료 ' + s.wasteMonthCnt + '건 · 낭비 ' + won(s.wasteMonth)) : '버린 식재료 0건 · 낭비 0원', 96, 1228);
-    ctx.fillStyle = '#586B63'; ctx.font = '700 24px ' + F; ctx.textAlign = 'center';
-    ctx.fillText('포켓집사 · 이 기기 안에서 만든 이번 달 살림 성적표', W / 2, 1318);
+
+    // 🧊 냉장·팬트리 한 줄
+    card(56, 1214, W - 112, 74, 28, 'rgba(255,255,255,.9)');
+    ctx.fillStyle = '#17231D'; ctx.font = '800 26px ' + F;
+    const fridgeTxt = '냉장·팬트리 보관 ' + (s.fridgeActive + s.pantryActive) + '품목  ·  이번 달 먹은 ' + s.fridgeConsumedMonth + '품목  ·  ' + (s.wasteMonthCnt > 0 ? ('버림 ' + s.wasteMonthCnt + '건 ' + won(s.wasteMonth)) : '버림 0건');
+    ctx.fillText(fridgeTxt, 92, 1260);
+
+    ctx.fillStyle = '#7A8C85'; ctx.font = '700 22px ' + F; ctx.textAlign = 'center';
+    ctx.fillText('포켓집사 · 이 기기 안에서 만든 이번 달 살림 성적표', W / 2, 1328);
     return cv;
   }
   function preloadHouseReportCat() {

@@ -77,7 +77,23 @@
     [/그끄저께|그끄제|그끄저게/g, '3일 전'],
     [/이따\s*저녁/g, '오늘 저녁'],
     [/지난\s*달\s*말|지난달\s*말/g, '지난달 마지막날'],
-    [/스벅(?=\s*\d|\s*\S*\s*\d|\s*아메|\s*라떼|\s*돌체|\s*카페|\s*에서|\s*$)/g, '스타벅스']
+    [/스벅(?=\s*\d|\s*\S*\s*\d|\s*아메|\s*라떼|\s*돌체|\s*카페|\s*에서|\s*$)/g, '스타벅스'],
+    // 📱 앱 사용법 줄임말·오타 — 뜻을 다른 기능으로 바꾸지 않고 표기만 정리한다 (자비스 감자 Q&A·가계부·냉장고 전체 공통)
+    [/성적서|성적\s*공유/g, '성적표 공유'],
+    [/위젯트|윅젯|위잿/g, '위젯'],
+    [/알림자동|알림\s*자동기입|자동기입/g, '알림 자동 기입'],
+    [/페이관리/g, '페이 관리'],
+    [/큰글씨|큰글자|글씨\s*크게|글자\s*크게/g, '큰 글씨 크게'],
+    [/초대코드/g, '초대 코드'],
+    [/공용방|공유방/g, '공용방 공유'],
+    [/펜트리/g, '팬트리'],
+    [/연말\s*정산/g, '연말정산'],
+    [/앱잠금/g, '앱 잠금'],
+    [/퀵바/g, '퀵 바'],
+    [/통합검색/g, '통합 검색'],
+    [/캘린더/g, '달력'],
+    [/영수증찍/g, '영수증 찍'],
+    [/상단바\s*감자/g, '상단바 감자']
   ];
 
   function parseKoNum(s) {
@@ -1519,11 +1535,11 @@
     if (!type) return null;
     if (!/(시세|가격|매매가|\d[\d,]*\s*(?:억|만)\s*원?|보증금|주담대|대출)/.test(t)) return null;
     var pick = function (re) { var m = re.exec(t); return m ? parseWonLoose(m[1] + (m[2] || '')) : 0; };
-    var price = pick(/(?:시세|가격|매매가|집값|분양가)\s*([\d,]+)\s*(억|천만|만|천)?/) || pick(/(?:자가|집)\s*([\d,]+)\s*(억|만|천)?/);
-    if (!price && /(전세|월세)/.test(type)) price = pick(/(?:보증금|전세|월세)\s*([\d,]+)\s*(억|만|천)?/);
-    var mortgage = pick(/주담대(?:\s*잔액|\s*대출)?\s*([\d,]+)\s*(억|만|천)?/) || pick(/대출\s*([\d,]+)\s*(억|만|천)?/);
-    var deposit = pick(/세입자\s*보증금\s*([\d,]+)\s*(억|만|천)?/) || pick(/보증금\s*([\d,]+)\s*(억|만|천)?/);
-    var rent = pick(/월세\s*([\d,]+)\s*(만|천)?\s*원?/);
+    var price = pick(/(?:시세|가격|매매가|집값|분양가)\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/) || pick(/(?:자가|집)\s*([\d,]+(?:\.\d+)?)\s*(억|천만|만|천)?/);
+    if (!price && /(전세|월세)/.test(type)) price = pick(/(?:보증금|전세|월세)\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/);
+    var mortgage = pick(/주담대(?:\s*잔액|\s*대출)?\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/) || pick(/대출\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/);
+    var deposit = pick(/세입자\s*보증금\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/) || pick(/보증금\s*([\d,]+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/);
+    var rent = pick(/월세\s*([\d,]+(?:\.\d+)?)\s*(만|천)?\s*원?/);
     if (!price && !mortgage && !deposit && !rent) return null;
     if (!/저장|등록|기록|입력|추가|넣어|해/.test(t) && !(/시세|주담대|보증금/.test(t) && /\d/.test(t))) return null;
     var before = snapNow();
@@ -1568,9 +1584,187 @@
     return { kind: 'plus', op: 'answer', icon: '🏠', title: '🏠 연말정산 주택 공제 판별', lines: lines.concat(sums, ['세대주·무주택 여부는 “세대주야 무주택이야”라고 말하면 기억해요. 실제 공제는 홈택스 자료로 최종 확인해 주세요.']) };
   }
 
+  /* ============================================================
+   * 3-b) 🧑‍🏫 자비스 감자 — 포켓집사 앱 사용법 Q&A (0원 · 공통 preNormalize 위에서 동작)
+   *   · 앱의 모든 기능을 반말·존댓말·오타·줄임말·"왜 안 돼?"·"어디 있어?" 질문 그대로 이해한다
+   *   · 답마다 1탭 이동 버튼(choices)을 함께 준다
+   * ============================================================ */
+  var USAGE_HELP_TOPICS = [
+    { key: 'ios_notif', re: /알림\s*자동\s*기입|(아이폰|안드로이드|결제\s*알림|문자|카톡).*(알림|기입|감지|안\s*돼|안돼|왜|어떻게|어디|켜|꺼|복사|붙여넣|돼)/, title: '🍎 알림 자동 기입 사용법', lines: [
+      '아이폰은 보안상 결제 알림 자동 감지가 안 돼요. 결제 문자·카톡을 복사해 [🔔 알림 자동 기입]에 붙여넣으면 0원으로 바로 자동 입력돼요! (안드로이드는 누락된 문자만 붙여넣으면 돼요)',
+      '경로: 가계부 상단 🔔 알림 자동 기입 → 문자·카톡 붙여넣기 → 확인 후 저장',
+      '아이폰 알림 자동 기입이 필요하면 iOS 단축어(자동화)로 결제 문자를 복사해 두는 방법도 안내해 드릴게요.'
+    ], choices: [{ label: '🔔 알림 자동 기입 열기', key: 'notif-open', primary: true }, { label: '📒 가계부로', key: 'tab:ledger' }] },
+    { key: 'pay_hide', re: /페이\s*관리|페이\s*머니|충전\s*페이.*(숨|끄|꺼|켜|복구|없애)|페이.*(숨기|숨김|없애|복구|해제)/, title: '💳 페이 관리 숨기기·복구', lines: [
+      '☰ 전체 메뉴 맨 위의 [💳 페이 관리 끄기]를 누르면 가계부의 충전 페이·선불카드 창이 통째로 숨겨져요.',
+      '다시 보이려면 ☰ 전체 메뉴 → [💳 페이 관리 켜기], 또는 저에게 “페이 관리 켜 줘”라고 말해 주세요.'
+    ], choices: [{ label: '💳 페이 관리 끄기', key: 'pay-off', primary: true }, { label: '☰ 전체 메뉴 열기', key: 'allmenu' }] },
+    { key: 'card_order', re: /(카드|섹션|항목|페이).*(순서|정렬|이동)|^순서\s*(바꾸|변경|이동)|순서.*(바꾸|변경|이동|정리)|맨\s*위로|맨\s*아래로|한\s*칸\s*위/, title: '↕️ 카드 순서 바꾸기', lines: [
+      '카드·섹션·상단 탭을 0.45초 길게 누르면 [⬆️ 맨 위로 · 🔼 한 칸 위로 · 🔽 한 칸 아래로 · ⬇️ 맨 아래로] 팝업이 떠요. 원하는 위치를 1탭 하면 돼요!',
+      '또는 가계부 상단 [↕️ 순서] 버튼으로 위·아래로 옮길 수도 있어요. 저장한 순서는 그대로 유지돼요.',
+      '기본 순서는 [목표 요약 카드 → 월간 달력 → 나머지]이고, [기본순서] 버튼으로 언제든 되돌릴 수 있어요.'
+    ], choices: [{ label: '↕️ 순서 편집 켜기', key: 'order-mode', primary: true }, { label: '📒 가계부로', key: 'tab:ledger' }] },
+    { key: 'widget', re: /위젯.*(지우|삭제|없애|빼|어떻|어디|추가|설치|크기|바꾸)|홈\s*화면.*위젯/, title: '🏠 홈 화면 위젯 사용법', lines: [
+      '홈 화면 빈 곳을 길게 누르기 → 위젯 → 포켓집사 → 1×1 감자 · 2×1 · 4×1 위젯을 고르면 돼요.',
+      '지우기: 홈 화면에서 위젯을 길게 누른 뒤 [제거]를 누르면 돼요.',
+      '위젯을 누르면 오늘 가능 금액·임박 재료가 바로 보여요.'
+    ], choices: [{ label: '🐱 감자 탭으로', key: 'tab:gamja' }] },
+    { key: 'report_share', re: /성적표/, title: '📸 살림 성적표 공유', lines: [
+      '☰ 전체 메뉴 또는 가계부 상단의 [📸 성적표 공유]를 누르면 이번 달 살림 성적표 이미지(1080×1350)를 만들어요.',
+      '이미지를 저장하거나 카카오톡·문자로 바로 공유할 수 있어요. 감자 집사가 이번 달 한 줄 평가도 넣어 줘요.'
+    ], choices: [{ label: '📸 성적표 만들기', key: 'report-open', primary: true }] },
+    { key: 'ai_credit', re: /AI\s*크레딧|정밀\s*분석.*(크레딧|한도|무료|유료|몇|얼마|제한)|AI\s*몇\s*(장|번)|무료\s*체험|전용판|스토어판|정밀\s*분석\s*(제한|무료|얼마나|몇)/, title: '✨ AI 정밀 분석 · 크레딧 안내', lines: [
+      '스토어판은 매일 무료 체험이 있고, 광고를 보면 AI 크레딧을 충전할 수 있어요.',
+      '전용판(원준·은희 방)은 AI 정밀 분석이 무제한이고 광고가 없어요. 0원 무료 OCR은 어느 판에서나 무제한이에요.'
+    ], choices: [{ label: '📷 사진·영수증 열기', key: 'ai-open', primary: true }] },
+    { key: 'receipt', re: /영수증|사진.*(올리|찍|업로드|인식)|무료\s*OCR|AI\s*정밀|정밀\s*분석|OCR/, title: '🧾 영수증 사진으로 자동 입력', lines: [
+      '가계부 상단 [영수증] 버튼을 누르거나 감자에게 “영수증 사진 올릴게요”라고 말해요. 사진·캡처를 고르고 [✨ 바로 읽기]를 누르면 돼요.',
+      '0원 무료 OCR이 먼저 읽고, 실물 종이 영수증처럼 잘 안 읽히면 [✨ AI 정밀 분석]으로 이어서 읽어요.',
+      '과일·야채·반찬 같은 포괄 품목은 미리보기 카드에서 1탭(사과·귤·딸기…)으로 구체화할 수 있어요.'
+    ], choices: [{ label: '📷 사진·영수증 열기', key: 'ai-open', primary: true }, { label: '📒 가계부로', key: 'tab:ledger' }] },
+    { key: 'share', re: /공용방\s*공유|공용방|공유방|가족\s*공유|같이\s*쓰|공유\s*설정|초대|초대\s*코드/, title: '👨‍👩‍👧 공용방 · 가족 공유', lines: [
+      '☰ 전체 메뉴 → [공용방·가족 공유]에서 공유 코드를 만들거나, 상대의 초대 코드를 넣으면 같은 가계부·냉장고를 함께 써요.',
+      '은희님(@eunhi7)처럼 가족이 이미 연결돼 있으면 한 번만 연결하면 계속 같은 방으로 동기화돼요.',
+      '가족에게 앱 빈 틀을 보내고 싶으면 “미니앱 누구한테 전달해 줘”라고 말해 주세요.'
+    ], choices: [{ label: '🔗 공유 설정 열기', key: 'share-open', primary: true }] },
+    { key: 'backup', re: /백업|내보내기|엑셀|CSV|csv|파일로\s*저장|데이터\s*옮기|폰\s*바꿨|복구.*(백업|폰|파일|데이터)|백업.*복구/, title: '💾 백업 · 복구 · 내보내기', lines: [
+      '☰ 전체 메뉴 → [백업·내보내기]에서 기기 백업 파일(JSON)을 저장하거나 엑셀(CSV)로 내보낼 수 있어요.',
+      '새 폰으로 옮길 때: 이전 폰에서 백업 파일 저장 → 새 폰에서 [백업 복구]로 불러오기 하면 돼요.',
+      '실수로 지운 기록은 ☰ 전체 메뉴 → 🧺 안심 휴지통(7일 보관)에서 복구할 수 있어요.'
+    ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
+    { key: 'bigfont', re: /큰\s*글씨|글씨.*(크|키워|작게)|글자.*(크|키워)|돋보기/, title: '👓 큰 글씨 모드', lines: [
+      '☰ 전체 메뉴 맨 위 [👓 큰 글씨로 보기]를 누르면 글씨가 커져요. 다시 누르면 원래대로 돌아와요.',
+      '저에게 “큰 글씨 켜 줘” / “큰 글씨 꺼 줘”라고 말해도 돼요.'
+    ], choices: [{ label: '👓 큰 글씨 켜기', key: 'bigfont-on', primary: true }] },
+    { key: 'fridge', re: /냉장고|유통기한|소비기한|임박|재료.*(넣|등록|추가|관리)|먹은\s*거|버린\s*거|낭비/, title: '🧊 냉장고 · 유통기한 관리', lines: [
+      '🧊 냉장·식재료 탭에서 재료를 추가하거나, 사진(장보기 캡처·영수증)으로 한 번에 넣을 수 있어요.',
+      '유통기한이 임박한 재료는 첫 화면 [🐱 오늘 딱 1줄]과 냉장고 탭에서 알려 줘요. 먹거나 버리면 수량이 차감돼요.',
+      '저에게 “우유 냉장고에 넣어, 1월 3일까지”처럼 말해도 바로 등록돼요.'
+    ], choices: [{ label: '🧊 냉장고로 이동', key: 'tab:fridge', primary: true }] },
+    { key: 'pantry', re: /팬트리|창고|상온\s*보관|라면.*재고|생활용품.*관리/, title: '📦 팬트리(창고) 관리', lines: [
+      '🧊 냉장·식재료 탭 안의 📦 팬트리에서 라면·쌀·휴지 같은 상온 재고를 관리해요.',
+      '영수증을 찍으면 팬트리 품목도 자동으로 들어가요. 떨어지면 알려 드려요.'
+    ], choices: [{ label: '📦 팬트리로 이동', key: 'tab:fridge', primary: true }] },
+    { key: 'med', re: /약\s*영양제|영양제|약\s*챙기|약\s*먹|복용|처방|비타민|유산균|엽산/, title: '💊 약 · 영양제 챙기기', lines: [
+      '💊 약·영양제 탭에서 약 사진·이름으로 등록하고, 복용 시간(아침·점심·저녁·식후 등)을 정하면 알려 줘요.',
+      '첫 화면 [🐱 오늘 딱 1줄]의 [💊 다 먹었어요] 버튼이나 저에게 “비타민 먹었어”라고 말하면 체크돼요.'
+    ], choices: [{ label: '💊 약 영양제로', key: 'tab:med', primary: true }] },
+    { key: 'fixed', re: /고정비|필수\s*고정비|고정\s*지출.*(설정|넣|관리|수정)|월세.*고정|관리비.*고정/, title: '📌 필수 고정비 설정', lines: [
+      '가계부 상단 [필수 고정비 · 설정 ▸]을 누르면 월세·통신비·보험료 같은 고정비를 넣을 수 있어요.',
+      '고정비는 월 목표에서 자동으로 먼저 빠지고, 남은 금액이 변동 예산이 돼요.',
+      '고정비 항목은 해마다 반복되고, 결제일이 다가오면 알려 드려요.'
+    ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
+    { key: 'budget', re: /소비\s*목표|월\s*목표|목표\s*설정|예산\s*설정|월\s*예산|목표\s*금액|예산.*(정하|바꾸|수정|설정)/, title: '🎯 월 소비 목표 설정', lines: [
+      '가계부 상단 [🎯 목표] 금액을 눌러 이번 달 월 소비 목표를 정하면 돼요.',
+      '목표에서 필수 고정비를 빼고 변동 예산을 자동 계산해 [12월 남은 변동 금액]을 첫 화면 맨 위에 보여 줘요.',
+      '저에게 “우리집 월 소비 목표 250만원으로 해 줘”라고 말해도 돼요.'
+    ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
+    { key: 'ledger_list', re: /지출\s*내역|거래\s*내역|날짜별\s*내역|내역\s*(검색|찾기|보는|숨|안\s*보|왜)/, title: '📒 지출 내역 보는 법', lines: [
+      '가계부의 날짜별 지출 내역은 기본엔 접혀 있어요. 검색창에 가게명·금액·#태그를 넣거나 필터를 고르면 바로 아래에 결과가 보여요.',
+      '날짜별로 보려면 📅 월간 달력에서 날짜를 누르면 그날 내역이 펼쳐져요.',
+      '검색 결과는 5건씩 접히지 않고 전체가 한 번에 보여요.'
+    ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
+    { key: 'search', re: /검색|찾기|통합\s*검색|가게명/, title: '🔎 통합 검색', lines: [
+      '☰ 전체 메뉴 맨 위 통합 검색창에 “우유”, “보험”, “치킨”처럼 넣으면 모든 탭에서 찾아 줘요.',
+      '가계부 검색창에서는 가게명·금액·#태그로 지출을 찾을 수 있어요.'
+    ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
+    { key: 'calendar', re: /달력|캘린더|날짜.*(내역|지출|확인|누르|보고)/, title: '📅 월간 달력 사용법', lines: [
+      '가계부의 📅 월간 달력에서 날짜를 누르면 그날 쓴 금액과 내역이 펼쳐져요.',
+      '날짜 칸 색은 지출이 많을수록 진해져요. 예정된 고정비·카드 결제일도 표시돼요.'
+    ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
+    { key: 'card_target', re: /카드\s*실적|실적.*(관리|설정|보기|어디|어떻게|달성)|전월\s*실적/, title: '💳 카드 월 실적 관리', lines: [
+      '가계부 상단 [💳 카드 월 실적] 카드에서 카드를 추가하고 이번 달 목표 실적을 정하면 돼요.',
+      '그 카드로 쓴 지출과 결제 알림이 자동으로 합산돼요. “롯데카드 실적 40만원”처럼 말해도 등록돼요.'
+    ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
+    { key: 'home', re: /관리비|전기세|전기요금|수도세|가스비|집\s*탭|부동산\s*순자산|내\s*집\s*지분|주담대.*시세/, title: '🏠 집 · 관리비 · 부동산 순자산', lines: [
+      '🏠 집 탭에서 관리비·전기세 월별 비교와 부동산 순자산(시세 − 주담대 − 세입자 보증금)을 볼 수 있어요.',
+      '[✏️ 수정]을 눌러 시세·주담대·보증금을 넣으면 순수 내 집 지분이 자동 계산돼요.',
+      '“우리집 자가 시세 6억, 주담대 2억”처럼 말해도 저장돼요.'
+    ], choices: [{ label: '🏠 집으로 이동', key: 'tab:home', primary: true }] },
+    { key: 'asset', re: /순자산|자산\s*(관리|탭|현황|어디|어떻)|주식|코인|ISA|연금|투자\s*현황/, title: '📈 자산 · 주식 · 코인 관리', lines: [
+      '📈 자산 탭에서 통장·예금·ISA·주식·코인·연금을 한눈에 정리해요.',
+      '코인은 USDT/$ 평단을 넣으면 환율로 원화 평단이 자동 계산돼요. “비트코인 0.01개 샀어”처럼 말해도 등록돼요.',
+      '해외주식 배당을 말하면 RIA 입고분은 일반계좌 예수금으로 자동 분리 적립해요.'
+    ], choices: [{ label: '📈 자산으로 이동', key: 'tab:asset', primary: true }] },
+    { key: 'tax', re: /연말정산|간소화|세액공제|13월의\s*월급|환급/, title: '🧾 연말정산 준비', lines: [
+      '🧾 연말정산 탭에서 1월 15일 간소화 자료 오픈 알림과 절세 항목을 챙겨요.',
+      '월세·전세대출·주담대·청약·연금저축 같은 공제 가능 항목을 판별해요. “월세 세액공제 되나?”처럼 물어보세요.'
+    ], choices: [{ label: '🧾 연말정산으로', key: 'tab:tax', primary: true }] },
+    { key: 'ins', re: /보험\s*(탭|관리|등록|추가|만기|납부|정리|어디|어떻)|보험.*(관리|등록|추가|만기|납부|정리)|보험료\s*납부일/, title: '🛡️ 보험 관리', lines: [
+      '🛡️ 보험 탭에서 가족·반려동물 보험을 등록하고 납부일·만기일을 챙겨요.',
+      '영수증·증권 사진을 올리거나 “삼성 보험료 12만원 매달 25일”처럼 말해도 등록돼요.'
+    ], choices: [{ label: '🛡️ 보험으로', key: 'tab:ins', primary: true }] },
+    { key: 'car', re: /차량|자동차|주유|주차|정비|엔진오일|차\s*관리/, title: '🚗 차량 관리', lines: [
+      '🚗 차량 탭에서 주유·정비·보험·검사·주차 기록을 관리해요.',
+      '“엔진오일 12월 20일 교체 5만원, 다음 3월”처럼 말하면 주기 알림까지 자동으로 잡아 줘요.'
+    ], choices: [{ label: '🚗 차량으로', key: 'tab:car', primary: true }] },
+    { key: 'events', re: /경조사|모임\s*회비|회비|축의금|조의금|경조사비/, title: '🎁 경조사 · 모임회비 관리', lines: [
+      '🎁 경조사·모임 탭에서 보낸/받은 경조사와 모임 회비 통장을 관리해요.',
+      '새 통장을 만들고 “축의금 10만원 보냈어”처럼 말하면 자동으로 기록돼요.'
+    ], choices: [{ label: '🎁 경조사로', key: 'tab:events', primary: true }] },
+    { key: 'subs', re: /구독|멤버십|정기\s*결제|넷플릭스|유튜브\s*프리미엄|해지\s*메모/, title: '🔁 구독 · 멤버십 관리', lines: [
+      '🔁 구독·멤버십·통신비·대출이자 카드에서 고정 구독과 해지·갱신일을 관리해요.',
+      '해지 메모를 적어 두면 갱신일 전에 알려 드려요.'
+    ], choices: [{ label: '🔁 구독 화면으로', key: 'tab:ledger', primary: true }] },
+    { key: 'lock', re: /앱\s*잠금|앱잠금|잠금\s*화면|비밀번호\s*잠금|핀\s*잠금|PIN|잠그|잠겨/, title: '🔐 앱 잠금 설정', lines: [
+      '☰ 전체 메뉴 → [🔐 앱 잠금]에서 PIN을 정하면 앱을 열 때마다 잠금 화면이 떠요.',
+      '잠금을 켜 두면 다른 사람이 폰을 봐도 가계부·냉장고·자산을 바로 볼 수 없어요.'
+    ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
+    { key: 'trash', re: /휴지통|삭제\s*한\s*거|삭제\s*복구|되돌리|실행\s*취소|방금\s*거\s*취소|지운\s*거\s*복구/, title: '🧺 안심 휴지통 · 되돌리기', lines: [
+      '☰ 전체 메뉴 아래 [🧺 안심 휴지통]에 최근 7일간 삭제한 기록이 보관돼요. [가장 최근 거 복구]로 되살릴 수 있어요.',
+      '방금 실행한 일은 말풍선의 [↩️ 취소] 버튼, 또는 “방금 거 취소해 줘”로 되돌릴 수 있어요.'
+    ], choices: [{ label: '↩️ 방금 거 되돌리기', key: 'undo-now', primary: true }, { label: '☰ 전체 메뉴 열기', key: 'allmenu' }] },
+    { key: 'quickbar', re: /퀵\s*바|퀵바|상단바\s*감자|알림창.*감자|알림창만\s*내려/, title: '⚡ 상단바 1탭 감자(퀵 바)', lines: [
+      '🐱 감자 탭의 [상단바에 감자 꽂기 · 1탭 켜기]를 누르면 알림창만 내려도 감자에게 바로 말할 수 있어요.',
+      '끄고 싶으면 같은 버튼을 다시 누르거나 “퀵 바 꺼 줘”라고 말해 주세요.'
+    ], choices: [{ label: '🐱 감자 탭으로', key: 'tab:gamja', primary: true }] },
+    { key: 'voice', re: /말로\s*기록|음성\s*입력|마이크|말하기\s*버튼|말해서\s*기록|음성으로/, title: '🎤 말로 기록하기', lines: [
+      '🐱 감자 탭의 [말하기] 버튼을 누르고 “스타벅스 4,500원 롯데카드, 우유 냉장고 넣어 줘”처럼 말하면 한 번에 기록돼요.',
+      '마이크 권한은 버튼을 직접 누를 때만 켜져요. 권한이 없으면 직접 쓰기·사진으로 쓸 수 있어요.'
+    ], choices: [{ label: '🐱 감자 탭으로', key: 'tab:gamja', primary: true }] },
+    { key: 'reminder', re: /리마인더|리마인드|알림\s*설정|매일\s*알려|주기\s*알림|알림\s*맞추/, title: '⏰ 알림 · 리마인더 설정', lines: [
+      '저에게 “매일 아침 8시에 카드값 알려줘”, “3일 뒤 병원 예약 알려줘”처럼 말하면 자동 알림으로 등록해요.',
+      '알림 목록은 ☰ 전체 메뉴에서 보고 끄거나 지울 수 있어요.'
+    ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
+    { key: 'tabs', re: /탭\s*숨기|탭\s*보이|숨긴\s*탭|탭.*보이게|안\s*쓰는\s*탭|탭\s*정리|메뉴\s*숨기|탭\s*추가|탭.*어디|전체\s*메뉴/, title: '☰ 탭 정리 · 전체 메뉴', lines: [
+      '☰ 전체 메뉴에서 숨긴 탭을 다시 켜거나 안 쓰는 탭을 숨길 수 있어요. 탭을 길게 눌러 좌우 순서도 바꿔요.',
+      '전체 메뉴 맨 위 [🔎 통합 검색]으로 모든 탭을 한 번에 찾을 수 있어요.'
+    ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
+  ];
+  function usageHelpIntent(t) {
+    if (!t) return null;
+    var s = String(t);
+    // 세액공제·주택공제 계산 질문은 사용법 안내가 아니라 기존 세법 계산 엔진이 답한다
+    if (/(세액\s*공제|공제\s*(?:되|가능|돼|얼마)|원리금|청약\s*저축|주택\s*공제|월세\s*세액)/.test(s) && !/(어디|어떻게|사용법|방법)/.test(s)) return null;
+    // 실제 조회·계산 질문(냉장고에 뭐 상하는지, ISA·연금저축 특징/세금)은 사용법 안내가 아니라 기존 엔진이 답한다
+    if (/(곧\s*상하|상하는\s*거|임박한\s*거|뭐야\s*\?|남았|며칠\s*남)/.test(s) && !/(어떻게|설정|등록|관리|방법|사용법)/.test(s)) return null;
+    if (/(특징|세금|과세|수익률|이자율|혜택|한도)/.test(s) && !/(어디|등록|추가|관리|사용법|방법|화면|어떻게\s*(등록|추가|관리|써))/.test(s)) return null;
+    var low = s.replace(/\s+/g, ' ');
+    var strongCue = /(어떻게|어떡|어케|어디|뭐|뭔|무슨|왜|가능|되나|되요|돼\s*\?|돼요|할까|려면|[가-힣]+는\s*법|하는법|사용법|방법|설명|알려|볼\s*수|있어|있나|어느|위해|해제|찾기|검색|보기|보고\s*싶|확인|언제|몇\s*번|차이|제한(?:돼|되어|이|적|은|을|\\s|\\?|$)|받아|화면|버튼|궁금|뭐야|뭔가요|있나요|되나요|할\s*수\s*있|어떤\s*거|봐\s*\?|봐$|없애|지워|지우|바꾸|바꿔|공유|초대|켜\s*\?|꺼\s*\?|켜요|꺼요|찍기|찍어|올리기|만들기|넣기|내보내기|돼\s*\?|할\s*까|안\s*보여|안\s*보이|숨었)/;
+    var weakCue = /(설정|관리|등록|충전|기록|알림|비교|복구|정리|숨기기|숨기는|보이게|켜는|끄는|뽑는|옮기기|수정|탭|켜기|끄기|맞추는|쓰는\s*법|저장|메모|권한|통장|순서|정렬|이동|추가)/;
+    if (!strongCue.test(s) && !weakCue.test(s)) return null;
+    var qWord = /(어떻게|어디|뭐|뭔|무슨|왜|방법|사용법|하는\s*법|하는법|알려|있어|있나|할까|궁금|언제|몇|어느|차이|제한(?:돼|되어|이|적|은|을|\\s|\\?|$))/;
+    if (/(줘|주세요)\s*$/.test(s) && (!qWord.test(s) || /(되돌려|돌려|취소해|복구해|지워|바꿔|켜|꺼)\s*(줘|주세요)\s*$/.test(s) && !/(어떻게|어디|방법|사용법)/.test(s))) return null;
+    if (/(해|해요)\s*$/.test(s) && !qWord.test(s)) return null;
+    if (/(오프|온|끄기|켜기|저장)\s*$/.test(s) && !qWord.test(s)) return null;
+    // 실제 조회 질문은 사용법 안내 대신 기존 엔진이 답한다
+    if (/(잔액|뭐니|머니|얼마|남았)/.test(s) && /(페이|충전\s*페이)/.test(s) && !/(숨|꺼|끄|켜|복구|해제|없애|어떻게|어디|방법|사용법|왜|안\s*보)/.test(s)) return null;
+    if (/(알려|확인해|어디서\s*봐|얼마|몇)/.test(s) && /(실적)/.test(s) && !/(설정|관리|방법|사용법|어떻게|등록|어떤)/.test(s)) return null;
+    if (/(지난\s*거|임박한\s*재료|낭비|버린|먹은|뭐\s*있|알려줘|확인해\s*줘)/.test(s) && /(냉장고|유통기한|소비기한|재료|낭비|버린)/.test(s) && !/(어떻게|설정|등록|관리|방법|사용법|쓰는)/.test(s)) return null;
+    if (/(언제|다음\s*정비|만기)/.test(s) && /(보험|정비|차량|자동차)/.test(s) && !/(어디|어떻|방법|관리|등록|사용법)/.test(s)) return null;
+    if (/(얼마|얼마나|뭐\s*있)/.test(s) && /(주식|코인|자산)/.test(s) && !/(등록|추가|관리|어떻|어디|사용법|방법|설정)/.test(s)) return null;
+    if (/\d[\d,]*\s*원/.test(s) && !/(어떻|어디|뭐|무슨|왜|사용법|방법|하는\s*법)/.test(s)) return null;
+    for (var i = 0; i < USAGE_HELP_TOPICS.length; i++) {
+      var tp = USAGE_HELP_TOPICS[i];
+      if (tp.re.test(low)) return { kind: 'plus', op: 'app-help', topic: tp.key, text: s };
+    }
+    return null;
+  }
+
   function preInterpret(t, opts) {
     if (!t || (opts && opts._plusPre)) return null;
     var x;
+    if ((x = usageHelpIntent(t))) return x;
     if ((x = reminderIntent(t))) return x;
     if ((x = coinUsdIntent(t))) return x;
     if ((x = houseFlagIntent(t))) return x;
@@ -1726,8 +1920,8 @@
     if (card) { tx.note = ((tx.note ? tx.note + ' · ' : '') + card.name + ' 결제'); if (card.owner && people().indexOf(card.owner) >= 0) tx.who = card.owner; }
     else if (/([가-힣A-Za-z]{1,8})\s*카드/.test(mt)) tx.note = ((tx.note ? tx.note + ' · ' : '') + mt + ' 결제');
     else if (/([가-힣A-Za-z]{1,8})\s*페이/.test(mt)) tx.note = ((tx.note ? tx.note + ' · ' : '') + mt);
-    var whoM = /(은희|은히|원준|아내|와이프)/.exec(mt);
-    if (whoM) { var pn = people().filter(function (n) { return mt.indexOf(n) >= 0; })[0]; if (pn) tx.who = pn; }
+    var pn = people().filter(function (n) { return mt.indexOf(n) >= 0; })[0];
+    if (pn) tx.who = pn;
     saveTxObj(tx); finishUndo(before, '결제수단 변경', { byGamja: true, kind: 'edit' }); reloadApp();
     var out = ans('✏️ ‘' + (tx.title || '지출') + '’ 결제수단을 바꿨어요', ['결제: ' + newMethod + (tx.who ? ' · ' + tx.who : '') + (tx.note ? ' · ' + tx.note : '')], { undo: true });
     out.message = '✏️ ‘' + tx.title + '’ → ' + newMethod; return out;
@@ -1811,6 +2005,30 @@
     var stks = intent.name ? findStock(intent.name) : [];
     var s = stks.length ? stks[0].obj : null;
     var bs0 = loadBrokers(); var tdiv = String(intent.text || '');
+    // 🏦 RIA(국내시장복귀계좌)에 입고된 해외주식 배당은 일반계좌(위탁·종합)에 자동 분리 적립 (2026-12-29)
+    var _riaBroker = bs0.filter(function (x) { return /RIA/i.test(String(x.name || '') + ' ' + String(x.type || '')); })[0] || null;
+    var _isRia = /RIA/i.test(tdiv) || !!_riaBroker && (_riaBroker === bs0.filter(function (x) { var tn = normKey(x.name); return tn.length >= 2 && normKey(tdiv).indexOf(tn) >= 0; })[0]);
+    var _isForeignStock = !!(s && (String(s.currency || '').toUpperCase() === 'USD' || /[A-Za-z]/.test(String(s.symbol || '')) || /해외|미국|US|USD|나스닥|S&P|애플|테슬라|엔비디아/i.test(String(s.name || '') + ' ' + String(s.market || '') + ' ' + String(s.exchange || ''))));
+    if (_isRia && _isForeignStock) {
+      var before0 = snapNow();
+      var gen = bs0.filter(function (x) { return !/RIA|ISA|연금|IRP|퇴직/i.test(String(x.name || '') + ' ' + String(x.type || '')); })[0];
+      var genCreated = false;
+      if (!gen) {
+        gen = { id: 'b' + Date.now().toString(36) + 'ria', name: '일반계좌 예수금', type: '위탁', deposit: 0 };
+        bs0.push(gen); genCreated = true;
+      }
+      var riaTax = Math.round(amount * 0.154); var riaNet = amount - riaTax;
+      var gBefore = Number(gen.deposit) || 0; gen.deposit = gBefore + riaNet;
+      saveBrokers(bs0.map(function (x) { return x.id === gen.id ? gen : x; }));
+      var divLog0 = gj('pjs_div_log_v1', []); divLog0.push({ at: todayIso(), name: s ? s.name : (intent.name || '배당'), gross: amount, net: riaNet, tax: riaTax, broker: gen.name, taxFree: false, riaSplit: true }); sj('pjs_div_log_v1', divLog0.slice(-200));
+      finishUndo(before0, 'RIA 배당 일반계좌 분리 적립', { byGamja: true, kind: 'save' }); reloadApp();
+      var rLines = [
+        'RIA(1년 의무보유) 입고 해외주식 배당 → 세후 15.4% ' + won(riaTax) + ' 차감 후 실수령 ' + won(riaNet) + '을 일반계좌 예수금으로 자동 적립했어요.',
+        '‘' + gen.name + '’ 예수금 ' + won(gBefore) + ' → ' + won(gen.deposit) + (genCreated ? ' (일반계좌가 없어 자동 생성)' : ''),
+        'RIA 계좌 예수금에는 넣지 않았어요 — 입고 해외주식 배당은 일반계좌 귀속 규칙을 적용했어요.'
+      ];
+      return ans('📈 RIA 해외주식 배당 ' + won(amount) + ' → 일반계좌 분리 적립 (세후 ' + won(riaNet) + ')', rLines, { undo: true, focus: { tab: 'asset' } });
+    }
     var bmatch = bs0.filter(function (x) { var tn = normKey(x.name), tt = normKey(x.type); return (tn.length >= 2 && normKey(tdiv).indexOf(tn) >= 0) || ['연금저축','irp','isa'].some(function (k) { return normKey(tdiv).indexOf(k) >= 0 && (tn.indexOf(k) >= 0 || tt.indexOf(k) >= 0); }); })[0];
     if (!bmatch) bmatch = brokerFor(s);
     var b = bmatch; var bs = bs0;
@@ -2012,6 +2230,12 @@
   }
   function plusExecute(intent) {
     var op = intent.op;
+    if (op === 'app-help') {
+      var tp = null;
+      for (var hi = 0; hi < USAGE_HELP_TOPICS.length; hi++) if (USAGE_HELP_TOPICS[hi].key === intent.topic) { tp = USAGE_HELP_TOPICS[hi]; break; }
+      if (!tp) return ans('🐱 포켓집사 사용법', ['무엇이 궁금하세요? “영수증 어떻게 찍어?”, “페이 관리 어떻게 숨겨?”, “성적표 공유 어디 있어?”처럼 물어보세요.']);
+      return ans(tp.title, tp.lines, { choices: tp.choices || [], icon: '🧑‍🏫' });
+    }
     if (op === 'loan') return execLoan(intent);
     if (op === 'guard') { return ans(intent.title, intent.lines, { choices: intent.choices }); }
     if (op === 'answer') { return ans(intent.title, intent.lines, { choices: intent.choices, icon: intent.icon || '🐱' }); }
@@ -2416,8 +2640,10 @@
   }
   function applyPayVisibility() {
     var off = g('pay_manage_off_v1', '0') === '1';
-    var list = document.getElementById('payWalletList'); var card = list ? list.closest('.card') : null;
+    var list = document.getElementById('payWalletList'); var card = (list ? list.closest('.card') : null) || document.getElementById('payWalletCard');
     if (card) card.style.display = off ? 'none' : '';
+    // 페이 머니 관련 요약·추가 버튼도 함께 숨김 (창 자체 숨김)
+    var el = document.getElementById('addPayWalletBtn'); if (el) el.style.display = off ? 'none' : '';
     var btn = document.getElementById('pjsPayToggleBtn'); if (btn) btn.textContent = off ? '💳 페이 관리 켜기' : '💳 페이 관리 끄기';
   }
   function renderGreeting() {
@@ -2557,16 +2783,37 @@
     }
     var pct = varBudget > 0 ? Math.min(100, Math.max(0, Math.round(spent / varBudget * 100))) : 0;
     gl.className = remain < 0 ? 'over' : '';
-    gl.innerHTML = '<span class="pjs-gl-k">🎯 목표</span><span class="pjs-gl-v">' + fmt(totalGoal) + '원</span>'
-      + '<span class="pjs-gl-k">지출</span><span class="pjs-gl-v">' + fmt(spent) + '원</span>'
-      + '<span class="pjs-gl-k">남은 변동 금액</span><span class="pjs-gl-v pjs-gl-rem">' + (remain < 0 ? '-' : '') + fmt(Math.abs(remain)) + '원</span>'
-      + '<div class="pjs-gl-gauge"><i style="width:' + pct + '%;background:' + (remain < 0 ? '#DC2626' : (pct >= 80 ? '#D97706' : '#2E9E7A')) + ';"></i></div>'
-      + '<span style="flex:1 1 100%;font-size:10.5px;color:#6B7F77;font-weight:600;">변동예산 ' + fmt(varBudget) + '원 · 사용 ' + fmt(spent) + '원 (' + pct + '%)' + (totalGoal > varBudget ? ' · 고정지출 ' + fmt(Math.max(0, totalGoal - varBudget)) + '원 별도' : '') + '</span>';
+    // 🧹 중복 요약 제거: 목표 요약(pjsGoalLine)이 보이면 기존 큰 금액 영역·옛 게이지는 숨긴다 (단일 요약)
+    try {
+      var hmr = document.getElementById('heroMainRow'); var hbb = document.getElementById('heroBudgetBox');
+      var showDuo = !(totalGoal > 0);
+      if (hmr) hmr.style.display = showDuo ? '' : 'none';
+      if (hbb && varBudget > 0) hbb.style.display = showDuo ? '' : 'none';
+    } catch (eGoalDup) {}
+    var monthM = /(\d{1,2})\s*월/.exec((document.getElementById('monthLabel') || {}).textContent || '');
+    var monthTxt = monthM ? monthM[1] + '월' : '이번 달';
+    var fixedPart = Math.max(0, totalGoal - varBudget);
+    var over = remain < 0;
+    gl.className = over ? 'over' : '';
+    gl.innerHTML =
+      '<div class="pjs-sum-top"><span class="pjs-sum-lbl">' + monthTxt + ' 남은 변동 금액</span>'
+      + '<strong class="pjs-sum-val">' + (over ? '-' : '') + fmt(Math.abs(remain)) + '원</strong></div>'
+      + '<div class="pjs-gl-gauge"><i style="width:' + pct + '%;background:' + (over ? '#DC2626' : (pct >= 80 ? '#D97706' : '#2E9E7A')) + ';"></i></div>'
+      + '<div class="pjs-sum-sub">목표 <b>' + fmt(totalGoal) + '원</b> (고정 ' + fmt(fixedPart) + ' · 변동 ' + fmt(spent) + '/' + fmt(varBudget) + ' · ' + pct + '%)</div>';
   }
   function enhanceTxList() {
     var g = document.getElementById('txGroups'); if (!g) return;
-    var items = Array.prototype.slice.call(g.querySelectorAll('.tx-item'));
     var oldBtn = document.getElementById('pjsTxToggleBtn');
+    // 🧹 기본 상태(목록 숨김)·검색 결과에서는 접기·펼치기 버튼을 두지 않는다
+    if (g.hidden || g.style.display === 'none') { if (oldBtn) oldBtn.style.display = 'none'; return; }
+    var items = Array.prototype.slice.call(g.querySelectorAll('.tx-item'));
+    var searching = !!(document.getElementById('ledgerSearchSummary') && !document.getElementById('ledgerSearchSummary').hidden);
+    if (searching) {
+      if (oldBtn) oldBtn.style.display = 'none';
+      Array.prototype.forEach.call(g.querySelectorAll('.tx-item'), function (it) { it.style.display = ''; });
+      Array.prototype.forEach.call(g.querySelectorAll('.tx-date-card'), function (card) { card.style.display = ''; });
+      return;
+    }
     if (items.length <= 5) { if (oldBtn) oldBtn.style.display = 'none'; return; }
     var expanded = sessionStorage.getItem('pjsTxExpanded') === '1';
     var shown = 0;
@@ -2612,6 +2859,7 @@
     _uiRaf = requestAnimationFrame(function () {
       _uiRaf = null;
       try { renderGoalLine(); } catch (e1) {}
+      try { applyPayVisibility(); } catch (ePayV) {}
       try { enhanceTxList(); } catch (e2) {}
       try { enhanceCalDetail(); } catch (e3) {}
       try { applySeasonBadge(); } catch (e4) {}
@@ -2691,6 +2939,8 @@
     loadTrash: loadTrash,
     preInterpret: preInterpret,
     plusExecute: plusExecute,
+    usageHelpIntent: usageHelpIntent,
+    USAGE_HELP_TOPICS: USAGE_HELP_TOPICS,
     parseWonLoose: parseWonLoose,
     parseKoNum: parseKoNum,
     applyBigFont: applyBigFont,

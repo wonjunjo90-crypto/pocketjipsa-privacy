@@ -699,12 +699,13 @@
             '<span class="vi-bar-status" id="viBarStatus">🔴 듣는 중...</span>' +
             '<span class="vi-live vi-live-empty" id="viLiveCaption">말해 주세요…</span>' +
           '</span>' +
-          '<span class="vi-bar-hint" id="viBarSubHint">말이 끝나면 잠시 기다려 주세요 — 자동으로 받아 적어요</span>' +
+          '<span class="vi-bar-hint" id="viBarSubHint">말이 끝나면 [📤 전송]을 눌러 주세요 — 잠깐 쉬어도 계속 들어요</span>' +
         '</span>' +
         '<span class="vi-wave" id="viWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
       '</div>' +
       '<div class="vi-btn-row">' +
-        '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">⏹ 말 끝 · 완료</button>' +
+        '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">📤 전송</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarUndoBtn">↩️ 방금 말 지우기</button>' +
         '<button type="button" class="vi-bar-btn" id="viBarRetryBtn">🔄 다시 말하기</button>' +
         '<button type="button" class="vi-bar-btn" id="viBarCancelBtn">✕ 취소</button>' +
       '</div>';
@@ -717,12 +718,20 @@
     if (stopBtn) stopBtn.addEventListener('click', function (ev) {
       try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
       if (!active) return;
+      // 📤 전송 — 지금까지 이어 들은 말을 모두 합쳐서 완료한다 (수동 완료 모드)
+      if (active.manual) { manualSend(); return; }
       if (active.mode === 'web' && active.rec) { try { active.rec.stop(); } catch (e) { cancelActive(); } }
       else if (active.mode === 'native' && active.native && typeof active.native.stop === 'function') {
         try { active.native.stop({}); } catch (e) { cancelActive(); }
       } else {
         cancelActive();
       }
+    });
+    var undoBtn = document.getElementById('viBarUndoBtn');
+    if (undoBtn) undoBtn.addEventListener('click', function (ev) {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      if (!active) return;
+      try { if (active._clearLast) active._clearLast(); } catch (e) {}
     });
     var retryBtn = document.getElementById('viBarRetryBtn');
     if (retryBtn) retryBtn.addEventListener('click', function (ev) {
@@ -870,7 +879,8 @@
 
   /* ---------------- 상태 ---------------- */
   function beginActive(el, btn, mode) {
-    active = { target: el, btn: btn, mode: mode, rec: null, native: null, cancelled: false, error: '', baseValue: String(el.value || ''), shown: '', listeners: [], silenceTimer: null };
+    active = { target: el, btn: btn, mode: mode, rec: null, native: null, cancelled: false, error: '', baseValue: String(el.value || ''), shown: '', listeners: [], silenceTimer: null,
+      manual: true, carry: [], userStopped: false, restarts: 0, idxOffset: 0 };   // 🎙️ 2026-12-29: 무음에는 끊지 않고 이어 듣다가 [📤 전송]을 누를 때만 완료
     setBtnListening(btn, true);
     highlightTarget(el, true);
     return active;
@@ -888,6 +898,28 @@
     active = null;
   }
 
+  /** 📤 전송 — 수동 완료 모드에서 지금까지 들은 조각을 모두 합쳐 완료한다 */
+  function manualSend() {
+    var st = active; if (!st) return false;
+    st.userStopped = true;
+    if (st.mode === 'web') {
+      if (st.rec) { try { st.rec.stop(); } catch (e) { if (st._finalizeWeb) st._finalizeWeb(); } }
+      else { cleanup(); }
+      return true;
+    }
+    if (st.mode === 'native' && st.native && typeof st.native.stop === 'function') {
+      try { st.native.stop({}); } catch (e2) { var all = (st.carry || []).join(' ').trim(); cleanup(); if (all) deliverSpeechResult(st.target, all); }
+      return true;
+    }
+    cancelActive();
+    return false;
+  }
+  /** ↩️ 방금 말 지우기 — 마지막으로 들은 조각을 지운다 */
+  function clearLastChunk() {
+    var st = active; if (!st) return false;
+    try { if (st._clearLast) { st._clearLast(); return true; } } catch (e) {}
+    return false;
+  }
   function cancelActive() {
     var st = active;
     if (!st) { hideBar(); return; }
@@ -1566,11 +1598,44 @@
     }
     function armSilence() {
       if (st.silenceTimer) clearTimeout(st.silenceTimer);
+      if (st.manual) {
+        // 🎙️ 무음(VAD) 대기 — 말 중간에 잠깐 쉬어도 끊지 않고 조용히 기다린다. 완료는 [📤 전송] 버튼으로만!
+        return;
+      }
       st.silenceTimer = setTimeout(function () {
         if (active !== st) return;
         try { rec.stop(); } catch (e) { try { rec.abort(); } catch (e2) {} }
       }, WEB_SILENCE_MS);
     }
+    function collectWebText() {
+      var fc = buildFinalCandidates();
+      var cands = fc.length ? fc : interimAlts.slice();
+      if (!cands.length && interimText) cands = [interimText.trim()];
+      return cands.filter(function (x) { return x && String(x).trim(); });
+    }
+    function finishManualWeb() {
+      if (active !== st) return;
+      var cands = collectWebText();
+      var hadSpeech = cands.length > 0;
+      var err = st.error || '';
+      try { rec.abort(); } catch (e) {}
+      cleanup();
+      if (err && err !== 'aborted' && err !== 'no-speech' && !hadSpeech) { showWebError(err); return; }
+      if (hadSpeech) { deliverSpeechResult(el, pickBestSpeechCandidate(cands, el)); return; }
+      toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+    }
+    st._collectNow = function () { return collectWebText(); };
+    st._finalizeWeb = finishManualWeb;
+    st._clearLast = function () {
+      // ↩️ 방금 말 지우기 — 마지막으로 확정된 조각(또는 진행 중인 자막)을 지운다
+      interimAlts = []; interimText = '';
+      var keys = Object.keys(finalAltsByIndex).sort(function (a, b) { return Number(a) - Number(b); });
+      if (keys.length) delete finalAltsByIndex[keys[keys.length - 1]];
+      var now = collectWebText();
+      st.shown = now[0] || '';
+      updateBar(listeningText(el, st.shown));
+      try { if (window.WooriGamjaVoice && WooriGamjaVoice.onLive) WooriGamjaVoice.onLive(st.shown ? ('“' + st.shown + '”') : ''); } catch (eG) {}
+    };
     rec.onresult = function (ev) {
       if (active !== st) return;
       try {
@@ -1582,7 +1647,7 @@
           if (!r) continue;
           var alts = buildAltsOf(r);
           if (r.isFinal) {
-            if (alts.length) finalAltsByIndex[i] = alts;
+            if (alts.length) finalAltsByIndex[i + (st.idxOffset || 0)] = alts;
           } else {
             if (alts.length) interimAlts = alts;
             inter += (r[0] ? String(r[0].transcript || '') : '');
@@ -1603,6 +1668,21 @@
     rec.onend = function () {
       if (active !== st) return;
       var err = st.error || '';
+      // 🎙️ 수동 완료 모드: 자동 종료되지 않고 조용히 다시 이어 듣는다 (VAD 대기) — 완료는 [📤 전송]으로만
+      if (st.manual && !st.userStopped) {
+        if (err && err !== 'aborted' && err !== 'no-speech' && err !== 'network') { cleanup(); showWebError(err); return; }
+        var mx = -1; Object.keys(finalAltsByIndex).forEach(function (k) { mx = Math.max(mx, Number(k)); });
+        st.idxOffset = mx + 1;
+        st.restarts = (st.restarts || 0) + 1;
+        if (st.restarts > 150) { finishManualWeb(); return; }
+        st.error = '';
+        setTimeout(function () {
+          if (active !== st) return;
+          try { rec.start(); } catch (eR) { setTimeout(function () { if (active === st) finishManualWeb(); }, 450); }
+        }, 260);
+        return;
+      }
+      if (st.manual && st.userStopped) { finishManualWeb(); return; }
       var fc = buildFinalCandidates();
       var cands = fc.length ? fc : interimAlts.slice();
       if (!cands.length && interimText) cands = [interimText.trim()];
@@ -1638,39 +1718,74 @@
         else if (h) st.listeners.push(h);
       }
     } catch (eL) {}
-    var promise;
-    try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el), silenceMs: NATIVE_SILENCE_MS }); }
-    catch (e) { promise = Promise.reject(e); }
-    Promise.resolve(promise).then(function (res) {
-      if (active !== st) return;    // 그 사이 취소·다시 말하기로 새 세션이 시작됨
-      var cancelled = st.cancelled || !!(res && res.cancelled);
-      // 🎯 후보 5개 — candidates / matches / results 중 있는 배열을 모두 모아 우리집 단어와 맞는 후보를 고른다
-      var cands = [];
-      if (res) {
-        if (typeof res.text === 'string' && res.text.trim()) cands.push(res.text);
-        ['candidates', 'matches', 'results'].forEach(function (key) {
-          var arr = res[key];
-          if (Array.isArray(arr)) arr.forEach(function (x) { if (typeof x === 'string' && x.trim() && cands.indexOf(x) < 0) cands.push(x); });
-        });
-      }
-      var text = cands.length ? pickBestSpeechCandidate(cands, el) : '';
-      cleanup();
-      if (cancelled) return;
-      if (text && text.trim()) deliverSpeechResult(el, text);
-      else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
-    }).catch(function (err) {
+    st.carry = [];
+    st._collectNow = function () { return st.carry.slice(); };
+    st._clearLast = function () {
+      st.carry.pop();
+      var shown = st.carry.join(' ');
+      st.shown = shown;
+      updateBar(listeningText(el, shown));
+      try { if (window.WooriGamjaVoice && WooriGamjaVoice.onLive) WooriGamjaVoice.onLive(shown ? ('“' + shown + '”') : ''); } catch (eG) {}
+    };
+    function runNative() {
       if (active !== st) return;
-      var code = String((err && (err.code || err.message)) || err || '');
-      cleanup();
-      if (/not.?implemented|unimplemented|unavailable|not.?found|no.?activity/i.test(code)) {
-        if (getWebSR()) { startWeb(el, btn); return; }
-        toast('🎙️ 이 기기에서는 음성 인식 창을 열 수 없어요. 키보드의 🎙️ 마이크 버튼을 눌러 말씀해 주세요.');
-      } else if (/permission|denied|not.?allowed/i.test(code)) {
-        toast('🎤 마이크 권한이 없어요. 설정 → 애플리케이션 → 포켓집사 → 권한에서 마이크를 허용해 주세요.');
-      } else {
-        toast('🎙️ 음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
-      }
-    });
+      var promise;
+      try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el), silenceMs: NATIVE_SILENCE_MS }); }
+      catch (e) { promise = Promise.reject(e); }
+      Promise.resolve(promise).then(function (res) {
+        if (active !== st) return;    // 그 사이 취소·다시 말하기로 새 세션이 시작됨
+        var cancelled = st.cancelled || !!(res && res.cancelled);
+        // 🎯 후보 5개 — candidates / matches / results 중 있는 배열을 모두 모아 우리집 단어와 맞는 후보를 고른다
+        var cands = [];
+        if (res) {
+          if (typeof res.text === 'string' && res.text.trim()) cands.push(res.text);
+          ['candidates', 'matches', 'results'].forEach(function (key) {
+            var arr = res[key];
+            if (Array.isArray(arr)) arr.forEach(function (x) { if (typeof x === 'string' && x.trim() && cands.indexOf(x) < 0) cands.push(x); });
+          });
+        }
+        var text = cands.length ? pickBestSpeechCandidate(cands, el) : '';
+        if (cancelled && !st.userStopped) { cleanup(); return; }
+        if (st.manual) {
+          if (text && text.trim()) {
+            var lastC = st.carry.length ? st.carry[st.carry.length - 1] : '';
+            if (text.trim() !== lastC) st.carry.push(text.trim());
+            st.shown = st.carry.join(' ');
+            updateBar(listeningText(el, st.shown));
+          }
+          if (st.userStopped) {
+            var all = st.carry.join(' ').trim();
+            cleanup();
+            if (all) deliverSpeechResult(el, all);
+            else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+            return;
+          }
+          // 🎙️ 무음 대기: 끊지 않고 조용히 다시 이어 듣는다
+          st.restarts = (st.restarts || 0) + 1;
+          if (st.restarts > 150) { var all2 = st.carry.join(' ').trim(); cleanup(); if (all2) deliverSpeechResult(el, all2); else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.'); return; }
+          st.error = '';
+          setTimeout(function () { if (active === st && !st.userStopped) runNative(); }, 200);
+          return;
+        }
+        cleanup();
+        if (cancelled) return;
+        if (text && text.trim()) deliverSpeechResult(el, text);
+        else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+      }).catch(function (err) {
+        if (active !== st) return;
+        var code = String((err && (err.code || err.message)) || err || '');
+        cleanup();
+        if (/not.?implemented|unimplemented|unavailable|not.?found|no.?activity/i.test(code)) {
+          if (getWebSR()) { startWeb(el, btn); return; }
+          toast('🎙️ 이 기기에서는 음성 인식 창을 열 수 없어요. 키보드의 🎙️ 마이크 버튼을 눌러 말씀해 주세요.');
+        } else if (/permission|denied|not.?allowed/i.test(code)) {
+          toast('🎤 마이크 권한이 없어요. 설정 → 애플리케이션 → 포켓집사 → 권한에서 마이크를 허용해 주세요.');
+        } else {
+          toast('🎙️ 음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
+        }
+      });
+    }
+    runNative();
   }
 
   /* ---------------- 🎤 클릭 ---------------- */
@@ -3224,6 +3339,9 @@
     },
     restart: restartActive,
     cancel: cancelActive,
+    manualSend: manualSend,
+    clearLastChunk: clearLastChunk,
+    isManualActive: function () { return !!(active && active.manual && !active.userStopped && !active.cancelled); },
     isListening: function () { return !!active; },
     state: function () {
       return active ? { mode: active.mode, targetId: active.target && active.target.id, targetName: fieldNameOf(active.target), listening: true } : { listening: false };

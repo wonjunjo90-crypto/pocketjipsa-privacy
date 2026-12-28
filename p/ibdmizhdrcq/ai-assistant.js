@@ -58,7 +58,8 @@
     wallet_topup: '페이 충전', insurance: '보험', car_info: '차량 정보',
     pet_log: '체중·병원·접종 기록', home_contract: '집 계약서',
     sub_item: '구독·고정비', asset_item: '자산 스냅샷', event_item: '경조사·일정',
-    parent_birthday: '가족 생신 D-day', card_target: '💳 카드 월 실적', interest_account: '💰 파킹통장·예적금 이자'
+    parent_birthday: '가족 생신 D-day', card_target: '💳 카드 월 실적', interest_account: '💰 파킹통장·예적금 이자',
+    account_item: '🏦 계좌 목록 일괄 등록'
   };
   // 📄 PDF 서류 첨부: 무료 OCR은 이미지 전용이라 PDF가 담기면 자동으로 AI 정밀 분석으로 보낸다.
   //   · 스토어판: 비용 방어 — 사진 1장 = 1장, PDF 1쪽 = 1장 (총 3장 초과 시 선택 차단 · 1쪽당 크레딧 1장 차감 · PDF 3MB 이하)
@@ -714,7 +715,28 @@
       '.ai-thumb-grid{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;}',
       '.ai-thumb{display:flex;flex-direction:column;gap:5px;align-items:center;min-width:118px;max-width:150px;}',
       '.ai-thumb .ai-preview-img{width:118px;height:96px;object-fit:cover;}',
-      '.fridge-recipe-steps{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text);display:flex;flex-direction:column;gap:2px;}'
+      '.fridge-recipe-steps{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text);display:flex;flex-direction:column;gap:2px;}',
+      // 🍎 포괄 품목 1탭 구체화 칩 — 파스텔 칩 + 눌림 키감
+      '.ai-refine{border:1px dashed var(--line);border-radius:12px;padding:9px 10px;background:var(--fill);display:flex;flex-direction:column;gap:7px;}',
+      '.ai-refine-q{font-size:12px;font-weight:800;color:var(--text);}',
+      '.ai-refine-chips{display:flex;flex-wrap:wrap;gap:6px;}',
+      '.ai-chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:999px;cursor:pointer;box-shadow:0 1px 0 var(--line);transition:transform .08s ease, background .15s ease;}',
+      '.ai-chip:active{transform:scale(.94);background:var(--key);color:var(--on-key);}',
+      '.ai-chip small{font-weight:700;opacity:.65;font-size:10.5px;margin-left:3px;}',
+      // 📖 입력 화면 도움말 접힘
+      '.ai-help{border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:var(--fill);}',
+      '.ai-help summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--p1);list-style:none;}',
+      '.ai-help summary::-webkit-details-marker{display:none;}',
+      '.ai-help[open] summary{margin-bottom:7px;}',
+      '.ai-help .ai-lead{font-size:11.5px;margin-top:5px;}',
+      '.ai-note-row{display:flex;gap:8px;align-items:stretch;}',
+      '.ai-note-row .ai-note{flex:1 1 auto;min-width:0;}',
+      '.ai-mic-btn{flex:0 0 48px;width:48px;min-width:48px;height:auto;min-height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 1px 0 var(--line);}',
+      '.ai-mic-btn:active{transform:scale(.94);background:var(--key);}',
+      '.ai-sub-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}',
+      '.ai-sub-chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--quiet);font:inherit;font-size:11.5px;font-weight:800;padding:7px 11px;border-radius:999px;cursor:pointer;}',
+      '.ai-sub-chip:active{transform:scale(.95);background:var(--fill);}',
+      '.ai-btn-row .ai-primary{flex:1.6 1 0!important;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -1171,23 +1193,32 @@
       ? ('⚡ 0원 자동 읽기 (PDF 20쪽·엑셀/CSV 일괄) · ' + docs.length + '개')
       : (pdf ? '📄 PDF → ✨ AI 정밀 분석' : '⚡ 무료 OCR (0원)');
     return '' +
-      '<div class="ai-step">' + (personal ? '1 / 3 · 사진·PDF·문서 여러 개 또는 메모 올리기' : '1 / 3 · 사진·PDF·문서 또는 메모 올리기') + '</div>' +
+      '<div class="ai-step">사진·문서 올리기 · 말/글로 시키기 · 바로 읽기</div>' +
       creditStatusHtml() +
       htmlNotice() +
-      '<div class="ai-hybrid-info">⚡ <b>결제 캡처·영수증·명세서</b>는 폰 안에서 <b>무료 OCR(0원)</b>로 바로 읽고, <b>실물 사진·애매한 것</b>은 <b>✨ AI 정밀 분석</b>으로 보내요.</div>' +
-      (hasDocFiles ? '<div class="ai-hybrid-info" id="aiDocNotice"><b>⚡ 0원 자동 읽기</b> — PDF 최대 <b>20쪽</b> · 엑셀/CSV/HTML/TXT/HWPX <b>수백 건 일괄</b> 처리(폰 안에서만 · API 0 · 크레딧 0). ✨ 유료 AI 제한(<b>사진 10장 · PDF 3쪽</b>)과 별도로 동작해요.</div>' : (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
-        ? '📄 <b>PDF 서류</b>가 담겨 있어요 — <b>전용판은 여러 쪽 PDF를 자동으로 나눠 분석해 한 번에 정리</b>해요 (최대 20쪽 · 20MB)'
-        : '📄 <b>PDF 서류</b>는 ⚡ 0원 자동 읽기(최대 20쪽) 또는 ✨ AI 정밀 분석(1회 최대 3쪽 · 3MB 이하 · 1쪽 = 크레딧 1장) 중 선택할 수 있어요.') + '</div>' : '')) +
-      htmlError() +
+      '<div class="ai-help" id="aiInputHelp"><div style="font-size:12px;font-weight:800;color:var(--p1);margin-bottom:6px;">1. 사진·문서 올리기</div>' +
       photoTrayHtml() +
-      (attachTxt ? '<div class="ai-lead" id="aiAttachSummary">첨부: ' + esc(attachTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : (hasDocFiles ? '<b>⚡ 0원 자동 읽기</b>는 크레딧 0장 · ✨ AI는 필요 크레딧 <b>' + cost + '장</b>' : '필요 크레딧 <b>' + cost + '장</b> (최대 3장)')) + '</div>' : '') +
-      '<div class="ai-field"><span>2. 감자에게 시키기 (말 🎤 / 글)</span><textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 농협에서 내 카드로 샀어, 냉동실에 넣어 줘" maxlength="2000">' + esc(S.note) + '</textarea></div>' +
-      '<button type="button" class="btn-soft accent" id="aiVoiceAutoBtn" title="🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 달리 0원 로컬 → 미해결 시 AI 확인창" style="height:40px;font-size:13px;">' + voiceIco + '🎙️✨ 말로 자동 기록</button>' +
-      '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요. 카톡·문자 붙여넣기에서도 똑같이 이체로 잡혀요.</div>' +
-      '<div class="ai-lead">⚡ 무료 OCR·0원 자동 읽기는 파일을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI(Gemini/OpenAI)로 보내요. 저장 전에 탭·항목·카테고리·금액을 직접 고칠 수 있고, 마지막에 <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;">닫기</button><button type="button" class="btn-primary ai-grow" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>' + ocrLabel + '</button></div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiAnalyzeBtn" style="height:40px;font-size:13px;" ' + dis + '>' + (isPersonal() ? '✨ AI 정밀 분석 · ♾️ 무제한' : '✨ AI 정밀 분석 · ' + cost + '장') + '</button></div>' +
-      '<button type="button" class="ai-lead" id="aiInputRulesBtn" style="background:none;border:0;color:var(--p1);text-align:left;padding:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;">🧠 학습된 우리집 규칙 보기/관리 →</button>';
+      (attachTxt ? '<div class="ai-lead" id="aiAttachSummary" style="margin-top:6px;">첨부: ' + esc(attachTxt) + ' · ' + (isPersonal() ? '<b>🏠 전용판 AI 무제한</b>' : (hasDocFiles ? '<b>⚡ 0원 자동 읽기</b>는 크레딧 0장 · ✨ AI는 필요 크레딧 <b>' + cost + '장</b>' : '필요 크레딧 <b>' + cost + '장</b>')) + '</div>' : '') +
+      '</div>' +
+      '<div class="ai-field"><span>2. 감자에게 시키기 (말 🎤 / 글)</span>' +
+        '<div class="ai-note-row">' +
+          '<textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 농협에서 내 카드로 샀어, 냉동실에 넣어 줘" maxlength="2000">' + esc(S.note) + '</textarea>' +
+          '<button type="button" class="ai-mic-btn" id="aiNoteMicBtn" aria-label="말로 입력" title="말로 입력">🎤</button>' +
+        '</div>' +
+      '</div>' +
+      htmlError() +
+      (hasDocFiles ? '<div class="ai-hybrid-info" id="aiDocNotice"><b>⚡ 0원 자동 읽기</b> — PDF 최대 <b>20쪽</b> · 엑셀/CSV/HTML/TXT/HWPX <b>수백 건 일괄</b> 처리(폰 안에서만 · API 0 · 크레딧 0).</div>' : (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
+        ? '📄 <b>PDF 서류</b>는 여러 쪽을 자동으로 나눠 분석해 한 번에 정리해요 (최대 20쪽 · 20MB)'
+        : '📄 <b>PDF 서류</b>는 ⚡ 0원 자동 읽기(최대 20쪽) 또는 ✨ AI 정밀 분석(최대 3쪽 · 3MB 이하) 중 선택할 수 있어요.') + '</div>' : '')) +
+      '<div class="ai-btn-row">' +
+        '<button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;flex:0 0 88px!important;">닫기</button>' +
+        '<button type="button" class="btn-primary ai-grow ai-primary" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>✨ 바로 읽기</button>' +
+      '</div>' +
+      '<details class="ai-help" id="aiInputHelpDetails"><summary>▶ 도움말 보기</summary>' +
+        '<div class="ai-lead">✨ <b>바로 읽기</b>는 사진·문서를 0원 OCR로 먼저 읽고, 결제금액·핵심 정보를 못 찾거나 실물 사진이면 알아서 ✨ AI 정밀 분석으로 이어 읽어요.</div>' +
+        '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요.</div>' +
+        '<div class="ai-lead">⚡ 무료 OCR·0원 자동 읽기는 파일을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI로 보내요. 저장 전에 탭·항목·금액을 직접 고칠 수 있고, <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
+      '</details>';
   }
 
   function addFiles(files) {
@@ -1397,13 +1428,12 @@
       });
     });
     var close = $('aiCloseBtn'); if (close) close.addEventListener('click', closeAssistant);
-    var analyze = $('aiAnalyzeBtn'); if (analyze) analyze.addEventListener('click', function () { analyzeInput(false); });
-    var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { if (hasDocs()) { runFreeOcr(); return; } if (hasPdf()) { analyzeInput(false); return; } runFreeOcr(); });
+    // ✨ 바로 읽기(유일한 실행 버튼): 0원 먼저 → 못 읽으면 AI 정밀 분석까지 감자가 알아서 한 번에
+    var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { runSmartRead(); });
     var adBtn = $('aiWatchAdBtn'); if (adBtn) adBtn.addEventListener('click', function () { watchRewardedAdForCredit(); });
-    var rb = $('aiInputRulesBtn'); if (rb) rb.addEventListener('click', openRules);
-    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤(각 입력칸 마이크)와 구별: 말한 내용을 이 메모 칸에 담아 0원 → 미해결 시 확인창
-    var va = $('aiVoiceAutoBtn');
-    if (va) va.addEventListener('click', function () {
+    // 🎤 입력칸 옆 마이크 1개 — 말하거나 글을 쓰면 바로 아래 [✨ 바로 읽기]로 이어져요
+    var mic = $('aiNoteMicBtn');
+    if (mic) mic.addEventListener('click', function () {
       try {
         var el = $('aiNoteInput');
         if (el) el.focus();
@@ -1411,6 +1441,14 @@
         else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor(el, { force: true });
       } catch (e) {}
     });
+  }
+
+  /** ✨ 바로 읽기 — 첨부·메모에 따라 0원 경로를 먼저 타고, 0원으로 부족할 때만 AI 안내/호출로 이어 준다 */
+  function runSmartRead() {
+    if (!canAnalyze()) { S.error = '사진·문서를 고르거나 메모를 입력해 주세요.'; renderModal(); return; }
+    if (hasDocs()) { runFreeOcr(); return; }
+    if (hasPdf()) { analyzeInput(false); return; }
+    runFreeOcr();
   }
 
   /* ------------------------------------------------------------------
@@ -1631,6 +1669,7 @@
       return;
     }
     S.error = ''; S.notice = '';
+    S.autoAiTried = false;
     // ⚡ 무료 OCR(0원): 크레딧·리워드 광고·일일 AI 한도를 전혀 쓰지 않는다.
     var imgs = imagesOf();
     if (!imgs.length) {
@@ -1684,8 +1723,17 @@
     var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
     S.view = (res && res.confidenceLevel === 'high' && S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
     renderModal();
-    // 🤖 OCR→AI 확인창: 0원 OCR이 미인식/저신뢰일 때 스토어판은 확인 없이 AI를 호출하지 않는다 (크레딧 보호)
-    if (S.view === 'ocr_low') offerAiAfterFreeOcr(res);
+    // 🤖 OCR→AI 자동 연결: 전용판은 0원으로 못 읽으면 바로 AI 정밀 분석으로 이어 처리, 스토어판은 크레딧 안내 확인창
+    if (S.view === 'ocr_low') {
+      if (!res.cancel && isPersonal() && !S.autoAiTried && (imagesOf().length > 0) && (res.lowReason === 'no_text' || !res.actions || !res.actions.length)) {
+        S.autoAiTried = true;
+        S.notice = '⚡ 0원 OCR로 충분히 읽지 못해 ✨ AI 정밀 분석으로 이어서 읽어요…';
+        renderModal();
+        setTimeout(function () { try { analyzeInput(false); } catch (eAutoAi) {} }, 40);
+      } else {
+        offerAiAfterFreeOcr(res);
+      }
+    }
   }
 
   /* ------------------------------------------------------------------
@@ -1779,7 +1827,7 @@
     if (p.date) bits.push('날짜 ' + p.date);
     if (p.payName) bits.push('결제수단 ' + p.payName);
     var reason;
-    if (!p.amount && !p.merchant) reason = '사진에서 결제금액·가맹점 글자를 충분히 찾지 못했어요.';
+    if (!p.amount && !p.merchant) reason = '사진에서 결제금액·가맹점 글자를 충분히 찾지 못했어요. 실물 종이 영수증은 ✨ AI 정밀 분석으로 바로 읽어요.';
     else if (!p.merchant) reason = '가맹점 이름을 확실히 찾지 못했어요.';
     else if (!p.amount) reason = '결제금액을 찾지 못했어요.';
     else reason = '가맹점 분류가 확실하지 않아요. 실물 사진이거나 처음 보는 가게일 수 있어요.';
@@ -1788,7 +1836,9 @@
     var isTextAmbiguous = (lowReason === 'unmatched' || lowReason === 'structure') && String(S.ocrText || '').trim().length > 0;
     var aiLead = isTextAmbiguous
       ? '사전·🧠 학습 규칙과 맞는 항목이 없어 분류·위치가 애매해요. ✨ AI가 탭·항목·금액·날짜까지 한 번에 정리해 드려요.'
-      : '식재료·약통·제품 라벨처럼 글자가 적은 실물 사진은 AI가 물건을 알아보고 분류해요. (AI 서버 키 연결 필요)';
+      : (lowReason === 'no_text'
+        ? '실물 종이 영수증·흐린 사진은 0원 OCR이 글자를 놓치기 쉬워요. ✨ AI 정밀 분석으로 바로 읽어 보세요.'
+        : '식재료·약통·제품 라벨처럼 글자가 적은 실물 사진은 AI가 물건을 알아보고 분류해요.');
     return '' +
       '<div class="ai-step">⚡ 무료 OCR (0원) · 인식 결과</div>' +
       htmlError() +
@@ -1840,10 +1890,12 @@
 
   function htmlQuestions() {
     var qs = S.questions || [];
+    var draftN = (S.actions || []).length;
     return '' +
       '<div class="ai-step">2 / 3 · 정확히 넣기 위한 확인 <span class="ai-badge ai">✨ AI 정밀 분석</span></div>' +
       htmlError() +
       (S.result && S.result.summary ? '<div class="ai-summary">' + esc(S.result.summary) + '</div>' : '') +
+      '<div class="ai-lead" id="aiQLocalNote">답을 고르면 <b>AI를 다시 부르지 않고 0원으로 바로</b> 초안 ' + draftN + '개 항목에 반영해 <b>3 / 3 미리보기</b>로 넘어가요.</div>' +
       qs.map(function (q, i) {
         var ch = S.answerMap[q.id] || '';
         var isCustom = ch && q.options.indexOf(ch) < 0;
@@ -1856,8 +1908,104 @@
           '<input class="input ai-input ai-custom" data-qcustom="' + esc(q.id) + '" placeholder="목록에 없으면 직접 입력" value="' + esc(isCustom ? ch : '') + '">' +
         '</div>';
       }).join('') +
-      '<div class="ai-lead">여기서 고른 답은 저장할 때 🧠 우리집 규칙으로도 함께 배워요.</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiQBackBtn" style="height:44px;font-size:14px;">처음부터</button><button type="button" class="btn-primary ai-grow" id="aiQContinueBtn" style="height:44px;font-size:14px;">답변하고 계속 분석</button></div>';
+      '<div class="ai-lead">고른 답은 저장할 때 🧠 우리집 규칙으로도 함께 배워요. 답을 모르거나 건너뛰려면 아래 <b>[건너뛰고 바로 미리보기 →]</b>를 누르세요.</div>' +
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiQBackBtn" style="height:44px;font-size:13.5px;">처음부터</button><button type="button" class="btn-soft" id="aiQSkipBtn" style="height:44px;font-size:13.5px;">건너뛰고 바로 미리보기 →</button></div>' +
+      '<button type="button" class="btn-primary" id="aiQContinueBtn" style="height:44px;font-size:14px;width:100%;">답변 반영하고 미리보기 →</button>';
+  }
+
+  /** 🧠 2/3단계 답변을 1단계 초안 actions에 0원 로컬로 즉시 결합한다 (AI 재호출 없음) */
+  function normalizeAnswerMethod(ans) {
+    var t = String(ans || '');
+    if (/체크/.test(t)) return '체크카드';
+    if (/현금/.test(t)) return '현금';
+    if (/계좌|이체/.test(t)) return '계좌이체';
+    if (/지역화폐/.test(t)) return '지역화폐';
+    if (/페이|간편/.test(t)) return '간편결제(페이)';
+    if (/신용|카드/.test(t)) return '신용카드';
+    return '';
+  }
+  function appendAnswerNote(note, txt) {
+    var n = String(note || '').trim();
+    if (!txt) return n;
+    if (n && n.indexOf(txt) >= 0) return n;
+    return n ? (n + ' · ' + txt) : txt;
+  }
+  function fridgeSlotOfZone(zone) {
+    try {
+      var fz = window.WooriFridgeZones;
+      if (fz && typeof fz.defaultLocForZone === 'function') {
+        var lc = fz.defaultLocForZone(zone);
+        if (lc) return lc;
+      }
+    } catch (e) {}
+    return zone === 'freezer' ? 'freezer' : (zone === 'pantry' ? 'room_temp' : 'fridge_veg');
+  }
+  function applyAnswerToDraftActions(a) {
+    var field = String(a.field || '').toLowerCase();
+    var item = String(a.item || '').trim();
+    var ans = String(a.answer || '').trim();
+    if (!ans) return 0;
+    var acts = S.actions || [];
+    var targetIdx = [];
+    if (item) {
+      acts.forEach(function (act, i) {
+        var d = act.data || {};
+        var nm = String(d.name || d.title || act.title || '');
+        if (nm && (nm.indexOf(item) >= 0 || item.indexOf(nm) >= 0)) targetIdx.push(i);
+      });
+    }
+    if (!targetIdx.length) {
+      if (field === 'who' || field === 'payer' || field === 'method' || field === 'category' || field === 'type' || field === 'fixed' || field === 'date' || field === 'installmentmonths') {
+        acts.forEach(function (act, i) { if (act.kind === 'tx' || act.kind === 'transaction') targetIdx.push(i); });
+      } else if (field === 'zone' || field === 'loc' || field === 'storage') {
+        acts.forEach(function (act, i) { if (act.kind === 'fridge_item') targetIdx.push(i); });
+      }
+      if (!targetIdx.length) acts.forEach(function (act, i) { targetIdx.push(i); });
+    }
+    var changed = 0;
+    targetIdx.forEach(function (i) {
+      var act = acts[i], d = act.data || (act.data = {});
+      if (field === 'who' || field === 'payer') { d.who = ans; changed++; }
+      else if (field === 'method') {
+        var m = normalizeAnswerMethod(ans);
+        if (m) { d.method = m; changed++; }
+        if (/카드|페이|현금|계좌/.test(ans)) d.note = appendAnswerNote(d.note, ans + ' 결제');
+      }
+      else if (field === 'category') { d.category = ans; changed++; }
+      else if (field === 'type') {
+        var ty = /수입/.test(ans) ? '수입' : (/이체/.test(ans) ? '이체' : (/저축|투자/.test(ans) ? '저축·투자' : (/지출/.test(ans) ? '지출' : '')));
+        if (ty) { d.type = ty; changed++; }
+      }
+      else if (field === 'fixed') { d.fixed = /^(예|네|고정|응|맞|true|1|y)/i.test(ans); changed++; }
+      else if (field === 'date') {
+        var dm = /(\d{4})[-./](\d{1,2})[-./](\d{1,2})/.exec(ans);
+        if (dm) { d.date = dm[1] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[3]).slice(-2); changed++; }
+      }
+      else if (field === 'installmentmonths') {
+        var n = Number(String(ans).replace(/[^0-9]/g, ''));
+        if (n >= 1) { d.installmentMonths = Math.min(120, n); changed++; }
+      }
+      else if (field === 'zone' || field === 'loc' || field === 'storage') {
+        if (act.kind === 'fridge_item') {
+          if (/냉동/.test(ans)) { d.zone = 'freezer'; d.loc = fridgeSlotOfZone('freezer'); }
+          else if (/실온|상온|팬트리|창고/.test(ans)) { d.zone = 'pantry'; d.loc = ''; }
+          else { d.zone = 'fridge'; d.loc = /야채|신선/.test(ans) ? 'fridge_veg' : (/문|도어/.test(ans) ? 'fridge_door' : fridgeSlotOfZone('fridge')); }
+          changed++;
+        } else if (act.kind === 'pantry_item') {
+          d.cat = /욕실|화장실/.test(ans) ? 'bath' : (/세탁|청소/.test(ans) ? 'laundry' : (/주방/.test(ans) ? 'kitchen' : (/반려|사료/.test(ans) ? 'pet' : 'food')));
+          changed++;
+        }
+      }
+      else if (field === 'name' || field === 'item' || field === 'owner' || field === '복용자') {
+        if (act.kind === 'med_item' && (field === 'owner' || field === '복용자')) { d.owner = ans; changed++; }
+        else if (d.name != null) { d.name = ans; changed++; }
+      }
+      else {
+        d.note = appendAnswerNote(d.note, '답변: ' + ans);
+        changed++;
+      }
+    });
+    return changed;
   }
 
   function bindQuestions() {
@@ -1886,18 +2034,29 @@
       });
     });
     var back = $('aiQBackBtn'); if (back) back.addEventListener('click', function () { S.error = ''; S.view = 'input'; renderModal(); });
-    var go = $('aiQContinueBtn');
-    if (go) go.addEventListener('click', function () {
-      var missing = (S.questions || []).filter(function (q) { return !String(S.answerMap[q.id] || '').trim(); });
-      if (missing.length) { S.error = '모든 질문에 답을 골라 주세요.'; renderModal(); return; }
-      (S.questions || []).forEach(function (q) {
-        var ans = String(S.answerMap[q.id]).trim();
+    // ⚡ 2/3단계 → 3/3단계: AI 재호출 없이 고른 답을 초안에 0원 즉시 결합한다 (에러·타임아웃으로 갇히지 않음)
+    function combineAnswersAndGoPreview(skip) {
+      var qs = S.questions || [];
+      var answered = 0;
+      qs.forEach(function (q) {
+        var ans = String(S.answerMap[q.id] || '').trim();
+        if (!ans) return;
         S.answerLog = S.answerLog.filter(function (a) { return a.questionId !== q.id; });
         S.answerLog.push({ questionId: q.id, question: q.question, answer: ans, field: q.field || '', item: q.item || '' });
+        try { answered += applyAnswerToDraftActions({ questionId: q.id, question: q.question, answer: ans, field: q.field || '', item: q.item || '' }); } catch (eAns) {}
       });
+      if (!Array.isArray(S.actions)) S.actions = [];
       S.error = '';
-      analyzeInput(true);
-    });
+      S.notice = skip
+        ? '⏭️ 질문을 건너뛰고 바로 미리보기로 왔어요. 남은 내용은 미리보기 카드에서 직접 고칠 수 있어요.'
+        : (answered ? ('⚡ 답변 ' + answered + '곳을 0원으로 바로 반영했어요 (AI 재호출 없음). 미리보기에서 확인·수정 후 저장하세요.') : '미리보기에서 직접 확인·수정 후 저장하세요.');
+      S.view = 'preview';
+      renderModal();
+    }
+    var go = $('aiQContinueBtn');
+    if (go) go.addEventListener('click', function () { combineAnswersAndGoPreview(false); });
+    var skipBtn = $('aiQSkipBtn');
+    if (skipBtn) skipBtn.addEventListener('click', function () { combineAnswersAndGoPreview(true); });
   }
 
   /* ------------------------------------------------------------------
@@ -2307,30 +2466,25 @@
       // 🗣️ AI가 인식한 학습 규칙 명령(rule_commands) → 저장 시 WooriAILearningRules 에 직접 반영
       S.aiRuleCommands = normalizeAiRuleCommands(d.rule_commands);
       S.questions = Array.isArray(d.questions) ? d.questions : [];
-      if (S.questions.length > 0) {
-        var keep = {};
-        S.questions.forEach(function (q) {
-          if (S.answerMap[q.id] && q.options.indexOf(S.answerMap[q.id]) >= 0) keep[q.id] = S.answerMap[q.id];
-        });
-        S.answerMap = keep;
-        S.view = 'questions';
+      // ⚡ 1단계 초안 actions는 질문이 있어도 함께 보관한다 — 2/3단계 답변을 0원 로컬로 즉시 결합해 3/3 미리보기로 직행
+      var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a) && !isOneTimeStockAction(a); });
+      S.actions = acts.map(function (a, i) {
+        var c = normalizePetLogFields(clone(a));
+        c._id = 'act_' + i + '_' + base36();
+        c._originKind = c.kind;
+        c._originTab = c.tab;
+        c._originData = clone(c.data || {});
+        return c;
+      });
+      S.draftActions = S.actions;
+      // ⚡ 2026-12-29: 2/3단계 대기 화면을 없앤다 — AI가 확인하고 싶은 점(questions)은 결과 카드 안의 1탭 칩(안 골라도 바로 저장 OK)으로만 띄운다
+      if (S.answerMap) { var keepQ = {}; S.questions.forEach(function (q) { if (S.answerMap[q.id] && (q.options || []).indexOf(S.answerMap[q.id]) >= 0) keepQ[q.id] = S.answerMap[q.id]; }); S.answerMap = keepQ; }
+      if (!S.actions.length && d.fridgeLayoutApplied) {
+        // 구조 사진만 있어 3D 도면만 만든 경우 → 바로 완료 화면
+        S.applied = { items: [{ tab: 'fridge', title: '우리 집 냉장고 3D 도면' }], rules: [], firstTab: 'fridge' };
+        S.view = 'success';
       } else {
-        var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a) && !isOneTimeStockAction(a); });
-        S.actions = acts.map(function (a, i) {
-          var c = normalizePetLogFields(clone(a));
-          c._id = 'act_' + i + '_' + base36();
-          c._originKind = c.kind;
-          c._originTab = c.tab;
-          c._originData = clone(c.data || {});
-          return c;
-        });
-        if (!S.actions.length && d.fridgeLayoutApplied) {
-          // 구조 사진만 있어 3D 도면만 만든 경우 → 바로 완료 화면
-          S.applied = { items: [{ tab: 'fridge', title: '우리 집 냉장고 3D 도면' }], rules: [], firstTab: 'fridge' };
-          S.view = 'success';
-        } else {
-          S.view = 'preview';
-        }
+        S.view = 'preview';
       }
       S.progress = null;
       S.busy = false;
@@ -2449,6 +2603,21 @@
       '</select></label>';
   }
 
+  function refineBlockHtml(action) {
+    if (!action || (action.kind !== 'fridge_item' && action.kind !== 'pantry_item')) return '';
+    var d = action.data || {};
+    var info = null;
+    try { if (window.WooriFreeOCR && typeof window.WooriFreeOCR.refineInfoFor === 'function') info = window.WooriFreeOCR.refineInfoFor(d.name || action.title || ''); } catch (e0) {}
+    if (!info) return '';
+    return '<div class="ai-refine" data-refine-group="' + esc(info.key) + '">' +
+      '<div class="ai-refine-q">' + esc(info.question) + ' <span style="font-weight:600;color:var(--quiet);font-size:11px;">1탭 구체화 · 안 골라도 저장 OK</span></div>' +
+      '<div class="ai-refine-chips">' + info.options.map(function (o) {
+        return '<button type="button" class="ai-chip" data-refine-pick="' + esc(o.name) + '" data-refine-days="' + esc(o.days) + '" data-refine-zone="' + esc(o.zone) + '" data-refine-loc="' + esc(o.loc) + '" data-refine-cat="' + esc(o.cat) + '">' + esc(o.name) + '<small>+' + esc(o.days) + '일</small></button>';
+      }).join('') + '</div>' +
+      '<div class="ai-lead" style="font-size:11px;">또는 위 품목명을 직접 고쳐 써도 돼요.</div>' +
+    '</div>';
+  }
+
   function htmlActionFields(action) {
     var d = action.data || {};
     var ppl = people();
@@ -2475,6 +2644,14 @@
         selectHtml('세전/세후', 'taxMode', d.taxMode || 'after', [['after', '세후 (15.4% 공제)'], ['before', '세전']]) +
         '</div>' +
         '<div class="ai-lead">💰 예상 이자(현재 잔액 기준)를 일·월·만기로 계산해요. 지급일·만기일이 도래하면 수입(이자)으로 자동 기입해요.</div>';
+    }
+    if (kind === 'account_item') {
+      return '<div class="ai-grid-2">' +
+        inputHtml('계좌 · 은행 이름', 'name', d.name || '', 'text', 'text') +
+        selectHtml('구분', 'kind', d.kind || 'cash', [['cash', '🏦 예금·현금'], ['saving', '💰 적금·청약'], ['isa', '📈 ISA·연금'], ['debt', '💳 대출·부채'], ['etc', '🧰 기타 자산']]) +
+        inputHtml('잔액 (원)', 'balance', d.balance || 0, 'number', 'number') +
+        '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text') +
+        '<div class="ai-lead">✅ 체크한 계좌만 한 번에 일괄 등록돼요. 이미 같은 이름의 계좌가 있으면 잔액을 갱신해요.</div>';
     }
     if (kind === 'tx') {
       return '<div class="ai-grid-2">' +
@@ -2734,11 +2911,15 @@
 
   function htmlActionCard(action, idx) {
     var emoji = (TAB_LABELS[action.tab] || '').split(' ')[0] || '📌';
-    return '<div class="ai-card" data-act-index="' + idx + '">' +
+    var isAcct = action.kind === 'account_item';
+    var inc = isAcct ? (action._include !== false) : true;
+    return '<div class="ai-card" data-act-index="' + idx + '"' + (inc ? '' : ' style="opacity:.5;"') + '>' +
       '<div class="ai-card-title"><div><span class="ai-step">' + esc(emoji + ' ' + (KIND_LABELS[action.kind] || action.kind)) + '</span><div><strong>' + esc(action.title || action.data.name || action.data.title || action.data.address || '') + '</strong></div></div>' +
       '<button type="button" class="btn-soft" data-act-remove="1" style="height:28px;font-size:11px;padding:0 9px;color:var(--red);flex:0 0 auto;">제외</button></div>' +
+      (isAcct ? '<label class="ai-check" style="padding-top:0;"><input type="checkbox" data-act-include="1"' + (inc ? ' checked' : '') + '> 이 계좌 일괄 등록에 포함</label>' : '') +
       '<div>' + tabSelectHtml(action) + '</div>' +
       htmlActionFields(action) +
+      refineBlockHtml(action) +
       '</div>';
   }
 
@@ -2802,13 +2983,26 @@
           }).join('') + '</div>';
       }
     }
+    // 🙋 AI가 확인하고 싶은 점은 결과 카드 안의 1탭 선택 칩으로만 표시 (안 골라도 바로 저장 가능)
+    var optQHtml = '';
+    if (Array.isArray(S.questions) && S.questions.length) {
+      optQHtml = '<div class="ai-refine" id="aiOptQBox" style="margin-bottom:10px;"><div class="ai-refine-q"><b>🙋 더 정확히 넣어 드릴게요</b> <span style="font-weight:700;color:#5A6E66;font-size:11px;">· 안 골라도 바로 저장 OK</span></div>' +
+        S.questions.map(function (q) {
+          var picked = S.answerMap && S.answerMap[q.id];
+          return '<div style="margin-top:7px;"><div style="font-size:12px;font-weight:800;color:#17231D;margin-bottom:4px;">' + esc(q.question || '') + '</div><div class="ai-refine-chips">' +
+            (q.options || []).map(function (o) { return '<button type="button" class="ai-chip' + (picked === o ? ' active' : '') + '" data-q-opt="' + esc(q.id) + '" data-q-val="' + esc(o) + '"' + (picked === o ? ' aria-pressed="true"' : '') + '>' + esc(o) + '</button>'; }).join('') +
+            '</div></div>';
+        }).join('') +
+        '<div class="ai-lead" style="margin-top:6px;">고른 답은 아래 카드에 0원으로 즉시 반영돼요 · 고르지 않아도 그대로 저장할 수 있어요.</div></div>';
+    }
     return '' +
-      '<div class="ai-step">3 / 3 · 반영 전 미리보기 · 수정</div>' +
+      '<div class="ai-step">바로 저장 가능 · 미리보기</div>' +
       htmlError() +
       '<div class="ai-summary">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' + badgeHtml + '</div>' +
         esc(res.summary || '아래 내용을 확인해 주세요.') +
       '</div>' +
+      optQHtml +
       (res.source === 'ai' ? '<div class="ai-lead" id="aiCreditAfter">' + (isPersonal() ? '🏠 전용판 · ♾️ AI 무제한 (광고 0 · 한도 없음)' : '✨ AI 크레딧: 남은 AI 분석 ' + creditBalance() + '장 · 오늘 ' + dailyUsage().count + '/' + AI_DAILY_LIMIT + '장 사용') + '</div>' : '') +
       dupHtml +
       (isOcr ? '<details class="ai-ocr-details"><summary>🧾 무료 OCR이 읽어낸 글자 보기 (API 호출 0원)</summary><div class="ai-ocr-box">' + esc(res.ocrText || '(메모만 입력됨)') + '</div></details>' : '') +
@@ -2828,6 +3022,18 @@
   }
 
   function bindPreview() {
+    els.aiBody.querySelectorAll('[data-q-opt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var qid = btn.getAttribute('data-q-opt'), val = btn.getAttribute('data-q-val');
+        var q = (S.questions || []).filter(function (x) { return x.id === qid; })[0] || {};
+        S.answerMap = S.answerMap || {};
+        S.answerMap[qid] = (S.answerMap[qid] === val) ? '' : val;
+        if (S.answerMap[qid]) {
+          try { applyAnswerToDraftActions({ questionId: qid, question: q.question || '', answer: S.answerMap[qid], field: q.field || '', item: q.item || '' }); } catch (eQa) {}
+        }
+        renderModal();
+      });
+    });
     els.aiBody.querySelectorAll('[data-act-tab]').forEach(function (sel) {
       sel.addEventListener('change', function () {
         var card = sel.closest('[data-act-index]');
@@ -2861,6 +3067,49 @@
             action.data.zone = nz;
           }
         }
+      });
+    });
+    // 🍎 포괄 품목 1탭 구체화 — 고르면 품목명·보관 위치·권장 유통기한(+Nd)을 즉시 맞춤 변경
+    els.aiBody.querySelectorAll('[data-refine-pick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('[data-act-index]');
+        var idx = Number(card && card.dataset.actIndex);
+        var action = Number.isFinite(idx) ? S.actions[idx] : null;
+        if (!action || !action.data) return;
+        var d = action.data;
+        var nm = b.dataset.refinePick || '';
+        var days = Number(b.dataset.refineDays) || 0;
+        var zone = b.dataset.refineZone || '';
+        var loc = b.dataset.refineLoc || '';
+        var cat = b.dataset.refineCat || '';
+        if (!nm) return;
+        d.name = nm; action.title = nm;
+        if (action.kind === 'fridge_item') {
+          if (zone) d.zone = zone;
+          if (loc) d.loc = loc;
+          if (days > 0) {
+            var dt = new Date(); dt.setHours(12, 0, 0, 0); dt.setDate(dt.getDate() + days);
+            d.expiry = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+            d.expiryEstimated = true;
+            d.note = appendAnswerNote(d.note, '1탭 구체화 · 권장 소비기한 +' + days + '일');
+          }
+        } else if (action.kind === 'pantry_item') {
+          d.cat = cat || 'food';
+          if (zone === 'fridge') d.note = appendAnswerNote(d.note, '1탭 구체화 · 냉장 보관 권장');
+        }
+        S.notice = '🍎 “' + nm + '”' + (days > 0 ? ' · 권장 유통기한 +' + days + '일로 맞췄어요.' : '으로 바꿨어요.');
+        renderModal();
+      });
+    });
+    // 🏦 계좌 목록 캡처: 체크한 계좌만 일괄 등록
+    els.aiBody.querySelectorAll('[data-act-include]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var card = el.closest('[data-act-index]');
+        var idx = Number(card && card.dataset.actIndex);
+        var action = Number.isFinite(idx) ? S.actions[idx] : null;
+        if (!action) return;
+        action._include = !!el.checked;
+        try { card.style.opacity = el.checked ? '' : '.5'; } catch (e) {}
       });
     });
     els.aiBody.querySelectorAll('[data-act-remove]').forEach(function (b) {
@@ -2911,6 +3160,8 @@
       next.kind = 'car_info'; next.data = { model: name || '', odo: 0, insExp: '', inspExp: '' };
     } else if (tab === 'gamja') {
       next.kind = 'pet_log'; next.data = { date: todayIsoLocal(), title: name || '병원·접종 기록', note: '' };
+    } else if (tab === 'asset') {
+      next.kind = 'asset_item'; next.data = { assetType: 'cash', name: name || '자산', balance: amt, qty: 0, symbol: '', avgPrice: null, note: '' };
     } else {
       return;
     }
@@ -3895,6 +4146,9 @@
         if (!(Number(d.principal) > 0)) return label + ': 예치금(적금은 월 적립액)을 1원 이상 입력해 주세요.';
         if (!(Number(d.rate) > 0)) return label + ': 연이율을 입력해 주세요.';
         if (d.type !== 'parking' && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.maturityDate || ''))) return label + ': 만기일을 YYYY-MM-DD 형식으로 넣어 주세요.';
+      } else if (a.kind === 'account_item') {
+        if (!String(d.name || '').trim()) return label + ': 계좌·은행 이름을 입력해 주세요.';
+        if (!(Number(d.balance) > 0)) return label + ': 잔액을 1원 이상 입력해 주세요.';
       } else if (a.kind === 'parent_birthday') {
         if (!String(d.name || '').trim()) return label + ': 호칭·이름을 입력해 주세요.';
         var pby = Math.round(Number(d.birthYear) || 0);
@@ -3941,6 +4195,28 @@
     if (action.kind === 'asset_item') return saveAssetItem(d, suffix);
     if (action.kind === 'event_item') return saveEventItem(d, suffix);
     if (action.kind === 'parent_birthday') return saveParentBirthday(d, suffix);
+    if (action.kind === 'account_item') {
+      var acName = String(d.name || '').trim();
+      var acKind = d.kind || 'cash';
+      var acBal = Math.max(0, Math.round(Number(d.balance) || 0));
+      var acNote = String(d.note || '').trim();
+      var exAc = null;
+      for (var ai0 = 0; ai0 < LS.length; ai0++) {
+        var ak = LS.key(ai0);
+        if (!ak || ak.indexOf('asset_acct_') !== 0) continue;
+        var ao = readJsonKey(ak);
+        if (ao && !ao.deleted && normalizeName(ao.name) === normalizeName(acName)) { exAc = { key: ak, obj: ao }; break; }
+      }
+      if (exAc) {
+        exAc.obj.balance = acBal; if (acKind) exAc.obj.kind = acKind; if (acNote) exAc.obj.note = acNote;
+        LS.setItem(exAc.key, JSON.stringify(exAc.obj));
+        return 'update';
+      }
+      var aid = 'asset_acct_' + base36() + '_' + suffix;
+      LS.setItem(aid, JSON.stringify({ id: aid, name: acName, kind: acKind, balance: acBal, note: acNote }));
+      try { if (window.WooriAIApp && typeof window.WooriAIApp.reloadAll === 'function') window.WooriAIApp.reloadAll(); } catch (eAcRel) {}
+      return 'insert';
+    }
     if (action.kind === 'card_target') {
       if (!window.WooriCardTargets || typeof window.WooriCardTargets.upsert !== 'function') throw new Error('카드 실적 모듈을 불러오지 못했어요.');
       var ctBefore = window.WooriCardTargets.list().some(function (c) { return normalizeName(c.name) === normalizeName(d.name || ''); });
@@ -3961,6 +4237,8 @@
   }
 
   function saveAll() {
+    // 🏦 계좌 목록 캡처: 체크 해제한 계좌는 저장 대상에서 뺀다
+    if (Array.isArray(S.actions)) S.actions = S.actions.filter(function (a) { return !(a && a.kind === 'account_item' && a._include === false); });
     var invalid = validateActions(S.actions);
     if (invalid) { S.error = invalid; renderModal(); return; }
     var btn = $('aiSaveAllBtn');

@@ -862,11 +862,26 @@
     writePendingReview(arr);
     return true;
   }
+  var RECENT_MAX = 10, RECENT_DAYS = 7, RECENT_SHOW = 3;
+  var recentExpanded = false;
+  function pruneRecentAuto(arr) {
+    // 🧹 최근 7일 이내 & 최대 10건까지만 자동 유지 — 오래된 기록은 자동 삭제
+    var cutoff = Date.now() - RECENT_DAYS * 86400000;
+    var list = (arr || []).filter(function (x) { return x && (Number(x.ts) || 0) >= cutoff; });
+    list.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+    return list.slice(0, RECENT_MAX);
+  }
   function readRecentAuto() {
-    try { var arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    var pruned = pruneRecentAuto(arr);
+    if (pruned.length !== arr.length) { try { localStorage.setItem(RECENT_KEY, JSON.stringify(pruned)); } catch (e2) {} }
+    return pruned;
   }
   function writeRecentAuto(arr) {
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify((arr || []).slice(0, 8))); } catch (e) {}
+    var pruned = pruneRecentAuto(arr);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(pruned)); } catch (e) {}
     renderRecentAuto();
   }
   function pushRecentAuto(parsed, rawText) {
@@ -955,13 +970,24 @@
     var arr = readRecentAuto();
     if (!arr.length) { box.style.display = 'none'; list.innerHTML = ''; return; }
     box.style.display = '';
-    list.innerHTML = arr.map(function (r) {
+    // 📱 기본은 최근 3건만 · [▼ 더보기]를 누르면 최대 10건 안에서 펼침 (모달이 한눈에 들어오게)
+    var shown = recentExpanded ? arr : arr.slice(0, RECENT_SHOW);
+    list.innerHTML = shown.map(function (r) {
       var lbl = r.isAccount ? '이 통장 자동등록 안 함' : '이 알림 자동등록 안 함';
       return '<div class="notif-recent-item" data-notif-recent="' + esc(r.id) + '">' +
         '<div class="notif-pending-title">' + esc(r.label || r.title || '') + '</div>' +
         '<button type="button" class="btn-soft danger" data-recent-block="' + esc(r.id) + '" data-block-kw="' + esc(r.blockKw || '') + '">' + lbl + '</button>' +
       '</div>';
     }).join('');
+    if (arr.length > RECENT_SHOW) {
+      var more = document.createElement('button');
+      more.type = 'button'; more.id = 'notifRecentMoreBtn';
+      more.className = 'btn-soft';
+      more.style.cssText = 'align-self:center;height:34px;padding:0 14px;font-size:12px;font-weight:800;border-radius:999px;margin-top:2px;';
+      more.textContent = recentExpanded ? '▲ 접기' : '▼ 더보기 (' + (arr.length - RECENT_SHOW) + '건)';
+      more.onclick = function () { recentExpanded = !recentExpanded; renderRecentAuto(); };
+      list.appendChild(more);
+    }
     list.querySelectorAll('[data-recent-block]').forEach(function (b) {
       b.onclick = function () { onRecentBlock(b.getAttribute('data-recent-block'), b.getAttribute('data-block-kw')); };
     });
@@ -1416,6 +1442,7 @@
       '      </div>' +
       '    </div>' +
       '    <label class="field-label" for="notifPasteInput">문자 · 카톡 · 카드/페이 앱 알림 내용 붙여넣기</label>' +
+      '    <div style="font-size:11.5px;line-height:1.45;color:var(--quiet,#5B6170);margin:-2px 0 6px;word-break:keep-all;">🍎 아이폰 등 자동 감지가 안 될 땐 알림 복사·붙여넣기</div>' +
       '    <textarea class="input" id="notifPasteInput" rows="4" placeholder="[Web발신] 신한카드(1234) 12/23 14:32 15,000원 일시불 스타벅스 승인" style="width:100%;min-height:86px;resize:vertical;line-height:1.45;margin-bottom:8px;"></textarea>' +
       '    <div id="notifPreview" style="font-size:12.5px;font-weight:700;line-height:1.45;margin-bottom:8px;"></div>' +
       '    <div id="notifPreviewFields" style="display:none;">' +
