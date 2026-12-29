@@ -4142,6 +4142,16 @@ body { overscroll-behavior-x: none; }
     </div>
 
     <div class="fridge-grid" id="pantryList"></div>
+
+    <!-- 🧴 화장품 · 스킨케어 (미개봉 EXP + 개봉 후 PAO 6M/12M/24M) -->
+    <div class="card" id="cosmeticCard">
+      <div class="section-head">
+        <h3 class="section-title">🧴 화장품 · 스킨케어</h3>
+        <button type="button" class="ghost-btn" id="addCosmeticBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 화장품 추가</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--quiet);line-height:1.45;margin-bottom:8px;">미개봉 <b>EXP(사용기한)</b> + 개봉 후 <b>PAO(6M/12M/24M)</b>을 함께 관리해요. <b>[🔓 오늘 개봉]</b>을 누르면 개봉일+N개월과 미개봉 기한 중 <b>더 빠른 날짜</b>로 D-day·알림이 자동 계산돼요.</div>
+      <div class="hub-list" id="cosmeticList"></div>
+    </div>
   </div>
 
   <!-- 🧾 연말정산 — 참고용 모의 계산 (국세청 공식 신고/대행 아님 · 주민등록번호·홈택스 연동 없음) -->
@@ -11659,7 +11669,66 @@ body { overscroll-behavior-x: none; }
     });
   }
 
+  /* ---------- 🧴 화장품 · 스킨케어 (미개봉 EXP + 개봉 후 PAO) 2026-12-30 ---------- */
+  function loadCosmetics() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k.indexOf('pantry_item_') !== 0) continue; try { const o = JSON.parse(localStorage.getItem(k)); if (o && (o.cat === 'cosmetic' || o.cosmetic || o.paoMonths)) out.push({ ...o, _key: k }); } catch (e) {} }
+    return out;
+  }
+  function cosmeticAddMonths(iso, months) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return ''; const d = new Date(+m[1], +m[2] - 1 + Number(months || 0), +m[3], 12); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function cosmeticEffective(o) {
+    const exp = /^\d{4}-\d{2}-\d{2}$/.test(String(o.expiry || o.expDate || '')) ? String(o.expiry || o.expDate) : '';
+    const pao = (o.openedDate && Number(o.paoMonths) > 0) ? cosmeticAddMonths(o.openedDate, Number(o.paoMonths)) : '';
+    let eff = '', src = '';
+    if (exp && pao) { if (pao < exp) { eff = pao; src = '개봉 후 ' + o.paoMonths + 'M'; } else { eff = exp; src = '미개봉 EXP'; } }
+    else if (exp) { eff = exp; src = '미개봉 EXP'; } else if (pao) { eff = pao; src = '개봉 후 ' + o.paoMonths + 'M'; }
+    let dday = null; if (eff) { const t = new Date(); t.setHours(12, 0, 0, 0); dday = Math.round((new Date(eff + 'T12:00:00') - t) / 86400000); }
+    return { eff, src, dday, paoDate: pao, expDate: exp };
+  }
+  function openCosmeticModal(existing) {
+    const c = existing || { name: '', expiry: '', paoMonths: 12, openedDate: '', note: '' };
+    openHubEditModal(existing ? '✏️ 화장품 수정' : '🧴 화장품 · 스킨케어 추가', [
+      { key: 'name', label: '제품명', value: c.name || '', placeholder: '예: 선크림, 수분크림, 토너' },
+      { key: 'expiry', label: '미개봉 사용기한 EXP (비워도 됨)', type: 'date', value: c.expiry || '' },
+      { key: 'paoMonths', label: '개봉 후 사용기한 PAO (1탭)', type: 'chips', value: String(c.paoMonths || 12), options: [{ value: '6', label: '6M' }, { value: '12', label: '12M' }, { value: '24', label: '24M' }, { value: '0', label: '없음' }] },
+      { key: 'openedDate', label: '개봉일 (비워두면 미개봉)', type: 'date', value: c.openedDate || '' },
+      { key: 'note', label: '메모 (선택)', value: c.note || '' }
+    ], (v) => {
+      const name = String(v.name || '').trim(); if (!name) return focusHubEditField('name', '제품명을 입력해 주세요');
+      const id = existing ? existing.id : ('cos_' + Date.now().toString(36));
+      const o = { id, name, cat: 'cosmetic', cosmetic: true, qty: 1, expiry: String(v.expiry || '').trim(), paoMonths: Number(v.paoMonths || 0) || 0, openedDate: String(v.openedDate || '').trim(), note: String(v.note || '').trim() };
+      localStorage.setItem('pantry_item_' + id, JSON.stringify(o));
+      renderPantryHub(); try { renderCosmetics(); } catch (e) {}
+    }, existing ? () => { localStorage.removeItem(existing._key); renderPantryHub(); try { renderCosmetics(); } catch (e) {} } : null);
+  }
+  function renderCosmetics() {
+    const listEl = $('cosmeticList'); if (!listEl) return;
+    if ($('addCosmeticBtn')) $('addCosmeticBtn').onclick = () => openCosmeticModal(null);
+    const items = loadCosmetics().sort((a, b) => { const da = cosmeticEffective(a).dday, db = cosmeticEffective(b).dday; return (da == null ? 99999 : da) - (db == null ? 99999 : db); });
+    if (!items.length) { listEl.innerHTML = '<div style="font-size:12.5px;color:var(--quiet);line-height:1.5;">등록된 화장품이 없어요. [+ 화장품 추가] 또는 “선크림 오늘 뜯었어 12개월짜리”라고 말해 보세요.</div>'; return; }
+    listEl.innerHTML = items.map(o => {
+      const e = cosmeticEffective(o);
+      const badge = e.dday == null ? '' : (e.dday < 0 ? '<span class="badge" style="background:#FBE5E2;color:#B91C1C;font-size:10.5px;">' + Math.abs(e.dday) + '일 지남</span>' : (e.dday <= 30 ? '<span class="badge" style="background:#FCF1D6;color:#8A5A12;font-size:10.5px;">D-' + e.dday + '</span>' : '<span class="badge" style="font-size:10.5px;">D-' + e.dday + '</span>'));
+      return `<div class="hub-row" data-cos-row="${esc(o.id)}" style="flex-direction:column;align-items:stretch;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div class="hub-row-title" style="min-width:0;">🧴 ${esc(o.name)} ${badge}</div>
+          <div style="display:flex;gap:4px;flex:0 0 auto;">
+            ${!o.openedDate ? `<button type="button" class="btn-soft" data-cos-open="${esc(o.id)}" style="height:28px;padding:0 8px;font-size:11px;">🔓 오늘 개봉</button>` : ''}
+            <button type="button" class="btn-soft" data-cos-edit="${esc(o.id)}" style="height:28px;padding:0 7px;font-size:11px;">✏️</button>
+            <button type="button" class="btn-soft danger" data-cos-del="${esc(o.id)}" style="height:28px;padding:0 7px;font-size:11px;">🗑️</button>
+          </div>
+        </div>
+        <div class="hub-row-sub">${e.expDate ? '미개봉 EXP ' + e.expDate : 'EXP 미입력'} · 개봉 후 ${Number(o.paoMonths) > 0 ? o.paoMonths + 'M' : '없음'}${o.openedDate ? (' · 개봉 ' + o.openedDate + ' → PAO ' + e.paoDate) : ' · 미개봉'}${e.eff ? (' · <b>적용 기한 ' + e.eff + ' (' + e.src + ')</b>') : ''}${o.note ? ' · ' + esc(o.note) : ''}</div>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-cos-open]').forEach(b => { b.onclick = () => { const o = items.find(x => x.id === b.dataset.cosOpen); if (!o) return; o.openedDate = getTodayIsoLocal(); const c = { ...o }; delete c._key; localStorage.setItem(o._key, JSON.stringify(c)); try { pocketBackShowToast('🔓 ' + o.name + ' 개봉일을 오늘로 기록했어요' + (Number(o.paoMonths) > 0 ? ' · PAO ' + cosmeticEffective(o).paoDate + '까지' : '')); } catch (e) {} renderCosmetics(); }; });
+    listEl.querySelectorAll('[data-cos-edit]').forEach(b => { b.onclick = () => { const o = items.find(x => x.id === b.dataset.cosEdit); if (o) openCosmeticModal(o); }; });
+    listEl.querySelectorAll('[data-cos-del]').forEach(b => { b.onclick = () => { const o = items.find(x => x.id === b.dataset.cosDel); if (o) { localStorage.removeItem(o._key); renderCosmetics(); } }; });
+  }
+  window.WooriCosmetic = { load: loadCosmetics, effective: cosmeticEffective, addMonths: cosmeticAddMonths, render: renderCosmetics, _openModal: openCosmeticModal };
+
   function renderPantryHub() {
+    try { renderCosmetics(); } catch (eCos) {}
     const all = loadPantryItems();
     const lowItems = all.filter(it => Number(it.qty ?? 0) <= Number(it.minQty ?? 1));
     $('pantryTotalKind').textContent = `${all.length}종`;

@@ -542,6 +542,31 @@
   /* ============================================================
    * 6) interpret / execute
    * ============================================================ */
+  /* 🧴 화장품 · 스킨케어 — "선크림 오늘 뜯었어 12개월짜리" */
+  var COSMETIC_RE = /(선크림|썬크림|선스틱|자외선차단|로션|세럼|크림|토너|스킨|에센스|앰플|화장품|립밤|립스틱|마스크팩|샴푸|컨디셔너|바디로션|핸드크림|쿠션|파운데이션|향수|미스트|클렌저|폼클렌징)/;
+  function cosmeticIntent(t) {
+    if (!COSMETIC_RE.test(t)) return null;
+    if (!/(뜯었|뜯|개봉|열었|열었어|짜리|개월|사용기한|EXP|PAO|등록|추가|샀어)/i.test(t)) return null;
+    var name = (COSMETIC_RE.exec(t) || ['화장품'])[0];
+    var mm = /(\d{1,2})\s*(?:개월|M|m|달)/.exec(t); var pao = mm ? Number(mm[1]) : 0;
+    if (!pao) pao = /24/.test(t) ? 24 : 12;
+    var opened = /(오늘|뜯었|뜯|개봉|열었|열었어)/.test(t) ? todayIso() : '';
+    var expM = /(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/.exec(t);
+    var exp = expM ? (expM[1] + '-' + p2(Number(expM[2])) + '-' + p2(Number(expM[3]))) : '';
+    return { kind: 'plus', op: 'g1230-cosmetic', name: name, paoMonths: pao, openedDate: opened, expiry: exp, text: t };
+  }
+  function execCosmetic(intent) {
+    var W = window.WooriCosmetic; if (!W) return ans('⚠️ 화장품 관리 기능을 불러오지 못했어요', []);
+    var id = 'cos_' + Date.now().toString(36);
+    var o = { id: id, name: intent.name, cat: 'cosmetic', cosmetic: true, qty: 1, expiry: intent.expiry || '', paoMonths: intent.paoMonths || 0, openedDate: intent.openedDate || '', note: '감자 말로 기록' };
+    localStorage.setItem('pantry_item_' + id, JSON.stringify(o));
+    try { var e = W.effective(o); if (window.WooriAppHooks && WooriAppHooks.reloadAll) WooriAppHooks.reloadAll(); } catch (e0) {}
+    var lines = [];
+    if (o.openedDate) lines.push('🔓 개봉 ' + o.openedDate + ' · PAO ' + o.paoMonths + 'M → ' + W.addMonths(o.openedDate, o.paoMonths) + '까지 (미개봉 EXP가 더 빠르면 그 날짜가 우선이에요)');
+    if (o.expiry) lines.push('📅 미개봉 EXP ' + o.expiry);
+    lines.push('📦 팬트리 · 창고 탭의 🧴 화장품 · 스킨케어에 등록했어요.');
+    return ans('🧴 ' + o.name + ' 화장품 등록했어요', lines, { choices: [{ key: 'tab:pantry', label: '📦 팬트리에서 보기' }] });
+  }
   function interpret1230(t) {
     var x;
     if ((x = qExpiryShort(t))) return x;
@@ -552,6 +577,7 @@
     if ((x = orderCommand(t))) return x;
     if ((x = purposeIntent(t))) return x;
     if ((x = assetDivIntent(t))) return x;
+    if ((x = cosmeticIntent(t))) return x;
     return null;
   }
   function exec1230(intent) {
@@ -559,6 +585,7 @@
     if (op === 'g1230-answer') return ans(intent.title, intent.lines, { choices: intent.choices, icon: intent.icon || '🐱', undo: !!intent.undo });
     if (op === 'g1230-order') return execOrder(intent.plan);
     if (op === 'g1230-asset') return execAssetIntent(intent);
+    if (op === 'g1230-cosmetic') return execCosmetic(intent);
     return ans('', []);
   }
   function pick1230(key, res) {
@@ -624,6 +651,7 @@
     purposeEmoji: purposeEmoji,
     insCoverageIntent: insCoverageIntent,
     assetDivIntent: assetDivIntent,
+    cosmeticIntent: cosmeticIntent,
     currentTabOrder: currentTabOrder,
     execOrder: execOrder,
     _reinstall: install

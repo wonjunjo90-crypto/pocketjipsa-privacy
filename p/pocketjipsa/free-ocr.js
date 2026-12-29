@@ -2319,6 +2319,27 @@
       }
     } catch (eSr) {}
 
+    // 🧴 화장품 · 스킨케어 라벨 (EXP + PAO 6M/12M/24M + 제품명) — 0원 OCR
+    try {
+      var cosNameM = /(선크림|썬크림|선스틱|자외선\s*차단|수분\s*크림|로션|세럼|토너|에센스|앰플|립밤|립스틱|마스크팩|샴푸|컨디셔너|바디로션|핸드크림|쿠션|파운데이션|향수|미스트|클렌저|폼클렌징|로지|크림)/.exec(rawText);
+      var paoM = /(?:개봉\s*후|개봉후|PAO)?\s*\b(6|12|24)\s*M\b/.exec(rawText) || /개봉\s*후\s*(\d{1,2})\s*개월/.exec(rawText);
+      var isCosLabel = cosNameM && (paoM || /(사용\s*기한|EXP|유통\s*기한|화장품|개봉\s*후)/i.test(rawText));
+      if (isCosLabel && !parsedRules.length) {
+        var cExp = /\b(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\b/.exec(rawText);
+        var cExpIso = cExp ? (cExp[1] + '-' + pad2(Number(cExp[2])) + '-' + pad2(Number(cExp[3]))) : '';
+        var cName = cosNameM[0];
+        var cData = { name: cName, qty: 1, cat: 'cosmetic', cosmetic: true, expiry: cExpIso, paoMonths: paoM ? Number(paoM[1]) : 0, openedDate: '', note: '🧴 화장품 라벨 0원 OCR' + (cExpIso ? ' · EXP ' + cExpIso : '') + (paoM ? ' · PAO ' + paoM[1] + 'M' : '') };
+        return {
+          ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+          summary: '🧴 화장품으로 읽었어요: ' + cName + (cExpIso ? ' · EXP ' + cExpIso : '') + (paoM ? ' · 개봉 후 ' + paoM[1] + 'M' : '') + ' — 📦 팬트리 🧴 화장품·스킨케어에 등록할게요.',
+          confidence: 84, confidenceLevel: 'high', lowReason: '', needsAi: false,
+          actions: [{ kind: 'pantry_item', tab: 'pantry', title: cName, data: cData, _originSource: 'free_ocr' }],
+          questions: [], rules: [], sources: [], ocrText: rawText, note: noteTxt,
+          parsed: { amount: 0, merchant: cName, date: todayStr, hasDate: false, method: '기타', payName: '', cardName: '', wallet: null, who: people[0] || '사용자 1', category: '화장품', categoryByRule: true, matchedRule: null, matchedMethodRule: null, keywords: ['화장품'], lowReason: '', installmentMonths: 1, instFree: false, tags: ['화장품'], learnedTag: null, learnedInstallment: null, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [], cosmetic: cData }
+        };
+      }
+    } catch (eCosL) {}
+
     // 💳 카드별 월 실적 목표 (0원 구어체 파서) — "롯데카드 실적 40만원" · "삼성카드 이번 달 최소 30만"
     var cardTarget = null;
     try {
