@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포켓집사">
 <meta name="format-detection" content="telephone=no">
+
 <title>포켓집사</title>
 <style id="initialGround">html,body{background-color:#F4F7F4;}</style>
 <style id="fontFaces">
@@ -2765,7 +2766,8 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
 html, body { width: 100%; max-width: 100%; overflow-x: clip; }
 body { overscroll-behavior-x: none; }
 /* 📱 2026-12-26 상단 상태표시줄(~34px)과 겹치지 않게 — .wrap 위쪽 여백을 상태바 아래로 확보(미리보기 pocketjipsa-top-inset-preview.png 승인) */
-.wrap { width: 100%; max-width: 820px; min-width: 0; overflow-x: clip; padding-top: max(calc(env(safe-area-inset-top, 0px) + 14px), 44px); }
+.wrap { width: 100%; max-width: 820px; min-width: 0; overflow-x: clip; padding-top: max(calc(env(safe-area-inset-top, 0px) + 14px), 44px); padding-bottom: 128px; }
+/* 📱 2026-12-29 맨 아래 항목이 감자 플로팅 버튼(56px+여백)에 가리지 않도록 하단 여백 확보 */
 /* 📒 가계부 상단 필터(sticky)도 스크롤해 붙을 때 상태표시줄 아래(≥42px)에서 붙도록 */
 :root { --ledger-sticky-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 42px); }
 .hub-view, .hub-hero, .hero, .card, .hub-card, .hub-row, .hub-stat,
@@ -3174,7 +3176,7 @@ body { overscroll-behavior-x: none; }
       <button type="button" id="openNotificationLedgerBtn" style="appearance:none;flex:1;min-width:0;border:1px solid #D2E4DC;background:#ECF5F1;color:#17231D;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 0 rgba(15,23,42,.08);">
         <span>🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;">설정 ▸</span>
       </button>
-      <button type="button" id="openHouseReportBtn" class="btn-soft accent" title="이번 달 살림 성적표 이미지로 저장·공유" style="flex:0 0 auto;min-height:40px;padding:0 12px;font-size:12px;font-weight:800;border-radius:12px;white-space:nowrap;">📸 성적표 공유</button>
+      <button type="button" id="openHouseReportBtn" class="btn-soft accent" title="이번 달 살림 성적표 이미지로 저장·공유" style="flex:0 0 auto;min-height:40px;padding:0 12px;font-size:12px;font-weight:800;border-radius:12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;"><svg class="pocket-share-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px;"><path d="M12 15.2V3.8"/><path d="M8 7.6l4-3.8 4 3.8"/><path d="M5.2 11.4v6.4a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-6.4"/></svg><span>성적표 공유</span></button>
     </div>
   </div>
 
@@ -5184,7 +5186,7 @@ body { overscroll-behavior-x: none; }
       <div class="sheet-actions">
         <button type="button" class="btn-soft" id="closeHouseReportBtn" style="flex:1 1 0;min-width:0;height:46px;">닫기</button>
         <button type="button" class="btn-soft accent" id="saveHouseReportBtn" style="flex:1 1 0;min-width:0;height:46px;">💾 저장</button>
-        <button type="button" class="btn-primary" id="shareHouseReportBtn" style="flex:1 1 0;min-width:0;">📤 공유</button>
+        <button type="button" class="btn-primary" id="shareHouseReportBtn" style="flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;"><svg class="pocket-share-ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px;"><path d="M12 15.2V3.8"/><path d="M8 7.6l4-3.8 4 3.8"/><path d="M5.2 11.4v6.4a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-6.4"/></svg><span>공유</span></button>
       </div>
       <div id="houseReportHint" style="font-size:11.5px;color:var(--quiet);line-height:1.5;">이미지로 저장하거나 카카오톡·문자·가족에게 바로 공유할 수 있어요.</div>
     </div>
@@ -9570,13 +9572,14 @@ body { overscroll-behavior-x: none; }
   // 🗺️ 맞춤 3D 냉장고 맵(칸 이름·김치/냉장/냉동 모드) 자동 구역 매칭용 식재료 그룹
   const FRIDGE_FOOD_GROUPS = [
     { re: /김치|깍두기|총각|동치미|무말랭이|장아찌|절임|피클|오이지|반찬|나물/, modes: ['kimchi', 'fridge'], labels: ['김치', '반찬', '절임'] },
-    { re: /만두|피자|돈까스|너겟|핫도그|아이스크림|빙수|냉동|냉동밥|냉동만두|닭가슴살|새우|오징어|조개|해산물|생선|연어|참치|어묵|소시지|베이컨|햄|삼겹|목살|돼지|소고기|쇠고기|한우|닭고기|고기|스테이크/, modes: ['freezer'], labels: ['냉동', '만두', '고기', '해산물', '육류'] },
+    // 🧂 2026-12-29 조미료·액젓·소스·양념류를 냉동(참치·멸치 고기류) 그룹보다 먼저 — 문쪽 선반/양념장으로
+    { re: /참치액|멸치액|액젓|간장|고추장|된장|쌈장|청국장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|조미료|시럽|꿀|드레싱|잼/, modes: ['fridge'], labels: ['소스', '양념', '조미료', '문', '문짝', '도어'] },
+    { re: /만두|돈까스|너겟|핫도그|아이스크림|빙수|냉동|냉동밥|냉동만두|닭가슴살|새우|오징어|조개|해산물|생선|연어|참치(?!액)|어묵|소시지|베이컨|햄|삼겹|목살|돼지|소고기|쇠고기|한우|닭고기|고기|스테이크/, modes: ['freezer'], labels: ['냉동', '만두', '고기', '해산물', '육류'] },
     { re: /우유|생크림|요거트|요구르트|치즈|버터|두유|음료|콜라|사이다|탄산|주스|생수|맥주|소주|와인|막걸리|커피|원두|차(?!소)/, modes: ['fridge'], labels: ['음료', '우유', '유제품', '문짝', '도어', '주류'] },
     { re: /배추|상추|양배추|시금치|깻잎|청경채|대파|쪽파|양파|당근|오이|애호박|호박|버섯|표고|토마토|방울토마토|브로콜리|피망|파프리카|가지|마늘|생강|감자|고구마|채소|야채|샐러드/, modes: ['fridge'], labels: ['야채', '채소', '신선', '과일'] },
     { re: /사과|배|감귤|귤|오렌지|바나나|포도|딸기|수박|참외|복숭아|자두|키위|망고|파인애플|과일/, modes: ['fridge'], labels: ['과일', '야채', '신선'] },
-    { re: /계란|달걀|메추리|두부|순두부|콩나물|반찬/, modes: ['fridge'], labels: ['계란', '달걀', '두부', '선반', '반찬'] },
-    { re: /밥|쌀|현미|잡곡|빵|식빵|베이글|크루아상|토스트|떡|라면|국수|당면|파스타|면/, modes: ['fridge', 'freezer'], labels: ['밥', '빵', '면', '선반'] },
-    { re: /간장|고추장|된장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|시럽|꿀|드레싱|잼/, modes: ['fridge'], labels: ['소스', '양념', '문짝', '도어'] }
+    { re: /계란|달걀|메추리|두부|순두부|콩나물/, modes: ['fridge'], labels: ['계란', '달걀', '두부', '선반', '반찬'] },
+    { re: /밥|쌀|현미|잡곡|빵|식빵|베이글|크루아상|토스트|떡|라면|국수|당면|파스타|면/, modes: ['fridge', 'freezer'], labels: ['밥', '빵', '면', '선반'] }
   ];
   // 🥚 칸 이름에 딱 맞는 대표 식재료 — 일반 선반·맞춤 칸보다 이 칸을 우선한다 (계란·달걀 → 계란·멀티수납)
   const FRIDGE_ZONE_BOOST = { fridge_egg: /계란|달걀|에그|egg/i };
@@ -9701,7 +9704,41 @@ body { overscroll-behavior-x: none; }
     }
     return fridgeSlotDefaultLabel(id);
   }
+  // 🗂️ 2026-12-29 보관 위치 표시 통일 — 온도·구역별 순서와 아이콘을 한 가지로 고정(드롭다운·칩 공통)
+  const FRIDGE_LOC_UNIFIED = {
+    fridge_shelf_top: '❄️ 냉장 · 상단 선반',
+    fridge_shelf_mid: '❄️ 냉장 · 중단 선반',
+    fridge_door_l: '❄️ 냉장 · 왼쪽 문 선반',
+    fridge_door_r: '❄️ 냉장 · 오른쪽 문 선반',
+    fridge_veg: '🥬 냉장 · 신선야채실(서랍)',
+    fridge_egg: '🥚 냉장 · 멀티수납코너(계란)',
+    fridge_door: '❄️ 냉장 · 문짝',
+    freezer: '🧊 냉동 · 선반·서랍',
+    freezer_door: '🧊 냉동 · 문짝',
+    custom_zone: '🌡️ 맞춤 · 선반·서랍',
+    custom_door: '🌡️ 맞춤 · 문짝',
+    room_temp: '🥫 실온 · 양념장',
+    kimchi: '🥬 김치 · 김치냉장고',
+    kimchi_top: '🥬 김치 · 상칸',
+    kimchi_mid: '🥬 김치 · 중칸',
+    kimchi_bot: '🥬 김치 · 하칸',
+    kimchi_l: '🥬 김치 · 왼칸',
+    kimchi_r: '🥬 김치 · 오른칸'
+  };
+  const FRIDGE_LOC_ORDER = ['fridge_shelf_top', 'fridge_shelf_mid', 'fridge_door_l', 'fridge_door_r', 'fridge_door', 'fridge_veg', 'fridge_egg', 'freezer', 'freezer_door', 'custom_zone', 'custom_door', 'kimchi_top', 'kimchi_mid', 'kimchi_bot', 'kimchi_l', 'kimchi_r', 'kimchi'];
+  function fridgeLocRank(id) {
+    if (id === 'room_temp') return 900;
+    if (/^fz3_/.test(String(id || ''))) return 500 + (['main', 'door', 'freezer', 'drawer'].indexOf(String(id).split('_')[1]) * 10) + (Number(String(id).split('_')[2]) || 0);
+    const i = FRIDGE_LOC_ORDER.indexOf(id);
+    return i >= 0 ? (i + 1) * 10 : 800;
+  }
+  function fridgeLocOptionLabel(id) {
+    if (FRIDGE_LOC_UNIFIED[id]) return FRIDGE_LOC_UNIFIED[id];
+    return fridgeSlotDisplay(id);
+  }
   function fridgeSlotDisplay(id) {
+    const custom = fridgeZoneLabels()[id];
+    if (FRIDGE_LOC_UNIFIED[id] && !(custom && String(custom).trim())) return FRIDGE_LOC_UNIFIED[id];
     const label = fridgeSlotLabel(id);
     const def = FRIDGE_ZONE_SLOTS[id];
     if (!def) return label;
@@ -9770,13 +9807,14 @@ body { overscroll-behavior-x: none; }
   function fridgeLocChipOptions(includeSlot) {
     const slots = fridgeLayoutSlots();
     if (includeSlot && FRIDGE_ZONE_SLOTS[includeSlot] && slots.indexOf(includeSlot) < 0) slots.push(includeSlot);
-    return slots;
+    // 🗂️ 2026-12-29 통일 순서: 냉장(상단→중단→왼쪽 문→오른쪽 문→신선야채실→계란) → 냉동(선반·서랍→문짝) → 맞춤(선반·서랍→문짝) → 김치 → 추가 칸 → 실온
+    return slots.slice().sort((a, b) => fridgeLocRank(a) - fridgeLocRank(b));
   }
   function renderFridgeLocChips(container, selected, includeSlot) {
     if (!container) return selected || defaultFridgeSlot();
     const slots = fridgeLocChipOptions(includeSlot);
     const sel = slots.indexOf(selected) >= 0 ? selected : slots[0];
-    container.innerHTML = slots.map(id => `<button type="button" class="pill-chip fz-loc-chip${id === sel ? ' active' : ''}" data-fz-loc-chip="${id}" aria-pressed="${id === sel}">${esc(fridgeSlotDisplay(id))}</button>`).join('');
+    container.innerHTML = slots.map(id => `<button type="button" class="pill-chip fz-loc-chip${id === sel ? ' active' : ''}" data-fz-loc-chip="${id}" aria-pressed="${id === sel}">${esc(fridgeLocOptionLabel(id))}</button>`).join('');
     container.querySelectorAll('[data-fz-loc-chip]').forEach(btn => {
       btn.onclick = () => {
         container.querySelectorAll('[data-fz-loc-chip]').forEach(b => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -10164,7 +10202,7 @@ body { overscroll-behavior-x: none; }
         </div>
         <div class="fz-zi-move" data-fz-move-panel="${esc(it.id)}"${isMoveOpen ? '' : ' hidden'}>
           <span class="fz-zi-move-lbl">📍 옮길 칸을 고르세요</span>
-          ${moveTargets.map(t => `<button type="button" class="fz-move-chip" data-fz-move-to="${t}" data-fz-move-item="${esc(it.id)}">${esc(fridgeSlotDisplay(t))}</button>`).join('')}
+          ${moveTargets.map(t => `<button type="button" class="fz-move-chip" data-fz-move-to="${t}" data-fz-move-item="${esc(it.id)}">${esc(fridgeLocOptionLabel(t))}</button>`).join('')}
         </div>
       </div>`;
     }).join('');
@@ -10200,7 +10238,7 @@ body { overscroll-behavior-x: none; }
     display: fridgeSlotDisplay,
     defaultLoc: defaultFridgeSlot,
     defaultLocForZone: zoneToFridgeLoc,
-    options: (includeSlot) => fridgeLocChipOptions(includeSlot).map(id => [id, fridgeSlotDisplay(id)]),
+    options: (includeSlot) => fridgeLocChipOptions(includeSlot).map(id => [id, fridgeLocOptionLabel(id)]),
     currentType: getFridgeType
   };
 
@@ -10212,7 +10250,8 @@ body { overscroll-behavior-x: none; }
     [/계란|달걀|메추리|구운란|반숙란/, '🥚'],
     [/두부|순두부|콩나물/, '🧊'],
     [/닭|치킨|돼지|삼겹|목살|소고기|쇠고기|한우|스테이크|베이컨|햄|소시지|비엔나|오리/, '🥩'],
-    [/생선|연어|참치|새우|오징어|조개|해산물|멸치|어묵/, '🐟'],
+    [/참치액|멸치액|액젓|간장|고추장|된장|쌈장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|조미료|시럽|꿀|드레싱/, '🥫'],
+    [/생선|연어|참치(?!액)|새우|오징어|조개|해산물|멸치(?!액)|어묵/, '🐟'],
     [/사과|배(?!추)|감귤|귤|오렌지|바나나|포도|딸기|수박|참외|복숭아|자두|키위|망고|파인애플/, '🍎'],
     [/토마토|방울토마토/, '🍅'],
     [/당근/, '🥕'],
@@ -10227,7 +10266,6 @@ body { overscroll-behavior-x: none; }
     [/커피|원두|콜드브루/, '☕'],
     [/맥주|소주|와인|막걸리|청주|하이볼|위스키/, '🍺'],
     [/콜라|사이다|탄산|주스|음료|생수|물|차/, '🥤'],
-    [/간장|고추장|된장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|시럽|꿀|드레싱/, '🥫'],
     [/초콜릿|사탕|과자|쿠키|아이스크림|빙수|젤리|떡볶이/, '🍫'],
     [/만두|피자|냉동|돈까스|너겟|핫도그|튀김/, '🥟'],
     [/맛살|크래미/, '🍢'],
@@ -10938,7 +10976,7 @@ body { overscroll-behavior-x: none; }
           { key: 'qty', label: '수량 (개)', type: 'number', value: String(getFridgeQty(it)) },
           { key: 'minQty', label: '부족 알림 기준 수량 (이 이하이면 부족 · 선택)', type: 'number', value: (it.minQty === undefined || it.minQty === null) ? '' : String(it.minQty) },
           { key: 'price', label: '개당 가격 (원 · 선택)', type: 'number', value: String(it.price || '') },
-          { key: 'loc', label: '📍 보관 위치 (1탭 선택 · 바꾸면 칸 이동)', type: 'chips', value: curLoc, options: fridgeLocChipOptions(curLoc).map(id => ({ value: id, label: fridgeSlotDisplay(id) })) },
+          { key: 'loc', label: '📍 보관 위치 (1탭 선택 · 바꾸면 칸 이동)', type: 'chips', value: curLoc, options: fridgeLocChipOptions(curLoc).map(id => ({ value: id, label: fridgeLocOptionLabel(id) })) },
           { key: 'expiry', label: '유통/소비기한', type: 'date', value: it.expiry || '' },
           { key: 'note', label: '메모', value: it.note || '' },
           { key: 'photo', label: '🖼️ 사진 (선택 · 사진이 없으면 내장 아이콘)', type: 'photo', value: it.photo || '' },
@@ -16742,6 +16780,7 @@ body { overscroll-behavior-x: none; }
   }
   var assetOpenGroups = new Set();
   var assetClosedGroups = new Set();
+  var acctOpenGroups = new Set();   // 🏦 예·적금·현금·청약·부채 4그룹 접기/펼치기 (기본 접힘 · 헤더에 건수+합계)
 
   function renderAssetHub() {
     if (isAssetLocked()) {
@@ -17471,10 +17510,31 @@ body { overscroll-behavior-x: none; }
 
     let acctAssets = 0, acctDebt = 0;
     try {
-    const acctRows = accts.map(a => {
+    // 🏦 2026-12-29 상위 4그룹 아코디언: 예금·현금(예수금) / 적금·청약 / 전세보증금·부동산 / 대출·부채 (0건 그룹 숨김)
+    const ACCT_GROUP_DEFS = [
+      { key: 'cash', icon: '🏦', title: '예금 · 현금(예수금)' },
+      { key: 'saving', icon: '💰', title: '적금 · 청약' },
+      { key: 'estate', icon: '🏠', title: '전세보증금 · 부동산' },
+      { key: 'debt', icon: '💳', title: '대출 · 부채' }
+    ];
+    const acctGroupKeyOf = (a) => {
+      const kind = String((a && a.kind) || 'cash');
+      const nm = String((a && a.name) || '');
+      if (kind === 'debt') return 'debt';
+      if (/(대출|부채|마이너스|할부|신용융자)/.test(nm)) return 'debt';
+      if (/(전세\s*보증금|보증금|전세|월세|부동산|매매|분양|재건축|아파트|오피스텔|상가|토지|빌라)/.test(nm)) return 'estate';
+      if (kind === 'saving' || /(적금|청약|ISA|연금저축)/.test(nm)) return 'saving';
+      return 'cash';
+    };
+    const acctGrouped = { cash: [], saving: [], estate: [], debt: [] };
+    accts.forEach(a => {
       const bal = Number(a.balance || 0);
-      if (a.kind === 'debt') acctDebt += bal;
+      if (a.kind === 'debt' || acctGroupKeyOf(a) === 'debt') acctDebt += bal;
       else acctAssets += bal;
+      acctGrouped[acctGroupKeyOf(a)].push(a);
+    });
+    const acctRowHtml = (a) => {
+      const bal = Number(a.balance || 0);
       const kindLabel = { cash: '예금·현금', saving: '적금·청약', etc: '기타 자산', debt: '대출·부채' }[a.kind] || '자산';
       return `
         <div class="hub-row" data-edit-acct="${esc(a.id)}" style="cursor:pointer;">
@@ -17486,9 +17546,33 @@ body { overscroll-behavior-x: none; }
           <span style="font-size:11.5px;border:1px solid var(--line);background:var(--fill);border-radius:8px;padding:4px 6px;">✏️</span>
         </div>
       `;
-    });
+    };
+    const acctGroupHtml = ACCT_GROUP_DEFS.map(g => {
+      const list = acctGrouped[g.key] || [];
+      if (!list.length) return '';
+      const total = list.reduce((s, a) => s + Number(a.balance || 0), 0);
+      const isOpen = acctOpenGroups.has(g.key);
+      const isDebt = g.key === 'debt';
+      return `
+        <div class="acc-group-f" data-acct-group="${g.key}" style="border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--fill);margin-bottom:8px;">
+          <button type="button" class="acc-group-head" data-acct-group-toggle="${g.key}" aria-expanded="${isOpen ? 'true' : 'false'}" style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:2px 0;cursor:pointer;font-family:inherit;text-align:left;">
+            <span style="flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;color:var(--text);line-height:1.3;">${g.icon} ${esc(g.title)} <span style="font-size:11.5px;color:var(--quiet);font-weight:600;">${list.length}건</span></span>
+            <strong style="flex:0 0 auto;font-size:13px;color:${isDebt ? 'var(--red)' : 'var(--text)'};white-space:nowrap;">${isDebt ? '-' : ''}${total.toLocaleString('ko-KR')}원</strong>
+            <span class="acc-chev" style="flex:0 0 auto;font-size:12px;color:var(--quiet);">${isOpen ? '▾' : '▸'}</span>
+          </button>
+          ${isOpen ? `<div class="hub-list" style="margin-top:8px;">${list.map(acctRowHtml).join('')}</div>` : ''}
+        </div>
+      `;
+    }).join('');
     if ($('assetAcctList')) {
-      $('assetAcctList').innerHTML = acctRows.length ? acctRows.join('') : '<div style="font-size:13px;color:var(--quiet);">예금, 적금, 주택청약, 전세대출 잔액을 추가해 순자산을 관리해 보세요.</div>';
+      $('assetAcctList').innerHTML = acctGroupHtml || '<div style="font-size:13px;color:var(--quiet);">예금, 적금, 주택청약, 전세대출 잔액을 추가해 순자산을 관리해 보세요.</div>';
+      $('assetAcctList').querySelectorAll('[data-acct-group-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          const gk = btn.dataset.acctGroupToggle;
+          if (acctOpenGroups.has(gk)) acctOpenGroups.delete(gk); else acctOpenGroups.add(gk);
+          renderAssetHub();
+        };
+      });
       $('assetAcctList').querySelectorAll('[data-edit-acct]').forEach(el => {
         el.onclick = () => {
           const a = accts.find(x => x.id === el.dataset.editAcct);
@@ -18503,6 +18587,16 @@ body { overscroll-behavior-x: none; }
       };
     });
   }
+
+  // 🔄 2026-12-29 1회성 마이그레이션: 구버전 가계부 카드 순서(hub_card_order_ledger)가 남아 지출 카테고리가 먼저 뜨던 문제 → 업데이트 즉시 [목표 요약] → [월간 달력] 순서로 초기화 (이후 사용자가 다시 바꾸면 그 순서 유지)
+  (function migrateHubCardOrderLedgerV206() {
+    try {
+      const MIG_KEY = 'hub_card_order_ledger_migrated_v206';
+      if (localStorage.getItem(MIG_KEY) === '1') return;
+      localStorage.removeItem('hub_card_order_ledger');
+      localStorage.setItem(MIG_KEY, '1');
+    } catch (_) {}
+  })();
 
   let cardReorderMode = false;
 
@@ -25008,7 +25102,7 @@ body { overscroll-behavior-x: none; }
       const fileName = '포켓집사-살림성적표-' + s.year + '-' + String(s.month).padStart(2, '0') + '.png';
       lastHouseReport = { dataUrl, blob, fileName, snapshot: s };
       $('houseReportPreviewImg').src = dataUrl;
-      $('houseReportHint').textContent = '💾 저장은 갤러리·다운로드에 PNG로 저장하고, 📤 공유는 카카오톡·문자 등으로 바로 보내요. (1080×1350 고화질)';
+      $('houseReportHint').innerHTML = '💾 저장은 갤러리·다운로드에 PNG로 저장하고, ' + '<svg class="pocket-share-ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px;"><path d="M12 15.2V3.8"/><path d="M8 7.6l4-3.8 4 3.8"/><path d="M5.2 11.4v6.4a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-6.4"/></svg>' + ' 공유는 카카오톡·인스타그램·X·문자 등으로 바로 보내요. (1080×1350 고화질)';
     })();
   }
   function closeHouseReport() {
@@ -25030,6 +25124,25 @@ body { overscroll-behavior-x: none; }
   }
   async function shareHouseReport() {
     if (!lastHouseReport) return;
+    // 1) 📤 안드로이드 네이티브 공유 시트 (Capacitor WooriShare · FileProvider image/png URI · ACTION_SEND)
+    //    WebView 에서 navigator.share({ files }) 가 막히는 기기에서도 카카오톡·인스타·X·문자가 실제로 뜬다.
+    try {
+      const cap = window.Capacitor;
+      const isNative = !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) || (typeof cap.getPlatform === 'function' && String(cap.getPlatform()) === 'android') || cap.platform === 'android'));
+      if (isNative) {
+        let plug = (cap.Plugins && cap.Plugins.WooriShare) || (typeof cap.registerPlugin === 'function' ? cap.registerPlugin('WooriShare') : null);
+        if (plug && typeof plug.shareImage === 'function') {
+          try {
+            const r = await plug.shareImage({ dataUrl: lastHouseReport.dataUrl, fileName: lastHouseReport.fileName, title: '이번 달 살림 성적표', text: '포켓집사 이번 달 살림 성적표예요' });
+            if (r && r.ok) {
+              if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast('공유 시트를 열었어요');
+              return;
+            }
+          } catch (eNat) { /* 웹 공유로 폴백 */ }
+        }
+      }
+    } catch (eCap) {}
+    // 2) 웹/아이폰 PWA: Web Share API (파일 공유 지원 시)
     try {
       const file = lastHouseReport.blob ? new File([lastHouseReport.blob], lastHouseReport.fileName, { type: 'image/png' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] }) && typeof navigator.share === 'function') {
@@ -25040,7 +25153,7 @@ body { overscroll-behavior-x: none; }
       if (e && e.name === 'AbortError') return;
     }
     saveHouseReport();
-    if (window.WooriAppHooks && typeof window.WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('📤 공유를 지원하지 않아 이미지로 저장했어요');
+    if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') window.WooriAppHooks.toast('공유를 지원하지 않아 이미지로 저장했어요');
   }
   window.WooriHouseReport = {
     open: openHouseReport, close: closeHouseReport, snapshot: houseReportSnapshot, draw: drawHouseReportCanvas,

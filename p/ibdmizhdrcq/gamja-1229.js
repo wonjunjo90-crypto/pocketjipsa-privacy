@@ -328,7 +328,7 @@
     return { kind: 'plus', op: 'guard', title: '🙅 아직 기록하지 않았어요', lines: lines, choices: choices, text: t };
   }
   function reminderIntent(t) {
-    var m = /(?:(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?\s*(?:에|쯤|에쯤)|이따(?:가)?\s*(\d{1,2})\s*시|(\d+)\s*분\s*(?:뒤|후)(?:에|쯤)?)\s*(?:다시\s*)?(?:알려|깨워|말해|불러|전해)/.exec(t);
+    var m = /(?:(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?\s*(?:에|쯤|에쯤)|이따(?:가)?\s*(\d{1,2})\s*시|(\d+)\s*분\s*(?:뒤|후)(?:에|쯤)?)\s*(?:다시\s*)?[^\n]{0,24}?(?:알려|깨워|말해|불러|전해)/.exec(t);
     if (!m) return null;
     var at = 0, label = '';
     if (m[4]) { at = Date.now() + Number(m[4]) * 60000; label = m[4] + '분 후'; }
@@ -745,7 +745,7 @@
     x = x.replace(/(?:사업\s*경비|사업경비|업무용|영업용)/g, ' ');
     x = x.replace(/(?:으로|로|에서|한테|에게)\s*$/g, ' ');
     x = x.replace(/(?:^|\s)(?:으로|로|에서|에|한테|에게|이|가|을|를|은|는|도|만|좀)(?=\s|$)/g, ' ');
-    x = x.replace(/(?:이체했어|송금했어|보냈어|결제했어|복합결제했어|상환했어|기록해\s*줘|추가해\s*줘|썼어|썼다|샀어|샀다|냈어|냈다|결제|나갔어|빠졌어|출금|이체|송금|상환|기록|마셨다|먹었어|질렀어|했어)/g, ' ');
+    x = x.replace(/(?:이체했어|송금했어|보냈어|결제했어|복합결제했어|상환했어|기록해\s*줘|추가해\s*줘|썼어|썼다|샀어|샀다|냈어|냈다|결제|나갔어|빠졌어|출금|이체|송금|상환|기록|마셨다|먹었어|질렀어|시켰어|시켰어요|주문했어|주문했어요|나왔어|나왔어요|넣었어|넣었어요|들어왔어|들어왔어요|샀어요|썼어요|냈어요|먹었어요|마셨어요|했어)/g, ' ');
     x = x.replace(/(?:^|\s)원(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return x || '지출';
   }
@@ -788,13 +788,14 @@
     if (/(할인|깎|에누리|N빵|엔빵|나눠|내\s*몫|몫만|더치페이|터치페이)/.test(t)) return null;
     var hasAmt = /(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(t);
     if (!hasAmt) return null;
-    var tailVerb = /(썼어|썼다|샀어|샀다|냈어|냈다|결제했어|결제|출금|이체|이체했어|송금했어|보냈어|나갔어|빠졌어|상환|상환했어|납부했어|납부|기록해\s*줘|기록|질렀어|먹었어|마셨어|복합결제했어)\s*$/.test(t) || /(할부|무이자)\s*\d{0,2}\s*(?:개월|개월\s*할부)?\s*$/.test(t) || /(카드\s*대금|결제\s*출금|카드값)\s*$/.test(t);
+    var tailVerb = /(썼어|썼다|썼어요|샀어|샀다|샀어요|냈어|냈다|냈어요|결제했어|결제했어요|결제|출금|이체|이체했어|송금했어|보냈어|나갔어|나왔어|나왔어요|빠졌어|상환|상환했어|납부했어|납부|기록해\s*줘|기록|질렀어|먹었어|먹었어요|마셨어|마셨어요|복합결제했어|시켰어|시켰어요|주문했어|주문했어요|넣었어|넣었어요|썼음|샀음|결제함|냄|시킴|먹음)\s*$/.test(t) || /(할부|무이자)\s*\d{0,2}\s*(?:개월|개월\s*할부)?\s*$/.test(t) || /(카드\s*대금|결제\s*출금|카드값)\s*$/.test(t);
+    var tailNoun = /(회비|월세|관리비|통신비|보험료|적금|청약|세금|공과금|학원비|주유비|교통비|주차비|병원비|약값|식비|경조사비|수리비|요금|사용료)\s*(?:은|는|이|가|을|를|도)?\s*\d[\d,]*\s*(?:만|천|백)?\s*원\s*$/.test(t);
     var tailMethod = /(현금|체크카드|신용카드|계좌이체|페이머니|여수페이|간편결제|[가-힣A-Za-z]{1,8}\s*카드|\d{4}\s*카드)\s*$/.test(t);
     var biz = /(사업\s*경비|사업경비|업무용|영업용|법인\s*카드)/.test(t);
     var deliv = /(배달의민족|배민|쿠팡이츠|요기요|땡겨요|B마트|이츠마트|요마트|배민마트)/.test(t);
     var foodHint = /(?:^|\s)(김밥|국밥|커피|라떼|아메리카노|빵|버스|지하철|택시|편의점|스타벅스)(?:\s|$)/.test(t);
     if (foodHint && !/\d\s*원\s*$/.test(t)) foodHint = false;
-    if (!tailVerb && !tailMethod && !biz && !deliv && !foodHint) return null;
+    if (!tailVerb && !tailMethod && !biz && !deliv && !foodHint && !tailNoun) return null;
     // 기프티콘 복합결제
     var fields = null;
     var comp = /기프티콘\s*(\d[\d,]*)\s*원?\s*\+\s*(?:카드|현금|페이)\s*(\d[\d,]*)\s*원?/.exec(t);
@@ -808,8 +809,8 @@
     if (!(amount > 0)) return null;
     var _dateHint = /(어제|오늘|그저께|그제|그끄저께|그끄제|\d+\s*일\s*전|\d{1,2}\s*월\s*\d{1,2}\s*일|방금|아까)/.test(t);
     var _title0 = cleanTitleOf(t);
-    var _generic = /^(?:지출|원|편의점|마트|카페|택시|버스|지하철|약국|병원|커피|외식|주유|배달|쇼핑|통신비|보험|월세|관리비|카드값|카드)$/.test(_title0) || /(카드값|카드\s*대금|할부|무이자|통장|계좌|마트|하나로|시네마|백화점|아울렛|편의점|약국|주유|카페|베이커리|문고|병원|카카오|네이버|롯데|현대|삼성|우체국|GS|SK)/.test(t) || !!twinCategoryOf(t);
-    if (tailVerb && !_dateHint && !tailMethod && !biz && !deliv && !/[가-힣]\s*카드|현금|페이|이체|체크|통장|계좌/.test(t) && !_generic && _title0.length >= 2 && !foodHint) return null;
+    var _generic = /^(?:지출|원|편의점|마트|카페|택시|버스|지하철|약국|병원|커피|외식|주유|배달|쇼핑|통신비|보험|월세|관리비|카드값|카드)$/.test(_title0) || /(카드값|카드\s*대금|할부|무이자|통장|계좌|마트|하나로|시네마|백화점|아울렛|편의점|약국|주유|카페|베이커리|문고|병원|카카오|네이버|롯데|현대|삼성|우체국|GS|SK|문구점|서점|세탁소|미용실|학원|수영장|영화관|꽃집|빵집|제과점|정육점|청과|수산|철물점|세차장|독서실|헬스|미용|의원|한의원)/.test(t) || !!twinCategoryOf(t);
+    if (tailVerb && !_dateHint && !tailMethod && !biz && !deliv && !/[가-힣]\s*카드|현금|페이|이체|체크|통장|계좌/.test(t) && !_generic && _title0.length >= 2 && !foodHint && !tailNoun && !/(나왔어|나왔어요|넣었어|넣었어요|시켰어|시켰어요)/.test(t)) return null;
     // 날짜
     var date = todayIso();
     if (/어제/.test(t)) date = addIso(todayIso(), -1);
@@ -1041,6 +1042,7 @@
   function incomeIntent(t) {
     if (!/(들어왔|입금|받았|벌었|들어옴|들어와|지급|들어간|나왔어|수입)/.test(t)) return null;
     if (/(썼어|샀어|냈어|결제했어|출금|빠졌어|상환)/.test(t) && !/(들어왔|입금|받았)/.test(t)) return null;
+    if (/(택시비|버스비|교통비|커피|식비|점심|저녁|치킨|주유|주유비|관리비|공과금|수리비|병원비|약값|학원비|보험료|회비|요금|사용료|배달비|수수료|세금|월세|통신비|옷값|옷|간식|카페)/.test(t) && /(나왔|나갔|나감|나와)/.test(t) && !/(들어왔|입금|받았|벌었)/.test(t)) return null;
     if (/[?？]/.test(t) || /(얼마|몇|알려|보여|뭐)/.test(t)) return null;
     if (/(배당|분배금)/.test(t) && ((typeof findStock === 'function' && findStock(t).length > 0) || /(연금저축|IRP|ISA|증권|예수금|주식)/.test(t))) return null;
     var am = /(\d[\d,]*)\s*(만|천|백)?\s*원/.exec(t); if (!am) return null;
@@ -1315,7 +1317,8 @@
     } catch (e) {}
   }
   function mixedUiIntent(t) {
-    if (!/(탭|열어|옮기|맨\s*위|맨\s*앞|올려)/.test(t)) return null;
+    if (!/(탭|열어|옮기|맨\s*위|맨\s*앞|올려|으로\s*가|로\s*가)/.test(t)) return null;
+    if (/(어떻게|방법|바꾸는\s*법|옮기기|싶어|알려\s*줘\??$)/.test(t) && !/(탭\s*(?:을|를|은|는)?\s*(?:열어|보여)|으로\s*가|로\s*가|탭\s*열어)/.test(t)) return null;
     var recTxt = '', rest = t, rec = null;
     // 1) 기록 구간 분리: "스타벅스 4,500원 적고 ..." / "... 썼고 냉장고 탭 열어"
     var mSplit = /^(.+?\d[\d,]*\s*(?:만|천|백)?\s*원[^,]*?)\s*(?:,\s*|적고|쓰고|기록하고|썼고|하고|넣고)\s+(.+)$/.exec(t);
@@ -1328,7 +1331,7 @@
       }
     }
     var tabKey = '';
-    var mTab = /(가계부|냉장고|냉동실|팬트리|약|영양제|자산|주식|연말정산|세무|보험|차량|경조사|고정비|구독|기프티콘|반려동물|애완동물)\s*(?:탭)?\s*(?:을|를|은|는|이|가)?\s*(?:열어|보여|가\s*줘|이동|열면)/.exec(t);
+    var mTab = /(가계부|냉장고|냉동실|팬트리|약|영양제|자산|주식|연말정산|세무|보험|차량|경조사|고정비|구독|기프티콘|반려동물|애완동물)\s*(?:탭)?\s*(?:(?:을|를|은|는|이|가)|(?:으로|로))?\s*(?:열어|보여|가\s*줘|가|이동|열면)/.exec(t);
     if (mTab) tabKey = tabKeyOf(mTab[1]);
     var zoneMap = { '냉동실': ['freezer', 'freezer'], '냉동고': ['freezer', 'freezer'], '냉장실': ['fridge', 'fridge_shelf'], '냉장고': ['fridge', 'fridge_shelf'], '야채칸': ['fridge', 'fridge_veg'], '신선칸': ['fridge', 'fridge_veg'], '팬트리': ['pantry', ''], '상온': ['room', 'room_temp'] };
     var move = null;
@@ -1336,7 +1339,7 @@
     if (mMv) { var zw = /(냉동실|냉동고|냉장실|냉장고|야채칸|신선칸|팬트리|상온)/.exec(mMv[0]); move = { name: mMv[1], zone: zoneMap[zw[1]][0], loc: zoneMap[zw[1]][1], label: zw[1] }; }
     var pin = '';
     var mPin = /([가-힣A-Za-z0-9]{1,12})\s*(?:를|을|이|가|은|는)?\s*맨\s*(?:위|앞)\s*(?:로|으로)?\s*(?:올려|옮겨|보내|배치)?/.exec(t);
-    if (mPin && /(올려|옮겨|보내|배치|맨\s*위|맨\s*앞)/.test(t)) pin = mPin[1];
+    if (mPin && /(올려|옮겨|보내|배치)/.test(t) && !/(어떻게|방법|법\s*\??$|싶어|옮기기)/.test(t)) pin = mPin[1];
     if (!rec && !tabKey && !move && !pin) return null;
     return { kind: 'plus', op: 'mixed-ui', rec: rec, recTxt: recTxt, tabKey: tabKey, move: move, pin: pin, text: t };
   }
@@ -1761,11 +1764,180 @@
     return null;
   }
 
+  /* ------------------------------------------------------------------
+   * 🗣️ 2026-12-29 긴 추상 구어체 후속 지시 — “방금 올린 거 빠진 것도 메모에 챙겨 줘”,
+   *   “이거 알아서 적재적소에 정리해 줘”, “있다면 따로 기록해 줘”
+   *   → 직전에 올린 사진/스캔 결과(pjs_last_capture_v1)와 직전 저장 항목(pjs_last_saved_v1)을
+   *     맥락으로 삼아 0원으로 메모·정리를 이어서 해 준다.
+   * ------------------------------------------------------------------ */
+  function followupIntent(t) {
+    var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    if (!s || s.length > 120) return null;
+    var followCue = /(방금|아까|조금\s*전|위에|올린|찍은|스캔한|넣은|입력한|저장한|첨부한|보낸|이거|이것|이\s*사진|이\s*내용|이번\s*거)/.test(s);
+    var missingCue = /(빠진|빠뜨린|빠졌|누락|빼먹|모자란|덜\s*적힌)/.test(s);
+    var memoCue = /(메모|한\s*줄|적어|기록|챙겨|넣어|추가|담아|정리)/.test(s);
+    var reorgCue = /(알아서|적당히|적재적소|알맞게|제대로|깔끔하게|한꺼번에|다\s*정리|정리해|분배|배분|나눠\s*넣|알맞은\s*곳|제\s*자리|눌러\s*담|각자|맞는\s*곳)/.test(s);
+    var extraCue = /(있다면|있으면|혹시|만약|추가로|따로|별도로|개별로)/.test(s) && /(기록|적어|메모|챙겨|남겨|담아)/.test(s);
+    var questionCue = /(얼마|언제|뭐야|뭐지|몇\s*(개|시|일|원)|알려\s*줘\?|있어\?|했어\?)/.test(s);
+    if (questionCue && !missingCue) return null;
+    // 1) “있다면 따로 기록해 줘” — 참고 정보만 조건부로
+    if (extraCue && (followCue || /(방금|올린|찍은)/.test(s) || s.length <= 28)) {
+      return { kind: 'plus', op: 'followup-extra', mode: 'extra', text: s, title: '🗂 참고 정보가 있으면 따로 기록할게요', lines: [] };
+    }
+    // 2) “방금 올린 거 빠진 것도 메모에 챙겨 줘”
+    if (missingCue && memoCue) {
+      return { kind: 'plus', op: 'followup-memo', mode: 'memo', text: s, title: '📝 빠진 내용을 메모에 챙길게요', lines: [] };
+    }
+    // 3) “이거 알아서 적재적소에 정리해 줘”
+    if (reorgCue && followCue) {
+      return { kind: 'plus', op: 'followup-reorg', mode: 'reorg', text: s, title: '🌿 방금 올린 내용을 적재적소에 정리할게요', lines: [] };
+    }
+    // 4) “방금 거 메모도 챙겨” 같은 짧은 후속
+    if (followCue && /(메모|챙겨)/.test(s) && /(빠진|빠져|빠뜨|놓친|누락|더|도)/.test(s)) {
+      return { kind: 'plus', op: 'followup-memo', mode: 'memo', text: s, title: '📝 빠진 내용을 메모에 챙길게요', lines: [] };
+    }
+    return null;
+  }
+  function findSavedRecordForFollowup(kind, name) {
+    var nk = normKey(name || '');
+    if (!nk) return null;
+    var prefixes = kind === 'tx' ? ['tx_'] : kind === 'fridge_item' ? ['custom_', 'item_'] : kind === 'pantry_item' ? ['pantry_item_'] : kind === 'med_item' ? ['med_item_'] : kind === 'insurance' ? ['ins_'] : kind === 'home_contract' ? ['home_lease'] : kind === 'sub_item' ? ['fplan_', 'sub_'] : kind === 'asset_item' ? ['asset_acct_', 'asset_stock_', 'asset_pen_', 'asset_coin_'] : ['custom_', 'item_', 'pantry_item_', 'med_item_', 'ins_', 'home_lease'];
+    var keys = [];
+    for (var i = 0; i < LS.length; i++) {
+      var k = LS.key(i); if (!k) continue;
+      for (var j = 0; j < prefixes.length; j++) { if (k.indexOf(prefixes[j]) === 0) { keys.push(k); break; } }
+    }
+    var recs = [];
+    keys.forEach(function (k) {
+      var o = gj(k, null); if (!o || o.deleted) return;
+      var nm = String(o.name || o.title || '');
+      var nn = normKey(nm);
+      if (!nn) return;
+      if (nn === nk || nn.indexOf(nk) >= 0 || nk.indexOf(nn) >= 0) {
+        var at = Number(o.ts || o.createdAt || o.addedTs || 0) || 0;
+        recs.push({ key: k, obj: o, at: at });
+      }
+    });
+    if (!recs.length) return null;
+    recs.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    return recs[0];
+  }
+  function followupBitsFromCapture(cap, item, ci, mode) {
+    var bits = [];
+    var add = function (v) { v = String(v == null ? '' : v).trim(); if (!v) return; if (bits.indexOf(v) < 0) bits.push(v); };
+    ci = ci || {};
+    if (mode !== 'extra') {
+      if (ci.mfg) add('제조일 ' + ci.mfg);
+      if (ci.volume && normKey(String(item.name || '')).indexOf(normKey(ci.volume)) < 0) add('용량 ' + ci.volume);
+      if (ci.foodType) add('식품유형 ' + ci.foodType);
+      if (ci.barcode) add('바코드 ' + ci.barcode);
+      if (ci.originalAmount && ci.currency) add('외화 ' + ci.currency + ' ' + ci.originalAmount);
+      if (ci.merchant) add('현지 상호 ' + ci.merchant);
+      (cap.extra || []).forEach(function (e) { add(e); });
+    }
+    var hintRegex = /(주의|알레르기|원재료|성분|보관\s*방법|보관방법|원산지|품목보고번호|제조원|냉장\s*보관|실온\s*보관|개봉\s*후|품질유지기한|cautions|allergen|ingredients|storage|origin)/i;
+    (cap.hints || []).forEach(function (h) { if (hintRegex.test(h)) add(h); });
+    return bits;
+  }
+  function execFollowup(intent) {
+    var mode = intent.mode || 'memo';
+    var cap = gj('pjs_last_capture_v1', null);
+    var saved = gj('pjs_last_saved_v1', null);
+    if (mode === 'reorg') {
+      try {
+        var A = window.WooriAssistant;
+        var nr = (A && A._internals && typeof A._internals.reorgPendingPreview === 'function') ? A._internals.reorgPendingPreview() : 0;
+        if (nr > 0) return ans('🌿 미리보기를 적재적소에 다시 정리했어요', ['보관 위치·메모·기한을 규칙에 맞게 다시 맞췄어요. (' + nr + '개 항목)', '미리보기에서 확인한 뒤 저장해 주세요.'], { icon: '🌿' });
+      } catch (eRg) {}
+    }
+    if (!cap) return ans('📝 방금 올린 내용이 없어요', ['사진·캡처를 먼저 올려 주시면 그 내용에서 빠진 정보를 메모에 챙겨 드릴게요.'], { icon: '📝' });
+    var capItems = Array.isArray(cap.items) ? cap.items : [];
+    if (mode === 'reorg' && capItems.length) {
+      try {
+        var I = window.WooriAssistant && WooriAssistant._internals;
+        var rActions = capItems.map(function (ci) {
+          var bits = followupBitsFromCapture(cap, ci, ci, 'memo');
+          var note = String(ci.note || '');
+          bits.forEach(function (b) { if (note.indexOf(b) < 0) note = (note ? note + ' · ' : '') + b; });
+          if (ci.kind === 'tx') { var pd = cap.parsed || {}; return { kind: 'tx', tab: 'ledger', title: ci.name, data: { date: pd.date || todayIso(), type: '지출', title: ci.name, amount: Number(pd.amount || ci.amount) || 0, category: pd.category || '기타', method: pd.method || '신용카드', who: people()[0], note: note || '감자 정리' } }; }
+          if (ci.kind === 'fridge_item') return { kind: 'fridge_item', tab: 'fridge', title: ci.name, data: { name: ci.name, zone: ci.zone || 'fridge', loc: ci.loc || '', qty: 1, expiry: ci.expiry || '', note: note, tip: '' } };
+          if (ci.kind === 'pantry_item') return { kind: 'pantry_item', tab: 'pantry', title: ci.name, data: { name: ci.name, cat: 'food', qty: 1, minQty: 1, note: note } };
+          if (ci.kind === 'med_item') return { kind: 'med_item', tab: 'med', title: ci.name, data: { name: ci.name, owner: people()[0], times: '', note: note } };
+          if (ci.kind === 'insurance') return { kind: 'insurance', tab: 'ins', title: ci.name, data: { owner: people()[0], company: ci.brand || '', name: ci.name, policyNo: '', premium: 0, cycle: '월납', payInfo: '', startDate: '', endDate: ci.expiry || '', renewDate: '', summary: '', coverages: [], note: note } };
+          return null;
+        }).filter(Boolean);
+        if (I && rActions.length) {
+          try { rActions = I.normalizeRecognizedActions(rActions); } catch (eN) {}
+          try { rActions = I.sanityCheckActions(rActions, cap.labelInfo ? { labelInfo: cap.labelInfo } : null); } catch (eS) {}
+        }
+        var rLines = rActions.map(function (a) {
+          var d = a.data || {};
+          if (a.kind === 'fridge_item') { var lo = ''; try { var oo = window.WooriFridgeZones && WooriFridgeZones.options ? WooriFridgeZones.options(d.loc) : []; for (var oi = 0; oi < oo.length; oi++) if (oo[oi][0] === d.loc) lo = oo[oi][1]; } catch (eO) {} return '• ' + (d.name || a.title) + ' → ' + (lo || d.loc || '냉장') + (d.expiry ? ' · 소비기한 ' + d.expiry : '') + (d.note ? ' · 메모: ' + String(d.note).slice(0, 60) : ''); }
+          if (a.kind === 'tx') return '• ' + (d.title || a.title) + ' ' + Number(d.amount || 0).toLocaleString('ko-KR') + '원 · ' + (d.category || '기타');
+          return '• ' + (d.name || a.title);
+        });
+        if (rActions.length && window.WooriQuickRecord && typeof WooriQuickRecord.presentActions === 'function') {
+          try { WooriQuickRecord.presentActions(rActions, { text: intent.text, source: 'free', summary: '🌿 방금 올린 내용을 종류·보관 위치·메모에 맞게 적재적소로 정리했어요 — 확인 후 저장해 주세요' }); } catch (ePr2) {}
+          return ans('🌿 적재적소에 정리한 미리보기를 열었어요', rLines.slice(0, 5), { icon: '🌿' });
+        }
+      } catch (eRg2) {}
+    }
+    var savedItems = (saved && Array.isArray(saved.items) && saved.items.length) ? saved.items : [];
+    var before = snapNow();
+    var lines = [], changed = 0;
+    if (!savedItems.length) {
+      var actions = capItems.map(function (ci) {
+        var bits = followupBitsFromCapture(cap, ci, ci, mode);
+        var note = String(ci.note || '');
+        bits.forEach(function (b) { if (note.indexOf(b) < 0) note = (note ? note + ' · ' : '') + b; });
+        if (ci.kind === 'tx') { var pd = cap.parsed || {}; return { kind: 'tx', tab: 'ledger', title: ci.name, data: { date: pd.date || todayIso(), type: '지출', title: ci.name, amount: Number(pd.amount || ci.amount) || 0, category: pd.category || '기타', method: pd.method || '신용카드', who: people()[0], note: note || '감자 정리' } }; }
+        if (ci.kind === 'fridge_item') return { kind: 'fridge_item', tab: 'fridge', title: ci.name, data: { name: ci.name, zone: ci.zone || 'fridge', loc: ci.loc || 'fridge_shelf_top', qty: 1, expiry: ci.expiry || '', note: note, tip: '' } };
+        if (ci.kind === 'pantry_item') return { kind: 'pantry_item', tab: 'pantry', title: ci.name, data: { name: ci.name, cat: 'food', qty: 1, minQty: 1, note: note } };
+        if (ci.kind === 'med_item') return { kind: 'med_item', tab: 'med', title: ci.name, data: { name: ci.name, owner: people()[0], times: '', note: note } };
+        if (ci.kind === 'insurance') return { kind: 'insurance', tab: 'ins', title: ci.name, data: { owner: people()[0], company: ci.brand || '', name: ci.name, policyNo: '', premium: 0, cycle: '월납', payInfo: '', startDate: '', endDate: ci.expiry || '', renewDate: '', summary: '', coverages: [], note: note } };
+        return null;
+      }).filter(Boolean);
+      if (actions.length && window.WooriQuickRecord && typeof WooriQuickRecord.presentActions === 'function') {
+        try { WooriQuickRecord.presentActions(actions, { text: intent.text, source: 'free', summary: (mode === 'extra' ? '🗂 참고 정보를 메모에 따로 담았어요' : '📝 방금 올린 내용을 메모까지 채워 정리했어요') + ' — 확인 후 저장해 주세요' }); } catch (ePr) {}
+        return ans(mode === 'extra' ? '🗂 참고 정보를 메모에 따로 담았어요' : '📝 방금 올린 내용을 메모까지 채워 미리보기로 열었어요', ['확인하고 저장해 주세요.'], { icon: '📝' });
+      }
+      return ans('📝 방금 올린 내용이에요', [String(cap.summary || '').slice(0, 120) || '내용을 읽었어요.'], { icon: '📝' });
+    }
+    savedItems.forEach(function (si, idx) {
+      var sn = normKey(si.name || '');
+      var ci = capItems.filter(function (x) { var xn = normKey(x.name || ''); return xn.length >= 2 && sn.length >= 2 && (xn.indexOf(sn) >= 0 || sn.indexOf(xn) >= 0); })[0] || capItems[idx] || {};
+      var bits = followupBitsFromCapture(cap, si, ci, mode);
+      var rec = findSavedRecordForFollowup(si.kind || ci.kind, si.name || ci.name);
+      var curNote = rec ? String((rec.obj.data && rec.obj.data.note) || rec.obj.note || '') : String(si.note || ci.note || '');
+      var added = [];
+      bits.forEach(function (b) { if (curNote.indexOf(b) < 0) { curNote = (curNote ? curNote.trim() + ' · ' : '') + b; added.push(b); } });
+      if (added.length) {
+        curNote = curNote.slice(0, 300);
+        if (rec) {
+          if (rec.obj.data && typeof rec.obj.data === 'object') rec.obj.data.note = curNote; else rec.obj.note = curNote;
+          rec.obj.memoFilledAt = todayIso();
+          sj(rec.key, rec.obj);
+        }
+        if (saved.items[idx]) saved.items[idx].note = curNote;
+        lines.push('• ' + (si.name || ci.name || '항목') + ' — 메모에 추가: ' + added.join(' · '));
+        changed++;
+      } else {
+        lines.push('• ' + (si.name || ci.name || '항목') + ' — 더 챙길 내용이 없어요');
+      }
+    });
+    if (saved) sj('pjs_last_saved_v1', saved);
+    if (changed) { finishUndo(before, '빠진 메모 챙기기', { byGamja: true, kind: 'edit' }); reloadApp(); }
+    if (!lines.length) lines.push('방금 올린 내용에서 챙길 정보를 찾지 못했어요.');
+    return ans(mode === 'extra' ? '🗂 참고 정보를 따로 기록했어요' : (changed ? '📝 빠진 내용을 메모에 챙겼어요' : '📝 메모는 이미 다 채워져 있어요'), lines, { icon: '📝', undo: changed > 0 });
+  }
+
   function preInterpret(t, opts) {
     if (!t || (opts && opts._plusPre)) return null;
     var x;
-    if ((x = usageHelpIntent(t))) return x;
+    if ((x = followupIntent(t))) return x;
     if ((x = reminderIntent(t))) return x;
+    if ((x = mixedUiIntent(t))) return x;
+    if ((x = usageHelpIntent(t))) return x;
     if ((x = coinUsdIntent(t))) return x;
     if ((x = houseFlagIntent(t))) return x;
     if ((x = realEstateQuery(t))) return x;
@@ -2236,6 +2408,7 @@
       if (!tp) return ans('🐱 포켓집사 사용법', ['무엇이 궁금하세요? “영수증 어떻게 찍어?”, “페이 관리 어떻게 숨겨?”, “성적표 공유 어디 있어?”처럼 물어보세요.']);
       return ans(tp.title, tp.lines, { choices: tp.choices || [], icon: '🧑‍🏫' });
     }
+    if (op === 'followup-memo' || op === 'followup-reorg' || op === 'followup-extra') return execFollowup(intent);
     if (op === 'loan') return execLoan(intent);
     if (op === 'guard') { return ans(intent.title, intent.lines, { choices: intent.choices }); }
     if (op === 'answer') { return ans(intent.title, intent.lines, { choices: intent.choices, icon: intent.icon || '🐱' }); }
@@ -2938,6 +3111,8 @@
     activeGifts: activeGifts,
     loadTrash: loadTrash,
     preInterpret: preInterpret,
+    followupIntent: followupIntent,
+    execFollowup: execFollowup,
     plusExecute: plusExecute,
     usageHelpIntent: usageHelpIntent,
     USAGE_HELP_TOPICS: USAGE_HELP_TOPICS,

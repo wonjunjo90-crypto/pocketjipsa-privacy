@@ -527,6 +527,9 @@
   function micFor(el) {
     try {
       if (!el) return null;
+      // 🎤 화면이 이미 자기 마이크 버튼을 가진 경우(#aiNoteInput → #aiNoteMicBtn)는 중복 마이크를 붙이지 않고 그 버튼을 쓴다
+      var ownSel = el.getAttribute && el.getAttribute('data-vi-own-mic');
+      if (ownSel) { try { var ownBtn = document.querySelector(ownSel); if (ownBtn) return ownBtn; } catch (eOwn) {} }
       var wrap = el.closest ? el.closest('[data-vi-wrap]') : null;
       var b = wrap ? wrap.querySelector('.vi-btn') : null;
       if (b) return b;
@@ -1445,9 +1448,30 @@
   /** 말한 문장에서 금액·할부 개월·#태그·가맹점 표기를 다듬는다. (글자 칸에 넣기 전)
    *  "스타벅스 아아 사천오백원" → "스타벅스 아아 4,500원"
    *  "이만 오천원 할부 삼 개월 해시태그 제주여행" → "25,000원 할부 3개월 #제주여행" */
+  /** 🗣️ 2026-12-29 음성 받아쓰기 노이즈 제거 — 앞머리 추임새(“어… 저기…”, “음 그 뭐지”, “으아아아 어 저기 뭐냐”) 정리 */
+  function stripVoiceFillers(t) {
+    var x = String(t || '').trim();
+    if (!x) return '';
+    var TOKEN = /^(?:[어아으음]+|에[휴이]+|어머|뭐지|뭐냐|있잖아|그니까|저기요?)$/;
+    var toks = x.split(/ +/);
+    var i = 0, removed = false;
+    while (i < toks.length) {
+      var tk = toks[i].replace(/^[.…,~-]+|[.…,~-]+$/g, '');
+      if (!tk) { i++; continue; }
+      if (TOKEN.test(tk)) { i++; removed = true; continue; }
+      if (i + 1 < toks.length && /^(?:그|어|음|아)$/.test(tk) && TOKEN.test(toks[i + 1].replace(/[.…,~-]/g, ''))) { i += 2; removed = true; continue; }
+      break;
+    }
+    if (removed && i > 0) x = toks.slice(i).join(' ').trim();
+    // 문장 중간의 “어... 저기...” 같은 머뭇거림 제거
+    x = x.replace(/(?:^| )([어아으음]{2,}|저기|뭐지|뭐냐|있잖아)[.…,~]* (?=(?:저기|그|뭐지|뭐냐|있잖아|어|음|아)[.…,~ ])/g, ' ');
+    x = x.replace(/(?:^| )(?:그|어|음|아|저기)[.…,~]+(?= )/g, ' ');
+    return x.replace(/\s+/g, ' ').trim();
+  }
   function postProcessSpeech(raw) {
     var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
     if (!t) return '';
+    try { t = stripVoiceFillers(t); if (!t) return ''; } catch (eFill) {}
     // 🗣️ 전국 사투리·생활 구어체·동의어 정규화 (0원 OCR·말 통제와 같은 사전)
     try {
       if (window.WooriAppCommands && typeof window.WooriAppCommands.normalizeDialect === 'function') t = window.WooriAppCommands.normalizeDialect(t);
@@ -1462,6 +1486,11 @@
       t = applyVoiceWordFixes(t);
       t = convertKoreanQuantities(t);
       for (var i = 0; i < MERCHANT_FIXES.length; i++) { try { t = t.replace(MERCHANT_FIXES[i][0], MERCHANT_FIXES[i][1]); } catch (e0) {} }
+      // 🕐 한글 시각 → 숫자 (“여덟시 반” → “8시 30분”)
+      try {
+        var KO_H = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열한': 11, '열두': 12, '열': 10 };
+        t = t.replace(/(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열한|열두|열)\s*시(?:\s*(반))?/g, function (m, h, half) { return (KO_H[h] || '') + '시' + (half ? ' 30분' : ''); });
+      } catch (eHr) {}
       // 한글 숫자 + 원 → 깔끔한 금액 (이미 숫자로 적힌 “4,500원”은 그대로)
       t = t.replace(/([0-9영공일이삼사오육칠팔구십백천만억조][0-9영공일이삼사오육칠팔구십백천만억조,\s]{0,18}?)\s*원/g, function (m, body) {
         var b = String(body).trim();
@@ -3353,6 +3382,7 @@
     fieldNameOf: fieldNameOf,
     parseSpokenNumber: parseSpokenNumber,
     postProcessSpeech: postProcessSpeech,
+    stripVoiceFillers: stripVoiceFillers,
     pickBestSpeechCandidate: pickBestSpeechCandidate,
     collectHouseVocab: collectHouseVocab,
     convertKoreanQuantities: convertKoreanQuantities,

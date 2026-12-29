@@ -733,6 +733,7 @@
       '.ai-note-row .ai-note{flex:1 1 auto;min-width:0;}',
       '.ai-mic-btn{flex:0 0 48px;width:48px;min-width:48px;height:auto;min-height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 1px 0 var(--line);}',
       '.ai-mic-btn:active{transform:scale(.94);background:var(--key);}',
+      '.ai-mic-btn.vi-listening{background:rgb(217 56 58 / .14);color:var(--red);border-color:rgb(217 56 58 / .55);box-shadow:0 0 0 3px rgb(217 56 58 / .14);}',
       '.ai-sub-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}',
       '.ai-sub-chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--quiet);font:inherit;font-size:11.5px;font-weight:800;padding:7px 11px;border-radius:999px;cursor:pointer;}',
       '.ai-sub-chip:active{transform:scale(.95);background:var(--fill);}',
@@ -889,7 +890,7 @@
     else if (S.view === 'ocr_loading') { els.aiBody.innerHTML = htmlOcrLoading(); }
     else if (S.view === 'ocr_low') { els.aiBody.innerHTML = htmlOcrLow(); bindOcrLow(); }
     else if (S.view === 'questions') { els.aiBody.innerHTML = htmlQuestions(); bindQuestions(); }
-    else if (S.view === 'preview') { els.aiBody.innerHTML = htmlPreview(); bindPreview(); }
+    else if (S.view === 'preview') { try { decoratePreviewActions(); } catch (eDec) {} els.aiBody.innerHTML = htmlPreview(); bindPreview(); }
     else if (S.view === 'rule_done') { els.aiBody.innerHTML = htmlRuleDone(); bindRuleDone(); }
     else if (S.view === 'success') { els.aiBody.innerHTML = htmlSuccess(); bindSuccess(); }
     else if (S.view === 'command_done') { els.aiBody.innerHTML = htmlCommandDone(); bindCommandDone(); }
@@ -1202,7 +1203,7 @@
       '</div>' +
       '<div class="ai-field"><span>2. 감자에게 시키기 (말 🎤 / 글)</span>' +
         '<div class="ai-note-row">' +
-          '<textarea class="ai-note" id="aiNoteInput" placeholder="예: 어제 농협에서 내 카드로 샀어, 냉동실에 넣어 줘" maxlength="2000">' + esc(S.note) + '</textarea>' +
+          '<textarea class="ai-note" id="aiNoteInput" data-vi-skip="1" data-vi-own-mic="#aiNoteMicBtn" placeholder="예: 어제 농협에서 내 카드로 샀어, 냉동실에 넣어 줘" maxlength="2000">' + esc(S.note) + '</textarea>' +
           '<button type="button" class="ai-mic-btn" id="aiNoteMicBtn" aria-label="말로 입력" title="말로 입력">🎤</button>' +
         '</div>' +
       '</div>' +
@@ -1718,7 +1719,8 @@
     S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.ocrText = String((res && res.ocrText) || '');
     S.ocrConfidence = Number(ocrConfidence) || 0;
-    S.actions = attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }));
+    S.actions = sanityCheckActions(normalizeRecognizedActions(attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }))), S.result);
+    try { recordLastCapture(res); } catch (eRec) {}
     // 🧩 0원 OCR 결과에서 금액·날짜·가맹점 등 핵심 칸이 비었으면 AI 자동 보완(확인창)으로 이어 준다
     var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
     S.view = (res && res.confidenceLevel === 'high' && S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
@@ -2176,6 +2178,83 @@
     return Array.from(new Set(out)).slice(0, limit || 40);
   }
 
+  function inventoryDetailForAI() {
+    var out = [];
+    ['fridge_item', 'pantry_item', 'med_item', 'insurance'].forEach(function (kind) {
+      try {
+        existingRecordsForKind(kind).forEach(function (r) {
+          if (out.length >= 48) return;
+          out.push({ tab: r.tab, name: r.name, expiry: r.expiry || '', note: r.note || '' });
+        });
+      } catch (e) {}
+    });
+    return out;
+  }
+  function recordLastCapture(res) {
+    try {
+      if (!res) return;
+      var items = (res.actions || []).map(function (a) {
+        var d = a.data || {};
+        var nm = String(d.name || d.title || a.title || '');
+        var mfgM = /제조일?\s*[:：]?\s*(\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2})/.exec(String(d.note || ''));
+        var volM = /\((\d+(?:\.\d+)?\s*(?:g|kg|ml|mL|L|ℓ))\)/.exec(nm);
+        return {
+          kind: a.kind, name: nm, expiry: String(d.expiry || ''), note: String(d.note || ''),
+          amount: Number(d.amount || d.price || 0) || 0, currency: String(d.currency || ''),
+          merchant: a.kind === 'tx' ? String(d.title || a.title || '') : '',
+          mfg: mfgM ? mfgM[1].replace(/[.\/]/g, '-') : '', volume: volM ? volM[1] : '',
+          brand: nm.split(' ')[0] || '', foodType: String(d.foodType || ''), loc: String(d.loc || ''), zone: String(d.zone || ''),
+          barcode: String(d.barcode || ''), tags: Array.isArray(d.tags) ? d.tags : [],
+          medicalBill: d.medicalBill || null, originalAmount: Number(d.originalAmount || 0) || 0,
+          dept: d.medicalBill && d.medicalBill.dept ? d.medicalBill.dept : ''
+        };
+      });
+      var extra = [];
+      var li = res.labelInfo || {};
+      if (li.mfgDate) extra.push('제조일 ' + li.mfgDate);
+      if (li.volume) extra.push('용량 ' + li.volume);
+      if (li.foodType) extra.push('식품유형 ' + li.foodType);
+      if (li.brand) extra.push('브랜드 ' + li.brand);
+      if (li.barcode) extra.push('바코드 ' + li.barcode);
+      var rawText = String(res.ocrText || '');
+      var rawLines = rawText.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x && x.length <= 100; });
+      var hints = [];
+      rawLines.forEach(function (t) {
+        if (t.length < 3 || t.length > 90) return;
+        if (/(주의|알레르기|원재료|성분|보관\s*방법|보관방법|원산지|품목보고번호|제조원|냉장\s*보관|실온\s*보관|개봉\s*후|품질유지기한|cautions|allergen|ingredients|storage|origin)/i.test(t)) {
+          if (hints.indexOf(t) < 0) hints.push(t);
+        }
+      });
+      var rec = {
+        version: 1, at: Date.now(), source: res.source || res.provider || '', summary: String(res.summary || '').slice(0, 200),
+        confidenceLevel: res.confidenceLevel || '', labelInfo: res.labelInfo || null,
+        parsed: res.parsed ? { amount: res.parsed.amount || 0, originalAmount: res.parsed.originalAmount || 0, merchant: res.parsed.merchant || '', date: res.parsed.date || '', currency: res.parsed.currency || '', category: res.parsed.category || '', method: res.parsed.method || '', receiptItems: (res.parsed.receiptItems || []).slice(0, 20) } : null,
+        items: items, extra: extra, hints: hints.slice(0, 12), rawLines: rawLines.slice(0, 30)
+      };
+      LS.setItem('pjs_last_capture_v1', JSON.stringify(rec));
+    } catch (e) {}
+  }
+  function recordLastSaved(applied, actions) {
+    try {
+      var items = [];
+      (applied || []).forEach(function (ap, idx) {
+        var a = (actions || [])[idx] || {};
+        var d = a.data || {};
+        items.push({ kind: a.kind, tab: a.tab, name: String(d.name || d.title || a.title || ''), expiry: String(d.expiry || ''), note: String(d.note || ''), amount: Number(d.amount || d.price || 0) || 0 });
+      });
+      LS.setItem('pjs_last_saved_v1', JSON.stringify({ at: Date.now(), items: items }));
+    } catch (e) {}
+  }
+  function reorgPendingPreview() {
+    try {
+      if (S.view !== 'preview' || !Array.isArray(S.actions) || !S.actions.length) return 0;
+      var fixed = sanityCheckActions(normalizeRecognizedActions(decoratePreviewActions(S.actions.slice())), S.result);
+      S.actions = fixed;
+      S.error = '';
+      renderModal();
+      return fixed.length;
+    } catch (e) { return 0; }
+  }
   function buildContext() {
     var cats = CATEGORY_OPTIONS.slice();
     var methods = METHOD_OPTIONS.slice();
@@ -2200,8 +2279,25 @@
       inventory: {
         fridge: Array.from(new Set(fridgeNames)).slice(0, 40),
         pantry: inventoryNames('pantry_item_', function (o) { return o && !o.deleted ? String(o.name || '') : ''; }, 35),
-        med: inventoryNames('med_item_', function (o) { return String(o && o.name || ''); }, 30)
-      }
+        med: inventoryNames('med_item_', function (o) { return String(o && o.name || ''); }, 30),
+        // 📦 2026-12-29 기존 등록 항목 목록(기한·메모 포함)을 분석·매칭에 함께 넘긴다 — 중복 신규 추가 대신 빈 칸만 채우도록
+        items: inventoryDetailForAI()
+      },
+      // 🗣️ 2026-12-29 직전 대화 맥락(2~3마디) · 지금 열린 탭 · 방금 올린 사진/직전 저장 항목
+      recent: (function () {
+        var outR = { conversation: [], currentTab: '', lastCapture: null, lastSaved: null };
+        try {
+          var ca = JSON.parse(LS.getItem('gamja_chat_ctx_v1') || '[]');
+          if (Array.isArray(ca)) outR.conversation = ca.slice(-6).map(function (c) { return { role: String(c.role || ''), text: String(c.text || '').slice(0, 160) }; });
+        } catch (eCv1) {}
+        try {
+          var hv = document.querySelector('.hub-view.active');
+          if (hv && hv.id && hv.id.indexOf('hub') === 0) outR.currentTab = hv.id.slice(3).toLowerCase();
+        } catch (eTb1) {}
+        try { var lc = readJsonKey('pjs_last_capture_v1'); if (lc) outR.lastCapture = { at: lc.at || 0, summary: String(lc.summary || '').slice(0, 160), items: (lc.items || []).slice(0, 8).map(function (x) { return { kind: x.kind, name: x.name, expiry: x.expiry || '', note: x.note || '', amount: x.amount || 0 }; }) }; } catch (eLc1) {}
+        try { var ls = readJsonKey('pjs_last_saved_v1'); if (ls) outR.lastSaved = { at: ls.at || 0, items: (ls.items || []).slice(0, 8).map(function (x) { return { kind: x.kind, name: x.name, amount: x.amount || 0 }; }) }; } catch (eLs1) {}
+        return outR;
+      })()
     };
     // 🐱 개인정보 제외 사용자 생활 데이터 자동 반영 (가계부 패턴·냉장고·팬트리·약·접종·학습 규칙)
     try { if (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.aiContext === 'function') ctx.life = window.WooriGamjaBrain.aiContext(); } catch (eLife) {}
@@ -2468,14 +2564,15 @@
       S.questions = Array.isArray(d.questions) ? d.questions : [];
       // ⚡ 1단계 초안 actions는 질문이 있어도 함께 보관한다 — 2/3단계 답변을 0원 로컬로 즉시 결합해 3/3 미리보기로 직행
       var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) { return !isRetiredTaxAction(a) && !isOneTimeStockAction(a); });
-      S.actions = acts.map(function (a, i) {
+      S.actions = sanityCheckActions(normalizeRecognizedActions(acts.map(function (a, i) {
         var c = normalizePetLogFields(clone(a));
         c._id = 'act_' + i + '_' + base36();
         c._originKind = c.kind;
         c._originTab = c.tab;
         c._originData = clone(c.data || {});
         return c;
-      });
+      })), S.result);
+      try { recordLastCapture(d); } catch (eRec2) {}
       S.draftActions = S.actions;
       // ⚡ 2026-12-29: 2/3단계 대기 화면을 없앤다 — AI가 확인하고 싶은 점(questions)은 결과 카드 안의 1탭 칩(안 골라도 바로 저장 OK)으로만 띄운다
       if (S.answerMap) { var keepQ = {}; S.questions.forEach(function (q) { if (S.answerMap[q.id] && (q.options || []).indexOf(S.answerMap[q.id]) >= 0) keepQ[q.id] = S.answerMap[q.id]; }); S.answerMap = keepQ; }
@@ -2580,16 +2677,16 @@
     if (current && arr.indexOf(current) < 0) arr.unshift(current);
     return arr;
   }
-  function selectHtml(label, field, value, opts) {
-    return '<label class="ai-field"><span>' + esc(label) + '</span><select class="input ai-input" data-act-field="' + esc(field) + '" data-cast="text">' +
+  function selectHtml(label, field, value, opts, extraStyle) {
+    return '<label class="ai-field"' + (extraStyle ? ' style="' + extraStyle + '"' : '') + '><span>' + esc(label) + '</span><select class="input ai-input" data-act-field="' + esc(field) + '" data-cast="text">' +
       opts.map(function (o) {
         var val = Array.isArray(o) ? o[0] : o;
         var lab = Array.isArray(o) ? o[1] : o;
         return '<option value="' + esc(val) + '"' + (String(val) === String(value) ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + '</select></label>';
   }
-  function inputHtml(label, field, value, type, cast) {
-    return '<label class="ai-field"><span>' + esc(label) + '</span><input class="input ai-input" type="' + (type || 'text') + '" data-act-field="' + esc(field) + '" data-cast="' + (cast || 'text') + '" value="' + esc(value == null ? '' : value) + '"></label>';
+  function inputHtml(label, field, value, type, cast, extraStyle) {
+    return '<label class="ai-field"' + (extraStyle ? ' style="' + extraStyle + '"' : '') + '><span>' + esc(label) + '</span><input class="input ai-input" type="' + (type || 'text') + '" data-act-field="' + esc(field) + '" data-cast="' + (cast || 'text') + '" value="' + esc(value == null ? '' : value) + '"></label>';
   }
   function checkHtml(label, field, checked) {
     return '<label class="ai-check"><input type="checkbox" data-act-field="' + esc(field) + '" data-cast="bool"' + (checked ? ' checked' : '') + '> ' + esc(label) + '</label>';
@@ -2687,12 +2784,12 @@
       var ftip = String(d.tip || '');
       if (!ftip) { try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipLine === 'function') ftip = window.WooriFoodStorage.tipLine(d.name || '') || ''; } catch (_ft) {} }
       return '<div class="ai-grid-2">' +
-        inputHtml('품목명', 'name', d.name || '', 'text', 'text') +
-        selectHtml('📍 보관 위치', 'loc', curLoc || (locOpts[0] && locOpts[0][0]) || '', locOpts) +
+        inputHtml('품목명', 'name', d.name || '', 'text', 'text', 'grid-column:1/-1;') +
+        selectHtml('📍 보관 위치', 'loc', curLoc || (locOpts[0] && locOpts[0][0]) || '', locOpts, 'grid-column:1/-1;') +
         '<input type="hidden" data-act-field="zone" data-cast="text" value="' + esc(curZone) + '">' +
         inputHtml('수량', 'qty', d.qty || 1, 'number', 'number') +
         inputHtml('개당 가격 (원, 선택)', 'price', d.price == null ? '' : d.price, 'number', 'number') +
-        inputHtml('소비기한', 'expiry', d.expiry || '', 'date', 'text') +
+        inputHtml('소비기한', 'expiry', d.expiry || '', 'date', 'text', 'grid-column:1/-1;') +
         '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text') +
         (ftip ? '<div class="ai-food-tip" id="aiFoodTip">보관 팁 · ' + esc(ftip) + '</div>' : '');
     }
@@ -2909,6 +3006,398 @@
     '</div>';
   }
 
+  /* ------------------------------------------------------------------
+   * 4-c. 🏷️ 2026-12-29 실물 라벨·AI 인식 결과 정리 + 전 탭 기존 기록 매칭
+   *  - 품목명 정리 · 보관 위치/팁 오매칭 교정 · 한 줄 메모 자동 기입
+   *  - 기존 기록과 같거나 유사한 품목: 빈 칸(기한·메모·사진)만 추가 vs 새로 1개 더 추가 vs 개봉 처리
+   *  - 실물 라벨 사진만 있으면 최근 1~3일 마트 결제(품목 비어 있는 건) 합치기 1탭 제안
+   * ------------------------------------------------------------------ */
+  function cleanActionItemName(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
+      .replace(/^["'「」『』<>\s]+|["'「」『』<>\s]+$/g, '').replace(/\s*\($/, '').trim();
+  }
+  function autoMemoForRecognized(d, catWord) {
+    var bits = [];
+    if (d.expiry && /^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry))) bits.push('소비기한 ' + d.expiry);
+    else bits.push('제조일·소비기한 확인');
+    if (catWord) bits.push(catWord);
+    return bits.join(' · ');
+  }
+  function catWordOfItem(name, foodType) {
+    try { if (window.WooriFreeOCR && typeof WooriFreeOCR.labelCatWord === 'function') return WooriFreeOCR.labelCatWord(name, foodType || ''); } catch (e) {}
+    return '';
+  }
+  function normalizeRecognizedAction(a) {
+    if (!a || !a.data) return a;
+    var d = a.data;
+    if (a.kind === 'fridge_item') {
+      d.name = cleanActionItemName(d.name);
+      if (!a.title || /\($/.test(String(a.title))) a.title = d.name;
+      else a.title = cleanActionItemName(a.title);
+      var fz = window.WooriFridgeZones, FS = window.WooriFoodStorage;
+      var zone = ['fridge', 'freezer', 'pantry', 'storage'].indexOf(d.zone) >= 0 ? d.zone : 'fridge';
+      var curLoc = (d.loc && fz && typeof fz.isSlot === 'function' && fz.isSlot(d.loc)) ? String(d.loc) : '';
+      var mt = null;
+      try { if (fz && typeof fz.matchSlot === 'function') mt = fz.matchSlot(d.name, zone); } catch (eMt) {}
+      if (mt && mt.slot && fz && typeof fz.isSlot === 'function' && fz.isSlot(mt.slot)) {
+        var by = String(mt.by || '');
+        if (!curLoc || curLoc === 'fridge_veg' || by === 'food-dict' || by === 'food-zone-rule' || by === 'custom-label') {
+          d.loc = mt.slot; if (mt.zone) zone = mt.zone;
+        }
+      }
+      if (!d.loc || (fz && typeof fz.isSlot === 'function' && !fz.isSlot(d.loc))) {
+        d.loc = (fz && typeof fz.defaultLocForZone === 'function') ? fz.defaultLocForZone(zone) : (zone === 'freezer' ? 'freezer' : (zone === 'pantry' ? 'room_temp' : 'fridge_shelf_top'));
+      }
+      try { if (fz && typeof fz.kindOf === 'function') zone = fz.kindOf(d.loc) || zone; } catch (eK) {}
+      d.zone = zone;
+      // 🧂 양념·조미료·액젓·소스가 신선야채실/고기류 보관 팁으로 가지 않게 보정
+      var nmFt = String(d.name || '') + ' ' + String(d.foodType || '');
+      if (/(참치액|멸치액|액젓|간장|소스|양념|조미료|고추장|된장|쌈장|드레싱|마요|케찹|굴소스|어간장)/.test(nmFt)) {
+        if (!/(식초|설탕|소금|후추|양념장)/.test(nmFt) && (d.loc === 'fridge_veg' || d.zone === 'freezer' || /한\s*덩이씩|랩에\s*싸서\s*냉동/.test(String(d.tip || '')))) {
+          d.loc = 'fridge_door_r'; d.zone = 'fridge';
+        }
+      }
+      var dict = null; try { if (FS && typeof FS.lookup === 'function') dict = FS.lookup(d.name); } catch (eD) {}
+      if (dict) {
+        var zh = String(dict.zoneHint || '');
+        var dloc = zh === 'freezer' ? 'freezer' : (zh === 'room' ? 'room_temp' : (zh === 'door_r' ? 'fridge_door_r' : (zh === 'door_l' ? 'fridge_door_l' : (zh === 'door' ? 'fridge_door' : (zh === 'veg' ? 'fridge_veg' : (zh === 'top' ? 'fridge_shelf_top' : (zh === 'mid' ? 'fridge_shelf_mid' : (zh === 'egg' ? 'fridge_egg' : ''))))))));
+        if (dloc && fz && typeof fz.isSlot === 'function' && fz.isSlot(dloc)) {
+          d.loc = dloc;
+          d.zone = (typeof fz.kindOf === 'function') ? fz.kindOf(dloc) : (dict.storage === '냉동' ? 'freezer' : (dict.storage === '상온' ? 'pantry' : 'fridge'));
+        }
+        try { if (typeof FS.tipLine === 'function') d.tip = FS.tipLine(d.name) || d.tip || ''; } catch (eT) {}
+      }
+      if (!d.tip) { try { if (FS && typeof FS.tipLine === 'function') d.tip = FS.tipLine(d.name) || ''; } catch (eT2) {} }
+      var noteS = String(d.note || '').trim();
+      if (!noteS) {
+        d.note = autoMemoForRecognized(d, catWordOfItem(d.name, d.foodType || ''));
+      } else if (d.expiry && /^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry)) && noteS.indexOf(d.expiry) < 0 && !/제조일|소비기한|유통기한/.test(noteS)) {
+        d.note = ('소비기한 ' + d.expiry + ' · ' + noteS).slice(0, 200);
+      }
+    } else if (a.kind === 'pantry_item' || a.kind === 'med_item') {
+      d.name = cleanActionItemName(d.name);
+      if (d.name && (!a.title || /\($/.test(String(a.title)))) a.title = d.name;
+      if (!String(d.note || '').trim()) d.note = autoMemoForRecognized(d, catWordOfItem(d.name, d.foodType || ''));
+    } else if (a.kind === 'insurance' || a.kind === 'sub_item' || a.kind === 'asset_item') {
+      if (d.name) d.name = cleanActionItemName(d.name);
+      if (d.title) d.title = cleanActionItemName(d.title);
+    }
+    return a;
+  }
+  function normalizeRecognizedActions(acts) {
+    (acts || []).forEach(function (a) { try { normalizeRecognizedAction(a); } catch (eNa) {} });
+    return acts;
+  }
+
+  /* ------------------------------------------------------------------
+   * 4-d. 🧠 결과 띄우기 전 자동 상식 검산 1회 + 여러 장 통합 병합 (2026-12-29)
+   *  - 여러 사진(앞면·뒷면·영수증)의 같은 품목/거래를 한 세트로 병합
+   *  - 액젓/간장/참치액/소스/양념 → 신선야채실·냉동 금지, 제조일(~부터)이 소비기한으로 들어간 것 방지,
+   *    수량·금액 이상치 보정, 영수증 아닌 라벨 사진의 0원 가계부 오등록 차단
+   * ------------------------------------------------------------------ */
+  function mergeSimilarActions(actions) {
+    var out = [];
+    (actions || []).forEach(function (a) {
+      if (!a || !a.data) { out.push(a); return; }
+      var mergeable = ['fridge_item', 'pantry_item', 'med_item', 'insurance', 'sub_item', 'asset_item', 'home_contract'].indexOf(a.kind) >= 0;
+      if (!mergeable) { out.push(a); return; }
+      var nm = String(a.data.name || a.data.title || a.title || '');
+      var hit = null;
+      for (var i = 0; i < out.length; i++) {
+        var b = out[i];
+        if (!b || b.kind !== a.kind || !b.data) continue;
+        var bn = String(b.data.name || b.data.title || b.title || '');
+        if (itemNameSimilar(nm, bn)) { hit = b; break; }
+      }
+      if (!hit) { out.push(a); return; }
+      var hd = hit.data, ad = a.data;
+      var hName = String(hd.name || hit.title || ''), aName = String(ad.name || a.title || '');
+      if (aName && (aName.length > hName.length || (/\(/.test(aName) && !/\(/.test(hName)))) { hd.name = aName; hit.title = aName; }
+      ['expiry', 'loc', 'tip', 'foodType', 'barcode', 'owner', 'times', 'company', 'policyNo', 'endDate', 'renewDate', 'startDate', 'payInfo', 'summary', 'day', 'address', 'landlord', 'depositInsurance', 'category', 'payDay'].forEach(function (f) {
+        if (ad[f] == null || ad[f] === '') return;
+        if (!hd[f]) hd[f] = ad[f];
+      });
+      if (ad.note && ad.note !== hd.note) {
+        if (!hd.note) hd.note = ad.note;
+        else if (String(hd.note).indexOf(String(ad.note)) < 0) hd.note = (String(hd.note).trim() + ' · ' + String(ad.note)).slice(0, 200);
+      }
+      if (ad.photo && !hd.photo) { hd.photo = ad.photo; hd.photoShow = ad.photoShow || 'photo'; }
+      if (Number(ad.price) > 0 && !(Number(hd.price) > 0)) hd.price = ad.price;
+      if (Array.isArray(ad.coverages) && ad.coverages.length && !(Array.isArray(hd.coverages) && hd.coverages.length)) hd.coverages = ad.coverages;
+      if (Array.isArray(ad.tags) && ad.tags.length) { hd.tags = Array.isArray(hd.tags) ? hd.tags : []; ad.tags.forEach(function (t) { if (hd.tags.indexOf(t) < 0) hd.tags.push(t); }); }
+      if (a._labelScan) hit._labelScan = true;
+    });
+    // 같은 날짜·금액·사용처의 가계부 지출 중복 병합
+    var txOut = [];
+    out.forEach(function (a) {
+      if (!a || a.kind !== 'tx' || !a.data) { txOut.push(a); return; }
+      var same = txOut.filter(function (b) {
+        return b && b.kind === 'tx' && b.data && String(b.data.date) === String(a.data.date) &&
+          Math.round(Number(b.data.amount) || 0) === Math.round(Number(a.data.amount) || 0) &&
+          itemNameSimilar(b.data.title || '', a.data.title || '');
+      })[0];
+      if (same) {
+        if (a.data.note && String(same.data.note || '').indexOf(String(a.data.note)) < 0) same.data.note = (String(same.data.note || '').trim() + ' · ' + String(a.data.note)).trim().slice(0, 300);
+        if (Array.isArray(a.data.tags)) { same.data.tags = Array.isArray(same.data.tags) ? same.data.tags : []; a.data.tags.forEach(function (t) { if (same.data.tags.indexOf(t) < 0) same.data.tags.push(t); }); }
+        if (Array.isArray(a.data.foreignCurrency) && !same.data.foreignCurrency) same.data.foreignCurrency = a.data.foreignCurrency;
+        return;
+      }
+      txOut.push(a);
+    });
+    return txOut;
+  }
+  var SANITY_SAUCE_RE = /(참치액|멸치액|액젓|젓갈|새우젓|명란젓|오징어젓|간장|소스|양념|조미료|고추장|된장|쌈장|드레싱|마요|케찹|케챂|굴소스|어간장|mustard|sauce|soy|miso|seasoning|dressing|mayo|ketchup|しょうゆ|しょう油|ソース|醤油|味噌|調味料|调味料|酱油|醋|酢|ナンプラー|魚醤|鱼露|ほんだし|だし|コンソメ|味の素|蚝油|番茄酱)/i;
+  var SANITY_ROOM_RE = /(식초|설탕|소금|후추|양념장|vinegar|salt|sugar|pepper|酢|塩|砂糖|醋|盐|糖)/i;
+  function sanityCheckActions(actions, res) {
+    var fixes = [];
+    var acts = mergeSimilarActions(actions || []);
+    var todayY = Number(todayIsoLocal().slice(0, 4));
+    var fz = window.WooriFridgeZones, FS = window.WooriFoodStorage;
+    var receiptHasAmount = !!(res && res.parsed && Number(res.parsed.amount) > 0);
+    var isLabelOnly = !!(res && res.labelInfo);
+    acts = acts.filter(function (a) {
+      if (!a) return false;
+      if (a.kind === 'tx' && a.data) {
+        var amt = Math.round(Number(a.data.amount) || 0);
+        if (amt <= 0 && (isLabelOnly || !receiptHasAmount)) { fixes.push('0원 가계부 오등록 제거'); return false; }
+        if (amt < 0) { a.data.amount = Math.abs(amt); fixes.push('음수 금액 보정'); }
+      }
+      return true;
+    });
+    acts.forEach(function (a) {
+      if (!a || !a.data) return;
+      var d = a.data;
+      if (a.kind === 'fridge_item') {
+        var nmFt = String(d.name || '') + ' ' + String(d.foodType || '');
+        // 🧂 조미료·액젓·소스·양념류는 신선야채실·냉동(고기류 팁) 금지
+        if (SANITY_SAUCE_RE.test(nmFt)) {
+          var wantLoc = SANITY_ROOM_RE.test(nmFt) ? 'room_temp' : 'fridge_door_r';
+          if (d.loc !== wantLoc || d.zone === 'freezer' || /한\s*덩이씩|랩에\s*싸서\s*냉동/.test(String(d.tip || ''))) {
+            d.loc = wantLoc;
+            d.zone = (wantLoc === 'room_temp') ? 'pantry' : 'fridge';
+            if (fz && typeof fz.kindOf === 'function') d.zone = fz.kindOf(wantLoc) || d.zone;
+            fixes.push('조미료/액젓 보관 위치 교정→' + wantLoc);
+          }
+          if (/한\s*덩이씩|랩에\s*싸서\s*냉동/.test(String(d.tip || ''))) {
+            var tipFix = ''; try { if (FS && typeof FS.tipLine === 'function') tipFix = FS.tipLine(d.name) || ''; } catch (eTf) {}
+            d.tip = tipFix || (wantLoc === 'room_temp' ? '실온 · 양념장에 밀폐 보관' : '냉장 보관 · 개봉 후 뚜껑 닫아 문쪽 선반(조미료·양념)');
+            fixes.push('조미료 보관 팁 교정');
+          }
+        }
+        // 📅 제조일(~부터)이 소비기한으로 들어간 것 방지
+        var noteStr = String(d.note || '');
+        if (d.expiry && /^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry))) {
+          var mfgM = /제조일?\s*[:：]?\s*(20\d{2}[-.\/]\d{1,2}[-.\/]\d{1,2})/.exec(noteStr);
+          var expY = Number(String(d.expiry).slice(0, 4));
+          if (mfgM) {
+            var mfgIso = mfgM[1].replace(/[.\/]/g, '-').replace(/-(\d)(?=-|$)/g, '-0$1');
+            if (String(d.expiry) <= mfgIso) { d.note = (noteStr.replace(/소비기한\s*\d{4}-\d{2}-\d{2}/, '').replace(/\s*·\s*·\s*/g, ' · ').trim() + ' · 소비기한 확인').slice(0, 200); d.expiry = ''; fixes.push('제조일을 소비기한으로 오인 → 소비기한 비움'); }
+          }
+          if (expY < todayY - 2 || expY > todayY + 20) { d.expiry = ''; fixes.push('말이 안 되는 소비기한 제거'); }
+        }
+        if (!(Number(d.qty) >= 1) || Number(d.qty) > 999) { d.qty = Math.max(1, Math.min(999, Math.floor(Number(d.qty) || 1))); fixes.push('수량 보정'); }
+        if (Number(d.price) < 0) { d.price = 0; fixes.push('가격 음수 보정'); }
+        if (Number(d.price) > 100000000) { d.price = 100000000; fixes.push('가격 상한 보정'); }
+        if (!d.loc || (fz && typeof fz.isSlot === 'function' && !fz.isSlot(d.loc))) {
+          d.loc = (fz && typeof fz.defaultLocForZone === 'function') ? fz.defaultLocForZone(d.zone || 'fridge') : 'fridge_shelf_top';
+          fixes.push('보관 위치 기본값');
+        }
+        if (fz && typeof fz.kindOf === 'function') { var kz = fz.kindOf(d.loc); if (kz) d.zone = kz; }
+      } else if (a.kind === 'pantry_item') {
+        if (!(Number(d.qty) >= 1) || Number(d.qty) > 999) { d.qty = Math.max(1, Math.min(999, Math.floor(Number(d.qty) || 1))); fixes.push('팬트리 수량 보정'); }
+      } else if (a.kind === 'tx') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ''))) { d.date = todayIsoLocal(); fixes.push('가계부 날짜 보정'); }
+        if (Number(d.amount) > 1000000000) { d.amount = 1000000000; fixes.push('금액 상한 보정'); }
+        if (!d.category) d.category = '기타';
+        if (!d.type) d.type = '지출';
+      } else if (a.kind === 'insurance' || a.kind === 'home_contract') {
+        if (d.startDate && d.endDate && /^\d{4}-\d{2}-\d{2}$/.test(d.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(d.endDate) && d.endDate < d.startDate) {
+          var tmpS = d.startDate; d.startDate = d.endDate; d.endDate = tmpS; fixes.push('시작/만기일 뒤바뀜 교정');
+        }
+      } else if (a.kind === 'car_info') {
+        if (Number(d.odo) < 0) { d.odo = Math.abs(Number(d.odo)); fixes.push('주행거리 음수 보정'); }
+      }
+    });
+    S.sanityFixes = fixes;
+    return acts;
+  }
+
+  function itemNormLoose(s) {
+    return normalizeName(s).replace(/\([^)]*\)/g, ' ').replace(/\d+(?:\.\d+)?\s*(?:kg|g|ml|l|리터|개입|개|팩|봉지|봉|병|통|캔|입|매|알)/gi, ' ').replace(/[^0-9a-z가-힣]/g, '');
+  }
+  function itemNameSimilar(a, b) {
+    var na = itemNormLoose(a), nb = itemNormLoose(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    var long = na.length >= nb.length ? na : nb, short = na.length >= nb.length ? nb : na;
+    if (long.indexOf(short) >= 0) {
+      if (short.length >= 3) return true;
+      if (short.length >= 2 && short.length / long.length >= 0.55) return true;
+    }
+    return false;
+  }
+  function existingRecordsForKind(kind) {
+    var out = [], i, k, o;
+    if (kind === 'fridge_item') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || (k.indexOf('custom_') !== 0 && k.indexOf('item_') !== 0)) continue;
+        o = readJsonKey(k);
+        if (!o || !o.name || o.status === 'consumed' || o.status === 'discarded' || o.status === 'cleared') continue;
+        out.push({ tab: 'fridge', key: k, id: o.id || k.replace(/^custom_/, ''), name: String(o.name), expiry: String(o.expiry || ''), note: String(o.note || ''), loc: String(o.loc || ''), zone: String(o.zone || ''), barcode: String(o.barcode || '') });
+      }
+    } else if (kind === 'pantry_item') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || k.indexOf('pantry_item_') !== 0) continue;
+        o = readJsonKey(k);
+        if (!o || o.deleted || !o.name) continue;
+        out.push({ tab: 'pantry', key: k, id: o.id, name: String(o.name), expiry: '', note: String(o.note || ''), loc: String(o.loc || '') });
+      }
+    } else if (kind === 'med_item') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || k.indexOf('med_item_') !== 0) continue;
+        o = readJsonKey(k);
+        if (!o || !o.name) continue;
+        out.push({ tab: 'med', key: k, id: o.id, name: String(o.name), owner: String(o.owner || ''), times: String(o.times || ''), note: String(o.note || ''), expiry: '' });
+      }
+    } else if (kind === 'insurance') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || k.indexOf('ins_') !== 0 || k === 'ins_owners') continue;
+        o = readJsonKey(k);
+        if (!o || o.deleted || !o.name) continue;
+        out.push({ tab: 'ins', key: k, id: o.id, name: String(o.name), owner: String(o.owner || ''), company: String(o.company || ''), policyNo: String(o.policyNo || ''), endDate: String(o.endDate || ''), renewDate: String(o.renewDate || ''), note: String(o.note || ''), expiry: String(o.endDate || o.renewDate || '') });
+      }
+    } else if (kind === 'sub_item') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || k.indexOf('fplan_') !== 0) continue;
+        o = readJsonKey(k);
+        if (!o || o.deleted || !o.title) continue;
+        out.push({ tab: 'subs', key: k, id: o.id, name: String(o.title), expiry: '', note: String(o.note || ''), day: String(o.day || ''), amount: Number(o.amount || 0) });
+      }
+    } else if (kind === 'asset_item') {
+      for (i = 0; i < LS.length; i++) {
+        k = LS.key(i);
+        if (!k || k.indexOf('asset_acct_') !== 0) continue;
+        o = readJsonKey(k);
+        if (!o || o.deleted || !o.name) continue;
+        out.push({ tab: 'asset', key: k, id: o.id, name: String(o.name), expiry: '', note: String(o.note || ''), balance: Number(o.balance || 0) });
+      }
+    }
+    return out;
+  }
+  function findExistingMatchForAction(action) {
+    if (!action || !action.data) return null;
+    var kind = action.kind;
+    if (['fridge_item', 'pantry_item', 'med_item', 'insurance', 'sub_item', 'asset_item'].indexOf(kind) < 0) return null;
+    var name = String(action.data.name || action.data.title || action.title || '').trim();
+    if (!name || name.length < 2) return null;
+    var recs = existingRecordsForKind(kind);
+    var hit = null, best = 0;
+    for (var i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      if (kind === 'med_item' && action.data.owner && r.owner && normalizeName(r.owner) !== normalizeName(action.data.owner)) continue;
+      // 📷 바코드가 같으면 이름이 달라도 같은 제품으로 매칭
+      if (action.data.barcode && r.barcode && String(action.data.barcode) === String(r.barcode)) { hit = r; break; }
+      if (itemNameSimilar(name, r.name)) {
+        var sc = itemNormLoose(name) === itemNormLoose(r.name) ? 3 : 2;
+        if (sc > best) { best = sc; hit = r; }
+      }
+    }
+    return hit;
+  }
+  function findRecentMartTxSuggestions() {
+    var acts = S.actions || [];
+    if (!acts.length) return [];
+    if (acts.some(function (a) { return a && a.kind === 'tx'; })) return [];
+    if (!acts.some(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item'); })) return [];
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var out = [];
+    for (var i = 0; i < LS.length; i++) {
+      var k = LS.key(i);
+      if (!k || k.indexOf('tx_') !== 0) continue;
+      var o = readJsonKey(k);
+      if (!o || o.deleted || o.type !== '지출') continue;
+      if (!o.date || !/^\d{4}-\d{2}-\d{2}$/.test(String(o.date))) continue;
+      var dt = new Date(o.date + 'T00:00:00');
+      var diff = Math.round((now - dt) / 86400000);
+      if (diff < 0 || diff > 3) continue;
+      if (!/(마트|생필품|식재료|편의점|장보기|슈퍼|청과|정육)/.test(String(o.category || '') + ' ' + String(o.title || ''))) continue;
+      if (Array.isArray(o.ledgerItems) && o.ledgerItems.length) continue;
+      if (!(Number(o.amount) > 0)) continue;
+      out.push({ key: k, id: o.id, date: o.date, title: o.title || '마트', amount: Number(o.amount), diff: diff });
+    }
+    out.sort(function (a, b) { return (a.diff - b.diff) || (b.amount - a.amount); });
+    return out.slice(0, 2);
+  }
+  function decoratePreviewActions() {
+    if (!Array.isArray(S.actions)) return;
+    S.actions.forEach(function (a) {
+      try {
+        if (!a || !a.data) return;
+        if (['fridge_item', 'pantry_item', 'med_item', 'insurance', 'sub_item', 'asset_item'].indexOf(a.kind) >= 0) {
+          var m = findExistingMatchForAction(a);
+          a._existingMatch = m;
+          if (m) { if (a._existingMode !== 'new' && a._existingMode !== 'open') a._existingMode = a._existingMode || 'update'; }
+          else a._existingMode = '';
+        }
+      } catch (eEm) {}
+    });
+    try { S.martSuggestions = findRecentMartTxSuggestions(); } catch (eM) { S.martSuggestions = []; }
+  }
+  function existingMatchBlockHtml(action, idx) {
+    var m = action && action._existingMatch;
+    if (!m) return '';
+    var mode = action._existingMode || 'update';
+    var bits = [];
+    if (m.expiry) bits.push('기한 ' + m.expiry); else bits.push('기한 비어 있음');
+    if (m.times !== undefined) { if (m.times) bits.push('복용시간 ' + m.times); else bits.push('복용시간 비어 있음'); }
+    if (m.endDate !== undefined && !m.endDate && m.renewDate !== undefined) bits.push('만기 비어 있음');
+    if (!m.note) bits.push('메모 비어 있음');
+    var canOpen = (action.kind === 'fridge_item' || action.kind === 'pantry_item' || action.kind === 'med_item');
+    return '<div class="ai-refine ai-existing-match" data-existing-box="' + idx + '">' +
+      '<div class="ai-refine-q">📦 기존 기록과 비슷해요: <b>' + esc(m.name) + '</b> <span style="font-weight:600;color:var(--quiet);font-size:11px;">(' + esc(bits.join(' · ')) + ')</span></div>' +
+      '<div class="ai-refine-chips">' +
+        '<button type="button" class="ai-chip' + (mode === 'update' ? ' active' : '') + '" data-existing-mode="update" data-existing-idx="' + idx + '"' + (mode === 'update' ? ' aria-pressed="true"' : '') + '>기존 항목에 기한·정보만 추가</button>' +
+        '<button type="button" class="ai-chip' + (mode === 'new' ? ' active' : '') + '" data-existing-mode="new" data-existing-idx="' + idx + '"' + (mode === 'new' ? ' aria-pressed="true"' : '') + '>새로 1개 더 추가</button>' +
+        (canOpen ? '<button type="button" class="ai-chip' + (mode === 'open' ? ' active' : '') + '" data-existing-mode="open" data-existing-idx="' + idx + '"' + (mode === 'open' ? ' aria-pressed="true"' : '') + '>개봉 처리</button>' : '') +
+      '</div>' +
+      '<div class="ai-lead" style="font-size:11px;">' + (mode === 'update' ? '기존 기록은 그대로 두고 비어 있는 기한·메모·사진만 채워요.' : (mode === 'new' ? '같은 품목을 새 재고 1개로 더 추가해요.' : '기존 기록을 살리면서 오늘 개봉한 것으로 표시해요.')) + '</div>' +
+    '</div>';
+  }
+  function htmlMartSuggestCard() {
+    var sug = Array.isArray(S.martSuggestions) ? S.martSuggestions : [];
+    if (!sug.length) return '';
+    var picked = '';
+    (S.actions || []).forEach(function (a) { if (a && a._martTxId) picked = a._martTxId; });
+    return '<div class="ai-refine" id="aiMartSuggestCard">' +
+      '<div class="ai-refine-q"><b>🧾 최근 마트 결제와 합치기</b> <span style="font-weight:600;color:var(--quiet);font-size:11px;">최근 3일 · 품목이 비어 있는 결제 · 안 눌러도 저장 OK</span></div>' +
+      '<div class="ai-refine-chips">' + sug.map(function (t) {
+        var lab = t.date.slice(5).replace('-', '/') + ' ' + t.title + ' · ' + t.amount.toLocaleString('ko-KR') + '원';
+        return '<button type="button" class="ai-chip' + (picked === t.id ? ' active' : '') + '" data-mart-pick="' + esc(t.id) + '"' + (picked === t.id ? ' aria-pressed="true"' : '') + '>' + esc(lab) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="ai-lead" style="font-size:11px;">누르면 저장할 때 이 품목이 그 결제 내역에 함께 연결돼요 (새 지출은 만들지 않아요).</div>' +
+    '</div>';
+  }
+  function prepareActionForSave(a) {
+    if (!a || !a.data) return;
+    var m = a._existingMatch;
+    delete a.data._existingKey; delete a.data._existingId; delete a.data._existingMode; delete a.data._forceNew; delete a.data._openDate;
+    if (a._martTxId) a.data.txId = a._martTxId;
+    if (!m) return;
+    var still = m.key ? readJsonKey(m.key) : null;
+    if (!still || still.deleted || still.status === 'consumed') { a._existingMatch = null; a._existingMode = ''; return; }
+    var mode = a._existingMode || 'update';
+    a.data._existingId = m.id;
+    if (mode === 'new') { a.data._forceNew = true; return; }
+    a.data._existingKey = m.key;
+    a.data._existingMode = mode;
+    if (mode === 'open') a.data._openDate = todayIsoLocal();
+  }
+
   function htmlActionCard(action, idx) {
     var emoji = (TAB_LABELS[action.tab] || '').split(' ')[0] || '📌';
     var isAcct = action.kind === 'account_item';
@@ -2920,6 +3409,7 @@
       '<div>' + tabSelectHtml(action) + '</div>' +
       htmlActionFields(action) +
       refineBlockHtml(action) +
+      existingMatchBlockHtml(action, idx) +
       '</div>';
   }
 
@@ -3003,6 +3493,7 @@
         esc(res.summary || '아래 내용을 확인해 주세요.') +
       '</div>' +
       optQHtml +
+      htmlMartSuggestCard() +
       (res.source === 'ai' ? '<div class="ai-lead" id="aiCreditAfter">' + (isPersonal() ? '🏠 전용판 · ♾️ AI 무제한 (광고 0 · 한도 없음)' : '✨ AI 크레딧: 남은 AI 분석 ' + creditBalance() + '장 · 오늘 ' + dailyUsage().count + '/' + AI_DAILY_LIMIT + '장 사용') + '</div>' : '') +
       dupHtml +
       (isOcr ? '<details class="ai-ocr-details"><summary>🧾 무료 OCR이 읽어낸 글자 보기 (API 호출 0원)</summary><div class="ai-ocr-box">' + esc(res.ocrText || '(메모만 입력됨)') + '</div></details>' : '') +
@@ -3067,6 +3558,34 @@
             action.data.zone = nz;
           }
         }
+      });
+    });
+    // 📦 기존 기록 매칭 1탭 선택 칩 — 기존 항목에 기한·정보만 추가 vs 새로 1개 더 추가 vs 개봉 처리
+    els.aiBody.querySelectorAll('[data-existing-mode]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('[data-act-index]');
+        var idx = Number(card && card.dataset.actIndex);
+        var action = Number.isFinite(idx) ? S.actions[idx] : null;
+        if (!action) return;
+        action._existingMode = b.getAttribute('data-existing-mode') || 'update';
+        renderModal();
+      });
+    });
+    // 🧾 최근 마트 결제 합치기 1탭 칩
+    els.aiBody.querySelectorAll('[data-mart-pick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var tid = b.getAttribute('data-mart-pick') || '';
+        var sug = (S.martSuggestions || []).filter(function (t) { return t.id === tid; })[0];
+        if (!sug) return;
+        (S.actions || []).forEach(function (a) {
+          if (!a || !a.data) return;
+          if (a.kind !== 'fridge_item' && a.kind !== 'pantry_item') return;
+          if (a._martTxId === tid) { a._martTxId = ''; return; }
+          a._martTxId = tid;
+          var tag = '🧾 ' + sug.date.slice(5).replace('-', '/') + ' ' + sug.title + ' 결제';
+          if (String(a.data.note || '').indexOf(tag) < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + tag;
+        });
+        renderModal();
       });
     });
     // 🍎 포괄 품목 1탭 구체화 — 고르면 품목명·보관 위치·권장 유통기한(+Nd)을 즉시 맞춤 변경
@@ -3539,31 +4058,51 @@
     }
     var price = d.price == null || d.price === '' ? 0 : Math.max(0, Math.round(Number(d.price) || 0));
     var note = String(d.note || '').trim().slice(0, 200);
-    var found = findFridgeItem(name, zone);
+    var existingKey = String(d._existingKey || '');
+    var existingMode = String(d._existingMode || 'update');
+    var found = null;
+    if (existingKey) {
+      var exObjF = readJsonKey(existingKey);
+      if (exObjF && exObjF.status !== 'consumed' && exObjF.status !== 'discarded') found = { key: existingKey, obj: exObjF };
+    }
+    if (!found && !d._forceNew) found = findFridgeItem(name, zone);
     if (found) {
       var o = found.obj;
-      o.name = name;
-      o.zone = zone;
-      if (loc) o.loc = loc;
+      var isTarget = !!existingKey;   // 📦 기존 기록 매칭 1탭('기존 항목에 기한·정보만 추가' · '개봉 처리') — 빈 칸만 채운다
+      if (!isTarget || !o.name) o.name = name;
+      if (!isTarget || !o.zone) o.zone = zone;
+      if (loc && (!isTarget || !o.loc)) o.loc = loc;
       // 📦 먹었어(차감) vs 남았어(개수 맞춤) — qtyMode: 'consume' | 'set' | 'add'(기본)
-      if (qtyMode === 'set') {
-        var setQ = Math.max(0, Math.floor(Number(d.qty) || 0));
-        o.qty = setQ;
-        if (setQ <= 0) { o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
-        else { o.status = 'active'; delete o.consumedYm; delete o.consumedAt; }
-      } else if (qtyMode === 'consume') {
-        var curQ = Math.max(0, Number(o.qty) || 0);
-        var nxQ = curQ - qty;
-        if (nxQ <= 0) { o.qty = 0; o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
-        else o.qty = nxQ;
-      } else {
-        o.qty = (Number(o.qty) || 1) + qty;
+      if (!isTarget || (existingMode !== 'update' && existingMode !== 'open')) {
+        if (qtyMode === 'set') {
+          var setQ = Math.max(0, Math.floor(Number(d.qty) || 0));
+          o.qty = setQ;
+          if (setQ <= 0) { o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
+          else { o.status = 'active'; delete o.consumedYm; delete o.consumedAt; }
+        } else if (qtyMode === 'consume') {
+          var curQ = Math.max(0, Number(o.qty) || 0);
+          var nxQ = curQ - qty;
+          if (nxQ <= 0) { o.qty = 0; o.status = 'consumed'; o.consumedYm = todayIsoLocal().slice(0, 7); o.consumedAt = Date.now(); }
+          else o.qty = nxQ;
+        } else {
+          o.qty = (Number(o.qty) || 1) + qty;
+        }
       }
-      if (expiry) o.expiry = o.expiry && o.expiry < expiry ? o.expiry : expiry;
-      if (!o.expiry) o.expiry = expiry;
-      o.kind = o.expiry ? 'exact' : noExpKind;
+      if (expiry) {
+        if (!o.expiry) o.expiry = expiry;
+        else if (!isTarget) o.expiry = o.expiry < expiry ? o.expiry : expiry;
+      }
+      o.kind = o.expiry ? 'exact' : (o.kind || noExpKind);
       if (price > 0 && !Number(o.price || 0)) o.price = price;
-      if (note && !o.note) o.note = note;
+      if (note) { if (!o.note) o.note = note; else if (isTarget && String(o.note).indexOf(note) < 0) o.note = (String(o.note).trim() + ' · ' + note).slice(0, 200); }
+      if (isTarget && existingMode === 'open') {
+        var od = /^\d{4}-\d{2}-\d{2}$/.test(String(d._openDate || '')) ? String(d._openDate) : todayIsoLocal();
+        o.openedAt = od;
+        var otag = '개봉 ' + od;
+        if (String(o.note || '').indexOf(otag) < 0) o.note = (String(o.note || '').trim() ? String(o.note).trim() + ' · ' : '') + otag;
+      }
+      if (d.txId && !o.txId) o.txId = String(d.txId);
+      if (d.barcode && !o.barcode) o.barcode = String(d.barcode);
       if (!o.photo && d.photo && /^data:image\//.test(String(d.photo))) { o.photo = String(d.photo); o.photoShow = 'photo'; }
       if (o.status !== 'consumed') o.status = 'active';
       LS.setItem(found.key, JSON.stringify(o));
@@ -3578,6 +4117,8 @@
     };
     if (loc) item.loc = loc;
     if (price > 0) item.price = price;
+    if (d.txId) item.txId = String(d.txId);
+    if (d.barcode) item.barcode = String(d.barcode);
     if (d.photo && /^data:image\//.test(String(d.photo))) { item.photo = String(d.photo); item.photoShow = d.photoShow === 'icon' ? 'icon' : 'photo'; }
     LS.setItem('custom_' + id, JSON.stringify(item));
     return 'insert';
@@ -3603,26 +4144,39 @@
     var minQty = Math.max(0, Math.floor(Number(d.minQty == null ? 1 : d.minQty) || 0));
     var loc = String(d.loc || '').trim().slice(0, 100);
     var note = String(d.note || '').trim().slice(0, 200);
-    var found = findPantryItem(name);
+    var existingKeyP = String(d._existingKey || '');
+    var existingModeP = String(d._existingMode || 'update');
+    var found = null;
+    if (existingKeyP) { var exObjP = readJsonKey(existingKeyP); if (exObjP && !exObjP.deleted) found = { key: existingKeyP, obj: exObjP }; }
+    if (!found && !d._forceNew) found = findPantryItem(name);
     if (found) {
       var o = found.obj;
-      o.name = name;
-      o.cat = cat;
-      if (qtyModeP === 'set') o.qty = Math.max(0, Math.floor(Number(d.qty) || 0));
-      else if (qtyModeP === 'consume') o.qty = Math.max(0, (Number(o.qty) || 0) - qty);
-      else o.qty = Math.max(0, Number(o.qty) || 0) + qty;
+      var isTargetP = !!existingKeyP;
+      if (!isTargetP || !o.name) o.name = name;
+      if (!isTargetP || !o.cat) o.cat = cat;
+      if (!isTargetP || (existingModeP !== 'update' && existingModeP !== 'open')) {
+        if (qtyModeP === 'set') o.qty = Math.max(0, Math.floor(Number(d.qty) || 0));
+        else if (qtyModeP === 'consume') o.qty = Math.max(0, (Number(o.qty) || 0) - qty);
+        else o.qty = Math.max(0, Number(o.qty) || 0) + qty;
+      }
       if (!Number(o.minQty || 0) && minQty) o.minQty = minQty;
       if (loc && !o.loc) o.loc = loc;
-      if (note && !o.note) o.note = note;
+      if (note) { if (!o.note) o.note = note; else if (isTargetP && String(o.note).indexOf(note) < 0) o.note = (String(o.note).trim() + ' · ' + note).slice(0, 200); }
+      if (isTargetP && existingModeP === 'open') {
+        var odP = /^\d{4}-\d{2}-\d{2}$/.test(String(d._openDate || '')) ? String(d._openDate) : todayIsoLocal();
+        o.openedAt = odP;
+        if (String(o.note || '').indexOf('개봉 ' + odP) < 0) o.note = (String(o.note || '').trim() ? String(o.note).trim() + ' · ' : '') + '개봉 ' + odP;
+      }
+      if (d.txId && !o.txId) o.txId = String(d.txId);
       o.updatedAt = todayIsoLocal();
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
     if (qtyModeP === 'consume') return 'skip';
     var id = 'p' + base36() + '_' + suffix;
-    LS.setItem('pantry_item_' + id, JSON.stringify({
-      id: id, name: name, cat: cat, qty: (qtyModeP === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal()
-    }));
+    var pItem = { id: id, name: name, cat: cat, qty: (qtyModeP === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal() };
+    if (d.txId) pItem.txId = String(d.txId);
+    LS.setItem('pantry_item_' + id, JSON.stringify(pItem));
     return 'insert';
   }
 
@@ -3643,11 +4197,24 @@
     var owner = String(d.owner || '').trim() || medOwners()[0] || people()[0];
     var times = String(d.times || '').trim().slice(0, 100);
     var note = String(d.note || '').trim().slice(0, 200);
-    var found = findMedItem(name, owner);
+    var existingKeyM = String(d._existingKey || '');
+    var existingModeM = String(d._existingMode || 'update');
+    var found = null;
+    if (existingKeyM) { var exObjM = readJsonKey(existingKeyM); if (exObjM && exObjM.name) found = { key: existingKeyM, obj: exObjM }; }
+    if (!found && !d._forceNew) found = findMedItem(name, owner);
     if (found) {
       var o = found.obj;
-      if (times) o.times = times;
-      if (note && !o.note) o.note = note;
+      var isTargetM = !!existingKeyM;
+      if (!isTargetM) { if (times) o.times = times; if (note && !o.note) o.note = note; }
+      else {
+        if (times && !o.times) o.times = times;
+        if (note) { if (!o.note) o.note = note; else if (String(o.note).indexOf(note) < 0) o.note = (String(o.note).trim() + ' · ' + note).slice(0, 200); }
+        if (existingModeM === 'open') {
+          var odM = /^\d{4}-\d{2}-\d{2}$/.test(String(d._openDate || '')) ? String(d._openDate) : todayIsoLocal();
+          o.openedAt = odM;
+          if (String(o.note || '').indexOf('개봉 ' + odM) < 0) o.note = (String(o.note || '').trim() ? String(o.note).trim() + ' · ' : '') + '개봉 ' + odM;
+        }
+      }
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
@@ -3795,13 +4362,32 @@
   function saveInsurance(d, suffix) {
     if (!String(d.name || '').trim()) throw new Error('보험 상품명이 비어 있어요.');
     var existing = null;
-    for (var i = 0; i < LS.length; i++) {
-      var k = LS.key(i);
-      if (!k || k.indexOf('ins_') !== 0) continue;
-      var o = readJsonKey(k);
-      if (!o || o.deleted) continue;
-      if (d.policyNo && String(o.policyNo || '') === String(d.policyNo)) { existing = { key: k, obj: o }; break; }
-      if (!d.policyNo && normalizeName(o.name) === normalizeName(d.name) && normalizeName(o.owner) === normalizeName(d.owner)) { existing = { key: k, obj: o }; break; }
+    // 📦 기존 기록 매칭 1탭('기존 항목에 기한·정보만 추가') — 기존 보험은 살리고 빈 칸(만기·갱신일·메모·담보)만 채운다
+    if (d._existingKey) {
+      var exIns = readJsonKey(d._existingKey);
+      if (exIns && !exIns.deleted) {
+        ['owner', 'company', 'policyNo', 'payInfo', 'startDate', 'endDate', 'renewDate', 'summary'].forEach(function (f) {
+          var v = String(d[f] == null ? '' : d[f]).trim();
+          if (v && !String(exIns[f] || '').trim()) exIns[f] = v;
+        });
+        if (Number(d.premium) > 0 && !Number(exIns.premium || 0)) exIns.premium = Math.max(0, Math.round(Number(d.premium) || 0));
+        if (d.cycle === '연납' && !exIns.cycle) exIns.cycle = '연납';
+        if (Array.isArray(d.coverages) && d.coverages.length && !(Array.isArray(exIns.coverages) && exIns.coverages.length)) exIns.coverages = d.coverages.map(function (x) { return String(x).trim(); }).filter(Boolean);
+        if (String(d.note || '').trim() && !String(exIns.note || '').trim()) exIns.note = String(d.note).trim();
+        if (!exIns.status) exIns.status = '유지중';
+        LS.setItem(d._existingKey, JSON.stringify(exIns));
+        return exIns;
+      }
+    }
+    if (!d._forceNew) {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf('ins_') !== 0) continue;
+        var o = readJsonKey(k);
+        if (!o || o.deleted) continue;
+        if (d.policyNo && String(o.policyNo || '') === String(d.policyNo)) { existing = { key: k, obj: o }; break; }
+        if (!d.policyNo && normalizeName(o.name) === normalizeName(d.name) && normalizeName(o.owner) === normalizeName(d.owner)) { existing = { key: k, obj: o }; break; }
+      }
     }
     var id = existing ? (existing.obj.id || existing.key) : ('ins_' + base36() + '_' + suffix);
     var next = {
@@ -3936,12 +4522,25 @@
     var title = name;
     if (category === '구독·멤버십' && !/구독|멤버십|렌탈|정수기|카드알림/.test(title)) title = title + ' 구독';
     var existing = null;
-    for (var i = 0; i < LS.length; i++) {
-      var k = LS.key(i);
-      if (!k || k.indexOf('fplan_') !== 0) continue;
-      var o = readJsonKey(k);
-      if (!o || o.deleted) continue;
-      if (normalizeName(o.title) === normalizeName(title) || normalizeName(o.title) === normalizeName(name)) { existing = { key: k, obj: o }; break; }
+    if (d._existingKey) {
+      var exSub = readJsonKey(d._existingKey);
+      if (exSub && !exSub.deleted) {
+        if (!String(exSub.day || '').trim() && payDay) exSub.day = payDay;
+        if (!Number(exSub.amount || 0) && amount > 0) exSub.amount = amount;
+        if (String(note || '').trim() && !String(exSub.note || '').trim()) exSub.note = note;
+        exSub.updatedAt = todayIsoLocal();
+        LS.setItem(d._existingKey, JSON.stringify(exSub));
+        return 'update';
+      }
+    }
+    if (!d._forceNew) {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf('fplan_') !== 0) continue;
+        var o = readJsonKey(k);
+        if (!o || o.deleted) continue;
+        if (normalizeName(o.title) === normalizeName(title) || normalizeName(o.title) === normalizeName(name)) { existing = { key: k, obj: o }; break; }
+      }
     }
     var id = existing ? (existing.obj.id || existing.key) : ('fplan_' + base36() + '_' + (suffix == null ? '0' : suffix));
     var next = existing ? existing.obj : { id: id };
@@ -4011,7 +4610,16 @@
       return exP ? 'update' : 'insert';
     }
     var acctKind = ['cash', 'saving', 'isa', 'debt'].indexOf(type) >= 0 ? type : 'saving';
-    var exA = findAssetKey('asset_acct_', function (o) { return normalizeName(o.name) === normalizeName(name) && String(o.kind || 'saving') === acctKind; });
+    if (d._existingKey && !d._forceNew) {
+      var exAcObj = readJsonKey(d._existingKey);
+      if (exAcObj && !exAcObj.deleted) {
+        if (!Number(exAcObj.balance || 0) && balance > 0) exAcObj.balance = balance;
+        if (note && !String(exAcObj.note || '').trim()) exAcObj.note = note;
+        LS.setItem(d._existingKey, JSON.stringify(exAcObj));
+        return 'update';
+      }
+    }
+    var exA = d._forceNew ? null : findAssetKey('asset_acct_', function (o) { return normalizeName(o.name) === normalizeName(name) && String(o.kind || 'saving') === acctKind; });
     var idA = exA ? exA.key : ('asset_acct_' + base36() + '_' + sfx);
     var acct = exA ? exA.obj : { id: idA, name: name, kind: acctKind, balance: 0, note: '' };
     if (balance > 0) acct.balance = balance;
@@ -4276,7 +4884,23 @@
       var undoSnapA = (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.snapshotKeys === 'function') ? window.WooriGamjaBrain.snapshotKeys() : null;
       for (var i = 0; i < S.actions.length; i++) {
         var a = S.actions[i];
+        try { prepareActionForSave(a); } catch (ePrep) {}
         var result = applyOne(a, String(i));
+        // 🧾 최근 마트 결제 합치기 — 저장된 품목을 결제 내역에 연결 (새 지출은 만들지 않음)
+        try {
+          if (a && a._martTxId && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item')) {
+            for (var mti = 0; mti < LS.length; mti++) {
+              var mtk = LS.key(mti);
+              if (!mtk || mtk.indexOf('tx_') !== 0) continue;
+              var mto = readJsonKey(mtk);
+              if (!mto || String(mto.id || '') !== String(a._martTxId)) continue;
+              mto.ledgerItems = Array.isArray(mto.ledgerItems) ? mto.ledgerItems : [];
+              mto.ledgerItems.push({ name: a.data.name || '', expiry: a.data.expiry || '', qty: a.data.qty || 1, ts: Date.now() });
+              LS.setItem(mtk, JSON.stringify(mto));
+              break;
+            }
+          }
+        } catch (eMartLink) {}
         if (a && a.kind === 'fridge_item' && a.data && a.data.name && !a.data.expiry && !(a.data.zone === 'storage' || a.data.loc === 'room_temp')) fridgeAsk.push(a.data);
         applied.push({ kind: a.kind, tab: a.tab, title: a.title || a.data.title || a.data.name || KIND_LABELS[a.kind], result: result });
         done++;
@@ -4317,6 +4941,7 @@
       } catch (e1) {}
       try { if (window.HouseSync && typeof window.HouseSync.push === 'function') window.HouseSync.push(); } catch (e2) {}
       S.applied = { items: applied, rules: savedRules, ruleCommands: ruleCmdOut, firstTab: applied.length ? applied[0].tab : 'ledger' };
+      try { recordLastSaved(applied, S.actions); } catch (eRecSv) {}
       S.ruleCommands = null; S.aiRuleCommands = null;
       S.view = 'success'; S.error = '';
       renderModal();
@@ -5081,7 +5706,13 @@
       buildContext: buildContext,
       convertActionTab: convertActionTab,
       readRulesForPrompt: readRulesForPrompt,
-      isOneTimeStockAction: isOneTimeStockAction
+      isOneTimeStockAction: isOneTimeStockAction,
+      sanityCheckActions: sanityCheckActions,
+      recordLastCapture: recordLastCapture,
+      recordLastSaved: recordLastSaved,
+      reorgPendingPreview: reorgPendingPreview,
+      mergeSimilarActions: mergeSimilarActions,
+      normalizeRecognizedActions: normalizeRecognizedActions
     }
   };
 })();

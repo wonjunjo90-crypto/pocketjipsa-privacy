@@ -1665,6 +1665,485 @@
     return out;
   }
 
+  /* ============================================================
+   * 3-C. 🏷️ 실물 제품 라벨 0원 OCR 파서 (2026-12-29)
+   * ------------------------------------------------------------
+   * · 제품명 / 식품유형 / 소비기한·유통기한 / 제조 ..부터·소비 ..까지 / 내용량·원재료 등 라벨 글자를
+   *   0원으로 먼저 읽는다. 곡면·빛반사로 글자가 깨졌을 때만(이 파서가 못 읽을 때만) AI로 넘어간다.
+   * · 제조일(~부터)은 절대 소비기한으로 오인하지 않고 한 줄 메모에만 기록한다.
+   * · 식품유형·품목 성격 → 정확한 탭(냉장·팬트리·약) + 보관 위치(양념/문쪽/실온/냉동) + 맞춤 보관 팁 + 자동 메모.
+   * · 금액·결제 정보가 없는 실물 제품 사진이면 가계부 지출(tx)을 만들지 않는다.
+   * ============================================================ */
+  var LABEL_STRONG_RECEIPT_RE = /(상품명\s*(단가|수량)|단가\s*수량\s*금액|(^|\n)\s*(합\s*계|총\s*액|받을\s*금액|신용\s*카드\s*(지불|승인)|체크\s*카드\s*(지불|승인)|카드\s*승인|부가\s*세)\s*[:：]?\s*[\d,]{3,}|POS\s*영수증|전자\s*영수증)/;
+  function labelNormText(raw) {
+    var s = String(raw == null ? '' : raw).replace(/\r/g, '');
+    s = s.replace(/[\uFF1A]/g, ':').replace(/[\u3002]/g, '.');
+    s = s.replace(/[ \t]+/g, ' ');
+    s = s.replace(/제\s*품\s*명/g, '제품명').replace(/식\s*품\s*유\s*형/g, '식품유형')
+         .replace(/소\s*비\s*기\s*한/g, '소비기한').replace(/유\s*통\s*기\s*한/g, '유통기한')
+         .replace(/제\s*조\s*일\s*자/g, '제조일').replace(/제\s*조\s*일/g, '제조일')
+         .replace(/내\s*용\s*량/g, '내용량').replace(/품\s*목\s*보\s*고\s*번\s*호/g, '품목보고번호')
+         .replace(/원\s*재\s*료\s*명?/g, '원재료명').replace(/포\s*장\s*재\s*질/g, '포장재질')
+         .replace(/식\s*염\s*의?\s*함\s*량/g, '식염함량').replace(/제\s*조\s*원/g, '제조원')
+         .replace(/고\s*객\s*행\s*복\s*센\s*터/g, '고객행복센터');
+    // 날짜 앞에 공백이 낀 소비/제조 표기 복원 ("소 비 2028.05.17" · "소비 2028...")
+    s = s.replace(/(소\s*비|유\s*통)(?=\s*(20\d{2}|\d{2}\s*[.\-\/년]))/g, function (m0) { return String(m0).replace(/\s+/g, ''); });
+    return s;
+  }
+  function labelValidYmd(y, mo, da) { return validYmd(y, mo, da); }
+  /** 라벨의 모든 날짜와 그 앞뒤 문맥(제조/소비/부터/까지)을 읽어 제조일·소비기한을 가른다 */
+  function labelDatesOf(text, todayStr) {
+    var s = String(text || '');
+    var todayY = Number(String(todayStr || '').slice(0, 4)) || (new Date()).getFullYear();
+    var out = [], m;
+    var re = /(?<!\d)(20\d{2}|\d{2})\s*[.\-\/년年]\s*(\d{1,2})\s*[.\-\/월月]\s*(\d{1,2})\s*(?:일|日)?(?!\d)/g;
+    while ((m = re.exec(s))) {
+      var y = Number(m[1]); if (y < 100) y += 2000;
+      var mo = Number(m[2]), da = Number(m[3]);
+      if (!labelValidYmd(y, mo, da)) continue;
+      var start = m.index, end = m.index + m[0].length;
+      out.push({ ymd: y + '-' + pad2(mo) + '-' + pad2(da), start: start, end: end, raw: m[0].trim() });
+    }
+    // 📅 해외 라벨의 일·월·년 형식 (17.05.2028 · 05/17/2028 · 17/05/2028)
+    var reDmy = /(?<!\d)(\d{1,2})\s*([.\-\/])\s*(\d{1,2})\s*\2\s*(20\d{2})(?!\d)/g;
+    while ((m = reDmy.exec(s))) {
+      var a1 = Number(m[1]), a2 = Number(m[3]), yy = Number(m[4]);
+      if (!(yy >= 2000 && yy <= 2099)) continue;
+      var sep = m[2], dmyMo, dmyDa;
+      if (a1 > 12) { dmyDa = a1; dmyMo = a2; }
+      else if (a2 > 12) { dmyMo = a1; dmyDa = a2; }
+      else if (sep === '.') { dmyDa = a1; dmyMo = a2; }
+      else { dmyMo = a1; dmyDa = a2; }
+      if (!labelValidYmd(yy, dmyMo, dmyDa)) continue;
+      var stD = m.index, enD = m.index + m[0].length;
+      if (out.some(function (x) { return x.start <= stD && x.end >= enD; })) continue;
+      out.push({ ymd: yy + '-' + pad2(dmyMo) + '-' + pad2(dmyDa), start: stD, end: enD, raw: m[0].trim() });
+    }
+    // 8자리 붙여쓰기 날짜 (20261118 · 20280517)
+    var re8 = /(?<!\d)(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)/g;
+    while ((m = re8.exec(s))) {
+      var y8 = Number(m[1]), m8 = Number(m[2]), d8 = Number(m[3]);
+      if (!labelValidYmd(y8, m8, d8)) continue;
+      if (out.some(function (x) { return x.start <= m.index && x.end >= m.index + m[0].length; })) continue;
+      out.push({ ymd: y8 + '-' + pad2(m8) + '-' + pad2(d8), start: m.index, end: m.index + m[0].length, raw: m[0] });
+    }
+    out.sort(function (a, b) { return a.start - b.start; });
+    out.forEach(function (d) {
+      var before = s.slice(Math.max(0, d.start - 18), d.start).replace(/[\n|｜]/g, ' ').replace(/\s+/g, ' ').trim();
+      var after = s.slice(d.end, Math.min(s.length, d.end + 12)).replace(/[\n|｜]/g, ' ').replace(/\s+/g, ' ').trim();
+      // 앞쪽 문맥: 제조/생산 은 날짜와 사이에 숫자가 없어야 함("제조 2026.11.18 부터 소비 " 뒤에 소비가 와도 제조 매칭 X)
+      d.mfgB = /(제조일?|생산일?|제조\s*연월일|製造日|製造年月日|生产日期|制造日期)[^0-9]{0,6}$/.test(before) || /(^|\s)(MFG|M\.?F\.?G\.?|MANUFACTURED(?:\s*ON)?)\s*[:.]?\s*$/i.test(before);
+      d.expB = /(소비기한|유통기한|소비|유통|賞味期限|消費期限|保质期|此日期前最佳)[^0-9]{0,6}$/.test(before) || /(합니다|까지)[^0-9]{0,3}$/.test(before) || /(^|\s)(EXP(?:IRY)?(?:\s*DATE)?|BEST\s*BEFORE|USE\s*BY)\s*[:.]?\s*$/i.test(before);
+      d.mfgA = /^(까지\s*)?부터/.test(after) || /^부터/.test(after) || /^から/.test(after);
+      d.expA = /^까지/.test(after) || /^(까지|까지임|까지입니다)/.test(after) || /^まで/.test(after);
+      d.mfg = !!(d.mfgB || (d.mfgA && !d.expB && !d.expA));
+      d.exp = !!(d.expB || (d.expA && !d.mfgB && !d.mfgA));
+      if (d.mfg && d.exp) { if (d.expB || d.expA) d.mfg = false; else d.exp = false; }
+    });
+    // 문맥 없는 날짜가 2개면 이른 날 = 제조일, 늦은 날 = 소비기한 (제조가 절대 소비로 가지 않게)
+    var unknown = out.filter(function (d) { return !d.mfg && !d.exp; });
+    if (unknown.length >= 2) {
+      unknown.sort(function (a, b) { return a.ymd < b.ymd ? -1 : 1; });
+      unknown[0].mfg = true;
+      unknown[unknown.length - 1].exp = true;
+    } else if (unknown.length === 1 && !out.some(function (d) { return d.mfg || d.exp; })) {
+      var d0 = unknown[0];
+      if (Number(d0.ymd.slice(0, 4)) >= todayY - 1) d0.exp = true; else d0.mfg = true;
+    }
+    return out;
+  }
+  var LABEL_FIELD_ALIASES = {
+    '제품명': '(?:제품명|品名|商品名|製品名|产品名称|产品名|Product\\s*Name|Product|Name)',
+    '식품유형': '(?:식품유형|種類別|食品の種類|类型|食品类型|Food\\s*Type|Product\\s*Type|Category)',
+    '내용량': '(?:내용량|内容量|正味量|净含量|Net\\s*(?:Wt|Weight|Content)[.\\s]*|Net\\s*Wt)',
+    '제조일': '(?:제조일|製造日|製造年月日|生产日期|制造日期|MFG|M\\.?F\\.?G\\.?|Manufactured(?:\\s*on)?)',
+    '소비기한': '(?:소비기한|유통기한|賞味期限|消費期限|保质期|此日期前最佳|Best\\s*Before|Use\\s*By|EXP(?:iry)?(?:\\s*date)?)',
+    '유통기한': '(?:유통기한|賞味期限|消費期限|保质期|Best\\s*Before|Use\\s*By|EXP(?:iry)?(?:\\s*date)?)'
+  };
+  function labelFieldOf(text, field) {
+    var fpat = LABEL_FIELD_ALIASES[field] || field;
+    var re = new RegExp('(?:^|\\n|\\|)\\s*' + fpat + '\\s*[:：]?\\s*([^\\n|｜]+)', 'i');
+    var m = re.exec(String(text || ''));
+    if (!m) {
+      re = new RegExp(fpat + '\\s*[:：]\\s*([^\\n|｜]+)', 'i');
+      m = re.exec(String(text || ''));
+    }
+    if (!m) return '';
+    var v = String(m[1] || '');
+    v = v.replace(/(식품유형|소비기한|유통기한|내용량|식염함량|품목보고번호|원재료명|포장재질|제조원|고객행복센터|제조|소비|유통|영양정보|원재료|Food\s*type|Product\s*type|Net\s*(?:wt|weight|content)|Best\s*before|Use\s*by|\bEXP\b|\bMFG\b|Manufactured|Nutrition|Ingredients).*$/i, '').trim();
+    return v.replace(/^[:：\-\s]+/, '').replace(/[\s,;·]+$/, '').trim();
+  }
+  function labelCatWord(name, foodType) {
+    var s = String(name || '') + ' ' + String(foodType || '');
+    // 🌏 외국어 라벨(일본어·중국어·영어·유럽어) 품목 성격
+    if (/fish\s*sauce|nam\s*pla|ナンプラー|魚醤|鱼露|참치액/i.test(s)) return '액젓·양념';
+    if (/soy\s*sauce|しょうゆ|醤油|酱油|간장/i.test(s)) return '간장·양념';
+    if (/vinegar|\b酢\b|\b醋\b|식초/i.test(s)) return '양념·조미료';
+    if (/miso|味噌|된장/i.test(s)) return '양념·조미료';
+    if (/hot\s*sauce|chili\s*sauce|sriracha|タバスコ|辣椒|고추장|seasoning|sauce|mustard|mayo|ketchup|oyster|hoisin|ソース|調味料|调味料|蚝油|番茄酱|辣椒酱|양념|조미료|케챂|젓갈|새우젓|ほんだし|だし|コンソメ|ブイヨン|味の素/i.test(s)) return '양념·조미료';
+    if (/참치액/.test(s)) return '참치액·양념';
+    if (/액젓|젓갈/.test(s)) return '액젓·양념';
+    if (/간장/.test(s)) return '간장·양념';
+    if (/소스|양념|조미료|고추장|된장|쌈장|식초/.test(s)) return '양념·조미료';
+    if (/냉동|만두|돈까스|피자/.test(s)) return '냉동식품';
+    if (/육류|정육|소고기|돼지|닭고기|고기/.test(s)) return '육류';
+    if (/어패류|수산|생선|새우|오징어|참치|멸치/.test(s)) return '수산물';
+    if (/채소|야채|과일/.test(s)) return '채소·과일';
+    if (/유제품|우유|치즈|버터|요거트/.test(s)) return '유제품';
+    if (/음료|주류|커피|차류/.test(s)) return '음료';
+    if (/빵|과자|스낵|떡/.test(s)) return '간식';
+    if (/건강기능식품|영양제|비타민|유산균|홍삼/.test(s)) return '영양제';
+    if (/의약품|의약외품|약/.test(s)) return '약';
+    if (/세제|세정|샴푸|치약|휴지|물티슈|비누|화장품/.test(s)) return '생활용품';
+    return foodType ? String(foodType).trim() : '식품';
+  }
+  function buildAutoMemo(mfgDate, expiry, foodType, catWord) {
+    var bits = [];
+    if (mfgDate) bits.push('제조일 ' + mfgDate);
+    if (expiry) bits.push('소비기한 ' + expiry);
+    else bits.push('제조일·소비기한 확인');
+    bits.push(foodType ? String(foodType).trim().slice(0, 12) : catWord);
+    return bits.join(' · ').slice(0, 200);
+  }
+  /** 🏷️ 라벨 글자 → 액션. 읽을 만하면 결과 객체, 못 읽으면 null(→ AI 연결) */
+  function parseProductLabel(rawText, noteTxt, todayStr, context) {
+    var original = String(rawText == null ? '' : rawText);
+    if (!original.trim()) return null;
+    var text = labelNormText(original);
+    if (LABEL_STRONG_RECEIPT_RE.test(text)) return null;   // 영수증은 영수증 파서가 처리
+    var hasLabelField = /(제품명|식품유형|소비기한|유통기한|품목보고번호|원재료명|내용량|포장재질|식염함량|品名|商品名|製品名|产品名称|Product\s*Name|Food\s*Type|Product\s*Type|賞味期限|消費期限|保质期|Best\s*Before|Use\s*By|\bEXP\b|\bMFG\b|Manufactured|Net\s*Wt|Net\s*Weight|内容量|净含量)/i.test(text);
+    var hasFoodTypeField = /(식품유형|種類別|食品の種類|类型|食品类型|Food\s*Type|Product\s*Type)\s*[:：]?/i.test(text);
+    if (!hasLabelField) return null;
+    var name = labelFieldOf(text, '제품명');
+    name = name.replace(/\s+/g, ' ').replace(/^[<>「」『』"'\s]+|[<>「」『』"'\s]+$/g, '').trim();
+    if (name && name.endsWith('(')) name = name.slice(0, -1).trim();
+    if (name.length > 40) name = name.slice(0, 40).trim();
+    // 내용량(용량) — 제품명 뒤에 붙인다 (외국어 Net wt / 内容量 / 净含量 포함)
+    var volume = '';
+    var vm = /(?:내용량|内容量|正味量|净含量|Net\s*(?:Wt|Weight|Content)[.\s]*)\s*[:：]?\s*([0-9][0-9.,]*\s*(?:g|kg|mL|ml|ML|L|l|리터|ℓ|fl\s*oz|oz|구|개|매|정|캡슐|포|입|봉)?)/i.exec(text);
+    if (!vm) vm = /(?:^|\s|\()((?:[0-9]{1,4}(?:\.[0-9]+)?)\s*(?:g|kg|mL|ml|L|리터))(?:\s|\)|$)/.exec(text);
+    if (vm) volume = String(vm[1]).replace(/\s+/g, '');
+    if (name && volume && name.indexOf(volume.replace(/\s/g, '')) < 0 && !/[0-9]\s*(g|kg|ml|l)\b/i.test(name)) name = name + ' (' + volume + ')';
+    var foodType = labelFieldOf(text, '식품유형');
+    if (foodType.length > 24) foodType = foodType.slice(0, 24).trim();
+    // 🌏 외국어 라벨: 제품명 필드가 없으면 외국어 라인 중 제일 그럴듯한 줄을 제품명으로
+    if (!name) {
+      var flines = text.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x && x.length >= 2 && x.length <= 48; });
+      for (var fi = 0; fi < flines.length; fi++) {
+        var fl = flines[fi];
+        if (/^(nutrition|ingredients|제품명|식품유형|소비기한|유통기한|賞味期限|消費期限|保质期|best\s*before|use\s*by|exp|mfg|manufactured|net\s*(wt|weight)|내용량|원재료|포장|제조원|고객|www\.|http|tel|\d)/i.test(fl)) continue;
+        if (/^[0-9\s.,\-\/]+$/.test(fl)) continue;
+        if (/(kcal|期限|주의|注意|成分|함량|%)/i.test(fl) && fl.length > 18) continue;
+        name = fl.replace(/^["'「」『』<>\s]+|["'「」『』<>\s]+$/g, '').trim();
+        if (name) break;
+      }
+    }
+    var dates = labelDatesOf(text, todayStr);
+    var mfgDate = '', expiry = '';
+    dates.forEach(function (d) { if (d.mfg && !mfgDate) mfgDate = d.ymd; });
+    dates.forEach(function (d) { if (d.exp && !expiry) expiry = d.ymd; });
+    if (mfgDate && expiry && expiry < mfgDate) { var tmpD = mfgDate; mfgDate = expiry; expiry = tmpD; }
+    // 날짜가 하나뿐이고 소비기한 문맥이면 소비기한, 제조 문맥이면 제조일
+    if (!name) return null;   // 제품명을 못 읽었으면 AI로
+    if (!expiry && !mfgDate && !foodType && !hasFoodTypeField) return null;
+    var isMed = /(의약품|건강기능식품|영양제|비타민|유산균|오메가|홍삼|루테인|밀크씨슬|마그네슘|칼슘|철분|아연|엽산|프로바이오틱스|supplement|vitamin|medicine|medication|医薬品|医薬部外品|健康食品|サプリ|维生素|保健品|薬)/i.test(name + ' ' + foodType) || /(일반의약품|전문의약품|의약외품)/.test(foodType);
+    var isPantry = !isMed && /(세제|세정제|표백제|섬유유연제|샴푸|린스|바디워시|치약|비누|물티슈|휴지|키친타월|소독제|방향제|탈취제|살충제|접착제|배터리|건전지|화장품|스킨|로션|(?<!아이스)크림|생활용품|생활화학|detergent|shampoo|soap|toothpaste|cosmetic|lotion|cream|serum|洗剤|シャンプー|石鹸|化粧品|洗洁精|洗发|香皂|化妆品)/i.test(name + ' ' + foodType) && !/아이스\s*크림|ice\s*cream/i.test(name + ' ' + foodType);
+    var catWord = labelCatWord(name, foodType);
+    var memo = buildAutoMemo(mfgDate, expiry, foodType, catWord);
+    var actions = [], zone = '', loc = '', tip = '';
+    if (isMed) {
+      var who = (context && context.people && context.people[0]) || '사용자 1';
+      actions.push({ kind: 'med_item', tab: 'med', title: name, data: { name: name, owner: who, times: '', note: memo }, _originSource: 'free_ocr', _labelScan: true });
+    } else if (isPantry) {
+      actions.push({ kind: 'pantry_item', tab: 'pantry', title: name, data: { name: name, cat: pantryCatOf(name), qty: 1, minQty: 1, loc: '', note: memo }, _originSource: 'free_ocr', _labelScan: true });
+    } else {
+      zone = 'fridge';
+      var FS = window.WooriFoodStorage, FZ = window.WooriFridgeZones;
+      var dict = null; try { if (FS && typeof FS.lookup === 'function') dict = FS.lookup(name); } catch (eD) {}
+      if (dict) {
+        zone = dict.storage === '냉동' ? 'freezer' : (dict.storage === '상온' ? 'pantry' : 'fridge');
+        loc = foodZoneSlotFallback(dict.zoneHint, zone);
+      }
+      try {
+        if (FZ && typeof FZ.matchSlot === 'function') {
+          var mt = FZ.matchSlot(name, zone);
+          if (mt && mt.slot) { loc = mt.slot; if (mt.zone) zone = mt.zone; }
+        }
+      } catch (eM) {}
+      // 🏷️ 2026-12-29 성격별 보관칸 강제 교정 — 사전/매칭이 엉뚱해도 라벨 성격으로 바로잡는다
+      var fType = name + ' ' + foodType + ' ' + catWord;
+      var sauceLike = /(참치액|멸치액|액젓|젓갈|새우젓|멸치젓|조개젓|명란젓|오징어젓|창란젓|어리굴젓|간장|소스|양념|조미료|고추장|된장|쌈장|드레싱|마요|케찹|케챂|굴소스|어간장|mustard|oyster\s*sauce|hoisin|sriracha|tabasco|worcestershire|sauce|soy\s*sauce|\bsoy\b|miso|seasoning|mayo|ketchup|しょうゆ|しょう油|醤油|ソース|味噌|調味料|调味料|マヨネーズ|マスタード|蚝油|番茄酱|辣椒酱|酱油|醋|酢|ナンプラー|魚醤|鱼露|ほんだし|だしの素|コンソメ|ブイヨン|鶏がら|味の素|味精|鸡精|だし)/i.test(fType);
+      var roomLike = /(식초|설탕|소금|후추|양념장|조미료|당류|요리당|물엿|올리고당|시럽|꿀|매실청|vinegar|\bsalt\b|\bsugar\b|\bpepper\b|syrup|酢|塩|砂糖|醋|盐|糖)/i.test(name + ' ' + foodType);
+      var frozenLike = /(냉동|만두|교자|피자|돈까스|아이스크림|빙과|육류|정육|삼겹|닭가슴|목살|소고기|돼지고기|닭고기|새우|오징어|수산|어패류|냉동밥|아이스|frozen|ice\s*cream|冷凍|冷冻|\bmeat\b|beef|pork|chicken|shrimp|アイス|氷)/i.test(name + ' ' + foodType) || (/\bfish\b/i.test(name + ' ' + foodType) && !sauceLike);
+      var drinkLike = /(음료|주류|우유|두유|요구르트|요거트|유제품|치즈|버터|주스|쥬스|콜라|사이다|탄산|커피|milk|juice|yogurt|cheese|butter|beer|wine|sake|\btea\b|coffee|飲料|お茶|牛乳|牛奶|饮料|啤酒|酸奶|果汁)/i.test(name + ' ' + foodType);
+      var eggLike = /(계란|달걀|유정란|무정란)/.test(name + ' ' + foodType);
+      var vegLike = /(채소|야채|과일|상추|깻잎|사과|토마토|당근|참외|배추|오이|파프리카|브로콜리|버섯|vegetable|fruit|salad|野菜|果物|蔬菜|水果)/i.test(name + ' ' + foodType);
+      if (frozenLike && !sauceLike) { zone = 'freezer'; loc = 'freezer'; }
+      else if (roomLike && !frozenLike) { zone = 'pantry'; loc = 'room_temp'; }
+      else if (sauceLike) { zone = 'fridge'; loc = 'fridge_door_r'; }
+      else if (eggLike) { zone = 'fridge'; loc = 'fridge_egg'; }
+      else if (drinkLike) { zone = 'fridge'; loc = 'fridge_door_r'; }
+      else if (vegLike && (!loc || loc === 'fridge_shelf_top' || loc === 'room_temp' || loc === 'fridge_veg')) { zone = 'fridge'; loc = 'fridge_veg'; }
+      else if (!loc) {
+        if (zone === 'pantry') loc = 'room_temp';
+        else loc = 'fridge_shelf_top';
+      }
+      if (!zone) zone = 'fridge';
+      if (loc === 'freezer' || loc === 'freezer_door') zone = 'freezer';
+      else if (loc === 'room_temp') zone = 'pantry';
+      else if (loc) zone = 'fridge';
+      try { if (!tip && FS && typeof FS.tipLine === 'function') tip = FS.tipLine(name) || ''; } catch (eT) {}
+      // 🧹 성격과 안 맞는 보관 팁(조미료에 냉동·고기 팁, 음료에 채소 팁 등) 제거 후 맞춤 팁으로 교체
+      if (sauceLike && /(냉동|한\s*덩이씩|한\s*장씩|키친타월|랩에\s*싸|소분\s*냉동|육류|고기)/.test(tip)) tip = '';
+      if (drinkLike && /(키친타월|신선야채실|야채칸|한\s*덩이씩|한\s*장씩|랩에\s*싸)/.test(tip)) tip = '';
+      if (eggLike && /(키친타월|신선야채실|야채칸|한\s*덩이씩|한\s*장씩)/.test(tip)) tip = '';
+      if (frozenLike && !sauceLike && /(상단\s*선반|문쪽\s*선반)/.test(tip)) tip = '';
+      if (!tip) {
+        if (sauceLike) tip = loc === 'room_temp' ? '실온 · 양념장에 밀폐 보관' : '냉장 보관 · 개봉 후 뚜껑 닫아 문쪽 선반(조미료·양념)';
+        else if (zone === 'freezer') tip = '냉동 보관 · 밀폐해 소분 냉동';
+        else if (zone === 'pantry') tip = '실온 · 서늘한 곳에 밀폐 보관';
+        else if (drinkLike) tip = '냉장 보관 · 개봉 후 뚜껑 닫아 문쪽 선반';
+        else if (eggLike) tip = '냉장 보관 · 계란칸에 뾰족한 쪽 아래로';
+        else if (vegLike) tip = '냉장 보관 · 신선야채실에 넣어 두세요';
+      }
+      actions.push({
+        kind: 'fridge_item', tab: 'fridge', title: name,
+        data: { name: name, zone: zone, loc: loc, qty: 1, price: 0, expiry: expiry, note: memo, tip: tip },
+        _originSource: 'free_ocr', _labelScan: true
+      });
+    }
+    var locLabel = '';
+    try { if (loc && window.WooriFridgeZones && typeof window.WooriFridgeZones.options === 'function') { var oo = window.WooriFridgeZones.options(loc); for (var oi = 0; oi < oo.length; oi++) if (oo[oi][0] === loc) locLabel = oo[oi][1]; } } catch (eL) {}
+    var summary = '⚡ 0원 라벨 인식: ' + name + (expiry ? ' · 소비기한 ' + expiry : (mfgDate ? ' · 제조일 ' + mfgDate : '')) + (locLabel ? ' · ' + locLabel : (isMed ? ' · 💊 약·영양제' : (isPantry ? ' · 📦 팬트리' : ''))) + (foodType ? ' · ' + foodType : '');
+    return {
+      ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+      summary: summary, confidence: 90, confidenceLevel: 'high', lowReason: '', needsAi: false,
+      actions: actions, questions: [], rules: [], sources: [],
+      ocrText: original, note: String(noteTxt || ''),
+      labelInfo: { name: name, foodType: foodType, expiry: expiry, mfgDate: mfgDate, volume: volume, catWord: catWord, memo: memo, tip: tip, zone: zone, loc: loc, tab: actions[0] && actions[0].tab },
+      parsed: {
+        amount: 0, merchant: '', date: todayStr || '', hasDate: false, method: '기타', payName: '', cardName: '', wallet: null,
+        who: (context && context.people && context.people[0]) || '사용자 1', category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null,
+        keywords: ['라벨'], lowReason: '', installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null,
+        receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [], labelInfo: { name: name, foodType: foodType, expiry: expiry, mfgDate: mfgDate, loc: loc, zone: zone }
+      }
+    };
+  }
+  function foodZoneSlotFallback(zh, zone) {
+    if (zh === 'freezer' || zone === 'freezer') return 'freezer';
+    if (zh === 'room') return 'room_temp';
+    if (zh === 'door_r') return 'fridge_door_r';
+    if (zh === 'door_l') return 'fridge_door_l';
+    if (zh === 'door') return 'fridge_door';
+    if (zh === 'veg') return 'fridge_veg';
+    if (zh === 'top') return 'fridge_shelf_top';
+    if (zh === 'mid') return 'fridge_shelf_mid';
+    if (zh === 'egg') return 'fridge_egg';
+    return '';
+  }
+
+  /* ============================================================
+   * 3-D. 🌏 해외 영수증 0원 파서 (영어·일본어·중국어·유럽어 · 통화/원화 환산 · 2026-12-29)
+   * ------------------------------------------------------------
+   * · 외화(USD·JPY·EUR·GBP·CNY·TWD·HKD·AUD·CAD·SGD·THB)가 보이는 해외 영수증을 0원으로 읽는다.
+   * · 금액은 기준 환율로 원화 환산해 가계부 지출 칸에 넣고, 현지 통화·현지 상호·기준환율은 한 줄 메모에 남긴다.
+   * · 현지 상품명 중 냉장·팬트리 품목으로 확실한 것만 재고로 옮기고, 애매한 줄은 넣지 않는다.
+   * ============================================================ */
+  var FOREIGN_FX_RATES = { USD: 1450, JPY: 9.4, EUR: 1580, GBP: 1880, CNY: 199, TWD: 45, HKD: 186, AUD: 945, CAD: 1040, SGD: 1080, THB: 42 };
+  function detectForeignCurrency(text) {
+    var s = String(text || '');
+    // 달러 기호 앞에 국가 접두가 붙은 통화를 먼저 구분한다 (A$ · C$ · S$ · NT$ · HK$)
+    if (/\bTWD\b|NT\$/.test(s)) return 'TWD';
+    if (/\bHKD\b|HK\$/.test(s)) return 'HKD';
+    if (/\bAUD\b|A\$/.test(s)) return 'AUD';
+    if (/\bCAD\b|C\$/.test(s)) return 'CAD';
+    if (/\bSGD\b|S\$/.test(s)) return 'SGD';
+    if (/\bUSD\b|US\$|(?<![A-Z])\$\s*\d|\d\s*(?<![A-Z])\$/.test(s)) return 'USD';
+    if (/\bEUR\b|€/.test(s)) return 'EUR';
+    if (/\bGBP\b|£/.test(s)) return 'GBP';
+    if (/\b(?:CNY|RMB)\b|\d\s*元|元\s*\d|人民币/.test(s)) return 'CNY';
+    if (/\bJPY\b|円|¥\s*\d|\d\s*¥|\d\s*円/.test(s)) return 'JPY';
+    if (/\bTHB\b|฿/.test(s)) return 'THB';
+    return '';
+  }
+  function parseForeignNumber(str) {
+    var s = String(str == null ? '' : str).trim();
+    if (!s) return 0;
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
+    var n = parseFloat(s.replace(/[^\d.]/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+  function foreignToKrw(amount, cur) {
+    var rate = FOREIGN_FX_RATES[cur] || 0;
+    if (!(rate > 0) || !(amount > 0)) return 0;
+    var krw = amount * rate;
+    if (cur === 'JPY') return Math.max(1, Math.round(krw / 10) * 10);
+    return Math.max(1, Math.round(krw));
+  }
+  function foreignMerchantOf(lines) {
+    var skipRe = /(receipt|invoice|thank\s*you|ありがとう|谢谢|領収書|領収|发票|(?:\btel|\bphone|\bph)\b\s*[:.]?\s*\d{2,}|www\.|https?:|@|(?<![a-z])total|subtotal|tax|vat|cash|change|visa|master|amex|card|date|time|table|server|guest|order\s*(no|number|#)|transaction|approved|auth|小計|合計|合计|gst|hst)/i;
+    for (var i = 0; i < Math.min(lines.length, 5); i++) {
+      var l = String(lines[i] || '').trim();
+      if (l.length < 2 || l.length > 42) continue;
+      if (/^[0-9\s.,\-\/:#]+$/.test(l)) continue;
+      if (/(20\d{2}|\d{1,2}[\/.]\d{1,2}[\/.]\d{1,2})/.test(l)) continue;
+      if (skipRe.test(l)) continue;
+      return l;
+    }
+    for (var j = 0; j < Math.min(lines.length, 10); j++) {
+      var l2 = String(lines[j] || '').trim();
+      if (l2.length >= 2 && l2.length <= 42 && /[A-Za-z\u3040-\u30FF\u4E00-\u9FFF]/.test(l2) && !skipRe.test(l2) && !/^[0-9\s.,\-\/]+$/.test(l2)) return l2;
+    }
+    return '';
+  }
+  function parseForeignDate(text, cur) {
+    var m = /(20\d{2})\s*[.\-\/年]\s*(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})\s*日?/.exec(text);
+    if (m) { var y = +m[1], mo = +m[2], da = +m[3]; if (validYmd(y, mo, da)) return y + '-' + pad2(mo) + '-' + pad2(da); }
+    m = /(?<!\d)(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(20\d{2}|\d{2})(?!\d)/.exec(text);
+    if (m) {
+      var a = +m[1], b = +m[2], yy = +m[3]; if (yy < 100) yy += 2000;
+      var mo2, da2;
+      if (a > 12) { da2 = a; mo2 = b; }
+      else if (b > 12) { mo2 = a; da2 = b; }
+      else if (cur === 'EUR' || cur === 'GBP' || cur === 'AUD') { da2 = a; mo2 = b; }
+      else { mo2 = a; da2 = b; }
+      if (validYmd(yy, mo2, da2)) return yy + '-' + pad2(mo2) + '-' + pad2(da2);
+    }
+    return '';
+  }
+  function foreignItemKind(name) {
+    var s = String(name || '').toLowerCase();
+    if (/(soy\s*sauce|しょうゆ|醤油|酱油|fish\s*sauce|nam\s*pla|ナンプラー|魚醤|鱼露|miso|味噌|sauce|ソース|調味料|调味料|seasoning|vinegar|mayo|ketchup|dressing)/.test(s)) return { kind: 'fridge_item', zone: 'fridge', loc: 'fridge_door_r' };
+    if (/(tuna|ツナ|サーモン|salmon|beef|pork|chicken|frozen|冷凍|冷冻|ice\s*cream|アイス|meat)/.test(s)) return { kind: 'fridge_item', zone: 'freezer', loc: 'freezer' };
+    if (/(milk|牛乳|牛奶|juice|お茶|\btea\b|coffee|コーヒー|beer|ビール|wine|sake|water|飲料|饮料|お水|矿泉水|纯净水)/.test(s)) return { kind: 'fridge_item', zone: 'fridge', loc: 'fridge_door_r' };
+    if (/(vegetable|salad|tomato|onion|carrot|lettuce|野菜|蔬菜|水果|fruit|apple|banana)/.test(s)) return { kind: 'fridge_item', zone: 'fridge', loc: 'fridge_veg' };
+    if (/(noodle|ramen|ラーメン|パスタ|pasta|rice|お米|snack|chips|chocolate|チョコ|cookie|bread|パン)/.test(s)) return { kind: 'pantry_item', cat: 'food' };
+    if (/(detergent|shampoo|soap|洗剤|シャンプー|石鹸|洗洁精|洗发|toothpaste)/.test(s)) return { kind: 'pantry_item', cat: 'laundry' };
+    return null;
+  }
+  function foreignCategoryOf(merchant, itemNames) {
+    var s = (String(merchant || '') + ' ' + (itemNames || []).join(' ')).toLowerCase();
+    if (/(7-?eleven|seven[- ]?eleven|family\s*mart|famima|lawson|セブン|ローソン|ファミマ|convenience|コンビニ|全家|便利店|罗森|7-eleven)/.test(s)) return '편의점';
+    if (/(starbucks|coffee|cafe|カフェ|喫茶|スタバ|タリーズ|ドトール)/.test(s)) return '카페·간식';
+    if (/(restaurant|resto|ramen|ラーメン|sushi|寿司|食堂|レストラン|dining|kitchen|burger|pizza|居酒屋|焼肉)/.test(s)) return '배달·외식';
+    if (/(market|super|スーパー|超市|grocery|mart|fruits|生鮮|farmers|便利店|超市|универмаг)/.test(s)) return '생필품·마트';
+    if (/(drug|pharmacy|薬局|ドラッグ|药房)/.test(s)) return '약국';
+    if (/(hotel|inn|hostel|ホテル|酒店|旅館)/.test(s)) return '여행·숙박';
+    if (/(bookstore|books|書店|书店|本屋)/.test(s)) return '도서·문구';
+    if (/(metro|subway|train|\bjr\b|バス|taxi|タクシー|電車)/.test(s)) return '대중교통·택시';
+    return '기타';
+  }
+  function parseForeignReceipt(rawText, noteTxt, todayStr, context) {
+    var original = String(rawText == null ? '' : rawText);
+    if (!original.trim()) return null;
+    var text = original.replace(/\r/g, '');
+    var cur = detectForeignCurrency(text);
+    if (!cur) return null;
+    if (/(합\s*계|총\s*액)\s*[:：]?\s*[\d,]+\s*원/.test(text)) return null;   // 한국 영수증은 한국 파서가 처리
+    var strongReceipt = /(TOTAL|SUBTOTAL|TAX|合計|合计|小計|領収|Receipt|Invoice|Thank\s*you|ありがとう|谢谢)/i.test(text);
+    if (!strongReceipt) return null;
+    var lines = text.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    // 1) 합계 금액
+    var amountOrig = 0;
+    var pats = [
+      /(?:^|[^A-Z])(?:GRAND\s*TOTAL|TOTAL(?:\s*AMOUNT|\s*DUE)?|AMOUNT\s*DUE)\s*[:：]?\s*(?:[A-Z]{3}\s*)?(?:NT\$|HK\$|A\$|C\$|S\$|[$€£¥฿])?\s*([0-9][0-9.,]*)\s*(?:[A-Z]{3}|円|元|[$€£¥฿])?/i,
+      /(?:合計(?:金額)?|合计(?:金额)?|総額|お会計|お支払い(?:金額)?)\s*[:：]?\s*(?:[A-Z]{3}\s*)?(?:[$€£¥฿])?\s*([0-9][0-9.,]*)\s*(?:[A-Z]{3}|円|元|[$€£¥฿])?/,
+      /(?:小計|SUBTOTAL|Sub\s*Total)\s*[:：]?\s*(?:[A-Z]{3}\s*)?(?:[$€£¥฿])?\s*([0-9][0-9.,]*)/i,
+      /(?:TOTAL|合計|合计)[^\n]{0,18}?([0-9][0-9.,]*)\s*(?:円|元|USD|JPY|EUR|GBP|CNY|RMB)/i
+    ];
+    for (var pi = 0; pi < pats.length && !(amountOrig > 0); pi++) {
+      var pm = pats[pi].exec(text);
+      if (pm) amountOrig = parseForeignNumber(pm[1]);
+    }
+    if (!(amountOrig > 0)) {
+      var mm, bestAmt = 0;
+      var reAmt = /(?:NT\$|HK\$|A\$|C\$|S\$|[$€£¥฿])\s*([0-9][0-9.,]*)|([0-9][0-9.,]*)\s*(?:円|元|USD|JPY|EUR|GBP|CNY|RMB)/g;
+      while ((mm = reAmt.exec(text))) {
+        var vnum = parseForeignNumber(mm[1] || mm[2]);
+        if (vnum > bestAmt) bestAmt = vnum;
+      }
+      amountOrig = bestAmt;
+    }
+    if (!(amountOrig > 0)) return null;
+    var krw = foreignToKrw(amountOrig, cur);
+    if (!(krw > 0)) return null;
+    var merchant = foreignMerchantOf(lines) || (cur + ' 결제');
+    var isoDate = parseForeignDate(text, cur);
+    var date = isoDate || todayStr || '';
+    var hasDate = !!isoDate;
+    var method = /(visa|mastercard|master\s*card|amex|american\s*express|credit|debit|card)/i.test(text) ? '신용카드' : (/(cash|現金|现金)/i.test(text) ? '현금' : '신용카드');
+    var who = (context && context.people && context.people[0]) || '사용자 1';
+    // 2) 품목 줄 (확실한 냉장·팬트리 품목만)
+    var items = [], itemNames = [];
+    lines.forEach(function (ln) {
+      if (items.length >= 12) return;
+      if (/(total|subtotal|tax|vat|cash|change|visa|master|amex|card|date|time|receipt|invoice|合計|小計|合计|消費税|税|thanks|thank|ありがとう|谢谢|領収|お釣|お預|番号|tel|phone)/i.test(ln)) return;
+      var im = /^(?:(\d{1,2})\s*[x×]\s*)?(.{2,40}?)\s+[\$€£¥฿]?\s*(\d+(?:[.,]\d{1,2})?)$/.exec(ln);
+      if (!im) return;
+      var nm = String(im[2] || '').trim();
+      var qty = im[1] ? Math.max(1, Number(im[1])) : 1;
+      var kindInfo = foreignItemKind(nm);
+      if (!kindInfo) return;
+      var priceOrig = parseForeignNumber(im[3]);
+      var priceKrw = Math.round(foreignToKrw(priceOrig, cur) / qty) || 0;
+      itemNames.push(nm);
+      items.push({ name: nm, qty: qty, priceOrig: priceOrig, price: priceKrw, kindInfo: kindInfo });
+    });
+    var category = foreignCategoryOf(merchant, itemNames);
+    var rate = FOREIGN_FX_RATES[cur] || 0;
+    var amtTxt = (cur === 'JPY' || cur === 'CNY') ? Math.round(amountOrig).toLocaleString('ko-KR') : Number(amountOrig).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    var noteBits = ['외화 ' + cur + ' ' + amtTxt, '기준환율 ' + rate.toLocaleString('ko-KR') + '원 적용 · 실제 카드 청구액과 다를 수 있음', '현지 상호 ' + merchant];
+    if (isoDate) noteBits.push('현지 날짜 ' + isoDate);
+    var note = noteBits.join(' · ').slice(0, 300);
+    var actions = [];
+    actions.push({
+      kind: 'tx', tab: 'ledger', title: merchant,
+      data: {
+        date: date, type: '지출', fixed: false, category: category, method: method, title: merchant,
+        amount: krw, who: who, note: note, installmentMonths: 1, instFree: false, tags: [],
+        currency: cur, originalAmount: amountOrig, originalTitle: merchant, foreignReceipt: true
+      },
+      _originSource: 'free_ocr', _foreignReceipt: true
+    });
+    items.forEach(function (it, idx) {
+      var kindInfo = it.kindInfo;
+      var inote = '해외 영수증 구매 · ' + (isoDate || date) + ' · ' + merchant + ' · ' + cur + ' ' + it.priceOrig;
+      if (kindInfo.kind === 'fridge_item') {
+        var tip = '';
+        try { if (window.WooriFoodStorage && typeof window.WooriFoodStorage.tipOf === 'function') tip = window.WooriFoodStorage.tipOf(it.name) || ''; } catch (eTipF) {}
+        actions.push({
+          kind: 'fridge_item', tab: 'fridge', title: it.name,
+          data: { name: it.name, zone: kindInfo.zone, loc: kindInfo.loc, qty: it.qty, price: it.price, expiry: '', note: inote, tip: tip },
+          _originSource: 'free_ocr', _foreignReceipt: true
+        });
+      } else {
+        actions.push({
+          kind: 'pantry_item', tab: 'pantry', title: it.name,
+          data: { name: it.name, cat: kindInfo.cat || 'food', qty: it.qty, minQty: 1, loc: '', note: inote },
+          _originSource: 'free_ocr', _foreignReceipt: true
+        });
+      }
+    });
+    var summary = '🌏 해외 영수증 0원 읽기: ' + merchant + ' · ' + cur + ' ' + amtTxt + ' → 약 ' + krw.toLocaleString('ko-KR') + '원 (기준환율) · ' + category + (hasDate ? ' · ' + date : '') + (items.length ? ' · 품목 ' + items.length + '개' : '');
+    return {
+      ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+      summary: summary, confidence: 90, confidenceLevel: 'high', lowReason: '', needsAi: false,
+      actions: actions, questions: [], rules: [], sources: [],
+      ocrText: original, note: String(noteTxt || ''),
+      parsed: {
+        amount: krw, originalAmount: amountOrig, currency: cur, merchant: merchant, date: date, hasDate: hasDate,
+        method: method, payName: '', cardName: '', wallet: null, who: who, category: category, categoryByRule: false,
+        matchedRule: null, matchedMethodRule: null, keywords: ['해외영수증'], lowReason: '', installmentMonths: 1, instFree: false,
+        tags: [], learnedTag: null, learnedInstallment: null,
+        receiptItems: items.map(function (it) { return { name: it.name, qty: it.qty, amount: it.price, target: it.kindInfo.kind === 'fridge_item' ? 'fridge' : 'pantry', zone: it.kindInfo.zone || '', cat: it.kindInfo.cat || '' }; }),
+        receiptItemCounts: { total: items.length, fridge: items.filter(function (x) { return x.kindInfo.kind === 'fridge_item'; }).length, pantry: items.filter(function (x) { return x.kindInfo.kind === 'pantry_item'; }).length, other: 0 },
+        life: [], foreignReceipt: true
+      }
+    };
+  }
+
   function buildResult(text, note, context, opts) {
     context = context || {};
     opts = opts || {};
@@ -1821,6 +2300,17 @@
         };
       }
     } catch (eAcctList) {}
+
+    // 🏷️ 실물 제품 라벨(제품명·식품유형·소비기한·제조..부터·소비..까지) 0원 파서 — 읽히면 바로 라벨 결과, 못 읽으면 아래·AI 로
+    try {
+      var labelRes = parseProductLabel(rawText, noteTxt, todayStr, { people: people, categories: validCategories, methods: validMethods, today: todayStr });
+      if (labelRes) return labelRes;
+    } catch (eLabel) {}
+    // 🌏 해외 영수증(외화·영어/일본어/중국어/유럽어) 0원 파서 — 금액은 기준 환율로 원화 환산, 현지 통화·상호는 메모
+    try {
+      var fxRes = parseForeignReceipt(rawText, noteTxt, todayStr, { people: people, categories: validCategories, methods: validMethods, today: todayStr });
+      if (fxRes) return fxRes;
+    } catch (eFx) {}
 
     var parsed = parsePaymentText(combined, { today: todayStr, people: people, wallets: wallets });
     // 🔁 말·글로 적은 할부("아반떼 3000만원 60개월 할부" · "차량 할부 60개월 월 50만원") — 금액·할부만 있고 사용처가 없으면 제목을 뽑는다
@@ -2459,10 +2949,98 @@
 
   /* ---------- 4) 보험·우리집 계약 ---------- */
   var LIFE_INS_COMPS = ['삼성생명', '삼성화재', '교보생명', '한화생명', '신한라이프', '동양생명', '흥국생명', 'KB손해보험', 'KB손보', '현대해상', 'DB손해보험', 'DB손보', '메리츠화재', '한화손해보험', '롯데손해보험', '흥국화재', '캐롯손해보험', '하나손해보험', '알리안츠', '메리츠', 'AIA생명', '처브라이프', '농협생명', 'NH농협생명'];
+  /** "금 오억원정" · "5억 5,000만 원" · "₩300,000,000" · "삼억오천만원" → 원 단위 정수 */
+  function parseKoreanMoneyExpr(str) {
+    var raw = String(str == null ? '' : str);
+    var m = /(?:₩|￦)\s*([0-9][0-9,\s]*)/.exec(raw);
+    if (m) { var n0 = Number(String(m[1]).replace(/[^0-9]/g, '')); if (n0 > 0) return n0; }
+    m = /([0-9][0-9,]{4,})\s*원/.exec(raw);
+    if (m) { var n1 = Number(String(m[1]).replace(/[^0-9]/g, '')); if (n1 >= 100000) return n1; }
+    var wordNum = { '영': 0, '공': 0, '일': 1, '하나': 1, '한': 1, '이': 2, '둘': 2, '두': 2, '삼': 3, '셋': 3, '세': 3, '사': 4, '넷': 4, '네': 4, '오': 5, '다섯': 5, '육': 6, '여섯': 6, '칠': 7, '일곱': 7, '팔': 8, '여덟': 8, '구': 9, '아홉': 9, '십': 10, '열': 10, '백': 100, '천': 1000 };
+    var cleaned = raw.replace(/,/g, ' ').replace(/\s+/g, '');
+    var total = 0, hit = false, mm;
+    var re = /([0-9]+(?:\.[0-9]+)?|[영공일이삼사오육칠팔구십백천]+)(억|만)/g;
+    while ((mm = re.exec(cleaned))) {
+      var tok = mm[1], num = 0;
+      if (/^[0-9]/.test(tok)) num = Number(tok);
+      else {
+        var acc = 0, cur = 0;
+        for (var ci = 0; ci < tok.length; ci++) {
+          var ch = tok[ci], hv = wordNum[ch];
+          if (hv == null) continue;
+          if (hv === 100 || hv === 10 || hv === 1000) { acc += (cur || 1) * hv; cur = 0; }
+          else cur = hv;
+        }
+        num = acc + cur;
+      }
+      total += num * (mm[2] === '억' ? 100000000 : 10000);
+      hit = true;
+    }
+    if (hit) return Math.round(total);
+    m = /([0-9][0-9,]{3,})\s*(?:원)?/.exec(raw);
+    if (m) return Number(String(m[1]).replace(/[^0-9]/g, ''));
+    return 0;
+  }
+  /** 📄 진료비 계산서·영수증·세부내역서 (실손 청구용) — 병원·진료일·과목·총액·본인부담·비급여 */
+  function parseMedicalBillDoc(text, todayStr) {
+    var s = String(text || '');
+    if (!/(진료비\s*(계산서|영수증|세부내역|내역서)|본인부담금|공단부담금|진료비\s*총액|급여\s*진료비|비급여\s*진료비|진료비\s*영수증|수납\s*(금액|내역)|진료과|환자\s*(성명|명)|영수증\s*번호)/.test(s)) return null;
+    if (!/(병원|의원|의료원|의료재단|보건소|한의원|치과|센터|클리닉)/.test(s)) return null;
+    var hospital = '';
+    var hm = /(?:요양기관(?:\s*명칭)?|의료기관(?:\s*명칭)?|병원명|의원명|상호)\s*[:：]?\s*([^\n]{2,40})/.exec(s);
+    if (hm) hospital = hm[1].trim();
+    if (!hospital) {
+      var lines = s.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+      for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i];
+        if (/(병원|의원|의료원|의료재단|보건소|한의원|치과|센터|클리닉)/.test(ln) && ln.length <= 40 && !/(진료비|계산서|영수증|내역|발급|공단|심사)/.test(ln)) { hospital = ln.replace(/^(?:요양기관|의료기관|병원명?)\s*[:：]?\s*/, '').trim(); break; }
+      }
+    }
+    if (!hospital) return null;
+    var dept = ''; var dm = /(?:진료과(?:목)?|진료\s*과목|과목)\s*[:：]?\s*([^\n]{2,20})/.exec(s); if (dm) dept = dm[1].trim().slice(0, 20);
+    var patient = ''; var pm = /(?:환자\s*(?:성명|명|이름)|수진자\s*(?:성명|명)?|성명)\s*[:：]?\s*([가-힣A-Za-z]{2,10})/.exec(s); if (pm) patient = pm[1].trim();
+    function amountBy(labels) {
+      for (var li = 0; li < labels.length; li++) {
+        var re = new RegExp(labels[li] + '\\s*[:：]?\\s*([0-9][0-9,]{2,})\\s*원?');
+        var am = re.exec(s);
+        if (am) { var v = Number(String(am[1]).replace(/[^0-9]/g, '')); if (v > 0) return v; }
+      }
+      return 0;
+    }
+    var total = amountBy(['진료비\\s*총액', '총\\s*진료비', '진료비\\s*합계', '합\\s*계\\s*금액']);
+    var patientPay = amountBy(['본인부담금', '본인\\s*부담(?:\\s*총액|\\s*금액)?', '환자\\s*부담(?:\\s*금액)?', '수납\\s*(?:금액|액)', '납부\\s*금액', '결제\\s*금액', '총\\s*수납\\s*금액']);
+    var copay = amountBy(['공단부담금', '공단\\s*부담(?:\\s*금액)?', '보험자\\s*부담(?:\\s*금액)?']);
+    var nonCovered = amountBy(['비급여(?:\\s*진료비)?', '비\\s*급여(?:\\s*총액)?', '선택\\s*진료비']);
+    var covered = amountBy(['급여\\s*진료비', '급여\\s*총액']);
+    var pay = patientPay || total || covered || nonCovered;
+    if (!(pay > 0)) return null;
+    if (!total && (covered || nonCovered || copay)) total = covered + nonCovered + copay || pay;
+    // 진료일 (수납일·진료일 우선, 없으면 첫 날짜)
+    var dM = /(?:진료일(?:자)?|진료\s*기간|수납일(?:자)?|발급일(?:자)?|영수증\s*일자)\s*[:：]?\s*(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.exec(s);
+    var date = '';
+    if (dM && validYmd(+dM[1], +dM[2], +dM[3])) date = dM[1] + '-' + pad2(+dM[2]) + '-' + pad2(+dM[3]);
+    if (!date) { var dl = scanLifeDates(s, todayStr || ''); if (dl.length) date = dl[0].ymd; }
+    if (!date) date = todayStr || '';
+    var method = /(신용\s*카드|카드\s*결제|카드)/.test(s) ? '신용카드' : (/(현금|현금영수증)/.test(s) ? '현금' : (/(계좌\s*이체|이체)/.test(s) ? '계좌이체' : '신용카드'));
+    var bits = ['실손 청구용', '진료일 ' + date];
+    if (dept) bits.push('진료과 ' + dept);
+    if (patient) bits.push('환자 ' + patient);
+    if (total) bits.push('진료비 총액 ' + total.toLocaleString('ko-KR') + '원');
+    if (patientPay) bits.push('본인부담 ' + patientPay.toLocaleString('ko-KR') + '원');
+    if (nonCovered) bits.push('비급여 ' + nonCovered.toLocaleString('ko-KR') + '원');
+    if (copay) bits.push('공단부담 ' + copay.toLocaleString('ko-KR') + '원');
+    bits.push('연말정산 의료비 공제 자료');
+    var note = bits.join(' · ').slice(0, 300);
+    var actions = [{
+      kind: 'tx', tab: 'ledger', title: hospital,
+      data: { date: date, type: '지출', fixed: false, category: '병원·진료', method: method, title: hospital, amount: pay, who: (arguments[2] && arguments[2].people && arguments[2].people[0]) || '사용자 1', note: note, installmentMonths: 1, instFree: false, tags: ['의료비', '실손청구'], medicalBill: { hospital: hospital, dept: dept, patient: patient, total: total, patientPay: patientPay, nonCovered: nonCovered, copay: copay, date: date } },
+      _originSource: 'free_ocr', _medicalBill: true
+    }];
+    return { actions: actions, medical: { hospital: hospital, dept: dept, patient: patient, total: total, patientPay: patientPay, nonCovered: nonCovered, copay: copay, date: date } };
+  }
   function parseInsuranceLife(text, todayStr) {
     var s = String(text || '');
     if (!/(보험|증권|담보|보장|보험료)/.test(s)) return null;
-    // 단순 보험료 결제 영수증은 기존 가계부 지출로 남기고, 계약·만기·갱신·증권·납입 안내가 있을 때만 보험 항목으로 파싱한다
     if (!/(가입일|계약일|만기일?|갱신일?|납입|보장|담보|증권|보험사|보험회사|보험상품|상품명|월납|연납)/.test(s)) return null;
     var company = '';
     for (var i = 0; i < LIFE_INS_COMPS.length; i++) { if (s.indexOf(LIFE_INS_COMPS[i]) >= 0) { company = LIFE_INS_COMPS[i]; break; } }
@@ -2471,7 +3049,7 @@
       if (cm) company = cm[1];
     }
     var name = '';
-    var nmM = /(?:상품명|보험명|계약명|종목)\s*[:：]?\s*([^\n,|]{2,40})/.exec(s);
+    var nmM = /(?:상품명|보험명|계약명|종목|보험\s*상품명?)\s*[:：]?\s*([^\n,|]{2,40})/.exec(s);
     if (nmM) name = nmM[1].trim();
     if (!name) {
       var clean = lifeStripDatesAndZones(s).replace(company || '', ' ').replace(/보험료|납입금|월납|연납|월\s*보험료|연\s*보험료|매월|매년|납입|보험사|보험회사|가입|계약|만기|갱신|증권번호|계약번호/g, ' ').replace(/\d[\d,]*\s*원?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2481,45 +3059,130 @@
     } else if (company && name.indexOf(company) < 0) {
       name = company + ' ' + name;
     }
+    // 📅 계약일·만기일·갱신일 — 단어 바로 뒤 날짜를 우선 읽는다 (여러 쪽 증권에서도 정확히)
+    function dateAfter(re) {
+      var m = re.exec(s);
+      if (!m) return '';
+      var y = +m[1], mo = +m[2], d = +m[3];
+      if (y < 100) y += 2000;
+      return validYmd(y, mo, d) ? (y + '-' + pad2(mo) + '-' + pad2(d)) : '';
+    }
+    var datePat = '(20\\d{2}|\\d{2})\\s*[.\\-\\/년]\\s*(\\d{1,2})\\s*[.\\-\\/월]\\s*(\\d{1,2})';
+    var startDate = dateAfter(new RegExp('(?:가입일(?:자)?|계약일(?:자)?|청약일(?:자)?|보험\\s*시작일)\\s*[:：]?\\s*' + datePat));
+    var endDate = dateAfter(new RegExp('(?:만기일(?:자)?|보험\\s*만기일?|만료일(?:자)?|보장\\s*만기)\\s*[:：]?\\s*' + datePat));
+    var renewDate = dateAfter(new RegExp('(?:갱신일(?:자)?|갱신\\s*예정일?|만기\\s*갱신일)\\s*[:：]?\\s*' + datePat));
     var dates = scanLifeDates(s, todayStr);
     var purs = dates.filter(function (d) { return d.kind === 'purchase'; });
     var exps = dates.filter(function (d) { return d.kind === 'expiry'; });
-    var startDate = purs.length ? purs[0].ymd : '';
-    var endDate = exps.length ? exps[0].ymd : '';
-    var renewDate = '';
-    var renM = /갱신일?\s*[:：]?\s*/.exec(s);
-    if (renM && exps.length >= 2) renewDate = exps[exps.length - 1].ymd;
-    if (endDate && renewDate === endDate) renewDate = '';
+    if (!startDate && purs.length) startDate = purs[0].ymd;
+    if (!endDate && exps.length) endDate = exps[0].ymd;
     if (!startDate && !endDate && dates.length === 1) startDate = dates[0].ymd;
-    if (dates.length >= 2 && !endDate) endDate = dates[dates.length - 1].ymd;
-    var amount = lifeAmountIn(s);
-    var cycle = /연납|연\s*보험료|매년/.test(s) ? '연납' : '월납';
-    return [{ type: 'insurance', company: company, name: name, premium: amount, cycle: cycle, startDate: startDate, endDate: endDate, renewDate: renewDate }];
+    if (!endDate && dates.length >= 2 && !renewDate) endDate = dates[dates.length - 1].ymd;
+    // 보험료 — 월/연 구분, "월 85,000원" · "보험료 1,020,000원(연납)" 등
+    var amount = 0;
+    var pm = /(?:월\s*보험료|보험료\s*\(?월납\)?|납입\s*보험료|월\s*납입액)\s*[:：]?\s*([0-9][0-9,]{2,})\s*원?/.exec(s);
+    if (!pm) pm = /(?:연\s*보험료|보험료\s*\(?연납\)?|연\s*납입액)\s*[:：]?\s*([0-9][0-9,]{2,})\s*원?/.exec(s);
+    if (!pm) pm = /(?:보험료|납입금(?:액)?)\s*[:：]?\s*([0-9][0-9,]{2,})\s*원?/.exec(s);
+    if (pm) amount = Number(String(pm[1]).replace(/[^0-9]/g, '')) || 0;
+    if (!amount) amount = lifeAmountIn(s);
+    var cycle = /(연납|연\s*보험료|매년\s*납|연\s*1회)/.test(s) ? '연납' : '월납';
+    var policyNo = '';
+    var pn = /(?:증권\s*번호|계약\s*번호|보험\s*증권\s*번호|증권번호|계약번호)\s*[:：]?\s*([A-Za-z0-9\-]{4,30})/.exec(s);
+    if (pn) policyNo = pn[1].trim();
+    var payInfo = '';
+    var payM = /(?:납입\s*방법|납입\s*주기|납기|납입\s*기간|자동\s*이체)\s*[:：]?\s*([^\n]{2,40})/.exec(s);
+    if (payM) payInfo = payM[1].trim().slice(0, 40);
+    // 보장내역·담보 — "담보/보장내역" 뒤 줄부터 이름·금액이 든 항목 줄 추출
+    var coverages = [];
+    try {
+      var lines = s.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+      var inCov = false;
+      for (var li = 0; li < lines.length; li++) {
+        var ln = lines[li];
+        if (/(보장\s*내역|담보\s*내역|가입\s*담보|보장\s*항목|주요\s*보장|특약\s*내역)/.test(ln)) { inCov = true; continue; }
+        if (inCov) {
+          if (/(계약\s*사항|납입\s*사항|보험료|계약자|피보험자|수익자|유의\s*사항|안내\s*사항|청약\s*철회)/.test(ln)) break;
+          if (ln.length >= 4 && ln.length <= 80 && /(원|만원|[0-9,]{4,}|진단|수술|입원|사망|후유장해|실손|암|질병|상해|치아|배상|화재|도난)/.test(ln)) {
+            if (coverages.indexOf(ln) < 0) coverages.push(ln.slice(0, 80));
+            if (coverages.length >= 12) break;
+          }
+        }
+      }
+      if (!coverages.length) {
+        var cre = /(?:특약|담보)\s*[:：]?\s*([^\n]{3,60})/g, cm2;
+        while ((cm2 = cre.exec(s)) && coverages.length < 12) { var cv = cm2[1].trim().slice(0, 80); if (cv && coverages.indexOf(cv) < 0) coverages.push(cv); }
+      }
+    } catch (eCov) {}
+    var summary = '';
+    var sm = /(?:보장\s*요약|상품\s*요약|한줄\s*요약|내용\s*요약)\s*[:：]?\s*([^\n]{4,120})/.exec(s);
+    if (sm) summary = sm[1].trim().slice(0, 120);
+    return [{ type: 'insurance', company: company, name: name, policyNo: policyNo, premium: amount, cycle: cycle, payInfo: payInfo, startDate: startDate, endDate: endDate, renewDate: renewDate, coverages: coverages, summary: summary }];
   }
   function parseHomeContractLife(text, todayStr) {
     var s = String(text || '');
-    if (!/(전세|월세|반전세|보증금|임대차|임대\s*계약|계약\s*기간|계약\s*만기|만기일)/.test(s)) return null;
-    if (!/(보증금|월세|임대차|전세|계약)/.test(s)) return null;
-    var contractType = /반전세/.test(s) ? '반전세' : (/월세/.test(s) ? '월세' : (/전세/.test(s) ? '전세' : (/매매/.test(s) ? '매매' : '전세')));
+    if (!/(전세|월세|반전세|보증금|임대차|임대\s*계약|계약\s*기간|계약\s*만기|만기일|매매|분양)/.test(s)) return null;
+    if (/(보험|증권|보험료)/.test(s) && !/(보증금|월세|임대차|전세|반전세|매매|분양)/.test(s)) return null;
+    if (!/(보증금|월세|임대차|전세|계약|매매|분양)/.test(s)) return null;
+    var contractType = /매매/.test(s) ? '매매' : (/반전세/.test(s) ? '반전세' : '전세');
     var deposit = 0, monthlyRent = 0, maintenance = 0;
-    var dm = /보증금\s*[:：]?\s*([\d,]+)\s*(만\s*원|원)?/.exec(s);
-    if (dm) deposit = Number(dm[1].replace(/[^\d]/g, '')) * (dm[2] && /만/.test(dm[2]) ? 10000 : 1);
-    var mm = /월세\s*[:：]?\s*([\d,]+)\s*(만\s*원|원)?/.exec(s);
-    if (mm) monthlyRent = Number(mm[1].replace(/[^\d]/g, '')) * (mm[2] && /만/.test(mm[2]) ? 10000 : 1);
-    var mm2 = /관리비\s*[:：]?\s*([\d,]+)\s*(만\s*원|원)?/.exec(s);
-    if (mm2) maintenance = Number(mm2[1].replace(/[^\d]/g, '')) * (mm2[2] && /만/.test(mm2[2]) ? 10000 : 1);
+    function moneyAfter(re) {
+      var m = re.exec(s);
+      if (!m) return 0;
+      return parseKoreanMoneyExpr(m[1]);
+    }
+    deposit = moneyAfter(/(?:보증금|임대\s*보증금|전세\s*보증금|계약\s*보증금)\s*[:：]?\s*(?:금\s*)?([^\n|]{1,60})/);
+    if (!deposit) {
+      var dm2 = /보증금[^\n]{0,20}?(?:[₩￦]?\s*([0-9][0-9,]{4,})|[영공일이삼사오육칠팔구십백천]+(?:억|만)[^\n]{0,12})/.exec(s);
+      if (dm2) deposit = parseKoreanMoneyExpr(dm2[0].replace(/^보증금\s*[:：]?\s*/, ''));
+    }
+    monthlyRent = moneyAfter(/(?:월\s*세|월\s*차임|월\s*임대료|차임)\s*[:：]?\s*(?:금\s*)?([^\n|]{1,60})/);
+    if (!monthlyRent) { var mmx = /(?:월\s*차임|차임|월세)[^\n]{0,16}?([0-9][0-9,]{2,})\s*(?:만\s*)?원?/.exec(s); if (mmx) monthlyRent = parseKoreanMoneyExpr(mmx[0]); }
+    maintenance = moneyAfter(/(?:관리비|월\s*관리비)\s*[:：]?\s*(?:금\s*)?([^\n|]{1,60})/);
+    // 계약 기간: "2024년 11월 1일부터 2026년 11월 1일까지" · "임대차 기간 2024.11.01 ~ 2026.11.01"
+    var startDate = '', endDate = '';
+    var periodM = /(?:임대차\s*기간|계약\s*기간|임대\s*기간|보증금\s*반환\s*기간|계약\s*만기)[^\n]{0,20}?(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\s*(?:부터|~|-|∼|에서)?\s*(?:(?:20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\s*까지?)?/.exec(s);
+    if (periodM) {
+      if (validYmd(+periodM[1], +periodM[2], +periodM[3])) startDate = periodM[1] + '-' + pad2(+periodM[2]) + '-' + pad2(+periodM[3]);
+      if (periodM[4] && validYmd(+periodM[4], +periodM[5], +periodM[6])) endDate = periodM[4] + '-' + pad2(+periodM[5]) + '-' + pad2(+periodM[6]);
+    }
     var dates = scanLifeDates(s, todayStr);
     var purs = dates.filter(function (d) { return d.kind === 'purchase'; });
     var exps = dates.filter(function (d) { return d.kind === 'expiry'; });
-    var startDate = purs.length ? purs[0].ymd : '';
-    var endDate = exps.length ? exps[exps.length - 1].ymd : '';
+    if (!startDate && purs.length) startDate = purs[0].ymd;
+    if (!endDate && exps.length) endDate = exps[exps.length - 1].ymd;
     if (!startDate && !endDate && dates.length) startDate = dates[0].ymd;
-    if (dates.length >= 2 && !endDate) endDate = dates[dates.length - 1].ymd;
-    var addrM = /(?:주소|소재지)\s*[:：]?\s*([^\n]{4,60})/.exec(s);
-    var nameM = /(?:단지명?|건물명?|아파트명?|계약\s*대상)\s*[:：]?\s*([^\n]{2,40})/.exec(s);
+    if (!endDate && dates.length >= 2) endDate = dates[dates.length - 1].ymd;
+    if (contractType !== '매매') {
+      if (monthlyRent > 0) contractType = (deposit > 0 && /반전세/.test(s) || /반전세/.test(s)) ? '반전세' : '월세';
+      else if (deposit > 0) contractType = '전세';
+      else if (/월세/.test(s)) contractType = '월세';
+      else if (/전세/.test(s)) contractType = '전세';
+    }
+    var addrM = /(?:주소|소재지|임대차\s*목적물|부동산의\s*표시|목적물의\s*표시)\s*[:：]?\s*([^\n]{4,70})/.exec(s);
+    var nameM = /(?:단지명?|건물명?|아파트명?|계약\s*대상|부동산\s*명|상가명?)\s*[:：]?\s*([^\n]{2,40})/.exec(s);
+    var name = nameM ? nameM[1].trim() : '';
+    if (!name && addrM) {
+      var addr0 = addrM[1].trim();
+      var nm0 = /([가-힣A-Za-z0-9]+(?:아파트|오피스텔|빌라|빌딩|상가|주택|자이|힐|파크|타워))/.exec(addr0);
+      if (nm0) name = nm0[1];
+    }
+    var landlord = '';
+    var lm = /(?:임대인|집주인|임대사업자)\s*(?:\([^)]*\))?\s*[:：]?\s*([^\n]{1,30})/.exec(s);
+    if (lm) landlord = lm[1].replace(/\(.*$/, '').replace(/(?:연락처|전화|주소|성명|이름|서명)\s*[:：]?.*$/, '').trim().slice(0, 30);
+    var depositInsurance = '';
+    var diM = /(?:보증\s*보험|전세\s*보증금\s*반환\s*보증|보증보험|HUG|SGI\s*서울보증|서울보증)[^\n]{0,40}/.exec(s);
+    if (diM) depositInsurance = diM[0].replace(/\s+/g, ' ').trim().slice(0, 80);
+    var noteBits = [];
+    if (deposit) noteBits.push('보증금 ' + deposit.toLocaleString('ko-KR') + '원');
+    if (monthlyRent) noteBits.push('월세 ' + monthlyRent.toLocaleString('ko-KR') + '원');
+    if (maintenance) noteBits.push('관리비 ' + maintenance.toLocaleString('ko-KR') + '원');
+    if (startDate || endDate) noteBits.push('계약기간 ' + (startDate || '?') + ' ~ ' + (endDate || '?'));
+    if (landlord) noteBits.push('임대인 ' + landlord);
+    if (depositInsurance) noteBits.push(depositInsurance);
     return [{
-      type: 'home', contractType: contractType, name: nameM ? nameM[1].trim() : '', address: addrM ? addrM[1].trim() : '',
-      deposit: deposit, monthlyRent: monthlyRent, maintenance: maintenance, startDate: startDate, endDate: endDate
+      type: 'home', contractType: contractType, name: name, address: addrM ? addrM[1].trim() : '',
+      deposit: deposit, monthlyRent: monthlyRent, maintenance: maintenance, startDate: startDate, endDate: endDate,
+      landlord: landlord, depositInsurance: depositInsurance, note: noteBits.join(' · ')
     }];
   }
 
@@ -2719,13 +3382,13 @@
       } else if (it.type === 'insurance') {
         actions.push({
           kind: 'insurance', tab: 'ins', title: it.name,
-          data: { owner: who, company: it.company || '', name: it.name || '보험', policyNo: '', premium: it.premium || 0, cycle: it.cycle || '월납', payInfo: '', startDate: it.startDate || '', endDate: it.endDate || '', renewDate: it.renewDate || '', summary: '', coverages: [], note: '무료 OCR (0원) · ' + [it.startDate ? '가입 ' + it.startDate : '', it.endDate ? '만기 ' + it.endDate : ''].filter(Boolean).join(' · ') },
+          data: { owner: who, company: it.company || '', name: it.name || '보험', policyNo: it.policyNo || '', premium: it.premium || 0, cycle: it.cycle || '월납', payInfo: it.payInfo || '', startDate: it.startDate || '', endDate: it.endDate || '', renewDate: it.renewDate || '', summary: it.summary || '', coverages: Array.isArray(it.coverages) ? it.coverages : [], note: '무료 OCR (0원) · ' + [it.startDate ? '가입 ' + it.startDate : '', it.endDate ? '만기 ' + it.endDate : '', it.renewDate ? '갱신 ' + it.renewDate : '', it.policyNo ? '증권 ' + it.policyNo : ''].filter(Boolean).join(' · ') },
           _originSource: 'free_ocr', _life: true
         });
       } else if (it.type === 'home') {
         actions.push({
           kind: 'home_contract', tab: 'home', title: it.name || (it.contractType + ' 계약'),
-          data: { contractType: it.contractType || '전세', name: it.name || '', address: it.address || '', deposit: it.deposit || 0, monthlyRent: it.monthlyRent || 0, maintenance: it.maintenance || 0, startDate: it.startDate || '', endDate: it.endDate || '', depositInsurance: '', landlord: '', note: '무료 OCR (0원)' },
+          data: { contractType: it.contractType || '전세', name: it.name || '', address: it.address || '', deposit: it.deposit || 0, monthlyRent: it.monthlyRent || 0, maintenance: it.maintenance || 0, startDate: it.startDate || '', endDate: it.endDate || '', depositInsurance: it.depositInsurance || '', landlord: it.landlord || '', note: '무료 OCR (0원)' + (it.note ? ' · ' + it.note : '') },
           _originSource: 'free_ocr', _life: true
         });
       } else if (it.type === 'events') {
@@ -2907,9 +3570,17 @@
     opts = opts || {};
     var s = String(text || '');
     var today = todayStr || (function () { var n = new Date(); return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate()); })();
+    // 🏥 진료비 계산서·영수증·세부내역서 (실손 청구용) — 먼저 확인
+    var medBill = null;
+    try { medBill = parseMedicalBillDoc(s, today, ctx || {}); } catch (eMb) { medBill = null; }
     var life = parseLife(s, today, { doc: true });
     // 반려동물·약·차량·보험·계약은 문서 전용으로 한 번 더 (문서 전체 문맥)
     var actions = buildLifeActions(life, ctx, today, {});
+    if (medBill && medBill.actions && medBill.actions.length) {
+      medBill.actions.forEach(function (ma) {
+        if (!actions.some(function (x) { return x.kind === ma.kind && x.data && ma.data && x.data.date === ma.data.date && x.data.amount === ma.data.amount && x.data.title === ma.data.title; })) actions.push(ma);
+      });
+    }
     var stmt = [];
     if (!life.some(function (x) { return x.type === 'insurance' || x.type === 'home'; })) {
       try { stmt = parseStatementText(s, ctx, today, opts); } catch (e0) { stmt = []; }
@@ -2919,7 +3590,7 @@
       var hasLifeTx = actions.some(function (a) { return a.kind === 'tx'; });
       stmt.forEach(function (a) { if (!hasLifeTx || !actions.some(function (x) { return x.kind === 'tx' && x.data && x.data.date === a.data.date && x.data.amount === a.data.amount && x.data.title === a.data.title; })) actions.push(a); });
     }
-    return { items: life, actions: actions };
+    return { items: life, actions: actions, medical: medBill ? medBill.medical : null };
   }
 
   /* ------------------------------------------------------------
@@ -3155,7 +3826,23 @@
                 adaptUrl = buildAdaptiveBinaryUrl(vals, W, H);
               } catch (eAd) { adaptUrl = null; }
             }
-            resolve({ gray: grayUrl, bin: binUrl, adapt: adaptUrl, isPhoto: isPhoto, threshold: thr });
+            // 🌑 2026-12-29 어두운 병·포장 위 밝은 글씨용 색 반전(Invert) 고대비 패스 — 일반 이진화에서 지워지는 흰/금색 글씨를 살린다
+            var invertUrl = null, invertAdaptUrl = null;
+            try {
+              for (q = 0, p = 0; q < n; q++, p += 4) {
+                var ivv = 255 - vals[q];
+                d[p] = ivv; d[p + 1] = ivv; d[p + 2] = ivv; d[p + 3] = 255;
+              }
+              ctx.putImageData(id, 0, 0);
+              invertUrl = canvas.toDataURL('image/png');
+              if (!invertUrl || invertUrl.indexOf('data:image/') !== 0) invertUrl = null;
+              if (isPhoto && n <= 6000000 && meanLum < 165) {
+                var invVals = new Uint8Array(n);
+                for (q = 0; q < n; q++) invVals[q] = 255 - vals[q];
+                invertAdaptUrl = buildAdaptiveBinaryUrl(invVals, W, H);
+              }
+            } catch (eInv) { invertUrl = null; invertAdaptUrl = null; }
+            resolve({ gray: grayUrl, bin: binUrl, adapt: adaptUrl, invert: invertUrl, invertAdapt: invertAdaptUrl, isPhoto: isPhoto, threshold: thr, meanLum: Math.round(meanLum) });
           } catch (e1) { resolve(fallback); }
         };
         img.src = dataUrl;
@@ -3241,6 +3928,7 @@
   function coreFieldsMissing(res) {
     try {
       if (!res) return true;
+      if (res.labelInfo && res.confidenceLevel === 'high' && (res.actions || []).length) return false;   // 🏷️ 제품 라벨 0원 인식은 금액이 없어도 바로 미리보기
       var p = res.parsed || {};
       var lacks = !(Number(p.amount) > 0) || !p.merchant || !p.hasDate;
       if (lacks) return true;
@@ -3249,16 +3937,135 @@
     } catch (e) { return true; }
   }
 
-  function recognize(dataUrl, onProgress, variant) {
+  /* ---------------- 🧠 2026-12-29 안드로이드 네이티브 ML Kit 한글 OCR 브릿지 (0원·오프라인·무제한) ---------------- */
+  function nativeOcrPlugin() {
+    try {
+      var cap = window.Capacitor;
+      if (!cap) return null;
+      var platform = '';
+      try { platform = (typeof cap.getPlatform === 'function') ? String(cap.getPlatform()) : String(cap.platform || ''); } catch (eP) {}
+      var isNative = false;
+      try { isNative = (typeof cap.isNativePlatform === 'function') ? !!cap.isNativePlatform() : (!!platform && platform !== 'web'); } catch (eN) {}
+      if (!isNative || platform !== 'android') return null;
+      var plug = (cap.Plugins && cap.Plugins.WooriOcr) ? cap.Plugins.WooriOcr : null;
+      if (!plug && typeof cap.registerPlugin === 'function') {
+        try { plug = cap.registerPlugin('WooriOcr'); } catch (eR) { plug = null; }
+      }
+      if (plug && typeof plug.recognize === 'function') return plug;
+      if (plug && plug.recognize) return plug;
+    } catch (e) {}
+    return null;
+  }
+  function mlkitNeedsForeignPass(t) {
+    var s = String(t || '');
+    var compact = s.replace(/\s+/g, '');
+    if (compact.length < 12) return true;                 // 글자가 적음 → 외국어 라벨일 수 있음
+    if (!/[\uAC00-\uD7A3]/.test(s)) return true;          // 한글이 없음 → 일본어/중국어/외국어 제품
+    return false;
+  }
+  function mlkitUsefulScore(t) {
+    var s = String(t || '').replace(/\s+/g, '');
+    return s.length + ((s.match(/[\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/g) || []).length * 0.5);
+  }
+  function callMlkitLang(plug, dataUrl, lang, timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, Number(timeoutMs) || 4500);
+      try {
+        var ret = plug.recognize({ data: dataUrl, lang: lang });
+        if (!ret || typeof ret.then !== 'function') { done = true; clearTimeout(timer); resolve(null); return; }
+        ret.then(function (r) {
+          if (done) return; done = true; clearTimeout(timer);
+          var t = r && r.text != null ? String(r.text) : '';
+          if (!t.trim()) { resolve(null); return; }
+          resolve({ text: t, confidence: Number(r && r.confidence) || 88, engine: 'mlkit', lang: lang });
+        }, function () { if (done) return; done = true; clearTimeout(timer); resolve(null); });
+      } catch (e) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+    });
+  }
+  function mlkitRecognize(dataUrl, timeoutMs) {
+    var plug = nativeOcrPlugin();
+    if (!plug) return Promise.resolve(null);
+    // 1차: Korean(한글+영어) 초고속 실행 → 한글이 없거나 글자가 적으면 Japanese·Chinese 인식기까지 0원 교차 실행
+    return callMlkitLang(plug, dataUrl, 'ko', timeoutMs).then(function (ko) {
+      var koText = ko && ko.text ? String(ko.text) : '';
+      if (koText && !mlkitNeedsForeignPass(koText)) return ko;
+      return Promise.all([
+        callMlkitLang(plug, dataUrl, 'ja', timeoutMs),
+        callMlkitLang(plug, dataUrl, 'zh', timeoutMs)
+      ]).then(function (arr) {
+        var best = ko, bestS = ko ? mlkitUsefulScore(ko.text) : 0;
+        arr.forEach(function (r) {
+          if (r && r.text) { var sc = mlkitUsefulScore(r.text); if (sc > bestS) { best = r; bestS = sc; } }
+        });
+        return best;
+      });
+    });
+  }
+  function mlkitBarcode(dataUrl, timeoutMs) {
+    return new Promise(function (resolve) {
+      var plug = nativeOcrPlugin();
+      if (!plug || typeof plug.recognizeBarcode !== 'function') { resolve(null); return; }
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, Number(timeoutMs) || 3500);
+      try {
+        var ret = plug.recognizeBarcode({ data: dataUrl });
+        if (!ret || typeof ret.then !== 'function') { done = true; clearTimeout(timer); resolve(null); return; }
+        ret.then(function (r) {
+          if (done) return; done = true; clearTimeout(timer);
+          var list = (r && Array.isArray(r.barcodes)) ? r.barcodes : [];
+          resolve(list.length ? list : null);
+        }, function () { if (done) return; done = true; clearTimeout(timer); resolve(null); });
+      } catch (e) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+    });
+  }
+  function recognizeTesseract(dataUrl, onProgress, variant) {
     return preprocessForOcr(dataUrl).then(function (prep) {
-      var url = (variant === 'bin' && prep && prep.bin) ? prep.bin : (prep && prep.gray) || dataUrl;
+      var url = (prep && prep.gray) || dataUrl;
+      if (variant === 'bin' && prep && prep.bin) url = prep.bin;
+      else if (variant === 'adapt' && prep && prep.adapt) url = prep.adapt;
+      else if (variant === 'invert' && prep && prep.invert) url = prep.invert;
+      else if (variant === 'invertAdapt' && prep && prep.invertAdapt) url = prep.invertAdapt;
       return recognizePrepared(url, onProgress);
     });
+  }
+  function recognize(dataUrl, onProgress, variant) {
+    // 🤖 안드로이드 앱(Capacitor)에서는 ML Kit 한글 OCR(0원·오프라인·무제한·빠름)을 최우선으로 호출하고,
+    //    웹/PWA 이거나 ML Kit가 실패·빈 결과일 때만 기존 Tesseract 전처리로 자동 폴백한다.
+    if (variant === 'bin' || variant === 'adapt' || variant === 'invert' || variant === 'invertAdapt') {
+      return recognizeTesseract(dataUrl, onProgress, variant);
+    }
+    if (nativeOcrPlugin()) {
+      return mlkitRecognize(dataUrl, 4500).then(function (mk) {
+        if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) return mk;
+        return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+      }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
+    }
+    return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+  }
+  function attachBarcodeToResult(res, codes) {
+    try {
+      if (!res || !Array.isArray(codes) || !codes.length) return res;
+      var raw = '';
+      for (var i = 0; i < codes.length; i++) { var v = codes[i] && (codes[i].rawValue != null ? codes[i].rawValue : codes[i].value); if (v && String(v).trim()) { raw = String(v).trim(); break; } }
+      if (!raw) return res;
+      res.barcode = raw;
+      var acts = res.actions || [];
+      acts.forEach(function (a) {
+        if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
+          if (!a.data.barcode) a.data.barcode = raw;
+        }
+      });
+      if (acts.length && res.summary && res.summary.indexOf('바코드') < 0) res.summary += ' · 바코드 ' + raw;
+      if (res.labelInfo && !res.labelInfo.barcode) res.labelInfo.barcode = raw;
+    } catch (e) {}
+    return res;
   }
 
   /* 첫 OCR 결과가 부족하면(품목 이름이 깨졌거나 품목을 못 잡았거나 신뢰도 낮음) 이진화본으로 한 번 더 읽는다 */
   function needsSecondPass(res) {
     if (!res || !res.ok) return true;
+    if (res.labelInfo && res.confidenceLevel === 'high') return false;
     var p = res.parsed || {};
     var items = p.receiptItems || [];
     if (items.length) {
@@ -3273,6 +4080,7 @@
 
   function qualityScore(res) {
     if (!res || !res.ok) return -1;
+    if (res.labelInfo) { var lsc = 20; if (res.labelInfo.expiry) lsc += 6; if (res.labelInfo.foodType) lsc += 4; if (res.labelInfo.name) lsc += 4; return lsc; }
     var p = res.parsed || {};
     var sc = 0;
     if (p.amount > 0) sc += 10;
@@ -3290,20 +4098,35 @@
 
   function recognizeAndBuild(dataUrl, note, context, opts, onProgress) {
     opts = opts || {};
-    return recognize(dataUrl, onProgress, 'gray').then(function (ocr1) {
+    var bcP = null;
+    try { if (nativeOcrPlugin()) bcP = mlkitBarcode(dataUrl, 3500); } catch (eBcP) { bcP = null; }
+    var core = recognize(dataUrl, onProgress, 'gray').then(function (ocr1) {
       var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules });
       if (!needsSecondPass(res1)) return { result: res1, confidence: ocr1.confidence, pass: 1 };
       return preprocessForOcr(dataUrl).then(function (prep) {
         if (!prep) return { result: res1, confidence: ocr1.confidence, pass: 1 };
         // 📄 종이 영수증 사진은 지역 적응 이진화(adapt)를, 캡처·스크린샷은 Otsu 이진화(bin)를 먼저 시도한다
         var variants = [];
+        if (prep.isPhoto && prep.invertAdapt) variants.push(['invertAdapt', prep.invertAdapt]);
         if (prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
         if (prep.bin) variants.push(['bin', prep.bin]);
         if (!prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
+        if (prep.invert) variants.push(['invert', prep.invert]);
         if (!variants.length) return { result: res1, confidence: ocr1.confidence, pass: 1 };
         var best = { result: res1, confidence: ocr1.confidence, pass: 1 };
         var bestQ = qualityScore(res1);
         var chain = Promise.resolve();
+        // 🤖 안드로이드 ML Kit — 색 반전(어두운 병 위 밝은 글씨) 이미지도 한 번 더 읽어 본다
+        if (nativeOcrPlugin() && prep.invert && !(res1.labelInfo && res1.confidenceLevel === 'high')) {
+          chain = chain.then(function () {
+            return mlkitRecognize(prep.invert, 3500).then(function (mk) {
+              if (!mk || !mk.text) return;
+              var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules });
+              var qMk = qualityScore(resMk);
+              if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: 'mlkit-invert' }; bestQ = qMk; }
+            }, function () {});
+          });
+        }
         variants.forEach(function (vr, vi) {
           chain = chain.then(function () {
             if (vi > 0 && best.result && best.result.confidenceLevel === 'high' && bestQ >= 12) return;
@@ -3317,6 +4140,10 @@
         });
         return chain.then(function () { return best; });
       });
+    });
+    if (!bcP) return core;
+    return core.then(function (out) {
+      return bcP.then(function (codes) { attachBarcodeToResult(out.result, codes); return out; }, function () { return out; });
     });
   }
 
@@ -3347,6 +4174,24 @@
     classifyCategory: classifyCategory,
     readRulesFromStorage: readRulesFromStorage,
     buildResult: buildResult,
+    parseProductLabel: parseProductLabel,
+    parseForeignReceipt: parseForeignReceipt,
+    recognizeAndBuild: recognizeAndBuild,
+    recognize: recognize,
+    preprocessForOcr: preprocessForOcr,
+    recognizePrepared: recognizePrepared,
+    parseKoreanMoneyExpr: parseKoreanMoneyExpr,
+    parseMedicalBillDoc: parseMedicalBillDoc,
+    detectForeignCurrency: detectForeignCurrency,
+    foreignToKrw: foreignToKrw,
+    nativeOcrPlugin: nativeOcrPlugin,
+    mlkitNeedsForeignPass: mlkitNeedsForeignPass,
+    attachBarcodeToResult: attachBarcodeToResult,
+    labelNormText: labelNormText,
+    labelDatesOf: labelDatesOf,
+    labelFieldOf: labelFieldOf,
+    labelCatWord: labelCatWord,
+    buildAutoMemo: buildAutoMemo,
     parseLife: parseLife,
     scanLifeDates: scanLifeDates,
     normalizeDialect: normalizeDialect,

@@ -3595,6 +3595,18 @@
       try { out.brief = brief().line; } catch (eB) {}
       out.today = todayIso();
       out.people = people;
+      // 🗣️ 2026-12-29 — 감자가 직전 대화 2~3마디 + 지금 열린 탭 + 방금 찍은 사진/직전 저장 항목 맥락을 함께 받는다
+      try {
+        var chatArr = recentChat().slice(-6).map(function (c) { return { role: String(c.role || ''), text: String(c.text || '').slice(0, 160) }; });
+        if (chatArr.length) out.conversation = chatArr;
+      } catch (eCv) {}
+      try {
+        var av = document.querySelector('.hub-view.active');
+        var ak = (av && av.id && av.id.indexOf('hub') === 0) ? av.id.slice(3).toLowerCase() : '';
+        if (ak) out.currentTab = ak;
+      } catch (eTb) {}
+      try { var lc = readJSON('pjs_last_capture_v1', null); if (lc && lc.items && lc.items.length) out.lastCapture = { at: lc.at || 0, summary: lc.summary || '', items: lc.items.slice(0, 8).map(function (x) { return { kind: x.kind, name: x.name, expiry: x.expiry || '', note: x.note || '', amount: x.amount || 0, currency: x.currency || '' }; }) }; } catch (eLc) {}
+      try { var ls = readJSON('pjs_last_saved_v1', null); if (ls && ls.items && ls.items.length) out.lastSaved = { at: ls.at || 0, items: ls.items.slice(0, 8).map(function (x) { return { kind: x.kind, name: x.name, amount: x.amount || 0 }; }) }; } catch (eLs) {}
     } catch (e) {}
     try { return JSON.parse(scrubPrivate(JSON.stringify(out))); } catch (e3) { return out; }
   }
