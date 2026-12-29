@@ -51,6 +51,7 @@
     ['보험', ['삼성생명', '한화손해보험', '한화생명', '신한라이프', '신한생명', 'DB손해보험', 'DB생명', '현대해상', 'KB손해보험', 'KB생명', '메리츠화재', '교보생명', '미래에셋생명', '농협생명', 'NH농협생명', '농협손해보험', '롯데손해보험', '흥국화재', '캐롯손해보험', '보험료', '보험', '실손', '실비', '건강보험', '국민건강보험', '자동차보험', '운전자보험', '암보험', '종신보험', '연금보험', '변액보험', '치아보험', '펫보험', '삼성화재', 'KB손보', 'DB손보', '한화손보', '롯데손보', '신한EZ손해보험', '하나손해보험', '교보라이프플래닛', 'NH손해보험', '메리츠화재해상보험', '생명보험', '화재보험', '손해보험', '보험사']],
     ['병원·진료', ['병원', '의원', '한의원', '한의', '안과', '내과', '소아과', '이비인후과', '정형외과', '물리치료', '재활', '검진', '클리닉', '응급실', '산부인과', '비뇨기과', '정신건강', '치료', '진료', '진료비', '외과', '가정의학과', '신경외과', '흉부외과', '통증의학과', '재활의학과', '건강검진', '검사비', '입원', '주사', '도수치료', '한방', '첩약', '보약', '한약', '물리치료실', '의료원', '종합병원', '대학병원', '보건소']],
     ['약국', ['약국', '약사', '처방조제', '조제', '온누리약국', '건강약국', '우리약국', '동네약국', '종로약국', '약방', '조제료', '약값', '처방전', '일반의약품', '상비약']],
+    ['기부·후원', ['기부금', '기부금영수증', '기부금 영수증', '후원금', '후원', '성금', '기부', '고향사랑기부', '사회복지공동모금회', '사랑의열매', '적십자', '유니세프', '월정액 후원']],
     ['치과', ['치과', '치과의원', '덴티스트', '임플란트', '교정', '충치', '스케일링', '치아', '치열', '미백', '틀니', '신경치료', '사랑니', '치과병원', '덴탈', '치주']],
     ['영양제·건강식품', ['영양제', '건강식품', '비타민', '유산균', '프로바이오틱스', '오메가3', '루테인', '콜라겐', '마그네슘', '칼슘', '아연', '철분', '홍삼', '정관장', '홍삼정', '건강원', '보충제', '단백질', '프로틴', '글루타치온', '코엔자임', '엽산', '멀티비타민', '건강기능식품', '건기식', '헬스보충제', '비오틴', '밀크씨슬']],
     ['안경·렌즈', ['안경', '안경원', '안경점', '다비치안경', '으뜸50', '렌즈', '콘택트렌즈', '안경렌즈', 'Contact', '렌즈삽입', '라식', '라섹', '안과시력', '안경테', '시력검사', '아이렌즈', '오마이안경', '알락안경', '안경브랜드', '다초점', '돋보기', '선글라스', '써니렌즈', '아큐브']],
@@ -4662,6 +4663,28 @@
       parsedList.push({ merchant: pd.merchant || '', amount: Number(pd.amount || 0), date: pd.date || '', category: pd.category || '기타', confidence: r.confidence || 70, needsAi: !!r.needsAi, rotated: p.out.rotated || 0 });
       names.push((pd.merchant || '영수증') + ' ' + Number(pd.amount || 0).toLocaleString('ko-KR') + '원');
     });
+    // 🧾 같은 영수증 2부(공급받는자용·공급자용 등)가 한 사진에 나란히 → 동일 금액이면 1건으로 합침 (중복 합산 금지)
+    (function dedupeParts() {
+      var seen = {}, keepP = [], keepList = [];
+      for (var di = 0; di < parsedList.length; di++) {
+        var pdi = parsedList[di]; var k = String(pdi.amount) + '|' + String(pdi.merchant || '').replace(/\s+/g, '');
+        if (pdi.amount > 0 && seen[String(pdi.amount)] != null) {
+          var prevIdx = seen[String(pdi.amount)];
+          var pm = String(parsedList[prevIdx].merchant || ''); var cm = String(pdi.merchant || '');
+          if (!pm || !cm || pm === cm || /공급|받는자|공급자|영수증/.test(pm + cm)) { continue; }
+        }
+        if (pdi.amount > 0 && seen[String(pdi.amount)] == null) seen[String(pdi.amount)] = di;
+        keepList.push(pdi);
+      }
+      if (keepList.length < parsedList.length) {
+        // actions에서도 중복 파트(idx) 제거
+        var dropIdx = {}; var keptSet = {}; keepList.forEach(function (x) { keptSet[JSON.stringify(x)] = 1; });
+        var newActions = []; var usedTx = {};
+        parsedList.forEach(function (x, ix) { if (keptSet[JSON.stringify(x)]) { keptSet[JSON.stringify(x)] = 2; } else { dropIdx[ix] = 1; } });
+        actions.forEach(function (a) { if (a && a.data && a.data._multiIdx != null && dropIdx[a.data._multiIdx]) { if (a.kind !== 'tx') return; return; } newActions.push(a); });
+        actions = newActions; parsedList = keepList;
+      }
+    })();
     var avgConf = Math.round(confs / parts.length);
     var sumAmt = parsedList.reduce(function (a, x) { return a + (x.amount || 0); }, 0);
     var first = parts[0].out.result.parsed || {};
