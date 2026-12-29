@@ -1099,7 +1099,14 @@
   }
 
   function htmlError() {
-    return S.error ? '<div class="ai-error">' + esc(S.error) + '</div>' : '';
+    if (!S.error) return '';
+    var extras = (S.view === 'input')
+      ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+          '<button type="button" class="btn-soft accent" id="aiErrVoiceBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">🎙️ 말로 알려주기</button>' +
+          '<button type="button" class="btn-soft" id="aiErrManualBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">✏️ 직접 입력하기</button>' +
+        '</div>'
+      : '';
+    return '<div class="ai-error"><div>' + esc(S.error) + '</div>' + extras + '</div>';
   }
   function htmlNotice() {
     return S.notice ? '<div class="ai-ok" id="aiNotice">' + esc(S.notice) + '</div>' : '';
@@ -1392,6 +1399,17 @@
   }
 
   function bindInput() {
+    var evBtn = $('aiErrVoiceBtn'); if (evBtn) evBtn.addEventListener('click', function () {
+      var ni = $('aiNoteInput');
+      if (ni) {
+        try { ni.focus(); } catch (e0) {}
+        try {
+          if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startOn === 'function') window.WooriVoiceInput.startOn(ni);
+          else if (window.WooriVoiceInput && typeof window.WooriVoiceInput.startFor === 'function') window.WooriVoiceInput.startFor(ni, { force: true });
+        } catch (e1) {}
+      }
+    });
+    var emBtn = $('aiErrManualBtn'); if (emBtn) emBtn.addEventListener('click', openManualEntry);
     var note = $('aiNoteInput');
     if (note) note.addEventListener('input', function () {
       S.note = note.value;
@@ -1721,9 +1739,9 @@
     S.ocrConfidence = Number(ocrConfidence) || 0;
     S.actions = sanityCheckActions(normalizeRecognizedActions(attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }))), S.result);
     try { recordLastCapture(res); } catch (eRec) {}
-    // 🧩 0원 OCR 결과에서 금액·날짜·가맹점 등 핵심 칸이 비었으면 AI 자동 보완(확인창)으로 이어 준다
+    // 🧩 0원 OCR 결과에서 읽힌 항목이 있으면 먼저 미리보기로 보여 주고 사용자가 직접 판단·수정하거나 필요 시 [AI 정밀 분석]을 누르게 한다
     var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
-    S.view = (res && res.confidenceLevel === 'high' && S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
+    S.view = (S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
     renderModal();
     // 🤖 OCR→AI 자동 연결: 전용판은 0원으로 못 읽으면 바로 AI 정밀 분석으로 이어 처리, 스토어판은 크레딧 안내 확인창
     if (S.view === 'ocr_low') {
@@ -2471,7 +2489,7 @@
             if (code === 'MISSING_API_KEY') {
               e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버에 GEMINI_API_KEY 또는 OPENAI_API_KEY가 아직 등록되지 않았어요.)');
             } else if (code === 'MODEL_OUTPUT_ERROR') {
-              e0 = new Error('AI가 답을 JSON 형식으로 정리하지 못했어요. 같은 사진으로 한 번 더 분석해 주세요.');
+              e0 = new Error('사진이 구겨지거나 찢겨서 정확히 읽지 못했어요. 구입한 곳·금액·품목을 아래 마이크(🎙️)로 알려주시거나 직접 입력해 주세요!');
             } else if (code === 'IMAGE_TOO_LARGE') {
               e0 = new Error('사진이 너무 커요. 조금 더 작은 사진으로 다시 시도해 주세요.');
             } else if (code === 'PDF_TOO_LARGE') {
@@ -2489,7 +2507,7 @@
             } else if (r.res.status === 404) {
               e0 = new Error('실물 사진은 AI 키 연결 후 자동 인식되며, 지금은 수동 입력 또는 결제 캡처 무료 OCR을 바로 쓰실 수 있어요.\n(AI 서버 ai-assistant 함수가 아직 배포되지 않았어요.)');
             } else {
-              e0 = new Error('AI 분석에 실패했어요: ' + msg);
+              e0 = new Error('사진을 선명하게 읽지 못했어요. 아래 마이크(🎙️)로 구매처·금액·품목을 말씀해 주시거나 직접 입력해 주세요!');
             }
             e0.code = code;
             try { e0.trial = r.data && r.data.trial ? r.data.trial : null; } catch (_) {}
@@ -4089,8 +4107,22 @@
         }
       }
       if (expiry) {
-        if (!o.expiry) o.expiry = expiry;
-        else if (!isTarget) o.expiry = o.expiry < expiry ? o.expiry : expiry;
+        var oldEst = !!(o.expiryEstimated || /권장\s*소비기한|자동\s*추정/.test(String(o.note || '')));
+        if (!o.expiry || oldEst || (isTarget && !d.expiryEstimated && o.expiry !== expiry)) {
+          o.expiry = expiry;
+          if (d.expiryEstimated) o.expiryEstimated = true;
+          else delete o.expiryEstimated;
+          if (!d.expiryEstimated && o.note) {
+            o.note = String(o.note)
+              .replace(/\s*·?\s*권장\s*소비기한\s*(?:\([^)]*\))?/g, '')
+              .replace(/\s*·?\s*자동\s*추정\s*기한[^\s·]*/g, '')
+              .replace(/^\s*·\s*|\s*·\s*$/g, '')
+              .replace(/\s*·\s*·\s*/g, ' · ')
+              .trim();
+          }
+        } else if (!isTarget) {
+          o.expiry = o.expiry < expiry ? o.expiry : expiry;
+        }
       }
       o.kind = o.expiry ? 'exact' : (o.kind || noExpKind);
       if (price > 0 && !Number(o.price || 0)) o.price = price;
@@ -4353,9 +4385,23 @@
         return entries[0];
       } catch (eInst) {}
     }
+    // 🔁 이체 목적 자동 분류 (AI가 만든 이체도 코인/증권·ISA/연금저축·IRP 키워드·별칭으로 분류해 자산·연말정산에 연동)
+    if (obj.type === '이체' && window.WooriNotificationLedger && typeof window.WooriNotificationLedger.classifyTransferPurpose === 'function') {
+      try {
+        var aiTxt = title + ' ' + obj.note + ' ' + (obj.transferMeta ? (obj.transferMeta.fromLabel + ' ' + obj.transferMeta.toLabel + ' ' + obj.transferMeta.direction) : '');
+        var aiTcp = window.WooriNotificationLedger.classifyTransferPurpose(aiTxt, '');
+        if (aiTcp) {
+          obj.transferPurpose = aiTcp.purpose; obj.transferTarget = aiTcp.target || '';
+          obj.category = (aiTcp.purpose === 'pension' || aiTcp.purpose === 'irp') ? '연금 납입' : '계좌이동/투자';
+        }
+      } catch (eAiTp) {}
+    }
     LS.setItem(id, JSON.stringify(obj));
     try { if (window.WooriTxUtil && typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(obj); } catch (eMk) {}
     try { if (window.WooriInterest) { if (obj.type === '이체' && typeof window.WooriInterest.applyTransferTx === 'function') window.WooriInterest.applyTransferTx(obj); if (obj.type === '수입' && typeof window.WooriInterest.reconcileActual === 'function') window.WooriInterest.reconcileActual(obj); } } catch (eInt) {}
+    if (obj.type === '이체' && obj.transferPurpose && window.WooriNotificationLedger && typeof window.WooriNotificationLedger.applyTransferDestination === 'function') {
+      try { var aiDest = window.WooriNotificationLedger.applyTransferDestination(obj); if (aiDest) { obj.transferApplied = { kind: aiDest.kind, name: aiDest.name, balance: aiDest.balance }; LS.setItem(id, JSON.stringify(obj)); } } catch (eAiD) {}
+    }
     return obj;
   }
 

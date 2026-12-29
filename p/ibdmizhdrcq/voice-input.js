@@ -632,6 +632,7 @@
   }
 
   function queueScan() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;   // 🔋 백그라운드 폴링 정지
     if (scanQueued) return;
     scanQueued = true;
     var run = function () { scanQueued = false; scan(); };
@@ -2204,19 +2205,37 @@
       var fs = collectModalFields(modal);
       var raw = fs.map(function (f) { return (f.rawLabel || '') + ' ' + f.key; }).join(' ');
       var names = fs.map(function (f) { return f.key; }).join(' ');
-      if (/km|주행거리|키로/.test(raw)) return '예: “엔진오일 50,000원 12,000km 오늘” · “주유 5만원”';
+      var ttl = '';
+      try { ttl = String((document.getElementById('hubEditTitle') || {}).textContent || ''); } catch (e0) {}
+      // 🎯 2026-12-30 수정창 제목별 실제 말하기 예시 (가짜 날짜 예시 제거)
+      if (/충전 페이|페이\s*수정|페이.*사용|페이.*충전/.test(ttl)) return '예: “원준 잔액 5만원” · “10만원 충전했어” · “주유 65,000원 썼어”';
+      if (/보험/.test(ttl)) return '예: “원준 삼성 무배당 종합보험 월 5만원 갱신 3월 15일 보장 입원 수술”';
+      if (/고정비|구독|멤버십|통신/.test(ttl)) return '예: “넷플릭스 17,000원 매달 15일” · “월세 348,000원 25일”';
+      if (/경조사|모임|생신|환갑|칠순|적립|사용 기록/.test(ttl)) return '예: “김철수 결혼 축의금 5만원” · “모임 회비 30,000원”';
+      if (/임대차|계약|월세|전세|보증금/.test(ttl)) return '예: “보증금 2천만원 월세 35만원 2027년 3월까지”';
+      if (/목적|모으기/.test(ttl)) return '예: “여행 통장 목표 100만원” · “취미 통장 20만원”';
+      if (/차량|주유|정비|소모품|엔진오일|타이어/.test(ttl + ' ' + raw)) return '예: “엔진오일 50,000원 12,000km 오늘” · “주유 5만원”';
+      if (/약|영양제|복용/.test(ttl)) return '예: “비타민D 은희 평일 8시 30분 식후”';
+      if (/냉장|식재료|품목/.test(ttl)) return '예: “두부 1모 냉장 12월 30일까지” · “우유 2개 냉동실”';
+      if (/팬트리|창고|용품/.test(ttl)) return '예: “물티슈 3개 세탁실”';
+      if (/필터/.test(ttl)) return '예: “샤워기 필터 오늘 교체”';
+      if (/일정|기념일|회비/.test(ttl)) return '예: “매달 11일 모임 회비”';
+      if (/카드\s*실적|카드 실적/.test(ttl)) return '예: “롯데카드 실적 40만원”';
+      if (/자산|부채|예금|적금|청약|대출|연금|주식|코인|부동산/.test(ttl)) return '예: “국민은행 예금 300만원” · “신한은행 5만원 썼어”';
+      if (/반려|동물|접종|병원/.test(ttl)) return '예: “광견병 1차 12월 27일 12개월 동물병원”';
+      if (/설정|메뉴|이름/.test(ttl)) return '예: 하고 싶은 내용을 한 번에 말해 주세요';
       if (/병원/.test(raw) || /gvac|vaccine|dose/.test(names)) return '예: “광견병 1차 12월 27일 12개월 동물병원”';
       if (/양력|음력|출생\s*연도|호칭/.test(raw)) return '예: “어머니 1964년 음력 5월 17일”';
       if (/축의|조의|보낸\s*금액|받은\s*금액/.test(raw)) return '예: “친구 결혼식 축의금 50,000원”';
+      if (/km|주행거리|키로/.test(raw)) return '예: “엔진오일 50,000원 12,000km 오늘” · “주유 5만원”';
       var dom = viDomainOf(raw + ' ' + modalDisplayName(modal));
-      if (dom === 'home') return '예: “관리비 120,000원 1월 15일”';
+      if (dom === 'home') return '예: “관리비 120,000원” · “가스비 35,000원”';
       if (dom === 'pet') return '예: “광견병 1차 12월 27일 12개월 동물병원”';
       if (dom === 'car') return '예: “엔진오일 50,000원 12,000km”';
       if (dom === 'events') return '예: “어머니 1964년 음력 5월 17일”';
-      var t = null;
-      for (var i = 0; i < fs.length; i++) { if (fs[i].type === 'text' && viIsFieldEmpty(fs[i])) { t = fs[i]; break; } }
-      if (!t) for (var j = 0; j < fs.length; j++) if (fs[j].type === 'text') { t = fs[j]; break; }
-      if (t) return '예: “2027년 1월 15일 50,000원” — 날짜·금액·이름을 나눠 담아요';
+      // 마지막: 이 수정창의 실제 칸 이름으로 예시를 만든다 (가짜 날짜 금지)
+      var labels = fs.map(function (f) { return String(f.rawLabel || f.label || '').replace(/\s*\(.*$/, '').trim(); }).filter(function (x) { return x && x.length <= 12 && !/사용자|구분/.test(x); }).slice(0, 3);
+      if (labels.length) return '예: ' + labels.map(function (x) { return '“' + x + ' …”'; }).join(' ') + ' 처럼 이 칸에 넣을 내용을 한 번에 말해 주세요';
     } catch (e) {}
     return '예: 하고 싶은 내용을 한 번에 말해 주세요';
   }

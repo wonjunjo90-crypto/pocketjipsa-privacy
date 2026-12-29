@@ -368,6 +368,127 @@
    *   4) 결제 취소:     "바로주유 취소" / "바로주유 결제가 취소되었습니다. 사용처 : 보람주유소(시전동), 휘발유 ..." → 지출 기입 제외
    * 맞는 형식이 아니면 null을 돌려주고, 일반 파서 결과를 그대로 쓴다.
    */
+  /* ------------------------------------------------------------
+   * 1-b0. 💳 전 페이·지역화폐 사전 + 🏦 전 은행 계좌이체 공용 도우미 (2026-12-30)
+   * ------------------------------------------------------------ */
+  function payDict() { return window.WooriPayDict || null; }
+  function payAmountNum(s) { return parseInt(String(s == null ? '' : s).replace(/[^0-9]/g, ''), 10) || 0; }
+  function extractNotifBalance(flat) {
+    var m = /(?:잔액|잔고|잔여\s*금액|사용\s*가능\s*금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원?/.exec(flat);
+    if (m) return payAmountNum(m[1]);
+    var m2 = /([0-9][0-9,]*)\s*원\s*잔액\s*[:：]?\s*원?/.exec(flat);
+    return null;
+  }
+  function detectCashbackInfo(flat) {
+    // 후할인(캐시백) 적립 문구 — "캐시백 1,000원 적립" · "적립금 500원 지급" · "캐시백 5% 적립"
+    var out = null;
+    var m = /(캐시백|적립금|포인트\s*캐시백|지역화폐\s*캐시백)\s*[:：]?\s*([0-9][0-9,]*)\s*(원|P|p|점)?\s*(적립|지급|입금|예정)?/.exec(flat);
+    if (m && /(적립|지급|입금|예정)/.test(flat)) out = { amount: payAmountNum(m[2]), label: m[1] };
+    if (!out) {
+      var m2 = /([0-9][0-9,]*)\s*원\s*(캐시백|적립금)\s*(적립|지급|입금)/.exec(flat);
+      if (m2) out = { amount: payAmountNum(m2[1]), label: m2[2] };
+    }
+    if (!out) {
+      var m3 = /(캐시백|적립)\s*([0-9]+(?:\.[0-9]+)?)\s*%/.exec(flat);
+      if (m3) out = { pct: Number(m3[2]), amount: 0, label: '캐시백' };
+    }
+    return out;
+  }
+  function isCashbackDepositText(flat) {
+    // "인천e음 캐시백 1,200원 입금", "동백전 캐시백 적립금 3,000원 지급", "캐시백 5,000원이 입금되었습니다"
+    var hasCbWord = /(캐시백|적립금|포인트\s*적립)/.test(flat);
+    var hasDepositVerb = /(입금|지급|적립\s*완료|지급\s*완료|입금\s*완료|들어왔|들어왔어요)/.test(flat);
+    if (!hasCbWord || !hasDepositVerb) return false;
+    // 결제·사용 알림에 '적립 예정'만 붙은 경우는 입금이 아니다
+    if (/(적립\s*예정|결제|승인|사용\s*금액|결제\s*금액)\s*[:：]?\s*/ .test(flat) && !/(입금|지급|입금\s*완료|지급\s*완료)/.test(flat.replace(/적립\s*예정/g, ''))) return false;
+    if (/(적립\s*예정)/.test(flat) && !/(입금|지급)/.test(flat)) return false;
+    return true;
+  }
+  function isTopupText(flat) {
+    return /(충전|재충전|자동\s*충전)/.test(flat) && !/(취소|환불)/.test(flat) &&
+      !!payDict() && !!payDict().matchText(flat);
+  }
+  var BANK_NAMES_RE = /(우리WON뱅킹|우리은행|카카오뱅크|카뱅|토스뱅크|KB국민은행|국민은행|KB국민|신한은행|하나은행|NH농협은행|농협은행|IBK기업은행|기업은행|케이뱅크|K뱅크|부산은행|대구은행|iM뱅크|광주은행|전북은행|경남은행|새마을금고|신협|우체국|수협)/;
+  function bankNameNorm(b) {
+    var s = String(b || '');
+    if (/우리/.test(s)) return '우리은행';
+    if (/카카오뱅크|카뱅/.test(s)) return '카카오뱅크';
+    if (/토스뱅크/.test(s)) return '토스뱅크';
+    if (/KB|국민/.test(s)) return 'KB국민은행';
+    if (/신한/.test(s)) return '신한은행';
+    if (/하나/.test(s)) return '하나은행';
+    if (/농협|NH/.test(s)) return 'NH농협은행';
+    if (/IBK|기업/.test(s)) return 'IBK기업은행';
+    if (/케이뱅크|K뱅크/.test(s)) return '케이뱅크';
+    return s;
+  }
+  /** 🏦 전 은행 입출금·이체 알림 통합 파서 — 통장명·예금주·금액·잔액을 분리 추출 */
+  function parseBankNotification(flat, lines) {
+    var s = String(flat || '');
+    var bm = BANK_NAMES_RE.exec(s);
+    var hasAcct = /(통장|계좌|입출금|자동이체|이체|송금|잔액|잔고)/.test(s);
+    if (!bm && !hasAcct) return null;
+    // 카드 승인(가맹점·일시불·할부)은 계좌 파서가 아니라 카드 파서로 보낸다
+    if (/(카드\s*승인|승인\s*완료|일시불|할부|가맹점|매출\s*승인)/.test(s) && !/(통장\s*잔액|계좌\s*잔액|입출금통장|출금\s*통장)/.test(s)) return null;
+    if (/(우리\s*WON\s*뱅킹|우리WON뱅킹)/.test(s)) return null;   // 기존 우리WON 전용 파서가 먼저 처리
+    var balance = extractNotifBalance(s);
+    var noBal = s.replace(/(?:잔액|잔고|잔여\s*금액)\s*[:：]?\s*[0-9][0-9,]*\s*원?/g, ' ');
+    // 방향
+    var dirIn = /\[?\s*입금\s*\]?|입금\s*(?:완료|되었|됐)|입금되었|받은\s*돈|송금\s*받|들어왔|입금\s*[0-9]/.test(s);
+    var dirOut = /\[?\s*출금\s*\]?|출금\s*(?:완료|되었|됐)|출금되었|빠져나|나갔|보냈|송금\s*(?:완료|했)|이체\s*완료|이체되었/.test(s);
+    var direction = (dirOut && !dirIn) ? '지출' : (dirIn ? '수입' : '지출');
+    // 통장명 — "입출금통장(0424)", "OO적금", "생활비통장"
+    var acctM = /((?:[가-힣A-Za-z]{0,6})?(?:통장|계좌)(?:\s*[\(\（][0-9*]{2,}[\)\）])?)/.exec(s);
+    var accountName = acctM ? acctM[1].replace(/\s+/g, '') : '';
+    // 예금주(입금자·받는분·예금주) — 통장명 뒤에 붙은 이름("*" 포함) 우선
+    var holder = '';
+    var afterAcct = acctM ? s.slice(acctM.index + acctM[0].length) : '';
+    var hm = /^\s*([가-힣A-Za-z][가-힣A-Za-z0-9*]{1,15})\*?(?=\s|$|[0-9])/.exec(afterAcct);
+    if (hm && !/^(님|에서|으로|에서|출금|입금|잔액|잔고|금액|원)$/.test(hm[1])) holder = hm[1];
+    if (!holder) {
+      var hm2 = /(?:입금자|보낸\s*분|보낸사람|받는\s*분|받는사람|예금주|성명|거래처)\s*[:：]?\s*([가-힣A-Za-z][가-힣A-Za-z0-9*]{1,15})/.exec(s);
+      if (hm2) holder = hm2[1];
+    }
+    if (!holder) {
+      var hm3 = /(?:\[(?:출금|입금)\]|출금|입금)\s*([^\s0-9\[\]]{2,15})\s+[0-9][0-9,]*\s*원/.exec(noBal);
+      if (hm3) holder = hm3[1];
+    }
+    if (!holder) {
+      var hm4 = /[0-9][0-9,]*\s*원\s*(?:이|가|을|를)?\s*([가-힣A-Za-z][가-힣A-Za-z0-9*]{1,15})(?=\s|$|[0-9])/.exec(noBal);
+      var bad4 = /^(잔액|잔고|출금|입금|이체|송금|완료|되었습니다|님|에게|한테|으로|에서)$/;
+      if (hm4 && !bad4.test(hm4[1])) holder = hm4[1];
+    }
+    // 금액 — 잔액을 뺀 문장에서 첫 100원 이상 금액 (계좌번호·전화번호 제외)
+    var amt = 0;
+    var noTime = noBal.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ').replace(/\d{2,4}-\d{2,4}-\d{2,6}/g, ' ');
+    var am = /(?:₩|￦)?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/.exec(noTime);
+    if (am) amt = payAmountNum(am[1]);
+    if (!amt) {
+      // "100,000 출금" 처럼 원 단위가 빠진 경우
+      var am2 = /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,})\s*(?:원\s*)?(?:출금|입금|이체)/.exec(noTime);
+      if (am2) amt = payAmountNum(am2[1]);
+    }
+    if (!(amt > 0)) return null;
+    // 거래 상대·가맹점 — 금액 앞의 마지막 이름 조각
+    var merchant = holder;
+    if (!merchant) {
+      var pre = noTime.slice(0, am.index >= 0 ? am.index : noTime.length);
+      pre = pre.replace(BANK_NAMES_RE, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\d{1,2}[\/.]\d{1,2}/g, ' ')
+        .replace(/(입출금|통장|계좌|잔액|잔고|출금|입금|이체|송금|완료|되었습니다|알림|Web발신|국외발신|국제발신|광고|신한은행|국민은행|하나은행|우리은행|농협은행|기업은행|카카오뱅크|토스뱅크|케이뱅크)/g, ' ')
+        .replace(/\([0-9*]+\)/g, ' ').replace(/[0-9]{2,}[\-\*]+[0-9*]+/g, ' ');
+      var toks = pre.split(/\s+/).filter(function (x) { return x && x.replace(/[^가-힣A-Za-z]/g, '').length >= 2; });
+      if (toks.length) merchant = toks[toks.length - 1].replace(/^[^\w가-힣]+|[^\w가-힣*]+$/g, '');
+    }
+    if (!merchant) merchant = accountName || bankNameNorm(bm && bm[1]) + ' 계좌';
+    var bankName = bankNameNorm(bm && bm[1]);
+    var isTransfer = /(이체|송금)/.test(s) && !/(카드대금|자동이체\s*결제)/.test(s) || /(에게|께|한테)\s*[0-9]/.test(s);
+    return {
+      kind: 'bank', bankName: bankName, accountName: accountName, holder: holder, balance: balance,
+      amount: amt, merchant: cleanNotifMerchant(merchant), payName: '', method: '계좌이체',
+      direction: direction, isTransferBank: !!isTransfer, noteBrand: bankName + (direction === '수입' ? ' 계좌입금' : ' 계좌출금')
+    };
+  }
+
   function parseStructuredNotification(text) {
     var t = normText(String(text || ''));
     if (!t) return null;
@@ -385,22 +506,50 @@
       return { kind: 'cancel', cancel: true, merchant: cmerchant, amount: 0, noteBrand: '결제 취소' };
     }
 
-    // 3) 지역화폐 페이 (섬섬여수페이 등): "보람주유소] 65,889원 | 잔액 128,406원"
-    var yeosuM = /([가-힣A-Za-z0-9()\s]{2,30})\]\s*([0-9][0-9,]*)\s*원\s*\|?\s*잔액\s*([0-9][0-9,]*)\s*원/.exec(flat);
-    var regionalWord = /(섬섬여수페이|여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|지역화폐|지역사랑상품권)/.exec(flat);
-    // 잔액이 없는 문구(할인·실결제 내역 포함): "보람주유소] 결제금액 65,889원 · 프로모션 할인 6,588원"
-    if (!yeosuM && regionalWord && !/(결제가?\s*취소|취소\s*완료|승인\s*취소)/.test(flat)) {
-      var yeosuNoBal = /([가-힣A-Za-z0-9()\s]{2,30})\]\s*(?:결제\s*금액|승인\s*금액|사용\s*금액|결제금액|승인금액|금액)?\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
-      if (yeosuNoBal && yeosuNoBal[2]) yeosuM = yeosuNoBal;
-    }
-    if (yeosuM && regionalWord) {
-      var yPay = /섬섬여수페이/.test(flat) ? '섬섬여수페이' : regionalWord[1];
-      var yMerch = cleanNotifMerchant(yeosuM[1]).replace(/^(섬섬여수페이|여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|지역화폐|지역사랑상품권)\s+/, '').trim();
-      if (yMerch === yPay) yMerch = '';
-      return {
-        kind: 'regional', amount: parseInt(String(yeosuM[2]).replace(/[^0-9]/g, ''), 10) || 0,
-        merchant: yMerch, payName: yPay, method: '지역화폐', direction: '지출', noteBrand: yPay
-      };
+    // 3) 💳 전국 페이·지역화폐·선불카드 (섬섬여수페이·네이버페이·카카오페이·토스페이·쿠페이·스타벅스·온누리 …)
+    //    알림 잔액·후할인(캐시백)·충전·캐시백 입금을 함께 추출한다 (WooriPayDict 사전 기반)
+    var pd0 = payDict();
+    var payHit0 = pd0 ? pd0.matchText(flat) : null;
+    var flatCancel = /(결제가?\s*취소|취소\s*완료|승인\s*취소)/.test(flat);
+    if (payHit0 && !flatCancel) {
+      var pEntry = payHit0.entry;
+      var pOff = pEntry.official;
+      var pMethod = pEntry.method || (pEntry.type === '지역화폐' ? '지역화폐' : '간편결제(페이)');
+      var pBal = extractNotifBalance(flat);
+      var pCb = detectCashbackInfo(flat);
+      // 3-a) 캐시백(후할인) 입금 알림 — "OO페이 캐시백 5,000원 입금"
+      if (isCashbackDepositText(flat)) {
+        var cbAmt = (pCb && pCb.amount > 0) ? pCb.amount : 0;
+        if (!cbAmt) cbAmt = payAmountNum((/([0-9][0-9,]*)\s*원/.exec(flat.replace(/잔액\s*[:：]?\s*[0-9][0-9,]*\s*원?/g, ' ')) || [])[1] || 0);
+        if (cbAmt > 0) return { kind: 'pay_cashback', amount: cbAmt, merchant: pOff + ' 캐시백', payName: pOff, method: pMethod, direction: '수입', noteBrand: pOff + ' 캐시백 입금', balance: pBal, cashback: pCb || { amount: cbAmt, label: '캐시백' } };
+      }
+      // 3-b) 충전 알림 — "OO페이 50,000원 충전", "OO페이 충전 50,000원 완료"
+      if (isTopupText(flat)) {
+        var upAmt = 0;
+        var upM = /(?:충전|재충전)\s*[:：]?\s*(?:금액\s*)?([0-9][0-9,]*)\s*원/.exec(flat) || /([0-9][0-9,]*)\s*원\s*(?:충전|재충전|자동\s*충전)/.exec(flat);
+        if (upM) upAmt = payAmountNum(upM[1]);
+        if (!upAmt && pBal != null && pBal > 0) upAmt = pBal;
+        if (upAmt > 0) {
+          var discM = /(?:할인|보너스|혜택)\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
+          return { kind: 'pay_topup', amount: upAmt, merchant: pOff + ' 충전', payName: pOff, method: pMethod, direction: '지출', noteBrand: pOff + ' 충전', balance: pBal, topupDiscount: discM ? payAmountNum(discM[1]) : 0 };
+        }
+      }
+      // 3-c) 일반 사용 알림 — "가게] 65,889원 | 잔액 128,406원", "가게에서 12,000원 결제", "결제금액 65,889원"
+      var pUse = /([가-힣A-Za-z0-9()\s]{2,30})\]\s*(?:결제\s*금액|사용\s*금액|승인\s*금액|결제금액|승인금액|금액)?\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
+      if (!pUse) pUse = /([가-힣A-Za-z0-9()\s]{2,30})\s*(?:에서|에서\s*결제)\s*(?:결제\s*금액|사용\s*금액)?\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
+      if (!pUse) pUse = /(?:결제\s*금액|사용\s*금액|승인\s*금액|결제금액|승인금액)\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
+      if (pUse) {
+        var useAmt = pUse.length >= 3 && pUse[2] ? payAmountNum(pUse[2]) : payAmountNum(pUse[1]);
+        var useMerch = pUse.length >= 3 && pUse[2] ? cleanNotifMerchant(pUse[1]) : '';
+        if (useMerch) {
+          var escRe = new RegExp('^(?:' + pOff.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\s+');
+          useMerch = useMerch.replace(escRe, '').trim();
+          if (useMerch === pOff || !useMerch) useMerch = '';
+        }
+        if (useAmt > 0 && (useMerch || pBal != null || /(결제|사용|승인)/.test(flat))) {
+          return { kind: 'pay', amount: useAmt, merchant: useMerch, payName: pOff, method: pMethod, direction: '지출', noteBrand: pOff + (pEntry.discountType === '후할인' ? ' · 후할인' : ''), balance: pBal, cashback: pCb };
+        }
+      }
     }
 
     // 2) 삼성월렛 (Samsung Wallet/Pay): "₩13,000 결제 완료" / "(주)아성다이소"
@@ -436,6 +585,9 @@
         direction: wDir, noteBrand: '우리은행 ' + (wDir === '수입' ? '계좌입금' : '계좌출금')
       };
     }
+    // 5) 🏦 전 은행 입출금·이체 알림 (카카오뱅크·토스뱅크·국민·신한·하나·농협·기업·케이뱅크 등)
+    var bankN = parseBankNotification(flat, lines);
+    if (bankN) return bankN;
     return null;
   }
 
@@ -468,6 +620,127 @@
     return null;
   }
 
+  /* ============================================================
+   * 🔁 계좌 간 이체 목적 자동 분류 · 증권/거래소/연금 계좌 학습 (2026-12-30)
+   * ============================================================ */
+  var BROKER_RE = /(나무증권|NH투자증권|NH나무|NH\s*나무|토스증권|키움증권|미래에셋증권|삼성증권|KB증권|한국투자증권|한투증권|신한투자증권|신한증권|대신증권|메리츠증권|하나증권|유안타증권|교보증권|이베스트투자증권|이베스트|LS증권|카카오페이증권|다올투자증권|현대차증권|SK증권|우리투자증권|흥국증권|DB금융투자|유진투자증권|IBK투자증권|하이투자증권|부국증권|한양증권|케이프투자증권|상상인증권|트레이더스증권|나무)/i;
+  var COIN_EX_RE = /(업비트|빗썸|코인원|코빗|바이낸스|OKX|게이트아이오|업홀드|비트파이넥스)/i;
+  var ISA_RE = /(ISA|개인종합자산관리)/i;
+  var PENSION_RE = /(연금저축|IRP|개인형\s*퇴직연금|개인퇴직연금|퇴직연금|연금\s*계좌|연금\s*납입)/i;
+  function transferAliasMap() { try { var o = JSON.parse(localStorage.getItem('transfer_alias_v1') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function extractAcctTail(text) {
+    var t = String(text || '');
+    var m = /\*\*\*?(\d{2,4})|\*\*(\d{2,4})|\((\d{2,4})\)|끝\s*자리\s*(\d{2,4})|(\d{4})\s*(?:으로|로)\s*(?:이체|입금|송금)|계좌\s*(\d{2,4})/.exec(t);
+    if (m) return (m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || '');
+    return '';
+  }
+  // 원칙 기반 일반 패턴 — 목록에 없는 새 증권사/거래소/은행도 접미어·구조로 분류한다
+  var BROKER_GENERIC_RE = /([가-힣A-Za-z]{1,7}(?:증권|투자증권|금융투자|투자은행|자산운용))/;
+  var EXCHANGE_GENERIC_RE = /([가-힣A-Za-z]{1,7}(?:거래소|코인원|코인|가상자산))/;
+  function classifyTransferPurpose(text, holder) {
+    var t = String(text || ''); var tg = '';
+    var purpose = '';
+    if (PENSION_RE.test(t)) { purpose = /IRP/i.test(t) ? 'irp' : 'pension'; tg = /IRP/i.test(t) ? 'IRP' : '연금저축'; }
+    else if (COIN_EX_RE.test(t) || EXCHANGE_GENERIC_RE.test(t) || /(원화|현금)\s*(?:입금|충전).{0,6}(?:코인|거래소)|가상자산/.test(t)) { purpose = 'coin'; tg = (COIN_EX_RE.exec(t) || EXCHANGE_GENERIC_RE.exec(t) || [''])[0]; }
+    else if (BROKER_GENERIC_RE.test(t) || BROKER_RE.test(t)) { purpose = ISA_RE.test(t) ? 'isa' : 'stock'; tg = (BROKER_GENERIC_RE.exec(t) || BROKER_RE.exec(t) || [''])[0]; }
+    else if (ISA_RE.test(t)) { purpose = 'isa'; tg = 'ISA'; }
+    var byAlias = false;
+    if (!purpose) {
+      var tail = extractAcctTail(t); var map = transferAliasMap();
+      var hit = (tail && map[tail]) || (holder && (map['holder:' + holder] || map[holder])) || null;
+      if (!hit) { var ks = Object.keys(map); for (var i = 0; i < ks.length; i++) { var a = map[ks[i]]; if (a && a.name && a.name.length >= 2 && t.indexOf(a.name) >= 0) { hit = a; break; } } }
+      if (hit && hit.purpose) { purpose = hit.purpose; tg = hit.name || hit.target || ''; byAlias = true; }
+    }
+    if (!purpose) return null;
+    var labels = { coin: '코인 거래소 이체', stock: '증권 계좌이체', isa: 'ISA 이체', pension: '연금저축 납입', irp: 'IRP 납입' };
+    return { purpose: purpose, label: labels[purpose] || '', target: tg || '', byAlias: byAlias, tail: extractAcctTail(t) };
+  }
+  /** 1회 학습 — 계좌 끝자리/예금주 별칭 → 다음 이체부터 자동 분류 */
+  function learnTransferAlias(text, holder, purpose, target) {
+    if (!purpose) return '';
+    try {
+      var map = transferAliasMap(); var tail = extractAcctTail(String(text || '')); var key = '';
+      if (tail) { map[tail] = { purpose: purpose, name: target || '', ts: Date.now() }; key = tail; }
+      if (holder && holder.replace(/[^가-힣A-Za-z0-9*]/g, '').length >= 2) { map['holder:' + holder] = { purpose: purpose, name: target || '', ts: Date.now() }; if (!key) key = 'holder:' + holder; }
+      if (key) { localStorage.setItem('transfer_alias_v1', JSON.stringify(map)); return key; }
+    } catch (e) {}
+    return '';
+  }
+  /** 실제 앱 반영: 코인 거래소 → 원화 예수금 / 증권·ISA → 증권 예수금 / 연금저축·IRP → 💼 자산 연금 계좌 */
+  function applyTransferDestination(tx) {
+    if (!tx || tx.type !== '이체' || !tx.transferPurpose) return null;
+    var p = tx.transferPurpose, amt = Math.round(Number(tx.amount) || 0); if (!(amt > 0)) return null;
+    var tgt = String(tx.transferTarget || ''); var today = tx.date || todayStr();
+    try {
+      if (p === 'coin' || p === 'stock' || p === 'isa') {
+        var acc = null; var keyName = { coin: '원화 예수금', stock: '예수금', isa: 'ISA 예수금' }[p];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i); if (!k || k.indexOf('asset_acct_') !== 0) continue;
+          try { var o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) continue; var nm = String(o.name || '');
+            if (tgt && nm.indexOf(tgt) >= 0 && (o.kind === 'cash' || /예수금|원화|ISA/.test(nm))) { acc = o; break; }
+            if (!tgt && (o.kind === 'cash' && (p === 'isa' ? /ISA/i.test(nm) : /예수금|증권/.test(nm)))) { acc = o; break; }
+          } catch (e1) {}
+        }
+        if (!acc) { acc = { id: 'asset_acct_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10), name: (tgt || (p === 'isa' ? 'ISA' : p === 'coin' ? '코인' : '증권')) + ' ' + keyName, kind: 'cash', balance: 0, note: '' }; }
+        acc.balance = Math.round((Number(acc.balance) || 0) + amt);
+        acc.note = ((acc.note || '') + (acc.note ? ' · ' : '') + '🔗 ' + today + ' ' + (tx.title || '이체') + ' +' + amt.toLocaleString('ko-KR') + '원').slice(-220);
+        localStorage.setItem(acc.id, JSON.stringify(acc));
+        return { kind: acc.kind === 'cash' ? 'cash' : 'cash', purpose: p, name: acc.name, balance: acc.balance };
+      }
+      if (p === 'pension' || p === 'irp') {
+        var pen = null;
+        for (var j = 0; j < localStorage.length; j++) {
+          var kk = localStorage.key(j); if (!kk || kk.indexOf('asset_pen_') !== 0 || kk.indexOf('asset_pen_stk_') === 0 || kk.indexOf('asset_pendiv_') === 0) continue;
+          try { var po = JSON.parse(localStorage.getItem(kk) || 'null'); if (!po) continue; var pn = String(po.name || '');
+            if ((p === 'irp' && /IRP/i.test(pn)) || (p === 'pension' && /연금저축|연금/i.test(pn)) || (tgt && pn.indexOf(tgt) >= 0)) { pen = po; break; }
+          } catch (e2) {}
+        }
+        if (!pen) pen = { id: 'asset_pen_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10), name: (p === 'irp' ? 'IRP' : (tgt || '연금저축')), kind: p === 'irp' ? 'irp' : 'saving', company: '', balance: 0, yearPaid: 0, note: '' };
+        pen.balance = Math.round((Number(pen.balance) || 0) + amt);
+        pen.yearPaid = Math.round((Number(pen.yearPaid) || 0) + amt);
+        pen.note = ((pen.note || '') + (pen.note ? ' · ' : '') + '🔗 ' + today + ' ' + (tx.title || '연금 납입') + ' +' + amt.toLocaleString('ko-KR') + '원').slice(-220);
+        localStorage.setItem(pen.id, JSON.stringify(pen));
+        return { kind: 'pension', purpose: p, name: pen.name, balance: pen.balance };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /* ⚠️ 증권·은행·코인 거래소 '잔액 부족 / 주문 실패 / 미체결' 알림 — 절대 지출·매수 체결로 기록 금지 (2026-12-30) */
+  var ORDER_FAIL_RE = /(잔액\s*부족|잔액부족|예수금\s*부족|예수금부족|주문\s*실패|주문실패|주문\s*거부|주문거부|미체결|매수\s*실패|매수실패|출금가능금액\s*부족|원화\s*부족|원화부족|잔고\s*부족|잔고부족|모으기\s*실패|모으기실패|체결\s*실패|체결실패|거래\s*실패|거래실패|자동\s*매수\s*실패|자동매수\s*실패|자동\s*매수\s*미체결)/;
+  var COIN_FAIL_RE = /(업비트|빗썸|코인원|바이낸스|코인|비트코인|이더리움|솔라나|리플|도지|BTC|ETH|SOL|XRP|DOGE|USDT)/i;
+  function isOrderFailNotification(text) { return ORDER_FAIL_RE.test(String(text || '')); }
+  function handleOrderFailNotification(text, raw) {
+    var today = todayStr();
+    var t = String(text || ''), rawS = String(raw || t).slice(0, 200);
+    var hit = { date: today, raw: rawS, ruleId: '', symbol: '', coin: COIN_FAIL_RE.test(t) };
+    try {
+      // ⏰ 적립식 자동매수 규칙에 '⚠️ 잔액 부족 미체결' 표시 (체결 확인 전까지 반영 안 함)
+      var rules = []; try { rules = JSON.parse(localStorage.getItem('asset_autobuy_v1') || '[]') || []; } catch (e0) {}
+      var up = t.toUpperCase();
+      var r = rules.find(function (x) { return x && x.active !== false && x.symbol && (up.indexOf(String(x.symbol).toUpperCase().replace(/\.(KS|KQ)$/, '')) >= 0); });
+      if (r) { r.failStatus = 'insufficient'; r.failDate = today; r.failText = rawS; r.lastStatus = 'unfilled'; localStorage.setItem('asset_autobuy_v1', JSON.stringify(rules)); hit.ruleId = r.id; hit.symbol = r.symbol; }
+    } catch (e1) {}
+    try {
+      // 🪙 코인 모으기 실패 기록
+      if (COIN_FAIL_RE.test(t) || /모으기|자동\s*매수/.test(t)) {
+        var arr = []; try { arr = JSON.parse(localStorage.getItem('coin_autobuy_fail_v1') || '[]') || []; } catch (e2) {}
+        arr.unshift({ date: today, raw: rawS, ts: Date.now() }); arr = arr.slice(0, 12);
+        localStorage.setItem('coin_autobuy_fail_v1', JSON.stringify(arr));
+        // 코인 고정비(fplan)에도 표시
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!k || k.indexOf('fplan_') !== 0) continue;
+            try { var fp = JSON.parse(localStorage.getItem(k) || 'null'); if (fp && /코인|비트|이더|업비트|빗썸|코인원|BTC|ETH|SOL|XRP|DOGE/i.test(String(fp.title || '') + ' ' + String(fp.note || ''))) { fp.failStatus = 'insufficient'; fp.failDate = today; fp.failText = rawS; localStorage.setItem(k, JSON.stringify(fp)); hit.coinPlan = fp.title; break; } } catch (e3) {}
+          }
+        } catch (e4) {}
+      }
+    } catch (e5) {}
+    try { window.__pjsLastOrderFail = hit; } catch (e6) {}
+    return hit;
+  }
+
   function parsePaymentMessage(rawInput, opts) {
     opts = opts || {};
     var raw = String(rawInput == null ? '' : rawInput).trim();
@@ -491,6 +764,13 @@
     if (!text) return result;
     // 🚫 일반 채팅·설명 문장은 금액이 보여도 결제로 오인식하지 않는다
     if (isChatLikeNotification(text)) { result.looksLikeChat = true; result.canAutoAdd = false; return result; }
+    // ⚠️ 잔액 부족 / 주문 실패 / 미체결 알림 → 지출·매수 체결로 기록하지 않고 '미체결' 상태만 표시
+    if (isOrderFailNotification(text)) {
+      result.ok = false; result.canAutoAdd = false; result.orderFail = true; result.blockedReason = 'order_fail';
+      result.blockedLabel = '⚠️ 잔액 부족 미체결 (자동 기록 차단)';
+      try { result.orderFailInfo = handleOrderFailNotification(text, raw); } catch (eOf) {}
+      return result;
+    }
 
     // 🏦 모임통장·세이프박스 자체 입출금 알림은 기본 차단 (본인 계좌에서 월회비 출금·이체는 예외)
     var groupSelfBlocked = isGroupOrSafeSelfNotification(text);
@@ -565,13 +845,19 @@
 
     // 지역화폐·간편결제·카드 보정
     var compact = normKey(text);
+    // 💳 전국 페이·지역화폐 사전(WooriPayDict) — 알림에 적힌 이름(섬섬여수페이·여수페이·동백전·네이버페이…)을 결제수단으로 인식
+    var pdM = payDict();
+    var payHitM = (structured && structured.kind === 'bank') ? null : (pdM ? pdM.matchText(text) : null);
+    if (!payName && payHitM) { payName = payHitM.entry.official; method = payHitM.entry.method || '지역화폐'; }
     if (!payName) {
       var regional = /(여수페이|섬섬여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|지역화폐|지역사랑상품권|지역사랑카드)/;
       var rm = regional.exec(text);
       if (rm) { payName = rm[1]; method = '지역화폐'; }
     }
     if (payName) {
-      if (/(여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리|지역화폐|지역사랑|사랑상품권)/.test(payName)) method = '지역화폐';
+      var pde = pdM && pdM.byName ? pdM.byName(payName) : null;
+      if (pde) { payName = pde.official; method = pde.method || method; }
+      else if (/(여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리|지역화폐|지역사랑|사랑상품권)/.test(payName)) method = '지역화폐';
       else if (/(카카오페이|네이버페이|토스페이|쿠페이|페이코|삼성페이|애플페이|케이페이|K페이|스타벅스)/.test(payName)) method = '간편결제(페이)';
     }
     if (cardName && /체크/.test(cardName)) method = '체크카드';
@@ -599,7 +885,43 @@
         } else if (structured.direction === '지출') {
           isTransfer = false; isDeposit = false; type = '지출'; direction = '지출';
         }
+        // 💳 알림 속 잔액·캐시백·충전 정보
+        if (structured.balance != null) result.notifBalance = Number(structured.balance) || 0;
+        if (structured.cashback) result.cashback = structured.cashback;
+        if (structured.kind === 'pay_topup') { result.payTopup = true; result.topupDiscount = Number(structured.topupDiscount) || 0; }
+        if (structured.kind === 'pay_cashback') { result.payCashbackDeposit = true; isDeposit = true; type = '수입'; direction = '수입'; category = '부수입·기타수입'; }
+        if (structured.accountName) result.bankAccount = structured.accountName;
+        if (structured.holder) result.bankHolder = structured.holder;
+        if (structured.kind === 'bank') {
+          result.bankName = structured.bankName || result.bankName || '';
+          result.bankAccount = structured.accountName || result.bankAccount || '';
+          result.bankHolder = structured.holder || result.bankHolder || '';
+          if (structured.balance != null) result.bankBalance = Number(structured.balance) || 0;
+          // 🏦 은행 알림은 결제 가맹점에 '스타벅스' 같은 상호가 있어도 페이 결제가 아니다
+          payName = ''; cardName = '';
+          method = '계좌이체';
+          // 🔁 은행 알림도 '출금이체·송금 완료·계좌로 이체' 문구가 있으면 소비 지출이 아닌 이체(이체/연금 납입/계좌이동·투자)로 분류한다
+          var bankTrRe = /(출금이체|입금이체|이체\s*(?:완료|되었|됐|했습니다|했어요)|송금\s*(?:완료|했|되었)|계좌이체\s*(?:완료|했)|(?:으로|로)\s*이체\s*(?:완료|했|됐))/;
+          if (bankTrRe.test(text) && !/(카드\s*대금|자동이체\s*결제|결제\s*완료|승인\s*완료)/.test(text) && structured.direction !== '수입') {
+            isTransfer = true; isDeposit = false; type = '이체'; direction = '이체'; method = '계좌이체';
+          }
+        }
+        if (structured.bankHolder) result.bankHolder = structured.bankHolder;
+        if (structured.bankBalance != null) result.bankBalance = Number(structured.bankBalance) || 0;
       }
+    }
+    // 🔁 계좌 간 이체 목적 자동 분류 (코인/증권·ISA/연금저축·IRP) — 키워드 + 학습 별칭
+    if (isTransfer && !isCancel) {
+      try {
+        var tcp = classifyTransferPurpose(text + ' ' + (result.bankAccount || '') + ' ' + (result.bankHolder || '') + ' ' + (transferRecipient || ''), result.bankHolder || transferRecipient || '');
+        if (tcp) { result.transferPurpose = tcp.purpose; result.transferTarget = tcp.target; result.transferPurposeLabel = tcp.label; result.transferByAlias = !!tcp.byAlias; }
+      } catch (eTp) {}
+    }
+    if (result.notifBalance == null && payName && !isTransfer && !isDeposit) {
+      var nbM = extractNotifBalance(text);
+      if (nbM != null) result.notifBalance = nbM;
+      var cbM = detectCashbackInfo(text);
+      if (cbM) result.cashback = cbM;
     }
 
     // 💸 프로모션 할인·즉시할인·캐시백·포인트 차감이 있으면 실제 결제(차감) 금액을 우선한다
@@ -642,7 +964,7 @@
     }
 
     // 카테고리: 🧠 학습 규칙 최우선 → 없으면 무료 OCR 키워드 분류  — 이체는 예산 제외 '이체'로 고정
-    var category = isTransfer ? '이체' : (isDeposit ? '부수입·기타수입' : '기타');
+    var category = isTransfer ? (result.transferPurpose ? ((result.transferPurpose === 'pension' || result.transferPurpose === 'irp') ? '연금 납입' : '계좌이동/투자') : '이체') : (isDeposit ? '부수입·기타수입' : '기타');
     if (!isDeposit && !isTransfer && !isCancel) {
       var learnedCat = findNotifLearned(text, merchant || '', 'category', categories, notifRules);
       if (learnedCat && learnedCat.result && categories.indexOf(learnedCat.result) >= 0) {
@@ -665,11 +987,18 @@
     var who = (ocr && ocr.who) ? ocr.who : (people[0] || '사용자 1');
     var brand = isTransfer ? '계좌이체' : ((structured && structured.noteBrand) || payName || cardName || method);
     var noteDraft = isTransfer
-      ? ((opts.source || '문자·알림') + ' · 계좌이체' + (transferRecipient ? ' → ' + transferRecipient : ''))
+      ? ((opts.source || '문자·알림') + ' · 계좌이체' + (transferRecipient ? ' → ' + transferRecipient : '') + (result.transferPurpose ? (' · 🎯 ' + result.transferPurposeLabel + (result.transferTarget ? ' (' + result.transferTarget + ')' : '') + (result.transferByAlias ? ' · 학습된 별칭' : '')) : ''))
       : ((opts.source || '문자·알림') + ' · ' + brand);
     if (discountInfo && discountInfo.discount > 0) {
       noteDraft += ' · 할인 ' + Number(discountInfo.discount).toLocaleString('ko-KR') + '원' + (discountInfo.base ? ' (총 ' + Number(discountInfo.base).toLocaleString('ko-KR') + '원)' : '');
     }
+    if (result.notifBalance != null && payName && result.notifKind !== 'pay_topup') {
+      noteDraft += ' · 잔액 ' + Number(result.notifBalance).toLocaleString('ko-KR') + '원';
+    }
+    if (result.cashback && (result.cashback.amount > 0 || result.cashback.pct > 0) && structured && structured.kind === 'pay') {
+      noteDraft += ' · 💰 캐시백 ' + (result.cashback.amount > 0 ? Number(result.cashback.amount).toLocaleString('ko-KR') + '원 ' : (result.cashback.pct + '% ')) + '적립 예정';
+    }
+    if (result.payTopup) noteDraft = (opts.source || '문자·알림') + ' · ' + (payName || '페이') + ' 충전' + (result.topupDiscount > 0 ? ' (보너스 ' + Number(result.topupDiscount).toLocaleString('ko-KR') + '원)' : '');
     if (!isTransfer && !isDeposit && !isCancel && instMonths >= 2) {
       noteDraft += ' · 🔁 ' + instMonths + '개월 할부' + (instFree ? ' (무이자)' : '');
     }
@@ -677,7 +1006,7 @@
 
     var amountOut = Math.max(0, Math.round(Number(amount) || 0));
     // 이체는 받는 사람 이름을 제목으로 삼는다 (예: "아내에게 50만원 보냄" → "아내에게 이체")
-    var transferTitle = transferRecipient ? (transferRecipient + '에게 이체') : (merchant || '계좌이체');
+    var transferTitle = transferRecipient ? (transferRecipient + '에게 이체') : (result.transferPurpose ? (((result.transferTarget || '') + ' ' + (result.transferPurposeLabel || '계좌이체')).trim()) : (merchant || '계좌이체'));
     result.amount = amountOut;
     result.amountScore = amountScore;
     result.merchant = merchant;
@@ -715,7 +1044,8 @@
     var ignoreHit = findIgnoreRuleForNotif(text, merchant || result.title || '');
     if (groupSelfBlocked) { result.blockedReason = 'group_account'; result.blockedLabel = '모임통장·세이프박스 자체 입출금'; }
     if (ignoreHit) { result.ignored = true; result.ignoreRule = ignoreHit.keyword; result.blockedReason = 'ignore_notif'; result.blockedLabel = '자동등록 안 함 규칙'; }
-    result.canAutoAdd = result.ok && !isCancel && !!result.title && !groupSelfBlocked && !ignoreHit;
+    if (result.payTopup) { result.title = result.title || ((payName || '페이') + ' 충전'); result.noteDraft = noteDraft; result.walletApplied = true; }
+    result.canAutoAdd = result.ok && !isCancel && (!!result.title || !!result.payTopup) && !groupSelfBlocked && !ignoreHit;
     result.dedupeKey = result.amount + '|' + normKey(result.merchant) + '|' + normKey(brand) + '|' + direction;
     return result;
   }
@@ -1102,6 +1432,130 @@
   /* ------------------------------------------------------------
    * 4. 가계부 기록
    * ------------------------------------------------------------ */
+  /* ------------------------------------------------------------
+   * 💳 충전 페이 지갑 연동 도우미 (2026-12-30)
+   *  · 이름 정규화(섬섬여수페이 ↔ 여수페이 등 WooriPayDict.canonical)
+   *  · 알림 잔액 최신 시각 우선 동기화 · ⚡자동/✋수동 배지 · 최근 변동 1줄
+   *  · 잔액 부족(마이너스 직전) 시 충전 시점 1탭 선택 팝업
+   * ------------------------------------------------------------ */
+  function ledgerPayWalletList() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('pay_wallet_') !== 0) continue;
+        try { var o = JSON.parse(localStorage.getItem(k)); if (o && o.name) { o._key = k; out.push(o); } } catch (e) {}
+      }
+    } catch (e2) {}
+    return out;
+  }
+  function canonicalPayName(nm) {
+    var pd = payDict();
+    var t = String(nm || '').trim();
+    if (pd && pd.canonical) { try { var c = pd.canonical(t); if (c) return c; } catch (e) {} }
+    return t;
+  }
+  function findPayWallet(payName) {
+    var canon = canonicalPayName(payName);
+    var nk = normKey(canon || payName);
+    var list = ledgerPayWalletList();
+    for (var i = 0; i < list.length; i++) {
+      var wc = canonicalPayName(list[i].name);
+      if (normKey(wc) === nk || normKey(list[i].name) === normKey(payName)) return list[i];
+    }
+    // 2차: 부분 일치(예: '여수페이' ↔ '섬섬여수페이')
+    for (var j = 0; j < list.length; j++) {
+      var a = normKey(canonicalPayName(list[j].name)), b = normKey(payName);
+      if (a && b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)) return list[j];
+    }
+    return null;
+  }
+  function savePayWallet(w, patch) {
+    if (!w || !w._key) return null;
+    var key = w._key; delete w._key;
+    for (var k in patch) w[k] = patch[k];
+    try { localStorage.setItem(key, JSON.stringify(w)); } catch (e) {}
+    w._key = key;
+    return w;
+  }
+  /** 알림 잔액이 이 지갑의 마지막 알림보다 최신일 때만 반영 (옛 알림 역전 덮어쓰기 금지) */
+  function syncWalletFromNotif(payName, opts) {
+    var w = findPayWallet(payName);
+    if (!w) return null;
+    var ts = Number(opts && opts.postedAt) || Date.now();
+    var prevTs = Number(w.lastNotifTs) || 0;
+    if (ts < prevTs - 1000) return w;         // 더 오래된 알림 — 무시
+    var patch = { auto: true, lastNotifTs: ts };
+    if (opts && opts.balance != null && opts.balance >= 0) patch.balance = Math.round(opts.balance);
+    if (opts && opts.lastChange) patch.lastChange = opts.lastChange;
+    if (opts && opts.delta) patch.balance = Math.max(0, Math.round((Number(patch.balance != null ? patch.balance : w.balance) || 0) + opts.delta));
+    if (patch.balance == null) delete patch.balance;
+    return savePayWallet(w, patch);
+  }
+  function applyTopupToWallet(parsed, opts) {
+    var w = findPayWallet(parsed.payName || parsed.title || '');
+    if (!w) return null;
+    var ts = Number(opts && opts.postedAt) || Date.now();
+    var need = Number(parsed.amount) || 0;
+    // 알림에 찍힌 '충전 후 잔액'이 있으면 그 값이 가장 정확 (아니면 기존 잔액 + 충전 금액)
+    var newBal = (parsed.notifBalance != null && parsed.notifBalance >= 0) ? parsed.notifBalance : ((Number(w.balance) || 0) + need);
+    var txt = (opts && opts.date ? String(opts.date).slice(5) : new Date().toISOString().slice(5, 10)) + ' 충전 +' + need.toLocaleString('ko-KR') + (parsed.topupDiscount > 0 ? ' (보너스 ' + Number(parsed.topupDiscount).toLocaleString('ko-KR') + ')' : '');
+    var updated = savePayWallet(w, { balance: Math.round(newBal), auto: true, lastNotifTs: ts, lastChange: txt });
+    try { if (window.WooriPayUI && WooriPayUI.renderPayWallets && document.visibilityState === 'visible') WooriPayUI.renderPayWallets(); } catch (e) {}
+    return updated;
+  }
+  function learnBankHolderAlias(holder, title) {
+    var h = normKey(String(holder || '').replace(/[*]/g, ''));
+    var t = String(title || '').trim();
+    if (h.length < 2 || !t) return;
+    try {
+      var m = JSON.parse(localStorage.getItem('notif_holder_alias_v1') || '{}') || {};
+      m[h] = t; localStorage.setItem('notif_holder_alias_v1', JSON.stringify(m));
+    } catch (e) {}
+  }
+  function bankHolderAlias(holder) {
+    var h = normKey(String(holder || '').replace(/[*]/g, ''));
+    if (h.length < 2) return '';
+    try { var m = JSON.parse(localStorage.getItem('notif_holder_alias_v1') || '{}') || {}; return String(m[h] || ''); } catch (e) { return ''; }
+  }
+  /** 🏦 계좌이체 알림 ↔ 이미 기록된 고정비 1탭 납부(또는 같은 금액 고정비 지출) 중복 합체 */
+  function tryMergeFixedPlanNotification(parsed, date, amount, rawNote) {
+    try {
+      var holder = parsed.bankHolder || parsed.merchant || '';
+      var alias = bankHolderAlias(holder);
+      var dNum = new Date(date + 'T12:00:00').getTime();
+      var cands = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('tx_') !== 0) continue;
+        var t = null; try { t = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+        if (!t || t.deleted || t.type !== '지출' || Math.round(Number(t.amount) || 0) !== Math.round(amount)) continue;
+        var td = new Date(String(t.date || '') + 'T12:00:00').getTime();
+        if (isNaN(td) || Math.abs(td - dNum) > 2 * 86400000) continue;
+        var isPaidFixed = /고정지출\s*1탭\s*납부/.test(String(t.note || '')) || (t.fixed && /고정비|납부/.test(String(t.note || '')));
+        if (!isPaidFixed) continue;
+        var titleHit = alias ? normKey(t.title) === normKey(alias) : true;
+        if (alias && !titleHit) continue;
+        // 같은 금액의 고정비 납부가 1건이면 합체. 여러 건이면 제목이 비슷한 것만.
+        cands.push(t);
+      }
+      if (!cands.length) return null;
+      var pick = cands[0];
+      if (cands.length > 1) {
+        var hk = normKey(holder);
+        var best = cands.filter(function (t) { return hk && normKey(t.title).indexOf(hk.slice(0, 2)) >= 0; });
+        if (!best.length) return null;    // 우연한 동일 금액 오병합 방지 — 애매하면 새로 기록
+        pick = best[0];
+      }
+      pick.note = (String(pick.note || '').replace(/\s*·\s*알림 합체\([^)]*\)\s*$/, '')) + ' · 알림 합체(' + (parsed.bankName || '계좌') + ' ' + holder + ')';
+      pick.bankNotifMerged = true;
+      pick.balanceAfter = parsed.bankBalance != null ? parsed.bankBalance : pick.balanceAfter;
+      try { localStorage.setItem(pick.id, JSON.stringify(pick)); } catch (e2) {}
+      if (holder) learnBankHolderAlias(holder, pick.title);
+      return pick;
+    } catch (e3) { return null; }
+  }
+
   function deductWallet(wallet, amount) {
     if (!wallet || !(amount > 0)) return false;
     var wallets = walletList();
@@ -1115,7 +1569,26 @@
     try {
       var raw = JSON.parse(localStorage.getItem(target.key));
       if (!raw) return false;
-      raw.balance = Math.max(0, (Number(raw.balance) || 0) - Math.round(Number(amount) || 0));
+      var cur = Number(raw.balance) || 0;
+      var amt = Math.round(Number(amount) || 0);
+      if (amt > cur) {
+        // 🚨 잔액 부족(마이너스 직전) — 0원으로 뭉개지 않고 충전 시점을 1탭으로 묻는다
+        raw.balance = Math.max(0, cur);
+        raw.shortDebt = { need: amt, before: cur, at: Date.now() };
+        localStorage.setItem(target.key, JSON.stringify(raw));
+        setTimeout(function () {
+          try {
+            if (window.WooriPayUI && WooriPayUI.openPayShortfallModal && document.visibilityState === 'visible') {
+              raw._key = target.key;
+              WooriPayUI.openPayShortfallModal(raw, amt, function () { reloadApp(); });
+            }
+          } catch (eP) {}
+        }, 400);
+        return false;
+      }
+      raw.balance = cur - amt;
+      raw.lastChange = new Date().toISOString().slice(5, 10) + ' 사용 -' + amt.toLocaleString('ko-KR');
+      raw.auto = true;
       localStorage.setItem(target.key, JSON.stringify(raw));
       return true;
     } catch (e) { return false; }
@@ -1130,11 +1603,24 @@
   }
 
   function addTxFromParsed(parsed, opts) {
+    if (parsed && (parsed.orderFail || parsed.blockedReason === 'order_fail')) return null;   // ⚠️ 잔액 부족·주문 실패는 절대 기록 금지
     opts = opts || {};
     var date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || parsed.date || '')) ? String(opts.date || parsed.date) : todayStr();
     var title = String(opts.title != null ? opts.title : (parsed.title || parsed.merchant || '')).trim();
     var amount = Math.round(Number(opts.amount != null ? opts.amount : parsed.amount) || 0);
     if (!title || !(amount > 0)) return null;
+    // 💳 페이 충전 알림 — 새 지출로 중복 등록하지 않고 지갑 잔액만 최신으로 올린다
+    if (parsed.payTopup) {
+      var upW = applyTopupToWallet(parsed, { postedAt: opts.postedAt, date: date });
+      markSeen(parsed); reloadApp();
+      if (upW) return { id: '', type: '기타', title: title, amount: amount, walletTopup: true, payName: parsed.payName, date: date };
+      return null;
+    }
+    // 🏦 계좌이체 알림 ↔ 고정비 1탭 납부 중복 합체(별칭 학습)
+    if (parsed.notifKind === 'bank' && parsed.bankHolder && !opts.noMerge) {
+      var mergedP = tryMergeFixedPlanNotification(parsed, date, amount, parsed.noteDraft || '');
+      if (mergedP) { markSeen(parsed); reloadApp(); return mergedP; }
+    }
     var type = opts.type || parsed.type || '지출';
     var category = opts.category || parsed.category || (type === '수입' ? '부수입·기타수입' : '기타');
     var method = opts.method || parsed.method || '기타';
@@ -1153,6 +1639,11 @@
     if (instMonths >= 2) { tx.installmentMonths = instMonths; tx.instFree = !!(opts.instFree != null ? opts.instFree : parsed.instFree); }
     if (type === '이체') {
       tx.category = '이체';
+      if (parsed && parsed.transferPurpose) {
+        tx.transferPurpose = parsed.transferPurpose; tx.transferTarget = parsed.transferTarget || '';
+        tx.category = (parsed.transferPurpose === 'pension' || parsed.transferPurpose === 'irp') ? '연금 납입' : '계좌이동/투자';
+        if (parsed.transferPurposeLabel && note.indexOf('🎯') < 0) tx.note = (note ? note + ' · ' : '') + '🎯 ' + parsed.transferPurposeLabel;
+      }
       if (!tx.method || tx.method === '기타') tx.method = '계좌이체';
       var tMeta = opts.transferMeta || (parsed && parsed.transferMeta) || null;
       if (tMeta && typeof tMeta === 'object') {
@@ -1165,6 +1656,15 @@
     }
     localStorage.setItem(id, JSON.stringify(tx));
     try { if (window.WooriTxUtil && typeof window.WooriTxUtil.markLastSaved === 'function') window.WooriTxUtil.markLastSaved(tx); } catch (eLast) {}
+    // 🔁 이체 목적 연동 (코인 원화 예수금 / 증권 예수금 / 연금 계좌) + 별칭 1회 학습
+    if (tx.type === '이체' && tx.transferPurpose) {
+      try {
+        var appliedDest = applyTransferDestination(tx);
+        if (appliedDest) { tx.transferApplied = { kind: appliedDest.kind, name: appliedDest.name, balance: appliedDest.balance }; localStorage.setItem(id, JSON.stringify(tx)); }
+        if (parsed && !opts.noLearn && !(parsed.transferByAlias)) { var lk = learnTransferAlias(String(parsed.raw || '') + ' ' + String(parsed.rawKey || ''), parsed.bankHolder || '', tx.transferPurpose, tx.transferTarget || ''); if (lk) tx.transferAliasKey = lk; }
+        reloadApp();
+      } catch (eTd) {}
+    }
     if (instMonths >= 2) {
       try {
         if (window.WooriTxUtil && typeof window.WooriTxUtil.buildInstallmentEntries === 'function') {
@@ -1173,7 +1673,24 @@
         }
       } catch (eSplit) {}
     }
-    if (type === '지출' && !opts.noWallet && parsed.wallet && !opts.skipWallet) {
+    // 💳 페이 지갑 연동 — 알림 잔액이 있으면 '최신 시각 기준'으로 그 값에 맞추고, 없으면 차감한다
+    if (parsed.payName && parsed.notifBalance != null && (type === '지출' || type === '수입')) {
+      var syncW = findPayWallet(parsed.payName);
+      if (syncW) {
+        if (type === '수입' && parsed.notifKind === 'pay_cashback') {
+          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, postedAt: opts.postedAt, delta: (opts.postedAt && parsed.notifBalance == null) ? amount : 0, lastChange: date.slice(5) + ' 캐시백 +' + amount.toLocaleString('ko-KR') });
+        } else {
+          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, postedAt: opts.postedAt, lastChange: date.slice(5) + ' ' + (title || '결제') + ' -' + amount.toLocaleString('ko-KR') });
+        }
+      } else if (type === '지출') {
+        try { deductWallet({ name: parsed.payName, owner: parsed.who || (peopleList()[0] || '') }, amount); } catch (eW0) {}
+      }
+    } else if (parsed.payName && parsed.notifKind === 'pay_cashback' && type === '수입') {
+      // 캐시백 입금 알림에 잔액이 없을 때: 해당 페이 잔액에 적립액을 더한다
+      var cw = findPayWallet(parsed.payName);
+      if (cw) savePayWallet(cw, { balance: (Number(cw.balance) || 0) + amount, auto: true, lastNotifTs: Number(opts.postedAt) || Date.now(), lastChange: date.slice(5) + ' 캐시백 +' + amount.toLocaleString('ko-KR') });
+      try { if (window.WooriPayUI && WooriPayUI.renderPayWallets) WooriPayUI.renderPayWallets(); } catch (eCw) {}
+    } else if (type === '지출' && !opts.noWallet && parsed.wallet && !opts.skipWallet) {
       deductWallet(parsed.wallet, amount);
     }
     // 💰 이자 입금 → 같은 기간 자동 추정 내역 교체(중복 방지) · 이체 → 파킹통장 잔액·일할 반영
@@ -1788,6 +2305,12 @@
     version: '1.3.0',
     DEDUPE_WINDOW_MS: DEDUPE_WINDOW_MS,
     parsePaymentMessage: parsePaymentMessage,
+    isOrderFailNotification: isOrderFailNotification,
+    handleOrderFailNotification: handleOrderFailNotification,
+    classifyTransferPurpose: classifyTransferPurpose,
+    applyTransferDestination: applyTransferDestination,
+    learnTransferAlias: learnTransferAlias,
+    extractAcctTail: extractAcctTail,
     parseStructuredNotification: parseStructuredNotification,
     addTxFromParsed: addTxFromParsed,
     isDuplicate: isDuplicate,
@@ -1809,6 +2332,7 @@
     refreshQueue: refreshQueue,
     refreshNotifications: refreshNotifications,
     processQueueItem: processQueueItem,
+    _pay: { ledgerPayWalletList: ledgerPayWalletList, findPayWallet: findPayWallet, syncWalletFromNotif: syncWalletFromNotif, applyTopupToWallet: applyTopupToWallet, tryMergeFixedPlanNotification: tryMergeFixedPlanNotification, bankHolderAlias: bankHolderAlias, learnBankHolderAlias: learnBankHolderAlias, isTopupText: isTopupText, isCashbackDepositText: isCashbackDepositText, extractNotifBalance: extractNotifBalance, detectCashbackInfo: detectCashbackInfo, parseBankNotification: parseBankNotification },
     refreshAccessStatus: refreshAccessStatus,
     shareConfirmOk: shareConfirmOk,
     shareConfirmCancel: shareConfirmCancel,

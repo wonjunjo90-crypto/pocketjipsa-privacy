@@ -229,6 +229,34 @@
     } catch (e2) {}
     return out;
   }
+  /** 💳 결제수단·페이·지역화폐·카드·은행명은 장소(반복 소비)가 아니다 — 반복 후보에서 원천 제외 */
+  function isPaymentLabel(title, tx) {
+    var t = String(title == null ? '' : title).trim();
+    if (!t) return true;
+    try {
+      var pd = window.WooriPayDict;
+      if (pd && pd.byName && pd.byName(t)) return true;
+      if (pd && pd.matchText && pd.matchText(t)) return true;
+    } catch (e) {}
+    try {
+      var ct = window.WooriCardTargets;
+      if (ct && ct.list) {
+        var cards = ct.list();
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i];
+          var nm = String(c.name || '').replace(/카드$/, '');
+          if (nm.length >= 2 && t.indexOf(nm) >= 0) return true;
+          if (c.keyword && t.indexOf(c.keyword) >= 0) return true;
+        }
+      }
+    } catch (e2) {}
+    if (/(페이|pay|카드|은행|뱅킹|계좌|통장|충전|이체|송금|결제|자동이체|체크|현금|상품권)/i.test(t)) return true;
+    if (tx) {
+      var m = String(tx.method || tx.pay || '');
+      if (m === '지역화폐' || m === '간편결제(페이)' || m === '계좌이체' || m === '이체') return true;
+    }
+    return false;
+  }
   /** 동일 상호·금액대 반복 패턴 → 매달 고정비 / 재주문 알림 제안 후보 */
   function detectRepeatPatterns(txs) {
     var list = Array.isArray(txs) ? txs.filter(function (t) { return t && (t.type || '지출') === '지출' && !t.deleted && t.date && !t.fixed; }) : readAllTxFromStorage();
@@ -237,6 +265,7 @@
       var key = repeatKeyOf(t.title || '');
       if (!key || key.length < 2) return;
       if (/이체|충전/.test(String(t.title || ''))) return;
+      if (isPaymentLabel(t.title || '', t)) return;          // 💳 페이·지역화폐·카드·은행명은 반복 소비 후보에서 제외
       (groups[key] = groups[key] || { key: key, title: String(t.title || '').trim(), items: [] }).items.push(t);
     });
     var out = [];
@@ -272,7 +301,8 @@
         avgAmount: avg, lastAmount: Number(last.amount) || 0, lastDate: last.date,
         dayOfMonth: Number(String(last.date || '').slice(8, 10)) || 1,
         category: last.category || '기타', who: last.who || '', method: last.method || last.pay || '',
-        lastId: last.id
+        lastId: last.id,
+        history: g.items.slice(-6).map(function (t) { return { date: t.date || '', title: t.title || g.title, amount: Number(t.amount) || 0 }; })
       });
     });
     out.sort(function (a, b) { return b.count - a.count || b.avgAmount - a.avgAmount; });
@@ -288,6 +318,7 @@
     clearLastSaved: clearLastSaved,
     repeatKeyOf: repeatKeyOf,
     detectRepeatPatterns: detectRepeatPatterns,
+    isPaymentLabel: isPaymentLabel,
     dismissRepeat: dismissRepeat,
     markRepeatRegistered: markRepeatRegistered,
     normTag: normTag,

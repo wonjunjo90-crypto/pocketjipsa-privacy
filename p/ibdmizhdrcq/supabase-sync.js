@@ -428,6 +428,7 @@
         ref: String(++wsRef)
       });
       wsHeart = setInterval(function () {
+        if (document.visibilityState === 'hidden') return;      // 🔋 백그라운드에서는 하트비트 정지
         wsSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++wsRef) });
       }, 25000);
     };

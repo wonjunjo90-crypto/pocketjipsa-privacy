@@ -171,10 +171,16 @@
     events: {
       name: '🎁 경조사·모임', view: 'hubEvents',
       steps: [
-        { targets: ['#evCardFamilyBday'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 환갑 · 칠순 디데이',
-          body: '생일과 출생연도를 적으면 환갑·칠순 날짜가 자동 계산돼요.' },
-        { targets: ['#evCardMfund #addMgoalBtn'], fallback: ['#evCardMfund'], title: '✈️ 환갑·칠순 여행 통장 · 🎯 목표 추가',
-          body: '<b>[+ 목표 추가]</b>에서 가족을 고르면 목표 금액만 바로 적을 수 있어요.' },
+        { targets: ['#hubEvents .hub-hero'], title: '🎁 경조사·모임',
+          body: '오고 간 마음(축의금·조의금·선물)과 모임 회비를 한곳에 모아요. <b>[+ 새 통장]</b>으로 경조사·모임 전용 통장을 만들 수 있어요.' },
+        { targets: ['#evCardFamilyBday'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 환갑 · 칠순 D-day',
+          body: '호칭·출생연도·생일을 적으면 다가오는 생신과 <b>환갑(60)·칠순(70)·팔순(80)</b>을 자동 계산하고 30일·3일·2일 전에 알려 드려요.' },
+        { targets: ['#evCardEfund', '#evCardBfund', '#evCardMfund'], fallback: ['#customEvFundList'], title: '🧧 명절 · 생신 · 환갑칠순 대비 통장',
+          body: '<b>명절·생신·환갑칠순</b> 통장은 매달 모은 돈과 목표를 게이지로 보여 줘요. ✏️로 목표·월 적립액을 고치고, 아래에서 적립·사용을 기록해요.' },
+        { targets: ['#evCardGiftBook'], title: '📒 오고 간 경조사 장부 · 지인별 내역',
+          body: '보냄↗·받음↙을 기록하면 가계부(경조사·선물·축의·조의금·모임·회비·기부·후원)와 자동 연동돼요. <b>지인별로 보낸/받은 금액</b>과 <b>가족 생신 ±2일 지출</b>도 함께 짚어 드려요.' },
+        { targets: ['#evCardCal'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 기념일 · 회비 일정',
+          body: '생신·기념일·모임 회비 날짜를 메모해 두면 잊지 않게 모아 보여 줘요.' },
       ]
     },
     car: {
@@ -200,6 +206,8 @@
       steps: [
         { targets: ['#hubAsset .hub-hero'], title: '💼 자산·주식',
           body: '우리집 순자산과 주식·배당·연금을 실시간 시세로 확인해요.' },
+        { targets: ['#purposeFundCard'], fallback: ['#addStockBtn'], title: '🎯 목적별 모으기 통장',
+          body: '✈️ 여행·🎨 취미·🛍️ 큰 지출·🛟 비상금처럼 목적별로 모아요. 통장마다 <b>[✅ 총 자산에 포함]</b> / <b>[⬜ 총 자산에서 제외(쓸 돈)]</b>을 1탭으로 고를 수 있어요.' },
         { targets: ['#addStockBtn'], title: '📈 종목 추가 · 🔒 지문/비밀번호 잠금',
           body: '<b>[＋ 종목 추가]</b>로 주식·코인을 넣으면 평가금액이 자동 계산돼요. 내 자산은 <b>🔒 버튼</b>으로 안전하게 잠글 수 있어요.' },
       ]
@@ -218,8 +226,8 @@
       steps: [
         { targets: ['#hubIns .hub-hero'], title: '🛡️ 보험',
           body: '월 보험료와 가족별 합계를 한눈에 봐요. 이름 버튼을 두 번 누르면 이름을 바꿔요.' },
-        { targets: ['#addInsBtn'], title: '➕ 보험 추가',
-          body: '<b>[＋ 추가]</b>로 보험료와 만기를 적어 두면 만기일을 챙겨 줘요.' },
+        { targets: ['#addInsBtn'], title: '➕ 보험 추가 · 사고/병원 보장 찾기',
+          body: '<b>[＋ 추가]</b>로 보험료·만기·세부 보장을 적어 두면 고정비와 연동되고, <b>“교통사고 났어”·“치과 갔다 왔어”</b>처럼 말하면 관련 보장을 찾아 알려 드려요 (참고용).' },
       ]
     },
     med: {

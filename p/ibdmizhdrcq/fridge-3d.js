@@ -40,7 +40,7 @@
         var id = slotId(g, i);
         if (!FZ.SLOTS[id]) {
           FZ.SLOTS[id] = {
-            icon: g === 'freezer' ? '❄️' : (g === 'door' ? '🚪' : (g === 'drawer' ? '📦' : '🥫')),
+            icon: (g === 'freezer' ? '🧊' : '❄️'),
             label: ({ main: '맞춤 선반 ', door: '문짝 칸 ', freezer: '냉동칸 ', drawer: '서랍 ' })[g] + i,
             hint: '직접 추가한 칸', kind: g === 'freezer' ? 'freezer' : 'fridge', custom3d: g
           };
@@ -74,12 +74,17 @@
     } catch (e) {}
     return { ok: true, group: g, count: l[g], removed: removed };
   }
-  /** ✏️ 이름 수정 대상: 그 그룹의 마지막 맞춤 칸(없으면 기본 대표 칸) */
+  /** ✏️ 이름 수정 대상: 그 그룹의 첫 맞춤 칸(없으면 기본 대표 칸) */
   function renameTarget(g) {
     g = GROUPS.indexOf(g) >= 0 ? g : 'main';
     var l = read();
-    if (l[g] > 0) return slotId(g, l[g]);
+    if (l[g] > 0) return slotId(g, 1);
     return ({ main: 'fridge_shelf_top', door: 'fridge_door_r', freezer: 'freezer', drawer: 'fridge_veg' })[g] || 'fridge_shelf_top';
+  }
+  function slotsOfGroup(g) {
+    var l = read(); var out = [];
+    for (var i = 1; i <= l[g]; i++) out.push(slotId(g, i));
+    return out;
   }
 
   function injectStyle() {
@@ -466,6 +471,8 @@
     addSlot: addSlot,
     delSlot: delSlot,
     renameTarget: renameTarget,
+    slotsOfGroup: slotsOfGroup,
+    GROUP_LABEL: GROUP_LABEL,
     decorate: decorate,
     applyCustom: applyCustom,
     applyAiLayout: applyAiLayout,

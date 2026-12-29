@@ -2953,6 +2953,8 @@ body { overscroll-behavior-x: none; }
 .fz-img-badge { position: absolute; transform: translate(-50%, -50%); width: 5.3%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(180deg, #44556b, #2c3a4d); color: #CBD5E1; font-family: var(--font-num, system-ui); font-size: clamp(8px, 2.6vw, 14px); font-weight: 800; line-height: 1; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 .fz-img-badge.on { background: linear-gradient(180deg, #60A5FA, #2563EB); color: #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, .5), inset 0 1px 0 rgba(255, 255, 255, .4); }
 .fz-img-badge.fz-tone-amber.on { background: linear-gradient(180deg, #FBBF24, #D97706); box-shadow: 0 2px 6px rgba(217, 119, 6, .5), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.fz-img-hit:focus,.fz-img-hit:focus-visible,.fz-img-capbtn:focus,.fz-img-capbtn:focus-visible{outline:none !important;box-shadow:none !important;}
+.fz-img-hit:not(.fz-img-sel){border-color:transparent !important;box-shadow:none !important;}
 .fz-img-eggtxt { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #FDE68A; font-size: clamp(6.5px, 1.95vw, 11px); font-weight: 800; line-height: 1; pointer-events: none; z-index: 3; white-space: nowrap; }
 .fz-img-capline { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; z-index: 4; pointer-events: none; color: #B7C7DA; font-size: clamp(6.5px, 1.95vw, 11px); font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .fz-img-capbtn { pointer-events: auto; appearance: none; border: 0; background: transparent; padding: 2px 1px; margin: 0; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: 1; white-space: nowrap; cursor: pointer; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
@@ -3121,11 +3123,12 @@ body { overscroll-behavior-x: none; }
         </button>
       </div>
       <button type="button" id="spotlightTourHelpBtn" class="hero-help-btn" title="스포트라이트 사용법 다시 보기" aria-label="사용법 다시 보기">❓ 사용법</button>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <a href="prompt:영수증 사진 올릴게요! 가계부랑 냉장고에 정리해 줘" class="add-btn" style="text-decoration:none;background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;"><span data-uic="tool_receipt" data-uic-size="16"></span> 영수증</a>
-        <button class="add-btn" id="openAddBtn">
+      <div style="display:flex;gap:4px;align-items:center;">
+        <button type="button" class="add-btn" id="ledgerVoiceBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="말로 기록 · 감자에게 말하기"><span data-uic="tool_voice" data-uic-size="15"></span> 말로</button>
+        <button type="button" class="add-btn" id="ledgerPhotoBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="사진·영수증·캡처로 자동 기록"><span data-uic="tool_receipt" data-uic-size="15"></span> 사진·영수증</button>
+        <button type="button" class="add-btn" id="openAddBtn" style="font-size:11.5px;padding:0 8px;">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
-          <span>지출 추가</span>
+          <span>직접 추가</span>
         </button>
       </div>
     </div>
@@ -3821,7 +3824,7 @@ body { overscroll-behavior-x: none; }
       <div class="hub-list" id="parentList"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="evCardGiftBook">
       <div class="section-head">
         <h3 class="section-title">📒 오고 간 경조사 장부</h3>
         <span class="section-meta" id="evGiftCount">0건</span>
@@ -3845,7 +3848,7 @@ body { overscroll-behavior-x: none; }
       <div class="hub-list" id="evGiftList"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="evCardCal">
       <div class="section-head">
         <h3 class="section-title">🎂 가족 생신 · 기념일 · 회비 일정</h3>
         <span class="section-meta">잊지 않게 메모</span>
@@ -4009,6 +4012,8 @@ body { overscroll-behavior-x: none; }
         <h3 class="section-title">📄 임대차계약 핵심 정보</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="section-meta" id="homeLeaseMeta"></span>
+          <button type="button" class="btn-soft accent" id="homeLeaseReadBtn" style="height:30px;padding:0 10px;font-size:11.5px;">📷 계약서 읽기</button>
+          <input type="file" id="homeLeaseReadInput" accept="image/*,.pdf,application/pdf" hidden>
           <button type="button" class="btn-soft" id="editHomeLeaseBtn" data-home-lease-edit="1" style="height:30px;padding:0 10px;font-size:11.5px;">✏️ 계약 정보</button>
         </div>
       </div>
@@ -4157,6 +4162,15 @@ body { overscroll-behavior-x: none; }
         </div>
       </div>
       <div id="taxOwnerBadge" style="font-size:11.5px;opacity:.85;margin-top:8px;">⚠️ 참고용 모의 계산입니다 — 국세청 공식 신고·대행이 아니에요. 주민등록번호·홈택스 인증서·공공기관 연동 없이 이 기기 안에서만 계산해요.<br>원천징수영수증·급여명세서는 0원으로 읽고, 가계부 수입에는 세후 실수령액만 기록해요.</div>
+    </div>
+
+    <div class="card" id="taxTypeCard">
+      <div class="section-head">
+        <h3 class="section-title">🧑‍💼 구성원별 세무 유형</h3>
+        <span class="section-meta">1탭 선택 · 안 쓰는 세무 메뉴는 숨겨 드려요</span>
+      </div>
+      <div id="taxTypeBox" style="display:grid;gap:8px;"></div>
+      <div id="taxTypeNotice" style="font-size:11.5px;color:var(--quiet);line-height:1.5;margin-top:6px;"></div>
     </div>
 
     <div class="card" id="taxDocCard">
@@ -4360,10 +4374,22 @@ body { overscroll-behavior-x: none; }
       <div style="font-size:11.5px;color:var(--quiet);line-height:1.45;margin-top:6px;">예상 이자(현재 잔액 기준)를 일·월·만기 기준으로 미리 계산해요(이자소득세 15.4% 세전/세후 선택). 파킹통장은 지급일이 지나면 앱을 열 때 수입(이자)으로 자동 기입하고, 정기예금·적금은 만기 임박 알림과 만기일 자동 기입을 해요. “세이프박스 이자 12,345원” 같은 알림·문구는 실제 입금 금액으로 우선 반영해요.</div>
     </div>
 
+    <!-- 🎯 목적별 모으기 통장 (✈️ 여행 · 🎨 취미 · 🛍️ 큰 지출 · 🛟 비상금) -->
+    <div class="card" id="purposeFundCard">
+      <div class="section-head">
+        <h3 class="section-title">🎯 목적별 모으기 통장</h3>
+        <button type="button" class="ghost-btn" id="addPurposeFundBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 통장 추가</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--quiet);margin-bottom:8px;line-height:1.45;">✈️ 여행 · 🎨 취미 · 🛍️ 큰 지출 · 🛟 비상금처럼 목적별로 모아요. 통장마다 <b>[✅ 총 자산에 포함]</b> / <b>[⬜ 총 자산에서 제외 (쓸 돈)]</b>을 고를 수 있어요.</div>
+      <div class="hub-list" id="purposeFundList"></div>
+    </div>
+
     <div class="card">
       <div class="section-head">
         <h3 class="section-title">📈 보유 주식 &amp; 배당 현황</h3>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="ghost-btn" id="divCalcBtn" style="font-size:11.5px;font-weight:800;padding:5px 9px;border-radius:9px;background:#EAF4EF;color:#14513A;border-color:#BFDBCF;">🧮 배당 계산</button>
+          <button type="button" class="ghost-btn" id="holdSyncBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;">📷 잔고 재동기화</button>
           <button type="button" class="ghost-btn" id="addStkGroupBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;">+ 계좌 추가</button>
           <button type="button" class="ghost-btn" id="addStockBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 종목 추가</button>
         </div>
@@ -4383,6 +4409,16 @@ body { overscroll-behavior-x: none; }
       <div id="assetDivSummary" style="font-size:12px;color:var(--quiet);margin-bottom:4px;">올해 누적 수령 배당금: 0원</div>
       <div id="assetDivSchedule" style="font-size:11.5px;color:var(--quiet);margin-bottom:8px;"></div>
       <div class="hub-list" id="assetDivList"></div>
+    </div>
+
+    <!-- ⏰ 적립식 자동매수 규칙 (매수일 도래 시 1탭 확인 · 예수금 부족 시 미체결 차단) -->
+    <div class="card" id="autoBuyCard">
+      <div class="section-head">
+        <h3 class="section-title">⏰ 적립식 자동매수 규칙</h3>
+        <button type="button" class="ghost-btn" id="addAutoBuyBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 규칙 추가</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--quiet);line-height:1.45;margin-bottom:8px;">매수일이 되면 자동으로 확정하지 않고 <b style="color:var(--text);">🔔 오늘 자동매수 예정</b> → <b>[✅ 체결 반영]</b> / <b>[⏸️ 미체결·건너뛰기]</b> 1탭 확인으로만 반영해요. 증권 예수금이 부족하면 <b style="color:#B45309;">⚠️ 예수금 부족 (미체결 예상)</b>으로 막아 드려요.</div>
+      <div class="hub-list" id="autoBuyList"></div>
     </div>
 
     <div class="card">
@@ -5103,9 +5139,11 @@ body { overscroll-behavior-x: none; }
         <button type="button" class="fz-zoom-close" id="fridgeZoneZoomClose" aria-label="닫기">✕</button>
       </div>
       <div class="fz-zoom-body" id="fridgeZoneZoomBody"></div>
-      <div class="fz-zoom-foot">
-        <button type="button" class="fz-zoom-add" id="fridgeZoneZoomAddBtn">+ 이 칸에 바로 추가</button>
-        <button type="button" class="fz-zoom-list" id="fridgeZoneZoomListBtn">전체 목록 보기</button>
+      <div class="fz-zoom-foot" style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="fz-zoom-add" id="fridgeZoneZoomAddBtn" style="flex:1 1 100%;">+ 이 칸에 바로 추가</button>
+        <button type="button" class="fz-zoom-list" id="fridgeZoneZoomVoiceBtn" style="flex:1 1 calc(50% - 3px);">🎙️ 말로 추가</button>
+        <button type="button" class="fz-zoom-list" id="fridgeZoneZoomPhotoBtn" style="flex:1 1 calc(50% - 3px);">📸 사진으로 추가</button>
+        <button type="button" class="fz-zoom-list" id="fridgeZoneZoomListBtn" style="flex:1 1 100%;">전체 목록 보기</button>
       </div>
     </div>
   </div>
@@ -8888,6 +8926,13 @@ body { overscroll-behavior-x: none; }
   $('nextMonth').onclick = () => changeLedgerMonth(1);
   buildCatChips();
   $('openAddBtn').onclick = () => openSheet(null);
+  if ($('ledgerVoiceBtn')) $('ledgerVoiceBtn').onclick = () => {
+    try {
+      if (window.WooriGamjaFab && typeof WooriGamjaFab.openVoiceFromNative === 'function') WooriGamjaFab.openVoiceFromNative();
+      else tabbyQuickRecord('voice');
+    } catch (e0) {}
+  };
+  if ($('ledgerPhotoBtn')) $('ledgerPhotoBtn').onclick = () => { try { pocketPhotoPromptInput().click(); } catch (e1) {} };
   $('closeSheetBtn').onclick = closeSheet;
   $('sheetBackdrop').onclick = (e) => {
     if (e.target === $('sheetBackdrop')) closeSheet();
@@ -8998,8 +9043,11 @@ body { overscroll-behavior-x: none; }
     sessionStorage.setItem('ledger_year', currentYear);
     sessionStorage.setItem('ledger_month', currentMonth);
     closeSheet();
+    let fanTouched = [];
+    try { fanTouched = fanOutAfterTxSave(obj, prevObj); } catch (eFan) {}
     render();
     try { renderPayWallets(); } catch (_) {}
+    if (fanTouched.length) { try { pocketBackShowToast('🔗 자동 연동 · ' + fanTouched.join(' · ')); } catch (_) {} }
     try {
       if (selectedType === '지출' && instMonths >= 2 && !inGroup) {
         const plan = util.installmentPlan(amount, instMonths, instRate);
@@ -9426,24 +9474,24 @@ body { overscroll-behavior-x: none; }
   const FRIDGE_KIMCHI_FORM_KEY = 'fridge_kimchi_form_v1';
   const FRIDGE_TYPES = ['4door', 'sidemount', 'twodoor', 'minidoor'];
   const FRIDGE_ZONE_SLOTS = {
-    fridge_door_l: { icon: '🚪', label: '왼쪽 문짝', hint: '소스·잼', kind: 'fridge' },
-    fridge_shelf_top: { icon: '🍱', label: '상단 선반', short: '선반', hint: '반찬·두부', kind: 'fridge' },
-    fridge_shelf_mid: { icon: '🥫', label: '중단 선반', hint: '반찬·소스', kind: 'fridge' },
+    fridge_door_l: { icon: '❄️', label: '왼쪽 문짝', hint: '소스·잼', kind: 'fridge' },
+    fridge_shelf_top: { icon: '❄️', label: '상단 선반', short: '선반', hint: '반찬·두부', kind: 'fridge' },
+    fridge_shelf_mid: { icon: '❄️', label: '중단 선반', hint: '반찬·소스', kind: 'fridge' },
     fridge_veg: { icon: '🥬', label: '하단/야채칸', short: '야채칸', hint: '대파·양파', kind: 'fridge' },
     fridge_egg: { icon: '🥚', label: '계란·멀티수납', short: '계란칸', hint: '계란·달걀·두부', kind: 'fridge' },
-    fridge_door_r: { icon: '🥛', label: '오른쪽 문짝', hint: '우유·음료', kind: 'fridge' },
-    fridge_door: { icon: '🚪', label: '문짝', hint: '음료·양념', kind: 'fridge' },
-    freezer: { icon: '❄️', label: '냉동실', short: '냉동칸', label4: '냉동 선반·서랍', hint: '만두·닭가슴살', kind: 'freezer' },
-    freezer_door: { icon: '🚪', label: '냉동 문짝', hint: '아이스팩·소분', kind: 'freezer' },
+    fridge_door_r: { icon: '❄️', label: '오른쪽 문짝', hint: '우유·음료', kind: 'fridge' },
+    fridge_door: { icon: '❄️', label: '문짝', hint: '음료·양념', kind: 'fridge' },
+    freezer: { icon: '🧊', label: '냉동실', short: '냉동칸', label4: '냉동 선반·서랍', hint: '만두·닭가슴살', kind: 'freezer' },
+    freezer_door: { icon: '🧊', label: '냉동 문짝', hint: '아이스팩·소분', kind: 'freezer' },
     custom_zone: { icon: '🌡️', label: '맞춤 선반·서랍', hint: '김치·살얼음', kind: 'fridge' },
-    custom_door: { icon: '🚪', label: '맞춤 문짝', hint: '김치통·용기', kind: 'fridge' },
+    custom_door: { icon: '🌡️', label: '맞춤 문짝', hint: '김치통·용기', kind: 'fridge' },
     kimchi: { icon: '🥬', label: '김치냉장고', hint: '김치·반찬', kind: 'fridge' },        // 예전 단일 김치냉장고 칸(기존 loc='kimchi' 호환)
     kimchi_top: { icon: '🥬', label: '김치 상칸', hint: '배추김치', kind: 'fridge' },
     kimchi_mid: { icon: '🥬', label: '김치 중칸', hint: '깍두기·총각김치', kind: 'fridge' },
     kimchi_bot: { icon: '🥬', label: '김치 하칸', hint: '동치미·물김치', kind: 'fridge' },
     kimchi_l: { icon: '🥬', label: '김치 왼칸', hint: '김치통', kind: 'fridge' },
     kimchi_r: { icon: '🥬', label: '김치 오른칸', hint: '반찬·무말랭이', kind: 'fridge' },
-    room_temp: { icon: '🚪', label: '상온·양념장', hint: '소금·설탕·간장', kind: 'pantry' }
+    room_temp: { icon: '🥫', label: '상온·양념장', hint: '소금·설탕·간장', kind: 'pantry' }
   };
   let fridgeSlotFilter = '';
   let fridgeZoomSlot = '';     // 🔍 확대 모달에 열린 칸 id (빈 값이면 닫힘)
@@ -10029,7 +10077,7 @@ body { overscroll-behavior-x: none; }
           ${imgHit('custom_zone', 'left:51.62%;top:53.33%;width:20.45%;height:30%;')}
           ${imgHit('room_temp', 'left:25%;top:88.5%;width:49.68%;height:9.5%;border-radius:12px;')}
           ${imgHit('fridge_egg', 'left:51.95%;top:41.33%;width:11.36%;height:4%;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(251,191,36,.38);')}
-          <span class="fz-img-eggtxt" style="left:51.95%;top:41.33%;width:11.36%;height:4%;" aria-hidden="true">🥚 ${cOf('fridge_egg')}</span>
+          ${cOf('fridge_egg') > 0 ? `<span class="fz-img-eggtxt" style="left:51.95%;top:41.33%;width:11.36%;height:4%;" aria-hidden="true">🥚 ${cOf('fridge_egg')}</span>` : ''}
           ${imgBadge('fridge_door_l', 'left:16.56%;top:35.83%;', '')}
           ${imgBadge('fridge_shelf_top', 'left:66.72%;top:18%;', '')}
           ${imgBadge('fridge_shelf_mid', 'left:66.72%;top:30.17%;', '')}
@@ -10250,7 +10298,13 @@ body { overscroll-behavior-x: none; }
     [/계란|달걀|메추리|구운란|반숙란/, '🥚'],
     [/두부|순두부|콩나물/, '🧊'],
     [/닭|치킨|돼지|삼겹|목살|소고기|쇠고기|한우|스테이크|베이컨|햄|소시지|비엔나|오리/, '🥩'],
-    [/참치액|멸치액|액젓|간장|고추장|된장|쌈장|설탕|소금|식초|기름|참기름|올리브|마요|케찹|소스|양념|조미료|시럽|꿀|드레싱/, '🥫'],
+    // 🧂·🫙·🍙·🍯 2026-12-30 품목별 정밀 아이콘 (구역 기본 아이콘 🥫을 덮어쓰지 않도록 품목 이름 최우선)
+    [/설탕|흑설탕|백설탕|황설탕|슈가|소금|천일염|꽃소금|후추|고춧가루|카레|다시다|미원|조미료|가루|전분|밀가루|부침가루|튀김가루|빵가루|후추가루|계피|파슬리/, '🧂'],
+    [/광천김|도시락김|김밥김|조미김|김\b|재래김|파래김|돌김|구운김|미역|다시마|파래|건미역|톳|매생이| seaweed/i, '🍙'],
+    [/고추장|된장|쌈장|청국장|춘장|해찬들|순창|꿀|아카시아꿀|잼|딸기잼|땅콩버터|피넛버터|마멀레이드|누텔라/, '🫙'],
+    [/참치액|멸치액|액젓|까나리|진간장|국간장|양조간장|간장|식초|현미식초|사과식초|맛술|미림|올리고당|물엿|참기름|들기름|식용유|카놀라유|올리브유|포도씨유|굴소스|케첩|마요네즈|마요|드레싱|스테이크소스|돈까스소스|소스|양념|시럽|청주|맛소금|조청/, '🫙'],
+    [/토마토\s*소스|토마토\s*페이스트|토마토\s*퓨레/, '🥫'],
+    [/참치(?:캔|\s*캔)|스팸|꽁치|동원참치|리챔|햄\s*캔|통조림|옥수수캔|골뱅이/, '🥫'],
     [/생선|연어|참치(?!액)|새우|오징어|조개|해산물|멸치(?!액)|어묵/, '🐟'],
     [/사과|배(?!추)|감귤|귤|오렌지|바나나|포도|딸기|수박|참외|복숭아|자두|키위|망고|파인애플/, '🍎'],
     [/토마토|방울토마토/, '🍅'],
@@ -11267,7 +11321,19 @@ body { overscroll-behavior-x: none; }
   };
   if ($('fridge3dRenameBtn')) $('fridge3dRenameBtn').onclick = () => {
     if (!window.WooriFridge3D) return;
-    openFridgeZoneRename(window.WooriFridge3D.renameTarget(fridge3dTargetGroup()));
+    // 🎯 원하는 칸을 골라 이름 바꾸기 — 그룹의 모든 칸(기본 + 맞춤 +칸)을 보여 주고 선택
+    const g = fridge3dTargetGroup();
+    let slots = []; try { slots = fridgeLayoutSlots(); } catch (e) { slots = []; }
+    const gfilter = ({ main: /^(fridge_shelf_top|fridge_shelf_mid|fridge_veg)$|^fz3_main_/, door: /^(fridge_door_l|fridge_door_r|fridge_door|freezer_door)$|^fz3_door_/, freezer: /^(freezer|freezer_door)$|^fz3_freezer_/, drawer: /^(fridge_veg|fridge_egg)$|^fz3_drawer_/ }[g] || /./);
+    const cands = slots.filter(x => gfilter.test(x));
+    const list = (cands.length ? cands : slots).slice(0, 24);
+    $('hubEditTitle').textContent = '✏️ 이름 바꿀 칸 고르기 (' + (window.WooriFridge3D.GROUP_LABEL ? WooriFridge3D.GROUP_LABEL[g] : g) + ')';
+    $('hubEditFields').innerHTML = '<div style="font-size:12px;color:var(--quiet);line-height:1.5;margin-bottom:8px;">이름을 바꿀 칸을 누르면 이름 입력창이 열려요.</div><div style="display:grid;gap:6px;max-height:52vh;overflow:auto;">' +
+      list.map(x => '<button type="button" class="btn-soft" data-fz3-ren-slot="' + esc(x) + '" style="text-align:left;height:40px;padding:0 10px;font-size:12.5px;">' + esc(fridgeLocOptionLabel(x)) + '</button>').join('') + '</div>';
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = 'none';
+    $('hubEditBackdrop').classList.add('open');
+    $('hubEditFields').querySelectorAll('[data-fz3-ren-slot]').forEach(b => { b.onclick = () => { const sl = b.dataset.fz3RenSlot; $('hubEditBackdrop').classList.remove('open'); openFridgeZoneRename(sl); }; });
   };
   // ↺ 기본 도면 — AI 맞춤 도면(RAW_KEY)과 추가한 맞춤 칸을 0으로 초기화 (식재료는 보존)
   if ($('fridge3dResetBtn')) $('fridge3dResetBtn').onclick = () => {
@@ -11402,6 +11468,14 @@ body { overscroll-behavior-x: none; }
   if ($('fridgeZoneZoomClose')) $('fridgeZoneZoomClose').onclick = closeFridgeZoneZoom;
   if ($('fridgeZoneZoomModal')) $('fridgeZoneZoomModal').onclick = (e) => { if (e.target === $('fridgeZoneZoomModal')) closeFridgeZoneZoom(); };
   if ($('fridgeZoneZoomAddBtn')) $('fridgeZoneZoomAddBtn').onclick = () => { const s = fridgeZoomSlot; closeFridgeZoneZoom(); openFridgeAddModalWithSlot(s); };
+  if ($('fridgeZoneZoomVoiceBtn')) $('fridgeZoneZoomVoiceBtn').onclick = () => {
+    const s = fridgeZoomSlot; window.__pjsFridgeTargetSlot = s; closeFridgeZoneZoom();
+    try { if (window.WooriGamjaFab && typeof WooriGamjaFab.openVoiceFromNative === 'function') WooriGamjaFab.openVoiceFromNative(); else tabbyQuickRecord('voice'); } catch (e) {}
+  };
+  if ($('fridgeZoneZoomPhotoBtn')) $('fridgeZoneZoomPhotoBtn').onclick = () => {
+    const s = fridgeZoomSlot; window.__pjsFridgeTargetSlot = s; closeFridgeZoneZoom();
+    try { pocketPhotoPromptInput().click(); } catch (e) {}
+  };
   if ($('fridgeZoneZoomListBtn')) $('fridgeZoneZoomListBtn').onclick = () => {
     closeFridgeZoneZoom();
     fridgeSlotFilter = '';
@@ -12321,8 +12395,51 @@ body { overscroll-behavior-x: none; }
     });
   }
 
+  // 🛡️ 보험 고정비 배타 1:1 매칭 도우미 (2026-12-30) — 한 거래가 여러 보험에 중복 합산되지 않게
+  function _isInsPlanTitle(t) { return /보험|실손|손해|생명|화재|라이프|무\)|종합건|펫보험|운전자|실비|전세보증|주택/.test(String(t || '')); }
+  function _allFplansForMatch() {
+    const out = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('fplan_')) continue; try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.title) out.push(o); } catch (e) {} } } catch (e2) {}
+    return out;
+  }
+  function _insMatchScore(plan, tx) {
+    const pt = String(plan.title || ''), txt = `${tx.title || ''} ${tx.note || ''}`;
+    let score = 0;
+    const words = pt.replace(/[()\/·,]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !/^(보험|보험료|월납|연납|무|종합|종합건강|갱신|자동이체|납부)$/.test(w));
+    words.forEach(w => { if (txt.indexOf(w) >= 0) score += 5; });
+    const pa = Number(plan.amount) || 0, ta = Number(tx.amount) || 0;
+    if (pa > 0 && ta > 0) { const d = Math.abs(pa - ta); if (d <= Math.max(100, pa * 0.02)) score += 4; else if (d <= pa * 0.1) score += 1; }
+    const owner = String(plan.insOwner || plan.title || '');
+    if (tx.who && owner.indexOf(String(tx.who)) >= 0) score += 2;
+    if (tx.category === '보험') score += 3;
+    return score;
+  }
   function matchFixedPlanTx(p, monthTxs) {
     const t = String(p.title || '');
+    // 🛡️ 보험류: 보험사·상품 핵심어 + 월 금액 근사치 + 거래 ID 배타 1:1 매칭 (1건이 여러 보험에 합산되지 않는다)
+    if (_isInsPlanTitle(t)) {
+      const cands = monthTxs.filter(tx => {
+        const txt = `${tx.title || ''} ${tx.note || ''}`;
+        const isIns = tx.category === '보험' || tx.category === '의료·건강' || tx.fixed || /보험/.test(String(tx.category || ''));
+        const hasInsKw = /보험|실손|손해|생명|화재|라이프|무\)|종합건|펫|운전자|실비|전세보증|주택/.test(txt) || tx.category === '보험';
+        return isIns && hasInsKw;
+      });
+      if (!cands.length) return [];
+      const plans = _allFplansForMatch().filter(x => _isInsPlanTitle(x.title)).map(x => Object.assign({}, x));
+      // 지금 판정 중인 p(금액·이름이 더 최신)를 목록에서 교체·추가
+      const idx = plans.findIndex(x => x.title === t || (x.id && p.id && x.id === p.id));
+      if (idx >= 0) plans[idx] = Object.assign({}, plans[idx], p); else plans.push(Object.assign({}, p));
+      const mine = plans[idx >= 0 ? idx : plans.length - 1];
+      const mineKey = mine.id || mine.title;
+      return cands.filter(tx => {
+        const scores = plans.map(pl => ({ key: pl.id || pl.title, score: _insMatchScore(pl, tx) }));
+        const bestScore = Math.max.apply(null, scores.map(x => x.score));
+        if (bestScore <= 0) return false;
+        const winners = scores.filter(x => x.score === bestScore);
+        if (winners.length !== 1) return false;                 // 동점이면 임의 배정 금지 (중복 합산 방지)
+        return winners[0].key === mineKey && scores.find(x => x.key === mineKey).score > 0;
+      });
+    }
     return monthTxs.filter(tx => {
       const txt = `${tx.title || ''} ${tx.note || ''}`;
       if (t.includes('명절')) return /명절/.test(txt);
@@ -12331,13 +12448,6 @@ body { overscroll-behavior-x: none; }
       if (t.includes('자동차보험')) return /자동차보험/.test(txt);
       if (t.includes('월세')) return tx.fixed && /월세/.test(txt);
       if (t.includes('관리비')) return /관리비/.test(txt);
-      if (/보험|실손|손해|생명|화재|라이프/.test(t)) {
-        const isIns = tx.category === '보험' || tx.category === '의료·건강' || tx.fixed;
-        const hasInsKw = /보험|실손|손해|생명|화재|라이프/.test(txt);
-        const namesOwner = PEOPLE.some(n => t.includes(n));
-        const ownerMatch = PEOPLE.some(n => t.includes(n) && tx.who === n);
-        return isIns && hasInsKw && (ownerMatch || !namesOwner);
-      }
       if (t.includes('가스')) return /가스/.test(txt);
       if (/반려|병원비/.test(t)) return tx.fixed && /병원비|반려|동물/.test(txt);
       if (/구독|멤버십|알림/.test(t)) return /구독|멤버십|알림|카드/.test(txt);
@@ -12365,7 +12475,14 @@ body { overscroll-behavior-x: none; }
     const date = nowIso.startsWith(ym) ? nowIso : `${ym}-${String(dayNum).padStart(2, '0')}`;
     const util = window.WooriTxUtil;
     const id = util && util.baseTxId ? util.baseTxId(date) : `tx_${date.replace(/-/g, '')}_${Date.now().toString(36)}`;
-    const obj = { id, type: '지출', fixed: true, date, category: inferFixedCategory(p.title), method: '신용카드', title: p.title, amount: Math.max(0, Number(p.amount) || 0), who: P_A, note: '✅ 고정지출 1탭 납부 체크' };
+    // 💳 월세·관리비·가스·대출·보험은 계좌이체 기본, 나머지는 지난번 납부 수단 기억 → 없으면 신용카드
+    const payMethod = (() => {
+      try { const m = JSON.parse(localStorage.getItem('fixed_pay_method_v1') || '{}'); const pm = m[p.id || p.title]; if (pm) return pm; } catch (e0) {}
+      if (/월세|집세|관리비|가스|전기|수도|대출|이자|보험|통신|관리/.test(String(p.title || ''))) return '계좌이체';
+      return '신용카드';
+    })();
+    const obj = { id, type: '지출', fixed: true, date, category: inferFixedCategory(p.title), method: payMethod, title: p.title, amount: Math.max(0, Number(p.amount) || 0), who: P_A, note: '✅ 고정지출 1탭 납부 체크' };
+    try { const pmap = JSON.parse(localStorage.getItem('fixed_pay_method_v1') || '{}'); pmap[p.id || p.title] = payMethod; localStorage.setItem('fixed_pay_method_v1', JSON.stringify(pmap)); } catch (eM) {}
     try { localStorage.setItem(id, JSON.stringify(obj)); } catch (e) { return; }
     try { if (window.WooriTxUtil && WooriTxUtil.markLastSaved) WooriTxUtil.markLastSaved(obj); } catch (e1) {}
     const msg = '✅ “' + p.title + '” 이번 달 납부 완료 — 가계부에 ' + fmt(obj.amount) + '원 기록했어요';
@@ -13096,29 +13213,34 @@ body { overscroll-behavior-x: none; }
 
     if ($('addCustomEvFundBtn')) {
       $('addCustomEvFundBtn').onclick = () => {
-        openHubEditModal('➕ 새 자유 대비 통장 만들기', [
-          { key: 'template', label: '통장 틀(방식) 선택', type: 'select', value: 'monthly', options: [
-            { value: 'monthly', label: '📅 월별 적립형 (명절·생신 스타일 · 1~12월 체크)' },
-            { value: 'milestone', label: '🎯 목표일·다중 목표 합산형 (환갑·칠순 스타일)' }
+        openHubEditModal('🎁 새 경조사·모임 통장 만들기', [
+          { key: 'template', label: '통장 방식', type: 'chips', value: 'monthly', options: [
+            { value: 'monthly', label: '📅 월별 적립형' }, { value: 'milestone', label: '🎯 목표일·여러 목표 합산형' }
           ]},
-          { key: 'title', label: '통장 이름 (예: 여름휴가, 가족여행, 비상금)', value: '' },
-          { key: 'shape', label: '모양 선택 (목적에 맞게)', type: 'select', value: 'plane', options: shapeOptions },
-          { key: 'goal', label: '목표 금액 (원 · 합산형이면 아래에서 세부 목표 추가 가능)', type: 'number', value: '2000000' },
-          { key: 'monthly', label: '월 적립 금액 (월별 적립형 기준)', type: 'number', value: '200000' },
-          { key: 'desc', label: '메모 (선택)', value: '' }
+          { key: 'templateSel', label: '통장 방식 설명', type: 'select', value: 'monthly', options: [
+            { value: 'monthly', label: '📅 월별 적립형 — 1~12월 체크 (명절·생신 통장 스타일)' },
+            { value: 'milestone', label: '🎯 목표일·다중 목표 합산형 — 날짜별 목표 합산 (환갑·칠순 통장 스타일)' }
+          ]},
+          { key: 'title', label: '통장 이름', value: '', placeholder: '예: 김철수 결혼 준비, 동창회 회비, 가족 경조사' },
+          { key: 'shape', label: '대표 모양 (1탭)', type: 'chips', value: 'gift', options: [
+            { value: 'gift', label: '🎁 경조사' }, { value: 'pig', label: '👥 모임·회비' }, { value: 'plane', label: '✈️ 여행' }, { value: 'home', label: '🏠 집' }, { value: 'car', label: '🚗 차' }
+          ] },
+          { key: 'goal', label: '목표 금액 (원)', type: 'number', value: '1,000,000', placeholder: '금액을 쓰면 1,000,000처럼 쉼표로 보여요' },
+          { key: 'monthly', label: '매달 모을 금액 (원 · 월별 적립형)', type: 'number', value: '100,000' },
+          { key: 'desc', label: '메모 (선택)', value: '', placeholder: '예: 결혼식 축의금 · 매달 10만 원씩' }
         ], (v) => {
           const title = (v.title || '').trim();
           if (!title) return focusHubEditField('title', '통장 이름을 입력해 주세요');
-          const tpl = v.template || 'monthly';
+          const tpl = (v.template || v.templateSel || 'monthly') === 'milestone' ? 'milestone' : 'monthly';
           const id = 'cevfund_' + Date.now().toString(36);
-          const initGoal = Math.max(0, Number(v.goal || 0));
+          const initGoal = Math.max(0, Math.round(parseCommaNum(v.goal || 0)));
           const goals = (tpl === 'milestone' && initGoal > 0)
             ? [{ id: 'cg_' + Date.now().toString(36), title: `${title} 1차 목표`, targetDate: `${(currentYear || 2026) + 1}-12-31`, targetAmount: initGoal }]
             : [];
           localStorage.setItem(id, JSON.stringify({
             id, template: tpl, title, shape: v.shape || 'pig',
             goal: initGoal,
-            monthly: Math.max(0, Number(v.monthly || 0)),
+            monthly: Math.max(0, Math.round(parseCommaNum(v.monthly || 0))),
             desc: (v.desc || '').trim(),
             goals,
             logs: []
@@ -13669,7 +13791,8 @@ body { overscroll-behavior-x: none; }
 
     // 경조사 누적 잔액은 새 사용자 기준 0원에서 출발한다(개인 시드 금액 없음).
     const baseAccum = 0;
-    const allEvTxs = loadAllTx().filter(t => t.date >= '2026-12-01' && txType(t) === '지출' && t.category === '경조사·선물' && !/명절|설날|추석|환갑|칠순|팔순|부모님/.test(t.title || ''));
+    const EV_CATS = ['경조사·선물', '축의·조의금', '모임·회비', '기부·후원'];
+    const allEvTxs = loadAllTx().filter(t => txType(t) === '지출' && EV_CATS.indexOf(t.category) >= 0 && !/명절|설날|추석|환갑|칠순|팔순|부모님/.test(t.title || ''));
     const txSpent = allEvTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
     const unlinkedSent = gifts.filter(g => g.dir === 'sent' && !g.linkedTxId).reduce((s, g) => s + Number(g.amount || 0), 0);
     const totalUsed = txSpent + unlinkedSent;
@@ -13681,8 +13804,49 @@ body { overscroll-behavior-x: none; }
     if ($('evPoolSub')) {
       $('evPoolSub').textContent = `누적 ${baseAccum.toLocaleString('ko-KR')}원 · 사용 차감 ${totalUsed.toLocaleString('ko-KR')}원 (보냄 ↗ 기록 시 가계부 연동 & 자동 차감)`;
     }
+    // 👤 지인별 주고받은 내역 요약 (이름 기준) + 🎂 가족 생신 ±2일 지출 자동 연결 안내
+    try {
+      const host = $('evPoolBox');
+      if (host) {
+        let ps = document.getElementById('evPersonSummary');
+        if (!ps) { ps = document.createElement('div'); ps.id = 'evPersonSummary'; host.appendChild(ps); }
+        const byPerson = {};
+        gifts.forEach(g => {
+          const nm = String(g.name || '').split(/[\s(·]/)[0] || String(g.name || '');
+          if (!nm) return;
+          const o = byPerson[nm] = byPerson[nm] || { sent: 0, recv: 0, cnt: 0, last: '' };
+          if (g.dir === 'sent') o.sent += Number(g.amount) || 0; else o.recv += Number(g.amount) || 0;
+          o.cnt++; if (String(g.date || '') > o.last) o.last = String(g.date || '');
+        });
+        const names = Object.keys(byPerson).sort((a, b) => (byPerson[b].sent + byPerson[b].recv) - (byPerson[a].sent + byPerson[a].recv)).slice(0, 6);
+        let html = names.length ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;line-height:1.65;"><b>👤 지인별 내역</b><br>' + names.map(n => '· <b>' + esc(n) + '</b> 보냄 ' + fmt(byPerson[n].sent) + '원 · 받음 ' + fmt(byPerson[n].recv) + '원 (' + byPerson[n].cnt + '건 · 최근 ' + esc(byPerson[n].last) + ')').join('<br>') + '</div>' : '';
+        // 가족 생신 ±2일 안의 지출 → 자동 연결 안내
+        try {
+          const bdays = [];
+          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('parent_') === 0) { try { const o = JSON.parse(localStorage.getItem(k)); if (o && (o.bday || o.mmdd)) bdays.push(o); } catch (e0) {} } }
+          const links = [];
+          allEvTxs.forEach(t => {
+            const md = String(t.date || '').slice(5);
+            bdays.forEach(b => {
+              const bmd = String(b.bday || '').padStart(5, '0');
+              const diff = Math.abs((new Date('2026-' + md) - new Date('2026-' + bmd)) / 86400000);
+              if (diff <= 2 && diff >= 0) links.push('🎂 ' + esc(b.role || b.name || '가족') + ' 생신(' + bmd + ') 전후 지출: ' + esc(t.title || '') + ' ' + fmt(t.amount) + '원 (' + esc(String(t.date || '').slice(5)) + ')');
+            });
+          });
+          if (links.length) html += '<div style="margin-top:6px;font-size:11.5px;line-height:1.55;color:#7A4B12;">' + links.slice(0, 4).join('<br>') + '<br><span style="color:var(--quiet);">가족 생신 ±2일 지출이에요 — 경조사·모임 장부에 함께 남겨 두면 다음 해 선물·금액을 추천해 드려요.</span></div>';
+        } catch (eBl) {}
+        ps.innerHTML = html;
+      }
+    } catch (ePs) {}
   }
 
+  function evCategoryOf(name, dir) {
+    const t = String(name || '');
+    if (/기부|후원|성금|모금/.test(t)) return '기부·후원';
+    if (/모임|회비|동창|동호회|동문|계모임|친목|산악회/.test(t)) return '모임·회비';
+    if (/축의|조의|부의|결혼|장례|조문|상가|돌잔치|백일|환갑|칠순|팔순/.test(t)) return '축의·조의금';
+    return '경조사·선물';
+  }
   $('addEvGiftBtn').onclick = () => {
     const name = $('evGiftName').value.trim();
     const amount = Math.max(0, parseCommaNum($('evGiftAmt').value));
@@ -13692,13 +13856,14 @@ body { overscroll-behavior-x: none; }
     const dt = new Date().toISOString().slice(0, 10);
     const id = 'evgift_' + Date.now().toString(36);
     const linkedTxId = 'tx_ev_' + Date.now().toString(36);
+    const cat = evCategoryOf(name, dir);
     localStorage.setItem(linkedTxId, JSON.stringify({
-      id: linkedTxId, type: dir === 'recv' ? '수입' : '지출', date: dt, category: '경조사·선물',
-      pay: '계좌이체', title: `${dir === 'recv' ? '[받은경조사]' : '[보낸경조사]'} ${name}`,
+      id: linkedTxId, type: dir === 'recv' ? '수입' : '지출', date: dt, category: cat,
+      method: '계좌이체', pay: '계좌이체', title: `${dir === 'recv' ? '[받은경조사]' : '[보낸경조사]'} ${name}`,
       amount, who: '공동', fixed: false, note: '경조사 장부 자동 연동'
     }));
     localStorage.setItem(id, JSON.stringify({
-      id, dir, name, amount, date: dt, ts: Date.now(), linkedTxId
+      id, dir, name, amount, date: dt, ts: Date.now(), linkedTxId, category: cat, method: '계좌이체'
     }));
     $('evGiftName').value = '';
     $('evGiftAmt').value = '';
@@ -14718,6 +14883,7 @@ body { overscroll-behavior-x: none; }
 
   // ---- UNIVERSAL HUB RECORD CLICK-TO-EDIT (WITH TWO-WAY SYNC) ----
   let _hubEditOnSave = null;
+  let _hubEditOnChip = null;
   let _hubEditOnDelete = null;
   function normalizeDateText(raw) {
     const d = String(raw || '').replace(/[^0-9]/g, '');
@@ -14836,11 +15002,13 @@ body { overscroll-behavior-x: none; }
       if (f.type === 'chips') {
         const opts = f.options || [];
         const curVal = String(f.value ?? '');
+        const tgt = esc(f.target || f.key);
+        const setsAttr = f.sets ? ` data-hef-sets="${esc(JSON.stringify(f.sets))}"` : '';
         return `<div>
           <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div>
           <input type="hidden" data-hef="${esc(f.key)}" value="${esc(curVal)}">
-          <div class="fz-loc-chips" data-hef-chips="${esc(f.key)}">
-            ${opts.map(o => `<button type="button" class="pill-chip fz-loc-chip${String(o.value) === curVal ? ' active' : ''}" data-hef-chip="${esc(o.value)}" data-hef-target="${esc(f.key)}" aria-pressed="${String(o.value) === curVal}">${esc(o.label)}</button>`).join('')}
+          <div class="fz-loc-chips" data-hef-chips="${esc(f.key)}"${setsAttr}>
+            ${opts.map(o => `<button type="button" class="pill-chip fz-loc-chip${String(o.value) === curVal ? ' active' : ''}" data-hef-chip="${esc(o.value)}" data-hef-target="${tgt}" data-hef-chip-key="${esc(f.key)}"${setsAttr} aria-pressed="${String(o.value) === curVal}">${esc(o.label)}</button>`).join('')}
           </div>
         </div>`;
       }
@@ -14858,9 +15026,9 @@ body { overscroll-behavior-x: none; }
         const _rawv = String(f.value ?? '');
         const _num = Math.round(parseCommaNum(_rawv));
         const _disp = _rawv === '' ? '' : (_num > 0 ? commaFormatDigits(String(_num)) : '0');
-        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="width:100%;height:42px;"></div>`;
+        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
       }
-      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="width:100%;height:42px;"></div>`;
+      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
     }).join('');
     $('hubEditFields').querySelectorAll('[data-hef-timepick]').forEach(tp => {
       tp.onchange = () => {
@@ -14881,16 +15049,36 @@ body { overscroll-behavior-x: none; }
         else inp.value = `${cur} ${tok}`;
       };
     });
+    $('hubEditFields').querySelectorAll('[data-hef-clear]').forEach(cb => {
+      cb.onclick = () => {
+        const inp = $('hubEditFields').querySelector(`[data-hef="${cb.dataset.hefClear}"]`);
+        if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); try { inp.focus(); } catch (e) {} }
+      };
+    });
     $('hubEditFields').querySelectorAll('[data-hef-chip]').forEach(ch => {
       ch.onclick = () => {
         const k = ch.dataset.hefTarget;
         const inp = $('hubEditFields').querySelector(`[data-hef="${k}"]`);
-        if (inp) inp.value = ch.dataset.hefChip;
+        if (inp) { inp.value = ch.dataset.hefChip; try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+        const chipKey = ch.dataset.hefChipKey || k;
+        const ownHidden = $('hubEditFields').querySelector(`[data-hef="${chipKey}"]`);
+        if (ownHidden && chipKey !== k) ownHidden.value = ch.dataset.hefChip;
+        if (ch.dataset.hefSets) {
+          try {
+            const sm = JSON.parse(ch.dataset.hefSets);
+            const parts = String(ch.dataset.hefChip || '').split(':');
+            Object.keys(sm).forEach((sk, si) => {
+              const el = $('hubEditFields').querySelector(`[data-hef="${sk}"]`);
+              if (el) el.value = parts[si] != null ? parts[si] : '';
+            });
+          } catch (eS) {}
+        }
         $('hubEditFields').querySelectorAll(`[data-hef-chip][data-hef-target="${k}"]`).forEach(c => {
           const on = c === ch;
           c.classList.toggle('active', on);
           c.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        if (typeof _hubEditOnChip === 'function') { try { _hubEditOnChip(ch); } catch (e2) {} }
       };
     });
     $('hubEditFields').querySelectorAll('[data-hef-photo-file]').forEach(inp => {
@@ -15030,7 +15218,7 @@ body { overscroll-behavior-x: none; }
         if (ledgerTag && nextAmt > 0) {
           if (!linkedTxId) linkedTxId = 'tx_' + ledgerTag + '_' + Date.now().toString(36);
           localStorage.setItem(linkedTxId, JSON.stringify({
-            id: linkedTxId, type: '지출', date: nextDate, category: '경조사·선물', pay: '계좌이체',
+            id: linkedTxId, type: '지출', date: nextDate, category: '경조사·선물', method: '계좌이체', pay: '계좌이체',
             title: nextType === 'in' ? `[${ledgerTag}적립] ${nextTitle}` : `[${ledgerTag}사용] ${nextTitle}`,
             amount: nextAmt, who: '공동', fixed: nextType === 'in', note: ledgerNote
           }));
@@ -15073,13 +15261,22 @@ body { overscroll-behavior-x: none; }
       { key: 'amount', label: '금액 (원)', type: 'number', value: obj.amount || 0 },
       { key: 'date', label: '날짜', type: 'date', value: obj.date || '' }
     ], (v) => {
-      localStorage.setItem(id, JSON.stringify({
+      const nxt = {
         ...obj,
         name: (v.name || '').trim() || obj.name,
         dir: v.dir || obj.dir,
         amount: Math.max(0, Number(v.amount || 0)),
         date: v.date || obj.date
-      }));
+      };
+      nxt.category = evCategoryOf(nxt.name, nxt.dir);
+      localStorage.setItem(id, JSON.stringify(nxt));
+      if (nxt.linkedTxId) {
+        try {
+          const ltx = JSON.parse(localStorage.getItem(nxt.linkedTxId) || 'null');
+          if (ltx) { ltx.amount = nxt.amount; ltx.date = nxt.date; ltx.category = nxt.category; ltx.method = '계좌이체'; ltx.type = nxt.dir === 'recv' ? '수입' : '지출'; ltx.title = (nxt.dir === 'recv' ? '[받은경조사] ' : '[보낸경조사] ') + nxt.name; localStorage.setItem(nxt.linkedTxId, JSON.stringify(ltx)); }
+        } catch (eLt) {}
+      }
+      try { render(); } catch (eR) {}
       renderEventsHub();
     });
   }
@@ -15204,6 +15401,23 @@ body { overscroll-behavior-x: none; }
         } catch {}
       }
     }
+    // ⚡ 가계부의 공과금·관리비 지출을 월별 비교에 자동 연동 (수동 기록이 있는 달은 중복 합산하지 않음)
+    try {
+      const manual = new Set(arr.map(x => x.ym));
+      const ltx = (typeof loadAllTx === 'function' ? loadAllTx() : []).filter(t => txType(t) === '지출' && (t.category === '공과금·관리비' || /관리비|전기요금|전기세|수도요금/.test(String(t.title || ''))));
+      const byYm = {};
+      ltx.forEach(t => {
+        const ym = String(t.date || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(ym) || manual.has(ym)) return;
+        const amt = Number(t.amount) || 0; if (!(amt > 0)) return;
+        const g = (byYm[ym] = byYm[ym] || { ym: ym, total: 0, elec_home: 0, elec_common: 0, elec_elev: 0, water_home: 0, note: '', _fromLedger: true, _ids: [] });
+        const txt = String(t.title || '') + ' ' + String(t.note || '');
+        g.total += amt;
+        if (/전기/.test(txt)) g.elec_home += amt;
+        if (/수도|상수도|수도요금/.test(txt)) g.water_home += amt;
+        g._ids.push(t.id);
+      });
+      Object.keys(byYm).forEach(ym => { if (byYm[ym].total > 0) { byYm[ym].note = '가계부 공과금·관리비 자동 연동 (' + byYm[ym]._ids.length + '건)'; arr.push(byYm[ym]); } });
+    } catch (eL) {}
     return arr.sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
   }
 
@@ -15373,6 +15587,19 @@ body { overscroll-behavior-x: none; }
         } catch {}
       }
     }
+    // 🔥 가계부의 도시가스·가스비 지출을 월별 비교에 자동 연동 (수동 기록이 있는 달은 중복 합산하지 않음)
+    try {
+      const manual = new Set(arr.map(x => x.ym));
+      const ltx = (typeof loadAllTx === 'function' ? loadAllTx() : []).filter(t => txType(t) === '지출' && (t.category === '도시가스·가스비' || /가스요금|도시가스|가스비/.test(String(t.title || ''))));
+      const byYm = {};
+      ltx.forEach(t => {
+        const ym = String(t.date || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(ym) || manual.has(ym)) return;
+        const amt = Number(t.amount) || 0; if (!(amt > 0)) return;
+        const g = (byYm[ym] = byYm[ym] || { ym: ym, amount: 0, usage: '', note: '', _fromLedger: true, _ids: [] });
+        g.amount += amt; g._ids.push(t.id);
+      });
+      Object.keys(byYm).forEach(ym => { if (byYm[ym].amount > 0) { byYm[ym].note = '가계부 가스비 자동 연동 (' + byYm[ym]._ids.length + '건)'; arr.push(byYm[ym]); } });
+    } catch (eG) {}
     return arr.sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
   }
 
@@ -16782,6 +17009,513 @@ body { overscroll-behavior-x: none; }
   var assetClosedGroups = new Set();
   var acctOpenGroups = new Set();   // 🏦 예·적금·현금·청약·부채 4그룹 접기/펼치기 (기본 접힘 · 헤더에 건수+합계)
 
+  /* ---------- 🎯 목적별 모으기 통장 (2026-12-30) ---------- */
+  const PURPOSE_EMOJI_RULES = [[/여행|휴가|트립/, '✈️'], [/취미|운동|헬스|골프|낚시|캠핑|사진|악기|피아노/, '🎨'], [/쇼핑|큰\s*지출|가전|컴퓨터|노트북|휴대폰|자동차|차|결혼|집/, '🛍️'], [/비상|비상금|예비|저축/, '🛟'], [/공부|교육|학원|책/, '📚'], [/의료|병원|건강/, '🏥'], [/경조사|모임/, '🎁']];
+  function purposeFundEmoji(name) { for (let i = 0; i < PURPOSE_EMOJI_RULES.length; i++) if (PURPOSE_EMOJI_RULES[i][0].test(String(name || ''))) return PURPOSE_EMOJI_RULES[i][1]; return '🎯'; }
+  function loadPurposeFunds() {
+    const arr = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('purpose_fund_')) { try { const o = JSON.parse(localStorage.getItem(k)); if (o && o.name && !o.deleted) arr.push({ ...o, _key: k }); } catch (e) {} } }
+    return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+  function openPurposeFundModal(existing) {
+    const p = existing || { name: '', emoji: '🎯', goal: 0, balance: 0, inTotal: false, note: '' };
+    openHubEditModal(existing ? '✏️ 목적 통장 수정' : '🎯 목적별 모으기 통장 추가', [
+      { key: 'emoji', label: '목적 (1탭)', type: 'chips', value: p.emoji || '🎯', options: [{ value: '✈️', label: '✈️ 여행' }, { value: '🎨', label: '🎨 취미' }, { value: '🛍️', label: '🛍️ 큰 지출' }, { value: '🛟', label: '🛟 비상금' }, { value: '🎁', label: '🎁 경조사' }, { value: '🎯', label: '🎯 기타' }] },
+      { key: 'name', label: '통장 이름', value: p.name || '', placeholder: '예: 여행 준비 통장, 취미 통장, 비상금' },
+      { key: 'goal', label: '목표 금액 (원)', type: 'number', value: String(p.goal || 0), placeholder: '예: 1,000,000' },
+      { key: 'balance', label: '지금 모인 금액 (원)', type: 'number', value: String(p.balance || 0) },
+      { key: 'inTotal', label: '총 자산에 포함할까요?', type: 'select', value: p.inTotal ? 'yes' : 'no', options: [{ value: 'no', label: '⬜ 총 자산에서 제외 (쓸 돈)' }, { value: 'yes', label: '✅ 총 자산에 포함' }] },
+      { key: 'note', label: '메모 (선택)', value: p.note || '', placeholder: '예: 제주도 여행 3월 출발' }
+    ], (v) => {
+      const name = (v.name || '').trim();
+      if (!name) return focusHubEditField('name', '통장 이름을 입력해 주세요');
+      const id = existing ? existing.id : ('pf_' + Date.now().toString(36));
+      const key = 'purpose_fund_' + id;
+      const em = (v.emoji || '').trim() || purposeFundEmoji(name);
+      localStorage.setItem(key, JSON.stringify({
+        id, name, emoji: em, goal: Math.max(0, Math.round(parseCommaNum(v.goal || 0))), balance: Math.max(0, Math.round(parseCommaNum(v.balance || 0))),
+        inTotal: v.inTotal === 'yes', note: (v.note || '').trim(), createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(), updatedAt: Date.now()
+      }));
+      renderAssetHub();
+    }, existing ? () => { localStorage.removeItem(existing._key); renderAssetHub(); } : null);
+  }
+  /** 목적 통장 목록 렌더 + 총자산에 포함된 금액 합계 반환 */
+  function renderPurposeFunds() {
+    const listEl = $('purposeFundList'); if (!listEl) return 0;
+    if ($('addPurposeFundBtn')) $('addPurposeFundBtn').onclick = () => openPurposeFundModal(null);
+    const funds = loadPurposeFunds();
+    let inTotalSum = 0;
+    funds.forEach(f => { if (f.inTotal) inTotalSum += Number(f.balance) || 0; });
+    if (!funds.length) {
+      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--quiet);line-height:1.5;">아직 목적 통장이 없어요. [+ 통장 추가] 또는 감자에게 “여행 통장 만들어 줘”라고 말해 보세요.</div>' +
+        '<div class="chips" style="gap:6px;margin-top:8px;"><button type="button" class="ghost-btn" data-pf-quick="여행|✈️" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;">+ ✈️ 여행 통장</button><button type="button" class="ghost-btn" data-pf-quick="취미|🎨" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;">+ 🎨 취미 통장</button><button type="button" class="ghost-btn" data-pf-quick="비상금|🛟" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;">+ 🛟 비상금 통장</button></div>';
+      listEl.querySelectorAll('[data-pf-quick]').forEach(b => {
+        b.onclick = () => {
+          const [nm, em] = b.dataset.pfQuick.split('|');
+          const id = 'pf_' + Date.now().toString(36);
+          localStorage.setItem('purpose_fund_' + id, JSON.stringify({ id, name: nm + ' 통장', emoji: em, goal: 0, balance: 0, inTotal: false, note: '', createdAt: Date.now(), updatedAt: Date.now() }));
+          renderAssetHub();
+        };
+      });
+      return 0;
+    }
+    listEl.innerHTML = funds.map(f => {
+      const bal = Number(f.balance) || 0, goal = Number(f.goal) || 0;
+      const pct = goal > 0 ? Math.min(100, Math.round(bal / goal * 100)) : 0;
+      const em = f.emoji || purposeFundEmoji(f.name);
+      return `<div class="hub-row" data-pf-row="${esc(f.id)}" style="flex-direction:column;align-items:stretch;gap:5px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">
+            <span class="hub-row-title" style="white-space:nowrap;">${esc(em)} ${esc(f.name)}</span>
+            ${goal > 0 ? `<span class="badge" style="font-size:10.5px;">목표 ${fmt(goal)}원 · ${pct}%</span>` : ''}
+          </div>
+          <strong style="font-size:15px;white-space:nowrap;">${fmt(bal)}원</strong>
+        </div>
+        ${goal > 0 ? `<div style="height:7px;border-radius:999px;background:#E1EFE8;overflow:hidden;"><div style="height:100%;width:${pct}%;border-radius:999px;background:#2E9E7A;"></div></div>` : ''}
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn-soft${f.inTotal ? ' accent' : ''}" data-pf-toggle="${esc(f.id)}" style="flex:0 0 auto;height:28px;padding:0 9px;font-size:11px;">${f.inTotal ? '✅ 총 자산에 포함' : '⬜ 총 자산에서 제외 (쓸 돈)'}</button>
+          <button type="button" class="btn-soft" data-pf-add="${esc(f.id)}" style="flex:0 0 auto;height:28px;padding:0 9px;font-size:11px;">+ 모으기</button>
+          <button type="button" class="btn-soft" data-pf-edit="${esc(f.id)}" style="flex:0 0 auto;height:28px;padding:0 8px;">✏️</button>
+        </div>
+        ${f.note ? `<div class="hub-row-sub" style="margin-top:0;">${esc(f.note)}</div>` : ''}
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-pf-toggle]').forEach(b => {
+      b.onclick = () => {
+        const f = funds.find(x => x.id === b.dataset.pfToggle); if (!f) return;
+        f.inTotal = !f.inTotal; f.updatedAt = Date.now();
+        const o = { ...f }; delete o._key;
+        localStorage.setItem(f._key, JSON.stringify(o));
+        renderAssetHub();
+      };
+    });
+    listEl.querySelectorAll('[data-pf-add]').forEach(b => {
+      b.onclick = () => {
+        const f = funds.find(x => x.id === b.dataset.pfAdd); if (!f) return;
+        openHubEditModal('💰 ' + (f.emoji || '🎯') + ' ' + f.name + ' 모으기', [
+          { key: 'amt', label: '모을 금액 (원)', type: 'number', value: '', placeholder: '예: 200,000' }
+        ], (v) => {
+          const amt = Math.max(0, Math.round(parseCommaNum(v.amt || 0)));
+          if (!(amt > 0)) return focusHubEditField('amt', '금액을 입력해 주세요');
+          const o = { ...f, balance: (Number(f.balance) || 0) + amt, updatedAt: Date.now() }; delete o._key;
+          localStorage.setItem(f._key, JSON.stringify(o));
+          renderAssetHub();
+        });
+      };
+    });
+    listEl.querySelectorAll('[data-pf-edit]').forEach(b => { b.onclick = () => { const f = funds.find(x => x.id === b.dataset.pfEdit); if (f) openPurposeFundModal(f); }; });
+    return inTotalSum;
+  }
+
+  /* ============================================================
+   * 🧮 배당 미리 계산(스노우볼) · 🔄 DRIP · ⏰ 적립식 자동매수 (2026-12-30)
+   * ============================================================ */
+  function assetMktNow() { try { const m = getMarketState(); return { fx: Number(m.fx_usdkrw || 1350) || 1350, quotes: m.quotes || {} }; } catch (e) { return { fx: 1350, quotes: {} }; } }
+  function assetQuoteOf(sym, quotes) { const k = String(sym || '').trim().toUpperCase(); return quotes[k] || quotes[k + '.KS'] || quotes[k + '.KQ'] || null; }
+  function assetIsUsdSymbol(sym) { const t = String(sym || '').trim().toUpperCase(); return /^[A-Z][A-Z.\-]{0,6}$/.test(t) && !/^\d{6}$/.test(t); }
+  function assetStockInfo(s, mkt) {
+    const q = assetQuoteOf(s.symbol, mkt.quotes);
+    const cur = String(s.currency || '').trim().toUpperCase();
+    const isUsd = cur === 'USD' ? true : (cur === 'KRW' ? false : assetIsUsdSymbol(s.symbol));
+    const pNative = (q && q.price != null) ? Number(q.price) : Number(s.avgPrice || 0);
+    const dpsNative = Number((q && q.annual_div) || s.manualAnnualDiv || 0);
+    const rate = isUsd ? mkt.fx : 1;
+    return { q, isUsd, rate, priceNative: pNative, priceKrw: pNative * rate, dpsNative, dpsKrw: dpsNative * rate, yieldPct: pNative > 0 ? (dpsNative / pNative * 100) : 0, qty: Number(s.qty || 0) };
+  }
+  function assetFindStock(text) {
+    const t = String(text || '').trim(); if (!t) return null;
+    const up = t.toUpperCase();
+    const all = loadAssetKeys('asset_stk_').map(s => ({ s, pen: false })).concat(loadAssetKeys('asset_pen_stk_').map(s => ({ s, pen: true })));
+    let hit = all.find(x => String(x.s.symbol || '').toUpperCase() === up);
+    if (hit) return hit;
+    hit = all.find(x => String(x.s.symbol || '').toUpperCase().replace(/\.(KS|KQ)$/, '') === up.replace(/\.(KS|KQ)$/, ''));
+    if (hit) return hit;
+    hit = all.find(x => x.s.name && (x.s.name === t || x.s.name.indexOf(t) >= 0 || t.indexOf(x.s.name) >= 0));
+    return hit || null;
+  }
+  function getDripMap() { try { const o = JSON.parse(localStorage.getItem('asset_drip_v1') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function isDripOn(sym) { const m = getDripMap(); return !!m[String(sym || '').toUpperCase().replace(/\.(KS|KQ)$/, '')] || !!m[String(sym || '').toUpperCase()]; }
+  function setDrip(sym, on) { const m = getDripMap(); const k = String(sym || '').toUpperCase().replace(/\.(KS|KQ)$/, ''); if (on) m[k] = true; else { delete m[k]; delete m[String(sym || '').toUpperCase()]; } try { localStorage.setItem('asset_drip_v1', JSON.stringify(m)); } catch (e) {} }
+  function loadAutoBuyRules() { try { const o = JSON.parse(localStorage.getItem('asset_autobuy_v1') || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+  function saveAutoBuyRules(arr) { try { localStorage.setItem('asset_autobuy_v1', JSON.stringify(arr || [])); } catch (e) {} }
+  function assetIsoDate(d) { const dt = d || new Date(); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+  /** 규칙의 다음 매수 예정일 (오늘 포함) */
+  function autoBuyNextDate(rule, fromIso) {
+    const base = new Date((fromIso || assetIsoDate()) + 'T00:00:00');
+    const cyc = rule.cycle === 'weekly' ? 'weekly' : 'monthly';
+    const day = Number(rule.day);
+    if (cyc === 'weekly') {
+      const wd = (isNaN(day) ? 0 : day) % 7;
+      const d = new Date(base); const diff = (wd - d.getDay() + 7) % 7; d.setDate(d.getDate() + diff); return assetIsoDate(d);
+    }
+    const dd = Math.min(28, Math.max(1, isNaN(day) ? 1 : day));
+    let d = new Date(base.getFullYear(), base.getMonth(), dd);
+    if (assetIsoDate(d) < assetIsoDate(base)) d = new Date(base.getFullYear(), base.getMonth() + 1, dd);
+    return assetIsoDate(d);
+  }
+  /** 오늘 체결 확인이 필요한 규칙인지 (마지막 처리일 이전이면 오늘 예정) */
+  function autoBuyIsDue(rule, todayIso) {
+    if (!rule || rule.active === false) return false;
+    const today = todayIso || assetIsoDate();
+    if (rule.lastDoneDate === today) return false;
+    return autoBuyNextDate(rule, rule.lastDoneDate ? (function () { const d = new Date(rule.lastDoneDate + 'T00:00:00'); d.setDate(d.getDate() + 1); return assetIsoDate(d); })() : (rule.startDate || today)) <= today;
+  }
+  /** 💵 증권 예수금(현금) 계좌 목록 */
+  function assetDepositAccounts() { return loadAssetKeys('asset_acct_').filter(a => a.kind === 'cash' || /예수금|현금|파킹|CMA|주문가능/i.test(String(a.name || ''))); }
+  function assetDepositTotal() { return assetDepositAccounts().reduce((sum, a) => sum + (Number(a.balance) || 0), 0); }
+  function assetDepositDeduct(amount) {
+    let left = Math.max(0, Math.round(Number(amount) || 0));
+    const accs = assetDepositAccounts().sort((a, b) => (/예수금|주문가능|증권/.test(String(a.name || '')) ? -1 : 0) - (/예수금|주문가능|증권/.test(String(b.name || '')) ? -1 : 0));
+    for (const a of accs) { if (left <= 0) break; const bal = Number(a.balance) || 0; const take = Math.min(bal, left); if (take > 0) { a.balance = bal - take; localStorage.setItem(a.id, JSON.stringify(a)); left -= take; } }
+    return left; // 남은 미공제(0이면 완전 차감)
+  }
+  /** 🔄 배당 재투자 — 배당금으로 같은/다른 종목 수량·평단 갱신 */
+  function reinvestDividend(opts) {
+    opts = opts || {};
+    const amountKrw = Math.max(0, Math.round(Number(opts.amountKrw) || 0));
+    const mkt = assetMktNow();
+    let buyTxt = String(opts.buySymbol || '').trim();
+    if (!buyTxt) buyTxt = String(opts.symbol || '').trim();
+    // 1) 배당 준 종목 → 2) 매수 종목 순으로 보유 종목 찾기
+    let found = assetFindStock(buyTxt) || assetFindStock(opts.symbol);
+    if (!found && buyTxt && assetIsUsdSymbol(buyTxt)) found = { s: { id: '', group: '기본 계좌', symbol: buyTxt.toUpperCase(), name: '', currency: 'USD', qty: 0, avgPrice: 0, manualAnnualDiv: '' }, pen: false, isNew: true };
+    if (!found) return { ok: false, msg: '‘' + (buyTxt || opts.symbol || '종목') + '’을(를) 보유 종목에서 찾지 못했어요 — [📈 + 종목 추가] 후 다시 시도해 주세요' };
+    const s = found.s;
+    const info = assetStockInfo(s, mkt);
+    const overridePrice = Number(opts.buyPriceKrw) || 0;
+    const priceKrw = overridePrice > 0 ? overridePrice : info.priceKrw;
+    if (!(priceKrw > 0)) return { ok: false, msg: '현재가를 알 수 없어 수량을 계산하지 못했어요 — 매수 단가를 적어 주세요' };
+    const shares = Number(opts.shares) > 0 ? Number(opts.shares) : (amountKrw / priceKrw);
+    if (!(shares > 0)) return { ok: false, msg: '매수 수량을 계산하지 못했어요' };
+    const priceNative = priceKrw / (info.isUsd ? mkt.fx : 1);
+    const oldQty = Number(s.qty || 0), oldAvgNative = Number(s.avgPrice ?? s.avgKrw ?? 0) || 0;
+    const newQty = Math.round((oldQty + shares) * 10000) / 10000;
+    const newAvgNative = newQty > 0 ? Math.round(((oldQty * oldAvgNative + shares * priceNative) / newQty) * 100) / 100 : 0;
+    let id = s.id;
+    if (!id) { id = 'asset_stk_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10); s.id = id; }
+    if (found.pen) { s.qty = newQty; s.avgKrw = Math.round(newAvgNative); }
+    else { s.qty = newQty; s.avgPrice = newAvgNative; if (s.currency == null) s.currency = info.isUsd ? 'USD' : 'KRW'; }
+    s.note = ((s.note || '') + (s.note ? ' · ' : '') + '🔄 배당 재투자 ' + (opts.date || assetIsoDate())).trim();
+    localStorage.setItem(id, JSON.stringify(s));
+    return { ok: true, id, name: s.name || s.symbol, symbol: s.symbol, sharesAdded: Math.round(shares * 10000) / 10000, newQty, newAvg: found.pen ? s.avgKrw : s.avgPrice, priceKrw, msg: (s.name || s.symbol) + ' +' + (Math.round(shares * 10000) / 10000) + '주 (총 ' + newQty + '주 · 평단 ' + (found.pen ? s.avgKrw : s.avgPrice).toLocaleString('ko-KR') + (info.isUsd ? ' USD' : '원') + ')' };
+  }
+  /** ⏰ 자동매수 1탭 체결 반영 — 예수금 부족 시 차단, 맹목 확정 금지 */
+  function executeAutoBuyRule(ruleId, override) {
+    override = override || {};
+    const rules = loadAutoBuyRules(); const r = rules.find(x => x.id === ruleId); if (!r) return { ok: false, msg: '규칙을 찾지 못했어요' };
+    const mkt = assetMktNow();
+    const found = assetFindStock(r.symbol);
+    const amount = Number(override.amount) > 0 ? Number(override.amount) : (Number(r.amount) || 0);
+    if (!(amount > 0)) return { ok: false, msg: '매수 금액이 없어요' };
+    // 💵 예수금 확인 — 실제 체결 근거(override.filled)가 아닌 이상 예수금 부족이면 차단
+    const dep = assetDepositTotal();
+    const depAccs = assetDepositAccounts();
+    if (!override.filled) {
+      if (!depAccs.length) return { ok: false, blocked: true, msg: '⚠️ 예수금 계좌가 등록되지 않았어요 — [🏦 자산·부채]에서 증권 예수금을 먼저 등록하거나, 증권사 체결 알림·캡처의 실제 체결 단가·수량으로만 반영해 주세요' };
+      if (dep < amount) return { ok: false, blocked: true, msg: '⚠️ 예수금 부족 (미체결 예상) — 예수금 ' + dep.toLocaleString('ko-KR') + '원 < 매수 ' + amount.toLocaleString('ko-KR') + '원. 실제 체결 전에는 반영하지 않아요' };
+    }
+    // 현재가(또는 실제 체결 단가)
+    const info = found ? assetStockInfo(found.s, mkt) : null;
+    let priceKrw = Number(override.priceKrw) || 0;
+    if (!(priceKrw > 0) && info) priceKrw = info.priceKrw;
+    if (!(priceKrw > 0) && assetIsUsdSymbol(r.symbol)) return { ok: false, msg: '현재가를 불러오지 못했어요 — 실제 체결 단가·수량을 직접 입력해 주세요' };
+    const fee = Math.max(0, Number(override.fee) || 0);
+    const shares = Number(override.shares) > 0 ? Number(override.shares) : (priceKrw > 0 ? (amount / priceKrw) : 0);
+    if (!(shares > 0)) return { ok: false, msg: '수량을 계산하지 못했어요' };
+    const res = reinvestDividend({ symbol: r.symbol, buySymbol: r.symbol, amountKrw: amount, buyPriceKrw: priceKrw, shares, date: assetIsoDate(), skipDripNote: true });
+    if (!res.ok) return res;
+    if (!override.noDeposit) { const left = assetDepositDeduct(amount + fee); if (left > 0 && !override.filled) return { ok: true, msg: res.msg + ' · ⚠️ 예수금 ' + left.toLocaleString('ko-KR') + '원은 차감하지 못했어요', warn: true }; }
+    r.lastDoneDate = assetIsoDate(); r.lastStatus = override.filled ? 'filled' : 'confirmed'; r.lastShares = res.sharesAdded; r.lastPriceKrw = Math.round(priceKrw); r.lastAmount = amount;
+    r.history = (r.history || []).concat([{ date: assetIsoDate(), shares: res.sharesAdded, priceKrw: Math.round(priceKrw), amount, fee, status: r.lastStatus }]).slice(-24);
+    saveAutoBuyRules(rules);
+    return { ok: true, msg: res.msg, name: res.name, shares: res.sharesAdded, priceKrw };
+  }
+  function skipAutoBuyRule(ruleId, reason) {
+    const rules = loadAutoBuyRules(); const r = rules.find(x => x.id === ruleId); if (!r) return false;
+    r.lastDoneDate = assetIsoDate(); r.lastStatus = reason === 'unfilled' ? 'unfilled' : 'skipped';
+    r.history = (r.history || []).concat([{ date: assetIsoDate(), status: r.lastStatus, amount: r.amount }]).slice(-24);
+    saveAutoBuyRules(rules); return true;
+  }
+  function openAutoBuyRuleModal(existing) {
+    const held = loadAssetKeys('asset_stk_');
+    const fields = [
+      { key: 'pick', label: '보유 종목에서 1탭 선택 (또는 아래에 직접 입력)', type: 'chips', value: existing ? existing.symbol : '', target: 'symbol', options: held.slice(0, 6).map(s => ({ value: s.symbol, label: (s.name || s.symbol) + ' · ' + s.symbol })) },
+      { key: 'symbol', label: '종목 티커/이름', value: existing ? existing.symbol : '', placeholder: '예: SCHD, 005930, 리얼티인컴' },
+      { key: 'cycle', label: '매수 주기', type: 'chips', value: existing ? (existing.cycle || 'monthly') : 'monthly', options: [{ value: 'monthly', label: '📅 매달' }, { value: 'weekly', label: '🗓️ 매주' }] },
+      { key: 'day', label: '매수일 (매달 1~28일 · 매주 0=일 1=월 2=화 … 6=토)', type: 'number', value: existing ? String(existing.day != null ? existing.day : 1) : '1' },
+      { key: 'amount', label: '1회 매수 금액 (원)', type: 'number', value: existing ? String(existing.amount || '') : '', placeholder: '예: 100,000' },
+      { key: 'startDate', label: '시작일', type: 'date', value: existing ? (existing.startDate || assetIsoDate()) : assetIsoDate() },
+      { key: 'active', label: '사용 여부', type: 'chips', value: existing && existing.active === false ? 'off' : 'on', options: [{ value: 'on', label: '✅ 켬' }, { value: 'off', label: '⬜ 끔' }] }
+    ];
+    openHubEditModal(existing ? '✏️ 적립식 자동매수 수정' : '⏰ 적립식 자동매수 규칙 추가', fields, (v) => {
+      const sym = String(v.symbol || v.pick || '').trim();
+      if (!sym) return focusHubEditField('symbol', '종목 티커/이름을 입력해 주세요');
+      const amt = Math.round(parseCommaNum(v.amount || 0));
+      if (!(amt > 0)) return focusHubEditField('amount', '1회 매수 금액을 입력해 주세요');
+      const cyc = v.cycle === 'weekly' ? 'weekly' : 'monthly';
+      let day = Math.round(Number(String(v.day || '').replace(/[^0-9]/g, '')));
+      if (isNaN(day)) day = cyc === 'weekly' ? 1 : 1;
+      if (cyc === 'monthly') day = Math.min(28, Math.max(1, day)); else day = ((day % 7) + 7) % 7;
+      const rules = loadAutoBuyRules();
+      if (existing) { const r = rules.find(x => x.id === existing.id); if (r) Object.assign(r, { symbol: sym, cycle: cyc, day, amount: amt, startDate: (v.startDate || '').trim() || assetIsoDate(), active: v.active !== 'off', updatedAt: Date.now() }); }
+      else rules.push({ id: 'ab_' + Date.now().toString(36), symbol: sym, cycle: cyc, day, amount: amt, startDate: (v.startDate || '').trim() || assetIsoDate(), active: v.active !== 'off', lastDoneDate: '', createdAt: Date.now() });
+      saveAutoBuyRules(rules);
+      try { renderAssetHub(); } catch (e) {}
+    }, existing ? () => { saveAutoBuyRules(loadAutoBuyRules().filter(x => x.id !== existing.id)); renderAssetHub(); } : null);
+  }
+  function openAutoBuyConfirmModal(ruleId) {
+    const rules = loadAutoBuyRules(); const r = rules.find(x => x.id === ruleId); if (!r) return;
+    const mkt = assetMktNow(); const found = assetFindStock(r.symbol); const info = found ? assetStockInfo(found.s, mkt) : null;
+    const dep = assetDepositTotal(); const depAccs = assetDepositAccounts();
+    const priceKrw = info && info.priceKrw > 0 ? info.priceKrw : 0;
+    const estShares = priceKrw > 0 ? (Number(r.amount) / priceKrw) : 0;
+    const short = !depAccs.length ? 'noacct' : (dep < Number(r.amount) ? 'short' : 'ok');
+    const warn = short === 'noacct' ? '<div style="padding:8px 10px;border-radius:10px;background:#FFF4E5;border:1px solid #F3D39B;font-size:12px;color:#8A5A12;line-height:1.5;margin-bottom:8px;">⚠️ <b>예수금 계좌가 등록되지 않았어요.</b> [🏦 자산·부채]에서 증권 예수금을 등록하면 부족 여부를 자동으로 막아 드려요. 지금은 체결증빙(체결 단가·수수료·수량)을 적은 경우에만 반영돼요.</div>'
+      : (short === 'short' ? '<div style="padding:8px 10px;border-radius:10px;background:#FFECEC;border:1px solid #F2B8B8;font-size:12px;color:#9B1C1C;line-height:1.5;margin-bottom:8px;">⚠️ <b>예수금 부족 (미체결 예상)</b> — 예수금 ' + fmt(dep) + '원 < 매수 ' + fmt(r.amount) + '원. 실제 체결 전에는 반영하지 않고 <b>[⏸️ 미체결·건너뛰기]</b>를 권해요.</div>'
+        : '<div style="padding:8px 10px;border-radius:10px;background:#EAF6EF;border:1px solid #BFE0CD;font-size:12px;color:#14513A;line-height:1.5;margin-bottom:8px;">💵 예수금 ' + fmt(dep) + '원 → 매수 ' + fmt(r.amount) + '원 가능해요. 현재가 기준 약 <b>' + (Math.round(estShares * 10000) / 10000) + '주</b>예요. 실제 체결과 다르면 아래 <b>체결 단가·수수료·수량</b>을 고쳐 주세요.</div>');
+    openHubEditModal('🔔 오늘 자동매수 예정 · ' + r.symbol, [
+      { key: 'info', label: '', type: 'html', html: warn + '<div style="font-size:12px;color:var(--quiet);line-height:1.5;margin-bottom:6px;">규칙: ' + (r.cycle === 'weekly' ? '매주 ' + ['일','월','화','수','목','금','토'][r.day] + '요일' : '매달 ' + r.day + '일') + ' · ' + fmt(r.amount) + '원</div>' },
+      { key: 'price', label: '실제 체결 단가 (원 · 비우면 현재가)', type: 'number', value: priceKrw > 0 ? String(Math.round(priceKrw)) : '' },
+      { key: 'shares', label: '실제 체결 수량 (주 · 소수점 가능 · 비우면 자동)', type: 'number', value: estShares > 0 ? String(Math.round(estShares * 10000) / 10000) : '' },
+      { key: 'fee', label: '수수료 (원 · 선택)', type: 'number', value: '0' }
+    ], (v) => {
+      const pr = Math.round(parseCommaNum(v.price || 0)); const sh = Number(String(v.shares || '').replace(/,/g, '')) || 0; const fee = Math.round(parseCommaNum(v.fee || 0));
+      const res = executeAutoBuyRule(ruleId, { priceKrw: pr, shares: sh, fee, filled: short === 'ok' || pr > 0 && sh > 0 });
+      try { pocketBackShowToast((res.ok ? '✅ ' : '⚠️ ') + res.msg); } catch (e) {}
+      try { renderAssetHub(); } catch (e2) {}
+    }, () => { skipAutoBuyRule(ruleId, short === 'short' ? 'unfilled' : 'skipped'); try { pocketBackShowToast(short === 'short' ? '⏸️ 예수금 부족으로 미체결 처리했어요' : '⏸️ 오늘은 건너뛰었어요'); } catch (e3) {} try { renderAssetHub(); } catch (e4) {} });
+  }
+  function renderAutoBuyRules() {
+    const listEl = $('autoBuyList'); if (!listEl) return;
+    if ($('addAutoBuyBtn')) $('addAutoBuyBtn').onclick = () => openAutoBuyRuleModal(null);
+    if ($('divCalcBtn')) $('divCalcBtn').onclick = () => openDividendCalcModal('');
+    if ($('holdSyncBtn')) $('holdSyncBtn').onclick = () => openHoldingsResyncModal();
+    const rules = loadAutoBuyRules();
+    if (!rules.length) { listEl.innerHTML = '<div style="font-size:12.5px;color:var(--quiet);line-height:1.5;">아직 자동매수 규칙이 없어요. [+ 규칙 추가] 또는 감자에게 “매주 화요일 SCHD 10만원 자동매수”라고 말해 보세요.</div>'; return; }
+    const dep = assetDepositTotal(); const hasDep = assetDepositAccounts().length > 0;
+    const today = assetIsoDate();
+    listEl.innerHTML = rules.map(r => {
+      const due = autoBuyIsDue(r, today);
+      const next = autoBuyNextDate(r, due ? today : (r.lastDoneDate ? (function () { const d = new Date(r.lastDoneDate + 'T00:00:00'); d.setDate(d.getDate() + 1); return assetIsoDate(d); })() : (r.startDate || today)));
+      const shortNow = due && (!hasDep || dep < Number(r.amount));
+      const cycTxt = r.cycle === 'weekly' ? ('매주 ' + ['일','월','화','수','목','금','토'][r.day] + '요일') : ('매달 ' + r.day + '일');
+      const lastTxt = r.lastDoneDate ? (' · 최근 ' + r.lastDoneDate + ' ' + ({ filled: '체결', confirmed: '반영', skipped: '건너뜀', unfilled: '미체결' }[r.lastStatus] || '처리') + (r.lastShares ? ' ' + r.lastShares + '주' : '')) : '';
+      return `<div class="hub-row" data-ab-row="${esc(r.id)}" style="flex-direction:column;align-items:stretch;gap:5px;${due ? 'border-color:#F3C98B;background:#FFFBF2;' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="min-width:0;">
+            <div class="hub-row-title">${due ? '🔔 ' : ''}${esc(r.symbol)} · ${esc(cycTxt)} · ${fmt(r.amount)}원 ${r.active === false ? '<span class="badge" style="font-size:10.5px;">꺼짐</span>' : ''}</div>
+            <div class="hub-row-sub">${due ? (shortNow ? '<b style="color:#B45309;">⚠️ 예수금 부족 (미체결 예상)</b> · ' : '<b style="color:#14513A;">🔔 오늘 자동매수 예정</b> · ') : ('다음 예정 ' + next + ' · ')}예수금 ${hasDep ? fmt(dep) + '원' : '미등록'}${esc(lastTxt)}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${due ? `<button type="button" class="btn-primary" data-ab-confirm="${esc(r.id)}" style="flex:1 1 46%;height:34px;font-size:11.5px;padding:0 8px;">🔔 체결 확인</button><button type="button" class="btn-soft" data-ab-skip="${esc(r.id)}" style="flex:1 1 46%;height:34px;font-size:11.5px;padding:0 8px;">⏸️ 미체결·건너뛰기</button>` : ''}
+          <button type="button" class="btn-soft" data-ab-edit="${esc(r.id)}" style="flex:0 0 auto;height:30px;padding:0 9px;font-size:11px;">✏️</button>
+          <button type="button" class="btn-soft" data-ab-del="${esc(r.id)}" style="flex:0 0 auto;height:30px;padding:0 9px;font-size:11px;">🗑️</button>
+        </div>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-ab-confirm]').forEach(b => { b.onclick = () => openAutoBuyConfirmModal(b.dataset.abConfirm); });
+    listEl.querySelectorAll('[data-ab-skip]').forEach(b => { b.onclick = () => { skipAutoBuyRule(b.dataset.abSkip, 'skipped'); try { pocketBackShowToast('⏸️ 오늘 자동매수는 건너뛰었어요'); } catch (e) {} renderAssetHub(); }; });
+    listEl.querySelectorAll('[data-ab-edit]').forEach(b => { b.onclick = () => { const r = rules.find(x => x.id === b.dataset.abEdit); if (r) openAutoBuyRuleModal(r); }; });
+    listEl.querySelectorAll('[data-ab-del]').forEach(b => { b.onclick = () => { saveAutoBuyRules(rules.filter(x => x.id !== b.dataset.abDel)); renderAssetHub(); }; });
+    // 🪙 코인 모으기(업비트·빗썸·코인원 등) 고정비 — 실제 체결 근거/1탭 확인 없이는 코인 수량·평가액을 절대 자동 증가시키지 않는다
+    try {
+      const COIN_PLAN_RE = /코인|비트|이더|업비트|빗썸|코인원|바이낸스|BTC|ETH|SOL|XRP|DOGE|USDT|리플|솔라나|도지/i;
+      const coinPlans = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k.indexOf('fplan_') !== 0) continue; try { const fp = JSON.parse(localStorage.getItem(k) || 'null'); if (fp && fp.title && COIN_PLAN_RE.test(String(fp.title) + ' ' + String(fp.note || ''))) coinPlans.push({ key: k, fp }); } catch (e) {} }
+      const coinFails = (function () { try { return JSON.parse(localStorage.getItem('coin_autobuy_fail_v1') || '[]') || []; } catch (e) { return []; } })();
+      if (coinPlans.length || coinFails.length) {
+        const box = document.createElement('div');
+        box.id = 'coinAutoBuyBox';
+        box.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#F6F1FF;border:1px solid #DCCBF7;font-size:11.5px;line-height:1.55;';
+        let h = '<div style="font-size:12.5px;font-weight:900;color:#4C1D95;margin-bottom:4px;">🪙 코인 모으기 (업비트·빗썸·코인원 등)</div><div style="color:#5B4B7A;">실제 체결 근거나 1탭 확인 없이는 <b>코인 수량·평가액을 자동으로 늘리지 않아요.</b></div>';
+        coinPlans.forEach(cp => {
+          const f = cp.fp; const failed = f.failStatus === 'insufficient';
+          h += `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${failed ? '#F2B8B8' : '#E4D8F5'};">
+            <div style="font-weight:800;color:${failed ? '#9B1C1C' : '#2E1065'};">${failed ? '⚠️ 잔액 부족 미체결 · ' : ''}${esc(f.title)} <span style="font-weight:600;color:var(--quiet);">${fmt(Number(f.amount) || 0)}원${f.day ? ' · ' + esc(String(f.day)) : ''}</span></div>
+            ${failed ? `<div style="font-size:11px;color:#9B1C1C;">${esc(String(f.failText || '').slice(0, 90))}${f.failDate ? ' · ' + esc(f.failDate) : ''} — 예수금만 채우면 다시 주문돼요</div>` : ''}
+            <div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;">
+              <button type="button" class="btn-soft" data-coin-confirm="${esc(cp.key)}" style="height:30px;font-size:11px;padding:0 9px;">✅ 실제 체결 반영 (수량·평단)</button>
+              <button type="button" class="btn-soft" data-coin-skip="${esc(cp.key)}" style="height:30px;font-size:11px;padding:0 9px;">⏸️ 이번 달 건너뛰기</button>
+            </div></div>`;
+        });
+        if (!coinPlans.length && coinFails.length) {
+          h += `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #F2B8B8;color:#9B1C1C;font-weight:700;">⚠️ 잔액 부족 미체결 알림 ${coinFails.length}건 · 최근 ${esc(String(coinFails[0].date || ''))} — ${esc(String(coinFails[0].raw || '').slice(0, 80))}</div>`;
+        }
+        box.innerHTML = h;
+        listEl.appendChild(box);
+        box.querySelectorAll('[data-coin-confirm]').forEach(b => { b.onclick = () => openCoinBuyConfirmModal(b.dataset.coinConfirm); });
+        box.querySelectorAll('[data-coin-skip]').forEach(b => { b.onclick = () => { try { const fpk = b.dataset.coinSkip; const fp = JSON.parse(localStorage.getItem(fpk) || 'null'); if (fp) { fp.lastDoneDate = assetIsoDate(); fp.failStatus = ''; localStorage.setItem(fpk, JSON.stringify(fp)); } } catch (e) {} try { pocketBackShowToast('⏸️ 이번 달 코인 모으기는 건너뛰었어요'); } catch (e2) {} renderAssetHub(); }; });
+      }
+    } catch (eCB) {}
+  }
+  /** 🪙 코인 모으기 실제 체결 반영 — 실제 체결 수량·단가 입력(증빙)이 있어야만 코인 자산 수량/평단 갱신 */
+  function openCoinBuyConfirmModal(fpKey) {
+    let fp = null; try { fp = JSON.parse(localStorage.getItem(fpKey) || 'null'); } catch (e) {}
+    const title = fp ? String(fp.title || '') : '';
+    const symGuess = /(BTC|ETH|SOL|XRP|DOGE|USDT|ADA|BNB)/i.exec(title); const koGuess = /(비트코인|이더리움|솔라나|리플|도지|테더|에이다)/.exec(title);
+    const coinMap = { '비트코인': 'BTC', '이더리움': 'ETH', '솔라나': 'SOL', '리플': 'XRP', '도지': 'DOGE', '테더': 'USDT', '에이다': 'ADA' };
+    const defSym = symGuess ? symGuess[1].toUpperCase() : (koGuess ? coinMap[koGuess[1]] : '');
+    openHubEditModal('🪙 코인 모으기 실제 체결 반영', [
+      { key: 'info', label: '', type: 'html', html: '<div style="font-size:12px;color:var(--quiet);line-height:1.5;margin-bottom:6px;">증권사·거래소 <b>체결 알림/캡처에 나온 실제 체결 수량·단가</b>만 적어 주세요. 여기에 적은 값으로만 코인 수량·평단이 갱신돼요.</div>' },
+      { key: 'symbol', label: '코인 심볼', value: defSym, placeholder: '예: BTC, ETH, XRP' },
+      { key: 'qty', label: '실제 체결 수량', type: 'number', value: '' },
+      { key: 'price', label: '실제 체결 단가 (원)', type: 'number', value: '' },
+      { key: 'date', label: '체결일', type: 'date', value: assetIsoDate() }
+    ], (v) => {
+      const sym = String(v.symbol || '').trim().toUpperCase(); const q = Number(String(v.qty || '').replace(/,/g, '')); const pr = Math.round(parseCommaNum(v.price || 0));
+      if (!sym) return focusHubEditField('symbol', '코인 심볼을 입력해 주세요');
+      if (!(q > 0)) return focusHubEditField('qty', '실제 체결 수량을 입력해 주세요');
+      if (!(pr > 0)) return focusHubEditField('price', '실제 체결 단가를 입력해 주세요');
+      const coins = loadAssetKeys('asset_coin_');
+      let c = coins.find(x => String(x.symbol || '').toUpperCase() === sym || (x.name && String(v.symbol || '').indexOf(x.name) >= 0));
+      if (c) { const oq = Number(c.qty) || 0, oa = Number(c.avgKrw) || 0; const nq = Math.round((oq + q) * 100000000) / 100000000; c.avgKrw = nq > 0 ? Math.round((oq * oa + q * pr) / nq) : pr; c.qty = nq; c.note = ((c.note || '') + (c.note ? ' · ' : '') + '✅ 실제 체결 반영 ' + (v.date || assetIsoDate())).trim(); localStorage.setItem(c.id, JSON.stringify(c)); }
+      else { const id = 'asset_coin_' + Date.now().toString(36); localStorage.setItem(id, JSON.stringify({ id, symbol: sym, name: '', exchange: '', qty: q, avgKrw: pr, avgUsd: 0, currency: 'KRW', note: '✅ 실제 체결 반영 ' + (v.date || assetIsoDate()) })); }
+      if (fp) { fp.failStatus = ''; fp.lastDoneDate = v.date || assetIsoDate(); localStorage.setItem(fpKey, JSON.stringify(fp)); }
+      try { pocketBackShowToast('✅ 실제 체결로 코인 ' + sym + ' ' + q + '개 · 평단 ' + fmt(pr) + '원 반영했어요'); } catch (eT) {}
+      renderAssetHub();
+    });
+  }
+  /** 🧮 배당 미리 계산 (스노우볼) */
+  function openDividendCalcModal(presetSymbol) {
+    const mkt = assetMktNow();
+    const stocks = loadAssetKeys('asset_stk_');
+    const rules = loadAutoBuyRules();
+    const st0 = loadAssetKeys('asset_stk_').find(s => String(s.symbol || '').toUpperCase() === String(presetSymbol || '').toUpperCase()) || stocks[0] || null;
+    const initInfo = st0 ? assetStockInfo(st0, mkt) : null;
+    const symOpts = stocks.slice(0, 6).map(s => `<button type="button" class="pill-chip" data-dc-sym="${esc(s.symbol)}" style="font-size:11.5px;">${esc(s.name || s.symbol)}</button>`).join('');
+    $('hubEditTitle').textContent = '🧮 배당 미리 계산 (배당 스노우볼)';
+    $('hubEditFields').innerHTML = `
+      <div style="font-size:11.5px;color:var(--quiet);line-height:1.5;margin-bottom:8px;">추가 투자금·월 적립금·배당 재투자(DRIP)를 넣으면 연·월 배당과 스노우볼 증가분을 바로 계산해요. (배당수익률·주가는 현재 값 고정 가정 · 참고용)</div>
+      <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">종목 (1탭 선택 또는 직접 입력 · 비우면 새 종목)</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">${symOpts || '<span style="font-size:11.5px;color:var(--muted);">보유 종목 없음</span>'}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+        <input class="input" id="dcSym" placeholder="티커 (예: SCHD)" value="${esc(presetSymbol || (st0 ? st0.symbol : ''))}" style="height:38px;font-size:13px;">
+        <input class="input" id="dcYield" inputmode="decimal" placeholder="배당수익률 %" value="${initInfo && initInfo.yieldPct > 0 ? (Math.round(initInfo.yieldPct * 100) / 100) : ''}" style="height:38px;font-size:13px;">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+        <input class="input" id="dcAdd" inputmode="numeric" placeholder="추가 투자금 (원)" style="height:38px;font-size:13px;">
+        <input class="input" id="dcMonthly" inputmode="numeric" placeholder="월 적립금 (원)" style="height:38px;font-size:13px;">
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;" id="dcDripWrap">
+        <button type="button" class="pill-chip active" data-dc-drip="on" style="font-size:11.5px;">🔄 배당 재투자(DRIP) 켬</button>
+        <button type="button" class="pill-chip" data-dc-drip="off" style="font-size:11.5px;">⬜ 재투자 끔</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;" id="dcYearsWrap">
+        ${[1,3,5,10].map(y => `<button type="button" class="pill-chip${y===5?' active':''}" data-dc-year="${y}" style="font-size:11.5px;">${y}년</button>`).join('')}
+      </div>
+      <div id="dcOut" style="padding:12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:12.5px;line-height:1.7;"></div>
+      <div style="font-size:11px;color:var(--quiet);margin-top:8px;">📌 현재 보유 종목: ${st0 ? (esc(st0.name || st0.symbol) + ' ' + (Number(st0.qty) || 0) + '주 · 연 배당 ' + fmt(Math.round((initInfo.dpsKrw || 0) * (initInfo.qty || 0))) + '원 · 수익률 ' + (initInfo.yieldPct ? initInfo.yieldPct.toFixed(2) + '%' : '정보 없음')) : '없음 (새 종목으로 계산)'}</div>
+      <input type="hidden" id="dcDrip" value="on"><input type="hidden" id="dcYears" value="5">`;
+    // 기존 시트 버튼은 숨기고 닫기만
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) { $('saveHubEditBtn').style.display = 'none'; }
+    const recalc = () => {
+      const sym = String(($('dcSym').value || '')).trim();
+      const found = assetFindStock(sym);
+      const info = found ? assetStockInfo(found.s, mkt) : null;
+      const yEl = $('dcYield');
+      if (info && info.yieldPct > 0 && (!yEl.value || yEl.dataset.auto !== '0')) { yEl.value = Math.round(info.yieldPct * 100) / 100; }
+      const y = Number(String(yEl.value || '').replace(/[^0-9.]/g, '')) / 100 || 0;
+      const add = parseCommaNum($('dcAdd').value || 0) || 0;
+      const abMonthly = rules.filter(r => r.active !== false && (String(r.symbol || '').toUpperCase() === sym.toUpperCase() || (found && String(r.symbol || '').toUpperCase() === String(found.s.symbol || '').toUpperCase()))).reduce((s2, r) => s2 + (r.cycle === 'weekly' ? Number(r.amount) * 52 / 12 : Number(r.amount)), 0);
+      const monthly = (parseCommaNum($('dcMonthly').value || 0) || 0) + 0;
+      const drip = $('dcDrip').value === 'on';
+      const years = Number($('dcYears').value) || 5;
+      const base = info ? info.priceKrw * info.qty : 0;
+      const startVal = base + add;
+      const startAnn = startVal * y;
+      const sim = (withDrip) => {
+        let v = startVal, annStart = startVal * y, ann1 = 0;
+        const months = Math.round(years * 12);
+        for (let m = 1; m <= months; m++) {
+          if (monthly > 0) { v += monthly; if (m === 1) {} }
+          if (withDrip) v += v * y / 12;
+          if (m === 12) ann1 = v * y;
+        }
+        return { v, ann: v * y, ann1 };
+      };
+      const a = sim(drip), b2 = sim(false);
+      const out = $('dcOut'); if (!out) return;
+      out.innerHTML = `
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">지금 시작 금액</span><b>${fmt(Math.round(startVal))}원</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">배당수익률</span><b>${(y * 100).toFixed(2)}%${abMonthly > 0 ? ' · ⏰ 자동매수 월 ' + fmt(Math.round(abMonthly)) + '원 반영 예정' : ''}</b></div>
+        <div style="height:1px;background:var(--line);margin:6px 0;"></div>
+        <div style="display:flex;justify-content:space-between;font-size:15px;"><span style="font-weight:800;">${years}년 후 예상 배당</span><b style="color:var(--green);font-size:18px;">연 ${fmt(Math.round(a.ann))}원</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">월 평균 배당</span><b>${fmt(Math.round(a.ann / 12))}원</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">${years}년 후 평가액</span><b>${fmt(Math.round(a.v))}원</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">첫해 배당 → ${years}년차</span><b>${fmt(Math.round(startAnn))} → ${fmt(Math.round(a.ann))}원 (×${startAnn > 0 ? (a.ann / startAnn).toFixed(2) : '-'})</b></div>
+        ${drip ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">🔄 DRIP 재투자 효과</span><b style="color:#14513A;">+${fmt(Math.round(a.ann - b2.ann))}원/년</b></div>` : '<div style="font-size:11.5px;color:#B45309;">⬜ DRIP를 켜면 배당을 다시 사서 스노우볼이 굴러가요</div>'}
+        ${abMonthly > 0 ? `<div style="font-size:11.5px;color:var(--quiet);margin-top:4px;">※ [월 적립금] 칸에 "${'${'}fmt(abMonthly)}"을 넣으면 위 자동매수 규칙이 계산에 더해져요</div>` : ''}`;
+    };
+    $('hubEditFields').querySelectorAll('[data-dc-sym]').forEach(b => { b.onclick = () => { $('dcSym').value = b.dataset.dcSym; recalc(); }; });
+    $('hubEditFields').querySelectorAll('[data-dc-drip]').forEach(b => { b.onclick = () => { $('dcDrip').value = b.dataset.dcDrip; $('hubEditFields').querySelectorAll('[data-dc-drip]').forEach(x => x.classList.toggle('active', x === b)); recalc(); }; });
+    $('hubEditFields').querySelectorAll('[data-dc-year]').forEach(b => { b.onclick = () => { $('dcYears').value = b.dataset.dcYear; $('hubEditFields').querySelectorAll('[data-dc-year]').forEach(x => x.classList.toggle('active', x === b)); recalc(); }; });
+    ['dcSym','dcYield','dcAdd','dcMonthly'].forEach(id => { const el = $(id); if (el) { el.addEventListener('input', () => { if (id === 'dcYield') el.dataset.auto = '0'; recalc(); }); } });
+    $('hubEditBackdrop').classList.add('open');
+    recalc();
+  }
+  /** 📷 증권사 보유잔고 캡처/텍스트 → 실제 보유 수량·평단·예수금으로 덮어쓰기 (미세 오차 0 보정) */
+  function applyHoldingsTextToAssets(text) {
+    const raw = String(text || ''); if (!raw.trim()) return { changed: 0, msg: '읽을 내용이 없어요' };
+    const mkt = assetMktNow();
+    const lines = raw.split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    let changed = 0; const notes = [];
+    const stocks = loadAssetKeys('asset_stk_');
+    lines.forEach(line => {
+      const qtyM = /([0-9][0-9,.]*)\s*주/.exec(line);
+      const avgM = /(?:평단|평균\s*매수(?:가|단가)?|매입(?:가|평균)?|평가?단가)[^\d]{0,4}([0-9][0-9,.]*)/.exec(line);
+      if (!qtyM && !avgM) return;
+      const up = line.toUpperCase();
+      let hit = stocks.find(s => up.indexOf(String(s.symbol || '').toUpperCase().replace(/\.(KS|KQ)$/, '')) >= 0 && String(s.symbol || '').length >= 2) || stocks.find(s => s.name && line.indexOf(s.name) >= 0);
+      if (!hit) return;
+      const q = qtyM ? Number(qtyM[1].replace(/,/g, '')) : Number(hit.qty) || 0;
+      const a = avgM ? Number(avgM[1].replace(/,/g, '')) : Number(hit.avgPrice) || 0;
+      if (!(q >= 0) || !(a > 0)) return;
+      if (Number(hit.qty) !== q || Math.abs(Number(hit.avgPrice) - a) > 0.009) { hit.qty = q; hit.avgPrice = a; hit.note = ((hit.note || '') + (hit.note ? ' · ' : '') + '📷 잔고 재동기화 ' + assetIsoDate()).trim(); localStorage.setItem(hit.id, JSON.stringify(hit)); changed++; notes.push((hit.name || hit.symbol) + ' ' + q + '주 평단 ' + a); }
+    });
+    const depM = /(?:예수금|주문\s*가능\s*(?:금액|현금)|현금\s*잔액|D\+2\s*예정|증거금)[^\d]{0,6}([0-9][0-9,]{3,})/.exec(raw);
+    if (depM) {
+      const amt = Number(depM[1].replace(/[^0-9]/g, '')); if (amt >= 0) {
+        let acc = assetDepositAccounts().find(a => a.kind === 'cash' || /예수금|주문가능|CMA|파킹/.test(String(a.name || '')));
+        if (!acc) { const id = 'asset_acct_' + Date.now().toString(36); acc = { id, name: '증권 예수금', kind: 'cash', balance: amt, note: '📷 잔고 캡처 재동기화' }; }
+        else acc.balance = amt;
+        localStorage.setItem(acc.id, JSON.stringify(acc)); changed++; notes.push('예수금 ' + fmt(amt) + '원');
+      }
+    }
+    return { changed, msg: changed ? ('📷 실제 잔고로 덮어썼어요 · ' + notes.join(' / ')) : '보유 종목·예수금을 못 찾았어요 (예: “SCHD 12.5주 평단 72.30”, “예수금 1,250,000”)' };
+  }
+  function openHoldingsResyncModal() {
+    $('hubEditTitle').textContent = '📷 보유잔고 캡처 재동기화';
+    $('hubEditFields').innerHTML = `
+      <div style="font-size:12px;color:var(--quiet);line-height:1.55;margin-bottom:8px;">증권사 <b>보유잔고 캡처</b>를 고르면 0원 OCR로 읽어 실제 보유 수량·평단·예수금으로 덮어써요. 환율·소수점·배당세로 생긴 미세 오차를 0으로 보정해요.</div>
+      <input type="file" id="holdSyncFile" accept="image/*" hidden>
+      <button type="button" class="btn-soft accent" id="holdSyncPick" style="width:100%;height:40px;font-size:13px;">📷 증권사 보유잔고 캡처 고르기</button>
+      <div id="holdSyncStatus" style="font-size:11.5px;color:var(--quiet);margin:6px 0;line-height:1.5;"></div>
+      <textarea class="input" id="holdSyncText" rows="4" placeholder="예: SCHD 12.5주 평단 72.30&#10;예수금 1,250,000" style="width:100%;font-size:12.5px;line-height:1.5;"></textarea>
+      <button type="button" class="btn-primary" id="holdSyncApply" style="width:100%;height:40px;font-size:13px;margin-top:8px;">✅ 실제 잔고로 덮어쓰기</button>`;
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = 'none';
+    $('hubEditBackdrop').classList.add('open');
+    $('holdSyncPick').onclick = () => { $('holdSyncFile').value = ''; $('holdSyncFile').click(); };
+    $('holdSyncFile').onchange = async () => {
+      const f = $('holdSyncFile').files && $('holdSyncFile').files[0]; if (!f) return;
+      $('holdSyncStatus').textContent = '📷 캡처에서 글자를 읽는 중…';
+      try {
+        const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => rej(new Error('read fail')); r.readAsDataURL(f); });
+        let text = '';
+        if (window.WooriFreeOCR) { const o = await WooriFreeOCR.recognize(dataUrl, function () {}); text = (o && o.text) || ''; }
+        $('holdSyncText').value = text;
+        $('holdSyncStatus').textContent = text ? '✅ 글자를 읽었어요 — 아래 내용을 확인하고 [실제 잔고로 덮어쓰기]를 눌러 주세요.' : '글자를 읽지 못했어요 — 직접 적어 주세요.';
+      } catch (e) { $('holdSyncStatus').textContent = '읽기 실패: ' + String(e && e.message || e); }
+    };
+    $('holdSyncApply').onclick = () => {
+      const res = applyHoldingsTextToAssets($('holdSyncText').value);
+      try { pocketBackShowToast((res.changed ? '✅ ' : '⚠️ ') + res.msg); } catch (e) {}
+      if (res.changed) { $('hubEditBackdrop').classList.remove('open'); try { renderAssetHub(); } catch (e2) {} }
+    };
+  }
+
   function renderAssetHub() {
     if (isAssetLocked()) {
       openPinScreen('unlock');
@@ -16880,9 +17614,11 @@ body { overscroll-behavior-x: none; }
                   <div><span>현재가</span><b>${priceText}</b></div>
                   <div><span>평가손익</span><b style="color:${pnlColor};">${pnlKrw >= 0 ? '+' : ''}${pnlKrw.toLocaleString('ko-KR')}원</b></div>
                   <div class="acc-kv-full"><span>연 예상배당</span><span>${itemAnnDivKrw.toLocaleString('ko-KR')}원${divPerShareKrw > 0 ? ` (주당 ${divPerShareKrw.toLocaleString('ko-KR')}원)` : ''}</span></div>
+                  <div class="acc-kv-full"><span>🔄 배당 자동 재투자(DRIP)</span><span>${isDripOn(symKey) ? '🔄 켜짐 — 배당 들어오면 같은 종목을 다시 사요' : '⬜ 꺼짐'}</span></div>
                   ${s.note ? `<div class="acc-kv-full"><span>메모</span><span>${esc(s.note)}</span></div>` : ''}
                 </div>
                 <div class="acc-actions">
+                  <button type="button" class="acc-btn" data-drip-stk="${esc(s.id)}">${isDripOn(symKey) ? '🔄 DRIP 켬' : '🔄 DRIP 끔'}</button>
                   <button type="button" class="acc-btn" data-edit-stk="${esc(s.id)}">✏️ 수정</button>
                 </div>
               </div>
@@ -16951,6 +17687,15 @@ body { overscroll-behavior-x: none; }
           if ($('addStockBtn')) $('addStockBtn').click();
         };
       });
+      $('assetStockList').querySelectorAll('[data-drip-stk]').forEach(el => {
+        el.onclick = () => {
+          const s = stocks.find(x => x.id === el.dataset.dripStk); if (!s) return;
+          const sym = String(s.symbol || '').toUpperCase(); const on = !isDripOn(sym);
+          setDrip(sym, on);
+          if ($('assetPenStkList')) { try { renderAssetHub(); } catch (e) {} }
+          try { pocketBackShowToast(on ? ('🔄 ' + (s.name || sym) + ' 배당 자동 재투자(DRIP)를 켰어요 — 배당이 들어오면 자동으로 다시 사요') : ('⬜ ' + (s.name || sym) + ' DRIP를 껐어요')); } catch (e2) {}
+        };
+      });
       $('assetStockList').querySelectorAll('[data-edit-stk]').forEach(el => {
         el.onclick = () => {
           const s = stocks.find(x => x.id === el.dataset.editStk);
@@ -16967,6 +17712,7 @@ body { overscroll-behavior-x: none; }
             { key: 'qty', label: '보유 수량', type: 'number', value: s.qty || 0 },
             { key: 'avgPrice', label: '평균 매수가 (원 또는 달러)', type: 'number', value: s.avgPrice || 0 },
             { key: 'manualAnnualDiv', label: '주당 연 배당금 (비워두면 최근 1년 자동)', type: 'number', value: s.manualAnnualDiv ?? '' },
+            { key: 'drip', label: '🔄 배당 자동 재투자(DRIP)', type: 'chips', value: isDripOn(s.symbol) ? 'on' : 'off', options: [{ value: 'on', label: '🔄 자동 재투자 켬' }, { value: 'off', label: '⬜ 끔' }] },
             { key: 'note', label: '메모 (선택)', value: s.note || '' }
           ], (v) => {
             const sym = (v.symbol || '').trim().toUpperCase();
@@ -16983,6 +17729,7 @@ body { overscroll-behavior-x: none; }
               manualAnnualDiv: v.manualAnnualDiv === '' ? '' : Math.max(0, Number(v.manualAnnualDiv || 0)),
               note: (v.note || '').trim()
             }));
+            try { setDrip(sym, v.drip === 'on'); } catch (eDrip) {}
             assetOpenGroups.add('stk:' + grp);
             renderAssetHub();
             fetchLiveQuotes(false);
@@ -17602,7 +18349,10 @@ body { overscroll-behavior-x: none; }
     }
 
     } catch (err) { console.error('assetAcctList err', err); }
-    const totalAssets = stockValKrw + penAssets + coinValKrw + acctAssets;
+    let purposeInTotal = 0;
+    try { purposeInTotal = renderPurposeFunds(); } catch (ePf) {}
+    try { renderAutoBuyRules(); } catch (eAb) {}
+    const totalAssets = stockValKrw + penAssets + coinValKrw + acctAssets + (Number(purposeInTotal) || 0);
     const totalDebt = acctDebt;
     const netWorth = totalAssets - totalDebt;
     if ($('assetNetWorth')) $('assetNetWorth').textContent = netWorth.toLocaleString('ko-KR');
@@ -17656,6 +18406,348 @@ body { overscroll-behavior-x: none; }
     return arr.map(v => ({ value: v, label: v }));
   }
 
+  // 💳 페이 잔액·할인 유형 도우미 (2026-12-30)
+  function payDiscTypeOf(w) {
+    if (w && w.discountType === 'post') return 'post';
+    if (w && w.discountType === 'pre') return 'pre';
+    return Number((w && w.discountPct) || 0) > 0 ? 'pre' : 'none';
+  }
+  function payDiscBadgeText(w) {
+    const dt = payDiscTypeOf(w), pct = Number((w && w.discountPct) || 0);
+    if (dt === 'post') return '후할인(캐시백) ' + (pct > 0 ? pct + '%' : '');
+    if (dt === 'pre' && pct > 0) return pct + '% 선할인';
+    return '';
+  }
+  function payCanonicalName(name) {
+    try { if (window.WooriPayDict && WooriPayDict.canonical) { const c = WooriPayDict.canonical(name); if (c) return c; } } catch (e) {}
+    return String(name || '').trim();
+  }
+  function paySameKey(a, b) {
+    const ka = String(a == null ? '' : a).toLowerCase().replace(/\s+/g, '');
+    const kb = String(b == null ? '' : b).toLowerCase().replace(/\s+/g, '');
+    if (!ka || !kb) return false;
+    if (ka === kb) return true;
+    try { if (window.WooriPayDict && WooriPayDict.canonical) return WooriPayDict.canonical(a) === WooriPayDict.canonical(b); } catch (e) {}
+    return false;
+  }
+  // 📷 페이 화면 캡처 글자에서 잔액 읽기 — "잔액 128,406원", "사용 가능 금액 5,000원", "충전금액 50,000원"
+  function parsePayBalanceFromText(text) {
+    const flat = String(text || '').replace(/\s+/g, ' ');
+    let m = /(?:충전\s*잔액|사용\s*가능\s*(?:금액|잔액)|현재\s*잔액|페이\s*잔액|잔여\s*금액|잔액)\s*[:：]?\s*([0-9][0-9,]{2,})\s*원?/.exec(flat);
+    if (m) return parseInt(String(m[1]).replace(/[^0-9]/g, ''), 10) || 0;
+    m = /([0-9][0-9,]{2,})\s*원\s*(?:사용\s*가능|잔액|남음)/.exec(flat);
+    if (m) return parseInt(String(m[1]).replace(/[^0-9]/g, ''), 10) || 0;
+    // 큰 글씨만 남은 캡처: 줄 단위로 "금액 원" 형태의 가장 큰 값 중 잔액 근처
+    const lines = flat.split(/\n/).map(x => x.trim());
+    for (let i = 0; i < lines.length; i++) {
+      if (/잔액|충전금|사용가능/.test(lines[i])) {
+        const mm = /([0-9][0-9,]{2,})\s*원?/.exec(lines[i + 1] || '');
+        if (mm) return parseInt(String(mm[1]).replace(/[^0-9]/g, ''), 10) || 0;
+      }
+    }
+    return 0;
+  }
+  async function payCaptureBalanceIntoField(fieldKey) {
+    return new Promise((resolve) => {
+      let inp = document.getElementById('payBalanceCaptureInput');
+      if (!inp) {
+        inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'payBalanceCaptureInput'; inp.style.display = 'none';
+        document.body.appendChild(inp);
+      }
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        try { inp.value = ''; } catch (e) {}
+        if (!f) { resolve(false); return; }
+        try { pocketBackShowToast('📷 페이 화면에서 잔액을 읽는 중…'); } catch (e) {}
+        try {
+          const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => rej(new Error('read fail')); r.readAsDataURL(f); });
+          let text = '';
+          if (window.WooriFreeOCR && typeof WooriFreeOCR.recognize === 'function') {
+            const ocr = await WooriFreeOCR.recognize(dataUrl, function () {});
+            text = (ocr && ocr.text) || '';
+            if (window.WooriFreeOCR.preprocessForOcr) {
+              try {
+                const prep = await WooriFreeOCR.preprocessForOcr(dataUrl);
+                let best = 0;
+                for (const k of ['gray', 'adapt', 'invert']) {
+                  if (!prep || !prep[k]) continue;
+                  const o2 = await WooriFreeOCR.recognizePrepared(prep[k], function () {});
+                  const t2 = (o2 && o2.text) || '';
+                  const v2 = parsePayBalanceFromText(t2);
+                  const v1 = parsePayBalanceFromText(text);
+                  if (v2 > 0 && (v2 !== v1)) { if (v1 <= 0) text = t2; }
+                }
+              } catch (e2) {}
+            }
+          }
+          const bal = parsePayBalanceFromText(text);
+          const el = document.querySelector('#hubEditFields [data-hef="' + fieldKey + '"]');
+          if (bal > 0 && el) {
+            el.value = commaFormatDigits(String(bal));
+            el.classList.add('vi-modal-filled');
+            try { pocketBackShowToast('✅ 페이 잔액 ' + bal.toLocaleString('ko-KR') + '원을 읽어 넣었어요'); } catch (e) {}
+            resolve(true); return;
+          }
+          try { pocketBackShowToast('잔액 숫자를 못 찾았어요 — 직접 입력하거나 다른 캡처로 다시 시도해 주세요'); } catch (e) {}
+          resolve(false);
+        } catch (e) {
+          try { pocketBackShowToast('캡처를 읽지 못했어요: ' + (e && e.message ? e.message : e)); } catch (e3) {}
+          resolve(false);
+        }
+      };
+      try { inp.click(); } catch (e) { resolve(false); }
+    });
+  }
+  // 💳 + 페이 추가: 전국 지역화폐·페이 검색 선택 (시·도/시·군으로 찾기)
+  function openPayRegionPicker(prefill) {
+    const title = '💳 페이 · 지역화폐 찾아 추가';
+    $('hubEditTitle').textContent = title;
+    const dict = window.WooriPayDict;
+    const allPay = (dict && dict.all) ? dict.all() : [];
+    $('hubEditFields').innerHTML = `
+      <div style="font-size:12px;color:var(--quiet);line-height:1.5;margin-bottom:6px;">지역 이름이나 페이 이름(예: 여수, 부산, 인천, 네이버)으로 찾아 누르면 공식 이름·알림 별칭·할인 방식이 자동으로 채워져요.</div>
+      <input class="input" id="payRegionSearch" type="search" placeholder="지역·페이 검색 (예: 여수, 경기, 동백전, 네이버페이)" autocomplete="off" style="width:100%;height:42px;margin-bottom:8px;">
+      <div id="payRegionResults" style="display:grid;gap:6px;max-height:46vh;overflow:auto;"></div>
+      <button type="button" class="btn-soft" id="payRegionManualBtn" style="margin-top:8px;height:40px;font-size:12.5px;">✏️ 목록에 없어요 — 직접 이름 입력</button>`;
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = 'none';
+    const renderRes = () => {
+      const q = ($('payRegionSearch') && $('payRegionSearch').value || '').trim();
+      const list = (q && dict && dict.search ? dict.search(q) : allPay).slice(0, 60);
+      const box = $('payRegionResults');
+      if (!box) return;
+      if (!list.length) { box.innerHTML = '<div style="font-size:12.5px;color:var(--quiet);padding:10px;text-align:center;">검색 결과가 없어요. 아래 [직접 이름 입력]으로 넣어 주세요.</div>'; return; }
+      box.innerHTML = list.map((e, i) => {
+        const dt = e.discountType === '후할인' ? '후할인' : (e.discountType === '선할인' ? '선할인 ' + (e.discountPct || 0) + '%' : '할인 없음');
+        return `<button type="button" class="btn-soft" data-pay-pick="${esc(e.official)}" style="display:flex;justify-content:space-between;gap:6px;align-items:center;height:40px;padding:0 10px;font-size:12.5px;text-align:left;"><span><b>${esc(e.official)}</b> <span style="color:var(--quiet);font-size:11px;">${esc(e.region || '')}${e.type ? ' · ' + esc(e.type) : ''}</span></span><span style="font-size:10.5px;color:#1C6B49;white-space:nowrap;">${esc(dt)}</span></button>`;
+      }).join('');
+      box.querySelectorAll('[data-pay-pick]').forEach(b => {
+        b.onclick = () => {
+          const e = (dict && dict.byName) ? dict.byName(b.dataset.payPick) : null;
+          if (!e) return;
+          $('hubEditBackdrop').classList.remove('open');
+          openPayWalletAddModal({
+            name: e.official,
+            discountType: e.discountType === '후할인' ? 'post' : (e.discountType === '선할인' ? 'pre' : 'none'),
+            discountPct: Number(e.discountPct) || 0,
+            note: (e.region ? e.region + ' · ' : '') + '알림 별칭: ' + ((e.aliases || []).slice(0, 2).join(', ') || e.official)
+          });
+        };
+      });
+    };
+    renderRes();
+    if ($('payRegionSearch')) { $('payRegionSearch').oninput = renderRes; }
+    if ($('payRegionManualBtn')) $('payRegionManualBtn').onclick = () => { $('hubEditBackdrop').classList.remove('open'); openPayWalletAddModal(prefill || {}); };
+    $('hubEditBackdrop').classList.add('open');
+    setTimeout(() => { try { if ($('payRegionSearch')) $('payRegionSearch').focus(); } catch (e) {} }, 60);
+  }
+  function openPayWalletAddModal(prefill) {
+    const pf = prefill || {};
+    const dt0 = pf.discountType || 'none';
+    const pct0 = pf.discountPct != null ? Number(pf.discountPct) : 0;
+    const discChips = [
+      { value: 'none:0', label: '없음' },
+      { value: 'pre:7', label: '선할인 7%' },
+      { value: 'pre:10', label: '선할인 10%' },
+      { value: 'post:5', label: '후할인·캐시백' }
+    ];
+    const curKey = dt0 === 'post' ? ('post:' + (pct0 || 5)) : (dt0 === 'pre' && pct0 > 0 ? ('pre:' + pct0) : 'none:0');
+    openHubEditModal('➕ 충전 페이 · 선불카드 추가', [
+      { key: 'name', label: '페이 · 카드명', value: pf.name || '', placeholder: '예: 섬섬여수페이, 네이버페이 머니' },
+      { key: 'owner', label: '사용자', type: 'chips', value: PEOPLE[0] || P_A, options: getWalletOwnerOptions(PEOPLE[0] || P_A) },
+      { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: '0', placeholder: '📷 페이 화면 캡처로 읽을 수도 있어요' },
+      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'defaultTopup', value: '100000', options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
+      { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: '100000' },
+      { key: 'discSel', label: '할인 방식 (1탭)', type: 'chips', sets: { discountType: null, discountPct: null }, value: curKey, options: discChips.map(c => ({ value: c.value, label: c.label })) },
+      { key: 'discountType', label: '할인 유형 (pre 선할인 · post 후할인/캐시백 · none 없음)', type: 'select', value: dt0, options: [{ value: 'none', label: '할인 없음' }, { value: 'pre', label: '선할인 (충전 시 할인)' }, { value: 'post', label: '후할인 · 캐시백 (쓸 때 적립)' }] },
+      { key: 'discountPct', label: '할인율 (%)', type: 'number', value: String(pct0) },
+      { key: 'note', label: '메모 (선택)', value: '', placeholder: pf.note || '예: 여수 지역화폐 · 월 최대 3만원 할인' }
+    ], (v) => {
+      const name = (v.name || '').trim();
+      if (!name) return focusHubEditField('name', '페이 · 카드명을 입력해 주세요');
+      const id = 'pay_wallet_' + Date.now().toString(36);
+      const dType = v.discountType || 'none';
+      const dPct = dType === 'none' ? 0 : Math.max(0, Math.min(100, Number(v.discountPct || 0)));
+      localStorage.setItem(id, JSON.stringify({
+        id, name, owner: (v.owner || '').trim() || '공동',
+        balance: Math.max(0, Math.round(Number(v.balance || 0))),
+        defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
+        discountPct: dPct, discountType: dType, auto: false,
+        note: (v.note || '').trim()
+      }));
+      renderPayWallets();
+    });
+    // 할인 칩 → discountType·discountPct 칸에 함께 반영
+    setTimeout(() => { bindDiscChips(); }, 0);
+  }
+  function bindDiscChips() {
+    const wrap = $('hubEditFields'); if (!wrap) return;
+    wrap.querySelectorAll('[data-hef-chip][data-hef-target="discSel"]').forEach(ch => {
+      ch.addEventListener('click', () => {
+        const parts = String(ch.dataset.hefChip || 'none:0').split(':');
+        const dt = wrap.querySelector('[data-hef="discountType"]'); const dp = wrap.querySelector('[data-hef="discountPct"]');
+        if (dt) dt.value = parts[0]; if (dp) dp.value = parts[1] || '0';
+      });
+    });
+  }
+  function openPayWalletEditModal(w) {
+    const dt0 = payDiscTypeOf(w), pct0 = Number(w.discountPct || 0);
+    const curKey = dt0 === 'post' ? ('post:' + (pct0 || 5)) : (dt0 === 'pre' && pct0 > 0 ? ('pre:' + pct0) : 'none:0');
+    const oldMemo = /^(기본 충전 페이|잔액 확인 후 수정|충전식 페이)$/.test(String(w.note || '').trim()) ? '' : (w.note || '');
+    const ownerOpts = getWalletOwnerOptions(w.owner || '공동');
+    openHubEditModal('✏️ 충전 페이 수정', [
+      { key: 'name', label: '페이 · 카드명', value: w.name || '' },
+      { key: 'owner', label: '사용자 (1탭)', type: 'chips', value: w.owner || '공동', options: ownerOpts },
+      { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: String(w.balance || 0), placeholder: '📷 아래 캡처 버튼으로 읽을 수 있어요' },
+      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'defaultTopup', value: String(w.defaultTopup || 100000), options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
+      { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: String(w.defaultTopup || 100000) },
+      { key: 'discSel', label: '할인 방식 (1탭)', type: 'chips', value: curKey, options: [
+        { value: 'none:0', label: '없음' }, { value: 'pre:7', label: '선할인 7%' }, { value: 'pre:10', label: '선할인 10%' }, { value: 'post:5', label: '후할인·캐시백' }
+      ] },
+      { key: 'discountType', label: '할인 유형 (pre 선할인 · post 후할인/캐시백 · none 없음)', type: 'select', value: dt0, options: [{ value: 'none', label: '할인 없음' }, { value: 'pre', label: '선할인 (충전 시 할인)' }, { value: 'post', label: '후할인 · 캐시백 (쓸 때 적립)' }] },
+      { key: 'discountPct', label: '할인율 (%)', type: 'number', value: String(pct0) },
+      { key: 'note', label: '메모 (선택)', value: oldMemo, placeholder: /잔액 확인 후 수정|기본 충전 페이/.test(String(w.note || '')) ? String(w.note) + ' (예전 안내 문구 — 새 메모를 적어 주세요)' : '예: 여수 지역화폐 · 월 최대 3만원 할인' }
+    ], (v) => {
+      const dType = v.discountType || 'none';
+      const dPct = dType === 'none' ? 0 : Math.max(0, Math.min(100, Number(v.discountPct || 0)));
+      const nxt = {
+        ...w, name: (v.name || '').trim() || w.name, owner: (v.owner || '').trim() || '공동',
+        balance: Math.max(0, Math.round(Number(v.balance || 0))),
+        defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
+        discountPct: dPct, discountType: dType, note: (v.note || '').trim()
+      };
+      delete nxt._key;
+      localStorage.setItem(w._key, JSON.stringify(nxt));
+      renderPayWallets();
+    }, () => {
+      localStorage.removeItem(w._key);
+      renderPayWallets();
+    });
+    setTimeout(() => { bindDiscChips(); addPayBalanceCaptureBtn(w); }, 0);
+  }
+  // 📷 페이 화면 캡처로 잔액 읽기 버튼을 수정창 안에 붙인다
+  function addPayBalanceCaptureBtn(w) {
+    const wrap = $('hubEditFields'); if (!wrap) return;
+    const balInput = wrap.querySelector('[data-hef="balance"]'); if (!balInput) return;
+    const box = balInput.closest('div'); if (!box) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'payBalanceCaptureBtn'; btn.className = 'btn-soft';
+    btn.style.cssText = 'margin-top:6px;height:36px;font-size:12px;width:100%;';
+    btn.textContent = '📷 페이 화면 캡처로 잔액 읽기';
+    btn.onclick = () => { payCaptureBalanceIntoField('balance'); };
+    box.appendChild(btn);
+    if (balInput.parentElement && !balInput.parentElement.querySelector('[data-hef-clear]')) {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'ghost-btn'; c.dataset.hefClear = 'balance'; c.textContent = '✕';
+      c.style.cssText = 'flex:0 0 auto;height:42px;padding:0 10px;'; c.onclick = () => { balInput.value = ''; balInput.focus(); };
+      balInput.parentElement.appendChild(c);
+    }
+  }
+  // 💸 잔액 부족(마이너스 직전) → 가계부 충전 후보 1탭 선택 팝업
+  function openPayShortfallModal(w, needAmt, applyFn) {
+    const all = (typeof loadAllTx === 'function') ? loadAllTx().filter(t => txType(t) === '지출' && /충전|충전금|케시백|캐시백|페이/.test(String(t.title || '') + ' ' + String(t.note || '')) && Number(t.amount) > 0) : [];
+    all.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const cands = [];
+    const seen = {};
+    all.forEach(t => {
+      const key = String(t.date || '') + '|' + Number(t.amount);
+      if (seen[key] || cands.length >= 5) return; seen[key] = 1;
+      // 선할인 역산: 90,000원 출금 → 10만원 충전 (7%·10% 가산)
+      const amt = Number(t.amount) || 0;
+      cands.push({ tx: t, est: Math.round(amt * 1.1), pct: 10 });
+    });
+    const dt = payDiscTypeOf(w), pct = Number(w.discountPct || 0) || (dt === 'post' ? 5 : 0);
+    if (!cands.length) {
+      // 충전 의심 내역이 없으면 최근 30일 큰 지출도 후보로
+      const recent = (typeof loadAllTx === 'function') ? loadAllTx().filter(t => txType(t) === '지출' && Number(t.amount) >= 10000) : [];
+      recent.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      recent.slice(0, 3).forEach(t => cands.push({ tx: t, est: Math.round((Number(t.amount) || 0) * 1.1), pct: 10 }));
+    }
+    $('hubEditTitle').textContent = '⚠️ ' + w.name + ' 잔액이 부족해요!';
+    $('hubEditFields').innerHTML = `
+      <div style="font-size:12.5px;line-height:1.55;color:var(--text);margin-bottom:8px;">이번 사용 <b>${fmt(needAmt)}원</b>을 반영하면 잔액이 <b style="color:var(--red);">${fmt((Number(w.balance) || 0) - needAmt)}원</b>이 돼요.<br>언제 충전하셨던 건가요? 아래에서 가계부의 충전 의심 내역을 골라 주시면 잔액에 바로 더해 드릴게요.</div>
+      <div style="display:grid;gap:6px;" id="payShortCands">
+        ${cands.map((c, i) => `<button type="button" class="btn-soft" data-pay-short-pick="${i}" style="text-align:left;height:auto;min-height:42px;padding:8px 10px;font-size:12px;line-height:1.4;"><b>${esc(c.tx.date || '')}</b> · ${esc(c.tx.title || '충전')} <b>${fmt(c.tx.amount)}원</b><br><span style="color:var(--quiet);font-size:11px;">${dt === 'pre' && pct > 0 ? '선할인 ' + pct + '% 역산 → 페이 +' + fmt(Math.round(Number(c.tx.amount) * (1 + pct / 100))) + '원' : '충전 금액으로 보기 → 페이 +' + fmt(c.tx.amount) + '원'}</span></button>`).join('')}
+      </div>
+      <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--fill);font-size:11.5px;color:var(--quiet);line-height:1.5;">💡 다음부터는 가계부에 <b>${esc(w.name)} 충전</b>을 기록할 때 잔액에도 자동으로 더해져요. (1차 방어)</div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-soft accent" id="payShortDirectBtn" style="flex:1;min-width:140px;height:40px;font-size:12.5px;">✏️ 직접 충전 금액 입력</button>
+        <button type="button" class="btn-soft" id="payShortZeroBtn" style="flex:1;min-width:120px;height:40px;font-size:12.5px;">잔액 0원으로 두기</button>
+      </div>`;
+    $('hubEditBackdrop').classList.add('open');
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = 'none';
+    const setBal = (newBal, topupAmt) => {
+      const nxt = { ...w, balance: newBal, lastChange: (new Date().toISOString().slice(5, 10)) + ' 충전 +' + fmt(topupAmt) };
+      delete nxt._key;
+      localStorage.setItem(w._key, JSON.stringify(nxt));
+      $('hubEditBackdrop').classList.remove('open');
+      renderPayWallets();
+      if (typeof applyFn === 'function') applyFn(nxt);
+    };
+    $('hubEditFields').querySelectorAll('[data-pay-short-pick]').forEach(b => {
+      b.onclick = () => {
+        const c = cands[Number(b.dataset.payShortPick)]; if (!c) return;
+        const add = (dt === 'pre' && pct > 0) ? Math.round(Number(c.tx.amount) * (1 + pct / 100)) : Number(c.tx.amount);
+        setBal((Number(w.balance) || 0) + add, add);
+        try { pocketBackShowToast('✅ ' + w.name + ' 충전 ' + fmt(add) + '원 반영'); } catch (e) {}
+      };
+    });
+    $('payShortDirectBtn').onclick = () => {
+      $('hubEditBackdrop').classList.remove('open');
+      openPayChargeModal(w);
+    };
+    $('payShortZeroBtn').onclick = () => { setBal(0, 0); };
+  }
+  function openPayChargeModal(w) {
+    const defDisc = Number(w.discountPct || 0); const dt = payDiscTypeOf(w);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const opts = getWalletOwnerOptions(w.owner || '공동');
+    openHubEditModal(`➕ ${w.name} (${w.owner || '공동'}) 충전`, [
+      { key: 'amtQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'amt', value: String(w.defaultTopup || 100000), options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
+      { key: 'amt', label: '페이 충전 금액 (원 · 페이에 더해질 금액)', type: 'number', value: '', placeholder: '예: ' + Number(w.defaultTopup || 100000).toLocaleString('ko-KR') + '원 (자주 충전하는 금액)' },
+      { key: 'discountPct', label: '할인율 (% · ' + (dt === 'post' ? '후할인 캐시백' : '선할인') + ')', type: 'number', value: String(defDisc) },
+      { key: 'cashAmt', label: '실제 현금 출금액 (가계부 반영 · 수동 수정 가능)', type: 'number', value: '' },
+      { key: 'recordTx', label: '가계부에 지출 내역 함께 기록', type: 'select', value: 'yes', options: [
+        { value: 'yes', label: '네, 실제 출금액을 가계부에 기록' },
+        { value: 'no', label: '아니요, 페이 잔액만 올리기' }
+      ] },
+      { key: 'who', label: '충전한 사람', type: 'chips', value: w.owner || '공동', options: opts },
+      { key: 'date', label: '충전일 (YYYY-MM-DD)', value: todayStr }
+    ], (v) => {
+      const amt = Math.max(0, Math.round(Number(v.amt || 0)));
+      const disc = Math.max(0, Math.min(100, Number(v.discountPct || 0)));
+      const cashAmt = Math.max(0, Math.round(Number(v.cashAmt || 0)));
+      const nxt = { ...w, balance: (Number(w.balance) || 0) + amt, lastChange: (v.date || todayStr).slice(5) + ' 충전 +' + amt.toLocaleString('ko-KR') };
+      delete nxt._key;
+      localStorage.setItem(w._key, JSON.stringify(nxt));
+      if (v.recordTx === 'yes' && cashAmt > 0 && amt > 0) {
+        const txId = 'pw_' + Date.now().toString(36);
+        const txDate = /^\d{4}-\d{2}-\d{2}$/.test((v.date || '').trim()) ? v.date.trim() : todayStr;
+        const discNote = disc > 0 ? (dt === 'post' ? ` (${disc}% 후할인 예정)` : ` (${disc}% 선할인)`) : '';
+        localStorage.setItem('tx_' + txId, JSON.stringify({
+          id: txId, date: txDate, category: '생활·마트', method: '계좌이체',
+          merchant: `${w.name} 충전`, title: `${w.name} 충전`, amount: cashAmt,
+          who: v.who || w.owner || '공동', note: `페이 +${amt.toLocaleString('ko-KR')}원${discNote}`, type: '지출', pay: '계좌이체'
+        }));
+        if (typeof render === 'function') render();
+      }
+      renderPayWallets();
+    });
+    setTimeout(() => {
+      const amtEl = document.querySelector('#hubEditFields [data-hef="amt"]');
+      const discEl = document.querySelector('#hubEditFields [data-hef="discountPct"]');
+      const cashEl = document.querySelector('#hubEditFields [data-hef="cashAmt"]');
+      if (amtEl && discEl && cashEl) {
+        const recalc = () => {
+          const a = Math.max(0, Math.round(Number(String(amtEl.value || '').replace(/,/g, '')) || 0));
+          const d = Math.max(0, Math.min(100, Number(discEl.value || 0)));
+          cashEl.value = String(dt === 'post' ? a : Math.round(a * (1 - d / 100)));
+        };
+        amtEl.addEventListener('input', recalc);
+        discEl.addEventListener('input', recalc);
+      }
+    }, 0);
+  }
   function renderPayWallets() {
     const listEl = $('payWalletList');
     if (!listEl) return;
@@ -17675,16 +18767,19 @@ body { overscroll-behavior-x: none; }
         `<div style="font-size:12px;color:var(--quiet);margin:8px 0 6px;">자주 쓰는 충전 페이로 바로 시작해 보세요 (이름은 ✏️로 바꿀 수 있어요)</div>` +
         `<div class="chips" style="gap:6px;">` +
         DEFAULT_PAY_WALLETS.map((w, i) => `<button type="button" class="ghost-btn" data-pw-quick="${i}" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;">+ ${esc(w.name)}</button>`).join('') +
+        `<button type="button" class="ghost-btn" data-pw-quick="region" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;">🔎 지역화폐 찾기</button>` +
         `</div>`;
       listEl.querySelectorAll('[data-pw-quick]').forEach(b => {
         b.onclick = () => {
+          if (b.dataset.pwQuick === 'region') { openPayRegionPicker(); return; }
           const def = DEFAULT_PAY_WALLETS[Number(b.dataset.pwQuick)];
           if (!def) return;
           const id = 'pay_wallet_' + Date.now().toString(36);
           localStorage.setItem(id, JSON.stringify({
             id, name: def.name, owner: PEOPLE[0] || P_A,
             balance: 0, defaultTopup: def.defaultTopup || 100000,
-            discountPct: def.discountPct || 0, note: '기본 충전 페이'
+            discountPct: def.discountPct || 0, discountType: def.discountPct ? 'pre' : 'none', auto: false,
+            note: ''
           }));
           renderPayWallets();
           try { pocketBackShowToast('📌 ' + def.name + ' 추가 · ✏️로 이름을 바꿀 수 있어요'); } catch (_) {}
@@ -17692,51 +18787,55 @@ body { overscroll-behavior-x: none; }
       });
       return;
     }
-    // Group wallets by name so same-name wallets (e.g. 같은 페이를 두 사람이 나눠 쓸 때) show combined total prominently
+    // Group wallets by canonical name so same-name wallets (e.g. 섬섬여수페이 ↔ 여수페이) show combined total prominently
     const groups = [];
     const groupMap = new Map();
     wallets.forEach(w => {
       const gName = (w.name || '').trim();
-      if (!groupMap.has(gName)) {
+      const gKey = payCanonicalName(gName);
+      if (!groupMap.has(gKey)) {
         const g = { name: gName, items: [] };
-        groupMap.set(gName, g);
+        groupMap.set(gKey, g);
         groups.push(g);
       }
-      groupMap.get(gName).items.push(w);
+      groupMap.get(gKey).items.push(w);
     });
+
+    const cardBtns = (w, h) => `
+      <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:${h}px;padding:0 9px;font-size:11.5px;" data-pw-chg="${esc(w._key)}">+충전</button>
+      <button type="button" class="btn-soft" style="flex:0 0 auto;height:${h}px;padding:0 9px;font-size:11.5px;" data-pw-use="${esc(w._key)}">-사용</button>
+      <button type="button" class="btn-soft" style="flex:0 0 auto;height:${h}px;padding:0 8px;" data-pw-edit="${esc(w._key)}">✏️</button>`;
 
     listEl.innerHTML = groups.map(g => {
       if (g.items.length === 1) {
         const w = g.items[0];
-        const disc = Number(w.discountPct) || 0;
+        const discTxt = payDiscBadgeText(w);
+        const autoBadge = w.auto ? `<span class="badge" style="font-size:10.5px;background:rgb(59 130 246 / .14);color:#1D4ED8;">⚡ 자동</span>` : `<span class="badge" style="font-size:10.5px;background:rgb(120 113 108 / .14);color:#57534E;">✋ 수동</span>`;
         return `
         <div class="hub-row" data-pw-row-keys="${esc(w._key)}" style="flex-direction:column;align-items:stretch;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
               <span class="hub-row-title" style="white-space:nowrap;">${esc(w.name)}</span>
               <span class="badge" style="font-size:10.5px;">${esc(w.owner || '공동')}</span>
-              ${disc > 0 ? `<span class="badge" style="font-size:10.5px;background:rgb(16 185 129 / .16);color:#059669;">${disc}% 선할인</span>` : ''}
+              ${discTxt ? `<span class="badge" style="font-size:10.5px;background:rgb(16 185 129 / .16);color:#059669;">${esc(discTxt)}</span>` : ''}
+              ${autoBadge}
             </div>
             <strong style="font-size:15px;white-space:nowrap;">${(Number(w.balance) || 0).toLocaleString('ko-KR')}원</strong>
           </div>
-          ${w.note ? `<div class="hub-row-sub" style="margin-top:0;">${esc(w.note)}</div>` : ''}
-          <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;">
-            <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:28px;padding:0 9px;font-size:11.5px;" data-pw-chg="${esc(w._key)}">+충전</button>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:28px;padding:0 9px;font-size:11.5px;" data-pw-use="${esc(w._key)}">-사용</button>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:28px;padding:0 8px;" data-pw-edit="${esc(w._key)}">✏️</button>
-            <button type="button" class="btn-soft" style="flex:0 0 auto;height:28px;padding:0 8px;color:var(--red);" data-pw-del="${esc(w._key)}">🗑️</button>
-          </div>
+          ${w.lastChange ? `<div class="hub-row-sub" style="margin-top:0;color:var(--quiet);">🕘 최근 변동 · ${esc(w.lastChange)}</div>` : ''}
+          ${w.note && !/^(기본 충전 페이|잔액 확인 후 수정)$/.test(String(w.note).trim()) ? `<div class="hub-row-sub" style="margin-top:0;">${esc(w.note)}</div>` : ''}
+          <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;">${cardBtns(w, 28)}</div>
         </div>`;
       }
       const grpTotal = g.items.reduce((s, x) => s + (Number(x.balance) || 0), 0);
-      const maxDisc = Math.max(...g.items.map(x => Number(x.discountPct) || 0));
+      const anyDisc = g.items.map(payDiscBadgeText).find(Boolean) || '';
       return `
       <div class="hub-row" data-pw-row-keys="${esc(g.items.map(x => x._key).join(','))}" style="flex-direction:column;align-items:stretch;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line);">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
             <span class="hub-row-title" style="font-size:15px;white-space:nowrap;">${esc(g.name)}</span>
             <span class="badge" style="font-size:10.5px;">${g.items.length}명 합산</span>
-            ${maxDisc > 0 ? `<span class="badge" style="font-size:10.5px;background:rgb(16 185 129 / .16);color:#059669;">${maxDisc}% 선할인</span>` : ''}
+            ${anyDisc ? `<span class="badge" style="font-size:10.5px;background:rgb(16 185 129 / .16);color:#059669;">${esc(anyDisc)}</span>` : ''}
           </div>
           <strong style="font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap;">${grpTotal.toLocaleString('ko-KR')}원</strong>
         </div>
@@ -17746,155 +18845,50 @@ body { overscroll-behavior-x: none; }
             <div style="display:flex;align-items:center;gap:6px;min-width:0;">
               <span class="badge" style="font-size:11px;">${esc(w.owner || '공동')}</span>
               <span style="font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;">${(Number(w.balance) || 0).toLocaleString('ko-KR')}원</span>
+              ${w.auto ? `<span style="font-size:10px;color:#1D4ED8;font-weight:800;">⚡ 자동</span>` : `<span style="font-size:10px;color:#57534E;font-weight:700;">✋ 수동</span>`}
             </div>
-            <div style="display:flex;gap:5px;align-items:center;">
-              <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:26px;padding:0 8px;font-size:11px;" data-pw-chg="${esc(w._key)}">+충전</button>
-              <button type="button" class="btn-soft" style="flex:0 0 auto;height:26px;padding:0 8px;font-size:11px;" data-pw-use="${esc(w._key)}">-사용</button>
-              <button type="button" class="btn-soft" style="flex:0 0 auto;height:26px;padding:0 7px;font-size:11px;" data-pw-edit="${esc(w._key)}">✏️</button>
-              <button type="button" class="btn-soft" style="flex:0 0 auto;height:26px;padding:0 7px;font-size:11px;color:var(--red);" data-pw-del="${esc(w._key)}">🗑️</button>
-            </div>
+            <div style="display:flex;gap:5px;align-items:center;">${cardBtns(w, 26)}</div>
           </div>`).join('')}
         </div>
       </div>`;
     }).join('');
 
-    listEl.querySelectorAll('[data-pw-chg]').forEach(b => {
-      b.onclick = () => {
-        const w = wallets.find(x => x._key === b.dataset.pwChg);
-        if (!w) return;
-        const defDisc = Number(w.discountPct || 0);
-        const todayStr = new Date().toISOString().slice(0, 10);
-        openHubEditModal(`➕ ${w.name} (${w.owner || '공동'}) 충전`, [
-          { key: 'amt', label: '페이 충전 금액 (원 · 페이에 더해질 금액)', type: 'number', value: '', placeholder: '예: ' + Number(w.defaultTopup || 100000).toLocaleString('ko-KR') + '원 (자주 충전하는 금액)' },
-          { key: 'discountPct', label: '선할인율 (% · 수동 변경 가능)', type: 'number', value: String(defDisc) },
-          { key: 'cashAmt', label: '실제 현금 출금액 (가계부 반영 · 수동 수정 가능)', type: 'number', value: '' },
-          { key: 'recordTx', label: '가계부에 지출 내역 함께 기록', type: 'select', value: 'yes', options: [
-            { value: 'yes', label: '네, 실제 출금액을 가계부에 기록' },
-            { value: 'no', label: '아니요, 페이 잔액만 올리기' }
-          ] },
-          { key: 'who', label: '충전한 사람', type: 'select', value: w.owner || '공동', options: getWalletOwnerOptions(w.owner || '공동') },
-          { key: 'date', label: '충전일 (YYYY-MM-DD)', value: todayStr }
-        ], (v) => {
-          const amt = Math.max(0, Math.round(Number(v.amt || 0)));
-          const disc = Math.max(0, Math.min(100, Number(v.discountPct || 0)));
-          const cashAmt = Math.max(0, Math.round(Number(v.cashAmt || 0)));
-          const nxt = { ...w, balance: (Number(w.balance) || 0) + amt };
-          delete nxt._key;
-          localStorage.setItem(w._key, JSON.stringify(nxt));
-          if (v.recordTx === 'yes' && cashAmt > 0 && amt > 0) {
-            const txId = 'pw_' + Date.now().toString(36);
-            const txDate = /^\d{4}-\d{2}-\d{2}$/.test((v.date || '').trim()) ? v.date.trim() : todayStr;
-            const discNote = disc > 0 ? ` (${disc}% 선할인)` : '';
-            localStorage.setItem('tx_' + txId, JSON.stringify({
-              id: txId,
-              date: txDate,
-              category: '생활·마트',
-              method: '계좌이체',
-              merchant: `${w.name} 충전`,
-              amount: cashAmt,
-              who: v.who || w.owner || '공동',
-              note: `페이 +${amt.toLocaleString('ko-KR')}원${discNote}`
-            }));
-            if (typeof render === 'function') render();
-          }
-          renderPayWallets();
-        });
-        // Live auto-calculate cashAmt when amt or discountPct changes
-        setTimeout(() => {
-          const amtEl = document.querySelector('#hubEditFields [data-hef="amt"]');
-          const discEl = document.querySelector('#hubEditFields [data-hef="discountPct"]');
-          const cashEl = document.querySelector('#hubEditFields [data-hef="cashAmt"]');
-          if (amtEl && discEl && cashEl) {
-            const recalc = () => {
-              const a = Math.max(0, Math.round(Number(String(amtEl.value || '').replace(/,/g, '')) || 0));
-              const d = Math.max(0, Math.min(100, Number(discEl.value || 0)));
-              cashEl.value = String(Math.round(a * (1 - d / 100)));
-            };
-            amtEl.addEventListener('input', recalc);
-            discEl.addEventListener('input', recalc);
-          }
-        }, 0);
-      };
-    });
+    listEl.querySelectorAll('[data-pw-chg]').forEach(b => { b.onclick = () => { const w = wallets.find(x => x._key === b.dataset.pwChg); if (w) openPayChargeModal(w); }; });
     listEl.querySelectorAll('[data-pw-use]').forEach(b => {
       b.onclick = () => {
         const w = wallets.find(x => x._key === b.dataset.pwUse);
         if (!w) return;
         openHubEditModal(`➖ ${w.name} 사용`, [
-          { key: 'amt', label: '사용 금액 (원)', type: 'number', value: '' }
+          { key: 'amt', label: '사용 금액 (원)', type: 'number', value: '', placeholder: '예: ' + fmt(Number(w.balance) || 0) + '원' }
         ], (v) => {
           const amt = Math.max(0, Math.round(Number(v.amt || 0)));
-          const nxt = { ...w, balance: Math.max(0, (Number(w.balance) || 0) - amt) };
+          const cur = Number(w.balance) || 0;
+          if (amt > cur) {
+            // 잔액 부족 → 충전 시점 1탭 선택 팝업
+            openPayShortfallModal(w, amt, () => {
+              const w2 = loadPayWallets().find(x => x._key === w._key);
+              if (!w2) return;
+              const nxt = { ...w2, balance: Math.max(0, (Number(w2.balance) || 0) - amt), lastChange: new Date().toISOString().slice(5, 10) + ' 사용 -' + fmt(amt) };
+              delete nxt._key; localStorage.setItem(w._key, JSON.stringify(nxt)); renderPayWallets();
+            });
+            return;
+          }
+          const nxt = { ...w, balance: cur - amt, lastChange: new Date().toISOString().slice(5, 10) + ' 사용 -' + fmt(amt) };
           delete nxt._key;
           localStorage.setItem(w._key, JSON.stringify(nxt));
           renderPayWallets();
         });
-      };
-    });
-    listEl.querySelectorAll('[data-pw-del]').forEach(b => {
-      b.onclick = () => {
-        localStorage.removeItem(b.dataset.pwDel);
-        renderPayWallets();
       };
     });
     listEl.querySelectorAll('[data-pw-edit]').forEach(b => {
-      b.onclick = () => {
-        const w = wallets.find(x => x._key === b.dataset.pwEdit);
-        if (!w) return;
-        openHubEditModal('✏️ 충전 페이 수정', [
-          { key: 'name', label: '페이 · 카드명', value: w.name || '' },
-          { key: 'owner', label: '사용자', type: 'select', value: w.owner || '공동', options: getWalletOwnerOptions(w.owner || '공동') },
-          { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: String(w.balance || 0) },
-          { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: String(w.defaultTopup || 100000) },
-          { key: 'discountPct', label: '기본 선할인율 (% · 예: 지역화폐 10)', type: 'number', value: String(w.discountPct || 0) },
-          { key: 'note', label: '메모', value: w.note || '' }
-        ], (v) => {
-          const nxt = {
-            ...w,
-            name: (v.name || '').trim() || w.name,
-            owner: (v.owner || '').trim() || '공동',
-            balance: Math.max(0, Math.round(Number(v.balance || 0))),
-            defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
-            discountPct: Math.max(0, Math.min(100, Number(v.discountPct || 0))),
-            note: (v.note || '').trim()
-          };
-          delete nxt._key;
-          localStorage.setItem(w._key, JSON.stringify(nxt));
-          renderPayWallets();
-        }, () => {
-          localStorage.removeItem(w._key);
-          renderPayWallets();
-        });
-      };
+      b.onclick = () => { const w = wallets.find(x => x._key === b.dataset.pwEdit); if (w) openPayWalletEditModal(w); };
     });
   }
 
   if ($('addPayWalletBtn')) {
-    $('addPayWalletBtn').onclick = () => {
-      openHubEditModal('➕ 충전 페이 · 선불카드 추가', [
-        { key: 'name', label: '페이 · 카드명 (예: 지역화폐, 간편페이)', value: '' },
-        { key: 'owner', label: '사용자', type: 'select', value: PEOPLE[0] || P_A, options: getWalletOwnerOptions(PEOPLE[0] || P_A) },
-        { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: '0' },
-        { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: '100000' },
-        { key: 'discountPct', label: '기본 선할인율 (% · 예: 지역화폐 10)', type: 'number', value: '0' },
-        { key: 'note', label: '메모', value: '' }
-      ], (v) => {
-        const name = (v.name || '').trim();
-        if (!name) return focusHubEditField('name', '페이 · 카드명을 입력해 주세요');
-        const id = 'pay_wallet_' + Date.now().toString(36);
-        localStorage.setItem(id, JSON.stringify({
-          id,
-          name,
-          owner: (v.owner || '').trim() || '공동',
-          balance: Math.max(0, Math.round(Number(v.balance || 0))),
-          defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
-          discountPct: Math.max(0, Math.min(100, Number(v.discountPct || 0))),
-          note: (v.note || '').trim()
-        }));
-        renderPayWallets();
-      });
-    };
+    $('addPayWalletBtn').onclick = () => openPayRegionPicker();
   }
+  window.WooriPayUI = { renderPayWallets: renderPayWallets, openPayRegionPicker: openPayRegionPicker, openPayWalletAddModal: openPayWalletAddModal, openPayWalletEditModal: openPayWalletEditModal, openPayChargeModal: openPayChargeModal, openPayShortfallModal: openPayShortfallModal, parsePayBalanceFromText: parsePayBalanceFromText, payCaptureBalanceIntoField: payCaptureBalanceIntoField, payCanonicalName: payCanonicalName, paySameKey: paySameKey, payDiscTypeOf: payDiscTypeOf };
 
   if ($('refreshQuotesBtn')) {
     $('refreshQuotesBtn').onclick = async () => {
@@ -18107,6 +19101,12 @@ body { overscroll-behavior-x: none; }
           { value: 'USD', label: 'USD (달러)' }
         ]},
         { key: 'amount', label: '수령 금액', type: 'number', value: '' },
+        { key: 'reinvest', label: '이 배당으로 주식 추가 매수 (DRIP)', type: 'chips', value: '', options: [
+          { value: 'no', label: '⬜ 그냥 기록' },
+          { value: 'yes', label: '🔄 이 배당으로 주식 추가 매수' }
+        ] },
+        { key: 'buySymbol', label: '매수 종목 (비워두면 같은 종목 · 예: O, 리얼티인컴)', value: '' },
+        { key: 'buyPrice', label: '매수 단가 (비워두면 현재가)', type: 'number', value: '' },
         { key: 'note', label: '메모 (선택)', value: '' }
       ], (v) => {
         const sym = (v.symbol || '').trim();
@@ -18114,10 +19114,17 @@ body { overscroll-behavior-x: none; }
         if (!sym) return focusHubEditField('symbol', '종목명을 입력해 주세요');
         if (amt <= 0) return focusHubEditField('amount', '배당 금액을 1원 이상 입력해 주세요');
         const id = 'asset_div_' + Date.now().toString(36);
-        localStorage.setItem(id, JSON.stringify({
-          id, symbol: sym, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10),
-          currency: v.currency || 'KRW', amount: amt, note: (v.note || '').trim()
-        }));
+        const cur = v.currency || 'KRW';
+        const rate = cur === 'USD' ? assetMktNow().fx : 1;
+        const amountKrw = Math.round(amt * rate);
+        const doReinvest = v.reinvest === 'yes' || (!v.reinvest && isDripOn(sym));
+        let note = (v.note || '').trim();
+        if (doReinvest) {
+          const rr = reinvestDividend({ symbol: sym, amountKrw, buySymbol: (v.buySymbol || '').trim() || sym, buyPriceKrw: null, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10), shares: null, manualPriceNative: Number(v.buyPrice) > 0 ? Number(v.buyPrice) * rate : 0 });
+          if (rr && rr.ok) { note = (note ? note + ' · ' : '') + '🔄 재투자 → ' + rr.msg; try { pocketBackShowToast('✅ 배당 기록 + 🔄 ' + rr.msg); } catch (eT) {} }
+          else { try { pocketBackShowToast('⚠️ 배당은 기록했어요. 재투자는 못 했어요: ' + (rr && rr.msg || '')); } catch (eT2) {} }
+        }
+        localStorage.setItem(id, JSON.stringify({ id, symbol: sym, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10), currency: cur, amount: amt, note, reinvested: !!(doReinvest) }));
         renderAssetHub();
       });
     };
@@ -18154,6 +19161,12 @@ body { overscroll-behavior-x: none; }
         { key: 'symbol', label: '종목명', value: '' },
         { key: 'date', label: '수령일', type: 'date', value: new Date().toISOString().slice(0, 10) },
         { key: 'amount', label: '배당 금액 (원 · 세전)', type: 'number', value: '' },
+        { key: 'reinvest', label: '이 배당으로 주식 추가 매수 (DRIP)', type: 'chips', value: 'yes', options: [
+          { value: 'yes', label: '🔄 이 배당으로 주식 추가 매수' },
+          { value: 'no', label: '⬜ 그냥 기록' }
+        ] },
+        { key: 'buySymbol', label: '매수 종목 (비워두면 같은 종목 · 예: 458730.KS)', value: '' },
+        { key: 'buyPrice', label: '매수 단가 (원 · 비워두면 현재가)', type: 'number', value: '' },
         { key: 'note', label: '메모 (선택)', value: '연금 계좌 내 재투자' }
       ], (v) => {
         const sym = (v.symbol || '').trim();
@@ -18161,10 +19174,13 @@ body { overscroll-behavior-x: none; }
         if (!sym) return focusHubEditField('symbol', '종목명을 입력해 주세요');
         if (amt <= 0) return focusHubEditField('amount', '배당 금액을 1원 이상 입력해 주세요');
         const id = 'asset_pendiv_' + Date.now().toString(36);
-        localStorage.setItem(id, JSON.stringify({
-          id, symbol: sym, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10),
-          amount: amt, note: (v.note || '').trim()
-        }));
+        let note = (v.note || '').trim();
+        const doReinvest = v.reinvest !== 'no';
+        if (doReinvest) {
+          const rr = reinvestDividend({ symbol: sym, amountKrw: amt, buySymbol: (v.buySymbol || '').trim() || sym, buyPriceKrw: Number(v.buyPrice) > 0 ? Number(v.buyPrice) : 0, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10), shares: null });
+          if (rr && rr.ok) { note = (note ? note + ' · ' : '') + '🔄 재투자 → ' + rr.msg; try { pocketBackShowToast('✅ 연금 배당 + 🔄 ' + rr.msg); } catch (eT) {} }
+        }
+        localStorage.setItem(id, JSON.stringify({ id, symbol: sym, date: (v.date || '').trim() || new Date().toISOString().slice(0, 10), amount: amt, note, reinvested: !!doReinvest }));
         renderAssetHub();
       });
     };
@@ -18411,6 +19427,11 @@ body { overscroll-behavior-x: none; }
     if (p.owner && !insOwnerOpts.some(o => o.value === p.owner)) insOwnerOpts.unshift({ value: p.owner, label: p.owner });
     openHubEditModal(existing ? '🛡️ 보험 정보 수정' : '🛡️ 새 보험 추가', [
       { key: 'owner', label: '피보험자', type: 'select', options: insOwnerOpts, value: p.owner || defOwner },
+      { key: 'category', label: '보험 종류', type: 'select', value: p.category || '종합건강', options: [
+        { value: '종합건강', label: '종합건강' }, { value: '실손의료비', label: '실손의료비' }, { value: '암·중대질병', label: '암·중대질병' }, { value: '자동차', label: '자동차' }, { value: '운전자', label: '운전자' },
+        { value: '주택·화재', label: '주택·화재' }, { value: '전세보증', label: '전세보증' }, { value: '여행자', label: '여행자' }, { value: '어린이·간병', label: '어린이·간병' },
+        { value: '연금저축', label: '연금저축' }, { value: '반려동물(펫)', label: '반려동물(펫)' }, { value: '치아', label: '치아' }, { value: '기타', label: '기타' }
+      ] },
       { key: 'company', label: '보험사', value: p.company || '' },
       { key: 'name', label: '상품명', value: p.name || '' },
       { key: 'policyNo', label: '계약번호', value: p.policyNo || '' },
@@ -18429,6 +19450,7 @@ body { overscroll-behavior-x: none; }
       const next = {
         ...p,
         owner: v.owner || getInsOwners()[0] || '공통',
+        category: v.category || '종합건강',
         company: v.company || '',
         name: v.name,
         policyNo: v.policyNo || '',
@@ -18443,11 +19465,46 @@ body { overscroll-behavior-x: none; }
         note: v.note || ''
       };
       localStorage.setItem(next.id, JSON.stringify(next));
+      try { syncInsPolicyToFixedPlan(next, false); } catch (eSync) {}
       renderInsHub();
+      try { renderSubsHub(); } catch (eRs) {}
     }, existing ? () => {
       localStorage.setItem(p.id, JSON.stringify({ id: p.id, deleted: true }));
+      try { syncInsPolicyToFixedPlan(p, true); } catch (eSync2) {}
       renderInsHub();
+      try { renderSubsHub(); } catch (eRs2) {}
     } : null);
+  }
+
+  /** 🛡️ 보험 ↔ 🔁 고정비 연동 — 월납 보험은 고정비 예정 항목(fplan)에 자동 1건 유지, 연납·삭제는 제거 */
+  function syncInsPolicyToFixedPlan(policy, deleted) {
+    if (!policy || !policy.id) return;
+    const fTitle = ((policy.company || '') + ' ' + (policy.name || '')).trim() || policy.name || '보험';
+    let foundKey = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('fplan_')) continue;
+      try {
+        const fp = JSON.parse(localStorage.getItem(k) || 'null');
+        if (fp && (fp.insId === policy.id || (!fp.insId && fp.title === fTitle))) { foundKey = k; break; }
+      } catch (e) {}
+    }
+    const monthly = !deleted && policy.cycle !== '연납' && Number(policy.premium) > 0;
+    if (!monthly) { if (foundKey) { try { localStorage.removeItem(foundKey); } catch (e2) {} } return; }
+    const dayStr = /^\d{4}-\d{2}-\d{2}$/.test(String(policy.renewDate || policy.startDate || '')) ? String(policy.renewDate || policy.startDate) : '';
+    const obj = { id: foundKey ? foundKey.replace(/^fplan_/, '') : ('fplan_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10)), title: fTitle, amount: Number(policy.premium) || 0, day: dayStr, insId: policy.id, insOwner: policy.owner || '', autoFromIns: true };
+    const key = foundKey || ('fplan_' + obj.id.replace(/^fplan_/, ''));
+    try { localStorage.setItem(foundKey || key, JSON.stringify(obj)); } catch (e3) {}
+  }
+
+  /** 🐾 반려동물 보험 ↔ 동물병원 지출 연동 요약 (올해 병원비 + 청구 후보 건수) */
+  function petInsVetSummary() {
+    try {
+      const yr = String(new Date().getFullYear());
+      const txs = (typeof loadAllTx === 'function' ? loadAllTx() : []).filter(t => String(t.date || '').startsWith(yr) && txType(t) === '지출' && (t.category === '펫병원·미용' || t.category === '반려동물' || /동물병원|반려|펫|감자.*병원/.test(String(t.title || '') + ' ' + String(t.note || ''))));
+      const sum = txs.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+      return { count: txs.length, sum: sum, recent: txs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3) };
+    } catch (e) { return { count: 0, sum: 0, recent: [] }; }
   }
 
   function renderInsHub() {
@@ -18479,7 +19536,7 @@ body { overscroll-behavior-x: none; }
       filterEl.innerHTML =
         `<button type="button" class="chip${insOwnerFilter === 'all' ? ' active' : ''}" data-ins-filter="all">전체</button>` +
         owners.map(o => `<span class="owner-chip-wrap"><button type="button" class="chip${insOwnerFilter === o ? ' active' : ''}" data-ins-filter="${esc(o)}" title="빠르게 두 번 탭하면 이름을 바꿀 수 있어요">${insOwnerChip(o, 14)} ${esc(o)}</button>${owners.length > 1 ? `<button type="button" class="owner-chip-x" data-ins-owner-del="${esc(o)}" title="피보험자 삭제" aria-label="${esc(o)} 삭제">×</button>` : ''}</span>`).join('') +
-        `<button type="button" class="chip${insOwnerFilter === '연납' ? ' active' : ''}" data-ins-filter="연납">${insOwnerChip('car', 14)} 연납</button>` +
+        `<button type="button" class="chip${insOwnerFilter === '연납' ? ' active' : ''}" data-ins-filter="연납">📅 연납</button>` +
         `<button type="button" class="ghost-btn" id="insOwnerAddBtn" style="height:34px;padding:0 10px;border-radius:999px;font-size:12px;">+ 피보험자 추가</button>` +
         `<span style="font-size:10.5px;color:var(--quiet);width:100%;">이름 칩을 빠르게 두 번 탭하면 이름을 바꿀 수 있어요 · ×로 삭제해도 기록은 보존돼요</span>`;
       filterEl.querySelectorAll('.chip[data-ins-filter]').forEach(btn => {
@@ -18578,6 +19635,19 @@ body { overscroll-behavior-x: none; }
     } else {
       listEl.innerHTML = filtered.map(p => renderOneInsCard(p, { showOwner: true })).join('');
     }
+    // 🐾 반려동물 보험이 있으면 → 올해 동물병원 지출·청구 후보 1줄 연동
+    try {
+      const hasPetIns = all.some(x => /(반려|펫|동물)/.test(String(x.owner || '') + ' ' + String(x.name || '') + ' ' + String(x.category || '')));
+      if (hasPetIns && insOwnerFilter !== '연납') {
+        const vs = petInsVetSummary();
+        const box = document.createElement('div');
+        box.style.cssText = 'margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:11.5px;color:var(--quiet);line-height:1.5;';
+        box.innerHTML = '<b style="color:var(--text);">🐾 반려동물 보험 ↔ 병원비 연동</b> · 올해 동물병원 지출 <b style="color:var(--text);">' + fmt(vs.sum) + '원</b> (' + vs.count + '건)' +
+          (vs.recent.length ? ('<br>' + vs.recent.map(t => '· ' + String(t.date || '').slice(5) + ' ' + esc(t.title || '') + ' ' + fmt(t.amount) + '원').join(' ')) : '') +
+          '<br>🛡️ 실손·펫보험 청구 후보로 챙겨 볼 수 있어요 (참고용 · 실제 보장은 약관 확인)';
+        listEl.appendChild(box);
+      }
+    } catch (ePet) {}
 
     listEl.querySelectorAll('.edit-ins-btn').forEach(btn => {
       btn.onclick = (e) => {
@@ -21440,6 +22510,18 @@ body { overscroll-behavior-x: none; }
     return inp;
   }
 
+  if ($('homeLeaseReadBtn') && $('homeLeaseReadInput')) {
+    $('homeLeaseReadBtn').onclick = () => { try { $('homeLeaseReadInput').value = ''; $('homeLeaseReadInput').click(); } catch (e) {} };
+    $('homeLeaseReadInput').addEventListener('change', () => {
+      const f = $('homeLeaseReadInput').files && $('homeLeaseReadInput').files[0];
+      if (!f) return;
+      try {
+        const a = window.WooriAssistant;
+        if (a && typeof a.openWithFile === 'function') a.openWithFile(f);
+        else if (a && typeof a.open === 'function') a.open();
+      } catch (e) {}
+    });
+  }
   document.addEventListener('click', (ev) => {
     const t = ev.target;
     const a = t && t.closest ? t.closest('a[href^="prompt:"]') : null;
@@ -22856,6 +23938,7 @@ body { overscroll-behavior-x: none; }
       if (key === 'pay-off') { try { const on = (localStorage.getItem('pay_manage_off_v1')||'0') === '1'; if (window.WooriGamjaPlus && WooriGamjaPlus.plusExecute) WooriGamjaPlus.plusExecute({ op: 'pay-toggle', on: !on }); } catch (ePo) {} return; }
       if (key === 'bigfont-on') { try { const on = localStorage.getItem('pjs_big_font_v1') === '1'; if (window.WooriGamjaPlus && WooriGamjaPlus.plusExecute) WooriGamjaPlus.plusExecute({ op: 'bigfont', on: !on }); } catch (eBf) {} return; }
       if (key === 'undo-now') { try { const ur = window.WooriGamjaBrain && WooriGamjaBrain.undoLast ? WooriGamjaBrain.undoLast() : null; if (ur) showResult({ icon: '↩️', title: ur.message || '되돌렸어요', lines: [] }); } catch (eUn) {} return; }
+      if (key.indexOf('g1230:') === 0) { try { const r5 = (window.WooriGamja1230 && WooriGamja1230.pick) ? WooriGamja1230.pick(key, res) : null; if (r5) { showResult(r5); refreshBrief(); } } catch (e12) {} return; }
       if (key === 'order-mode') { closeBubble(true, true); try { if (WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); const b = document.getElementById('cardReorderToggleBtn'); if (b) b.click(); } catch (eOm) {} return; }
       if (key === 'share-create') return doShareCreate();
       if (key === 'share-copy') {
@@ -23417,6 +24500,7 @@ body { overscroll-behavior-x: none; }
     refreshBrief();
     setInterval(() => {
       try {
+        if (document.visibilityState === 'hidden') return;      // 🔋 백그라운드에서는 FAB 갱신 정지
         syncPjsFab();
         if (pendingExpiryAsk && !pjsFabOverlayOpen()) maybeShowPendingAsk();
         if (wrap.classList.contains('open') && !listening) refreshBrief();
@@ -23576,6 +24660,7 @@ body { overscroll-behavior-x: none; }
           <div style="flex:1;min-width:0;">
             <div class="hub-row-title">자주 기록하시네요! “${esc(c.title)}” ${c.count}회 · 평균 ${fmt(c.avgAmount)}원</div>
             <div class="hub-row-sub">${esc(c.lastDate)} 마지막 기록 · 매달 고정비(또는 재주문 알림)로 등록할까요?</div>
+            ${Array.isArray(c.history) && c.history.length ? `<div style="margin-top:5px;display:grid;gap:2px;font-size:11.5px;color:var(--quiet);line-height:1.45;">${c.history.map(x => `· ${esc(String(x.date || '').slice(5).replace('-', '/'))} ${esc(x.title || '')} <b style="color:var(--text);">${fmt(x.amount)}원</b>`).join('<br>')}</div>` : ''}
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -24013,19 +25098,32 @@ body { overscroll-behavior-x: none; }
       listEl.innerHTML = '<div class="hub-row"><div class="hub-row-main"><div class="hub-row-title">💳 카드 실적 목표를 등록해 보세요</div><div class="hub-row-sub">예: 롯데카드 40만 원 — "+ 카드 추가" 또는 "롯데카드 실적 40만원"이라고 말해도 0원으로 등록돼요.</div></div></div>';
       return;
     }
-    listEl.innerHTML = items.map(s => `
+    const _ctTxs = (typeof loadAllTx === 'function' ? loadAllTx() : []).filter(t => String(t.date || '').indexOf(ym) === 0 && txType(t) === '지출');
+    const _ctCardOf = (s) => {
+      const list = _ctTxs.filter(t => { try { return T.matches(t, s.card); } catch (e) { return false; } }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      const auto = list.filter(t => /알림\s*자동\s*기입|알림\s*합체/.test(String(t.note || '')));
+      return { list, autoCount: auto.length };
+    };
+    listEl.innerHTML = items.map(s => {
+      const co = _ctCardOf(s);
+      const isAuto = co.list.length > 0 && co.autoCount >= Math.ceil(co.list.length / 2);
+      const lastTx = co.list[0];
+      const lastLine = lastTx ? ('🕘 최근 변동 · ' + String(lastTx.date || '').slice(5) + ' ' + (lastTx.title || '사용') + ' ' + fmt(lastTx.amount) + '원' + (co.list.length > 1 ? (' 외 ' + (co.list.length - 1) + '건') : '')) : '🕘 이번 달 사용 내역 없음';
+      return `
       <div class="hub-row" data-ct-row="${esc(s.id)}" style="flex-direction:column;align-items:stretch;gap:4px;">
         <div style="display:flex;align-items:flex-start;gap:8px;width:100%;">
           <div style="flex:1;min-width:0;">
-            <div class="hub-row-title">${esc(s.name)} <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--fill);color:var(--quiet);">${esc(s.kind)}</span>${s.achieved ? ' <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#DDF2E4;color:#1C6B49;">달성 🎉</span>' : ''}</div>
+            <div class="hub-row-title">${esc(s.name)} <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--fill);color:var(--quiet);">${esc(s.kind)}</span> <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;${isAuto ? 'background:rgb(59 130 246 / .14);color:#1D4ED8;' : 'background:rgb(120 113 108 / .14);color:#57534E;'}">${isAuto ? '⚡ 자동' : '✋ 수동'}</span>${s.achieved ? ' <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#DDF2E4;color:#1C6B49;">달성 🎉</span>' : ''}</div>
             <div class="hub-row-sub">이번 달 사용 <strong>${fmt(s.spent)}원</strong> / 목표 ${fmt(s.target)}원 · ${s.achieved ? '실적 달성' : ('남은 실적 <strong>' + fmt(s.remain) + '원</strong>')} · ${s.pct}%${s.deadlineNear ? (' · 마감 ' + s.daysToEnd + '일 전') : ''}</div>
+            <div style="font-size:11px;color:var(--quiet);line-height:1.4;margin-top:2px;">${esc(lastLine)}</div>
             ${tlGaugeHtml(s.ratio, { level: s.level })}
           </div>
           <button type="button" class="btn-soft" data-ct-edit="${esc(s.id)}" title="카드 실적 수정" style="flex:0 0 auto;height:32px;padding:0 9px;">✏️</button>
         </div>
         <div style="font-size:11px;color:var(--quiet);line-height:1.45;">${esc(s.guidance)}</div>
       </div>
-    `).join('');
+    `;
+    }).join('');
     listEl.querySelectorAll('[data-ct-edit]').forEach(b => {
       b.onclick = () => { const s = items.find(x => x.id === b.dataset.ctEdit); if (s) cardTargetEditModal(s.card); };
     });
@@ -24105,8 +25203,8 @@ body { overscroll-behavior-x: none; }
   function taxAggregateLedger(yr) {
     const mk = () => ({ rent: 0, pension: 0, medical: 0, donation: 0, hometown: 0, card: { credit: 0, check: 0, transit: 0, market: 0, culture: 0 } });
     const res = { A: mk(), B: mk() };
-    const txs = loadAllTx().filter(t => String(t.date || '').startsWith(yr + '-') && txType(t) === '지출');
-    const EXCL = ['보험', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '이체'];
+    const txs = loadAllTx().filter(t => String(t.date || '').startsWith(yr + '-') && (txType(t) === '지출' || (txType(t) === '이체' && (String(t.category || '') === '연금 납입' || /연금|IRP/i.test(String(t.title || '') + ' ' + String(t.note || ''))))));
+    const EXCL = ['보험', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '이체', '계좌이동/투자'];
     const MED = ['병원·진료', '약국', '치과', '안경·렌즈', '의료·건강'];
     txs.forEach(t => {
       const amt = Number(t.amount || 0);
@@ -24389,6 +25487,184 @@ body { overscroll-behavior-x: none; }
     renderTaxHub();
   }
 
+  /* ---------- 🔗 단일 입력 팬아웃 (2026-12-30) — 가계부 저장 1번으로 연결된 탭 전부 자동 갱신 ---------- */
+  function fanOutAfterTxSave(tx, prevTx) {
+    const touched = [];
+    if (!tx) return touched;
+    // 🔁 이체 목적 자동 분류 (코인 거래소 / 증권·ISA / 연금저축·IRP) → 자산 예수금·연금 계좌 + 연말정산 연동
+    try {
+      if (tx.type === '이체' && window.WooriNotificationLedger && typeof WooriNotificationLedger.classifyTransferPurpose === 'function' && !prevTx) {
+        const txt = [tx.title, tx.note, tx.transferMeta ? [tx.transferMeta.fromLabel, tx.transferMeta.toLabel, tx.transferMeta.direction].join(' ') : ''].join(' ');
+        const tp = WooriNotificationLedger.classifyTransferPurpose(txt, '');
+        if (tp) {
+          tx.transferPurpose = tp.purpose; tx.transferTarget = tp.target || '';
+          tx.category = (tp.purpose === 'pension' || tp.purpose === 'irp') ? '연금 납입' : '계좌이동/투자';
+          try { localStorage.setItem(tx.id, JSON.stringify(tx)); } catch (e0) {}
+          const dst = WooriNotificationLedger.applyTransferDestination(tx);
+          if (dst) { tx.transferApplied = { kind: dst.kind, name: dst.name, balance: dst.balance }; try { localStorage.setItem(tx.id, JSON.stringify(tx)); } catch (e1) {} touched.push((tp.purpose === 'coin' ? '🪙 ' : (tp.purpose === 'pension' || tp.purpose === 'irp') ? '🏦 ' : '📈 ') + tp.label + ' → ' + dst.name + ' ' + fmt(dst.balance) + '원'); }
+        }
+      }
+    } catch (eTf) {}
+    try {
+      // 1) 💳 지역화폐·간편결제(페이)로 기록 → 해당 페이 잔액 자동 차감/증감 (수정 시 차액만 반영)
+      const isPayMethod = (m) => m === '지역화폐' || m === '간편결제(페이)' || /페이|pay/i.test(String(m || ''));
+      const payNameOf = (t) => String((t && (t.pay || t.payName)) || '').trim() || (isPayMethod(t && t.method) ? String(t.method) : '');
+      const newPay = isPayMethod(tx.method) ? payNameOf(tx) : '';
+      const oldPay = prevTx && isPayMethod(prevTx.method) ? payNameOf(prevTx) : '';
+      const eff = (t) => (txType(t) === '지출' ? 1 : (txType(t) === '수입' ? -1 : 0));
+      if (newPay || oldPay) {
+        const PL = window.WooriNotificationLedger && WooriNotificationLedger._pay;
+        const wallets = (function () { const arr = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('pay_wallet_')) { try { const o = JSON.parse(localStorage.getItem(k)); if (o) arr.push(o); } catch (e) {} } } return arr; }());
+        const findW = (nm) => { if (!nm) return null; const key = String(nm).replace(/\s+/g, '').toLowerCase(); return wallets.find(w => String(w.name || w.id || '').replace(/\s+/g, '').toLowerCase().indexOf(key) >= 0 || key.indexOf(String(w.name || w.id || '').replace(/\s+/g, '').toLowerCase()) >= 0) || null; };
+        const applyDelta = (w, delta) => {
+          if (!w || !delta) return;
+          const nextBal = Math.max(0, Math.round((Number(w.balance) || 0) - delta));
+          w.balance = nextBal; w.lastChange = '가계부 ' + (delta > 0 ? '-' : '+') + fmt(Math.abs(delta)) + '원 · ' + String(tx.date || '').slice(5) + ' ' + (tx.title || ''); w.updatedAt = Date.now();
+          const o = { ...w }; delete o._key; if (w._key) localStorage.setItem(w._key, JSON.stringify(o)); else localStorage.setItem('pay_wallet_' + w.id, JSON.stringify(o));
+        };
+        if (newPay && oldPay && newPay === oldPay) {
+          const w = findW(newPay); if (w) { const d = eff(tx) * (Number(tx.amount) || 0) - eff(prevTx) * (Number(prevTx.amount) || 0); if (d) { applyDelta(w, d); touched.push('💳 ' + w.name + ' 잔액 ' + fmt(w.balance) + '원'); } }
+        } else {
+          if (oldPay) { const w0 = findW(oldPay); if (w0) applyDelta(w0, -eff(prevTx) * (Number(prevTx.amount) || 0)); }
+          if (newPay) { const w1 = findW(newPay); if (w1) { applyDelta(w1, eff(tx) * (Number(tx.amount) || 0)); touched.push('💳 ' + w1.name + ' 잔액 ' + fmt(w1.balance) + '원'); } }
+        }
+        try { renderPayWallets(); } catch (eP) {}
+      }
+    } catch (e1) {}
+    // 2) 탭별 연동 — 지금 보고 있는 탭 + 관련 탭 자동 갱신
+    const cat = String(tx.category || ''), ttl = String(tx.title || '') + ' ' + String(tx.note || '');
+    const rel = {};
+    if (['경조사·선물', '축의·조의금', '모임·회비', '기부·후원'].indexOf(cat) >= 0) rel.events = '🎁 경조사·모임';
+    if (cat === '공과금·관리비' || /관리비|전기요금|수도요금/.test(ttl)) rel.home = '🏠 관리비·전기 비교';
+    if (cat === '도시가스·가스비' || /가스요금|도시가스|가스비/.test(ttl)) rel.home = '🏠 가스비 비교';
+    if (cat === '보험' || /보험료|실손|손해보험|생명보험/.test(ttl)) { rel.ins = '🛡️ 보험'; rel.subs = '🔁 고정비'; }
+    if (cat === '주거·월세' || /월세/.test(ttl)) rel.subs = '🔁 고정비';
+    if (/주식|배당|예금|적금|청약|연금|코인|이체/.test(cat + ' ' + ttl) || tx.type === '이체') rel.asset = '💼 자산';
+    if (cat === '병원·진료' || cat === '약국' || cat === '치과') rel.tax = '🧾 연말정산 의료비';
+    try { if (rel.events && typeof renderEventsHub === 'function') renderEventsHub(); } catch (e2) {}
+    try { if (rel.home && typeof renderHomeHub === 'function') renderHomeHub(); } catch (e3) {}
+    try { if (rel.ins && typeof renderInsHub === 'function') renderInsHub(); } catch (e4) {}
+    try { if (rel.subs && typeof renderSubsHub === 'function') renderSubsHub(); } catch (e5) {}
+    try { if (rel.asset && typeof renderAssetHub === 'function') renderAssetHub(); } catch (e6) {}
+    try { if (rel.tax && typeof renderTaxHub === 'function' && activeHub === 'tax') renderTaxHub(); } catch (e7) {}
+    Object.keys(rel).forEach(k => { if (touched.indexOf(rel[k]) < 0) touched.push(rel[k]); });
+    return touched;
+  }
+
+  /* ---------- 🧑‍💼 14번 구성원별 세무 유형 (직장인 / 자영업·프리랜서 / 본업+부업 / 은퇴·연금 / 가계부만) ---------- */
+  var TAX_TYPE_DEFS = [
+    { id: 'employee', label: '💼 직장인' },
+    { id: 'business', label: '🏪 자영업·프리랜서' },
+    { id: 'both', label: '🔀 본업+부업' },
+    { id: 'retired', label: '🌿 은퇴·연금' },
+    { id: 'basic', label: '🏠 가계부만' }
+  ];
+  function getTaxTypes() {
+    var m = {};
+    try { var o = JSON.parse(localStorage.getItem('tax_type_v1') || 'null'); if (o && typeof o === 'object') m = o; } catch (e) {}
+    if (!m.A && !m.B) { var old = localStorage.getItem('pjs_user_type_v1') || ''; if (old) m.A = old; }
+    return { A: m.A || 'employee', B: m.B || 'employee' };
+  }
+  function setTaxType(key, type) {
+    var m = getTaxTypes(); m[key] = type;
+    try { localStorage.setItem('tax_type_v1', JSON.stringify(m)); localStorage.setItem('pjs_user_type_v1', m.A || 'employee'); } catch (e) {}
+  }
+  function renderTaxTypes() {
+    const box = $('taxTypeBox'); if (!box) return;
+    const types = getTaxTypes();
+    const single = (PEOPLE.length <= 1 || P_A === P_B);
+    const keys = single ? ['A'] : ['A', 'B'];
+    const names = { A: P_A, B: P_B };
+    box.innerHTML = keys.map(k => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+      <span style="font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:4px;min-width:64px;">${personIconHTML(names[k], k === 'A' ? 0 : 1, 14)} ${esc(names[k])}</span>
+      ${TAX_TYPE_DEFS.map(t => `<button type="button" class="pill-chip${types[k] === t.id ? ' active' : ''}" data-tax-type="${k}:${t.id}" aria-pressed="${types[k] === t.id}" style="padding:4px 9px;font-size:11.5px;">${t.label}</button>`).join('')}
+    </div>`).join('');
+    box.querySelectorAll('[data-tax-type]').forEach(b => {
+      b.onclick = () => {
+        const [k, id] = b.dataset.taxType.split(':');
+        setTaxType(k, id);
+        try { renderTaxHub(); } catch (e) {}
+        try { pocketBackShowToast('🧑‍💼 세무 유형을 바꿨어요'); } catch (e2) {}
+      };
+    });
+    // 세무 일정 안내 (자영업·프리랜서 / 본업+부업)
+    const notice = $('taxTypeNotice'); if (!notice) return;
+    const hasBiz = keys.some(k => types[k] === 'business' || types[k] === 'both');
+    const allRetired = keys.every(k => types[k] === 'retired');
+    const allBasic = keys.every(k => types[k] === 'basic');
+    const today = new Date(); const lines = [];
+    if (hasBiz) {
+      const mk = (m, d) => { let y = today.getFullYear(); let dt = new Date(y, m - 1, d); if (dt < today) dt = new Date(y + 1, m - 1, d); const dd = Math.round((dt - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000); return dt.getFullYear() + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') + ' (D-' + dd + ')'; };
+      lines.push('🏪 부가가치세: 1/25 · 7/25 → 다음 마감 ' + mk(1, 25) + ' / ' + mk(7, 25));
+      lines.push('🏦 종합소득세: 5/31 (3.3% 원천징수 환급 포함) → 다음 마감 ' + mk(5, 31));
+      lines.push('참고용 일정 안내예요 — 실제 신고·납부는 홈택스 또는 세무사 확인이 필요해요.');
+    }
+    if (allRetired) lines.push('🌿 은퇴·연금 생활: 연말정산·부가세 화면을 숨겼어요. 연금 고정 수입(국민·공무원·사학·군인·기초·퇴직·개인·주택·농지연금)을 고정비로 넣어 두면 입금·인상을 챙겨 드려요.');
+    if (allBasic) lines.push('🏠 가계부만 가볍게: 세무 메뉴를 숨기고 가계부 중심으로 보여 드려요.');
+    notice.textContent = lines.join(' ');
+    // 은퇴·연금 / 가계부만 → 세무 카드 일부 숨김
+    const hideTax = (allRetired || allBasic);
+    ['taxDocCard'].forEach(id => { const el = $(id); if (el) el.style.display = hideTax ? 'none' : ''; });
+    const planCard = $('taxPlanList') ? $('taxPlanList').closest('.card') : null; if (planCard) planCard.style.display = hideTax ? 'none' : '';
+    const calcCard = $('taxCalcList') ? $('taxCalcList').closest('.card') : null; if (calcCard) calcCard.style.display = hideTax ? 'none' : '';
+    const docCard = $('taxDocCard'); if (docCard) docCard.style.display = hideTax ? 'none' : '';
+    if ($('taxTypeCard')) $('taxTypeCard').style.display = '';
+    if ($('taxDisclaimerCard')) $('taxDisclaimerCard').style.display = '';
+  }
+
+  /* ---------- 🧾 연말정산 항목별 가계부 집계 근거(거래 목록) ---------- */
+  function taxEvidenceLists(yr) {
+    const out = { A: {}, B: {} };
+    const push = (key, item, tx) => { (out[key][item] = out[key][item] || []).push(tx); };
+    const EXCL = ['보험', '세금·금융', '대출이자·수수료', '관공서·과태료', '법률·세무', '위약금·취소수수료', '이체'];
+    const MED = ['병원·진료', '약국', '치과', '안경·렌즈', '의료·건강'];
+    const txs = loadAllTx().filter(t => String(t.date || '').startsWith(yr + '-') && (txType(t) === '지출' || (txType(t) === '이체' && String(t.category || '') === '연금 납입')));
+    txs.forEach(t => {
+      const amt = Number(t.amount || 0); if (!(amt > 0)) return;
+      const key = (t.who === P_B && P_B !== P_A) ? 'B' : 'A';
+      const cat = String(t.category || ''), title = String(t.title || ''), note = String(t.note || ''), text = title + ' ' + note;
+      if (/고향사랑|고향사랑기부/.test(text)) push(key, 'hometown', t);
+      else if (cat === '기부·후원' || /기부|후원/.test(title)) push(key, 'donation', t);
+      if (/연금저축|IRP|연금계좌|퇴직연금|연금/i.test(text) && !/국민연금|연금보험|연금공제/.test(text)) push(key, 'pension', t);
+      if (/월세/.test(title) && !/관리비|전세/.test(title)) push(key, 'rent', t);
+      if (MED.indexOf(cat) >= 0 && !/보험|실손|라이프|생명|손해/.test(title)) push(key, 'medical', t);
+      if (EXCL.indexOf(cat) >= 0) return;
+      const m = String(t.method || t.pay || txMethod(t) || '');
+      const isTransit = cat === '대중교통·택시' || /버스|지하철|택시|카카오\s*T|티머니|KTX|SRT|코레일|철도/.test(text);
+      const isMarket = /전통시장|상인회|전통\s*시장/.test(text);
+      const isCulture = cat === '영화·공연' || cat === '도서·문구' || /CGV|메가박스|롯데시네마|교보문고|예스24|알라딘|영화관|공연장/.test(text);
+      const isCheck = m === '체크카드' || m === '현금' || m === '지역화폐' || /체크|여수페이|지역화폐/.test(text);
+      const isCredit = m === '신용카드' || m === '간편결제(페이)' || /신용|카드\s*승인|일시불|할부/.test(text);
+      if (isTransit) { push(key, 'card:transit', t); push(key, 'card:all', t); return; }
+      if (isMarket) { push(key, 'card:market', t); push(key, 'card:all', t); return; }
+      if (isCulture) { push(key, 'card:culture', t); push(key, 'card:all', t); return; }
+      if (isCheck) { push(key, 'card:check', t); push(key, 'card:all', t); return; }
+      if (isCredit) { push(key, 'card:credit', t); push(key, 'card:all', t); return; }
+    });
+    return out;
+  }
+  function openTaxEvidenceModal(yr, key, item) {
+    const lists = taxEvidenceLists(yr);
+    const arr = (lists[key] && lists[key][item] ? lists[key][item] : []);
+    const nm = key === 'A' ? P_A : P_B;
+    const titles = { medical: '🏥 의료비', rent: '🏢 월세', donation: '💝 기부금', hometown: '🎁 고향사랑기부금', pension: '🏦 연금저축·IRP', 'card:credit': '💳 신용카드', 'card:check': '💳 체크·현금·지역화폐', 'card:transit': '🚌 대중교통', 'card:market': '🧺 전통시장', 'card:culture': '🎬 문화·도서', 'card:all': '💳 카드·페이 전체' };
+    const total = arr.reduce((a, t) => a + Number(t.amount || 0), 0);
+    $('hubEditTitle').textContent = '🧾 ' + nm + ' ' + (titles[item] || item) + ' 집계 근거';
+    $('hubEditFields').innerHTML = `
+      <div style="font-size:12px;color:var(--quiet);line-height:1.5;margin-bottom:6px;">${yr}년 가계부에서 이 항목으로 합산된 거래 <b>${arr.length}건 · ${fmt(total)}원</b>이에요. 거래를 누르면 수정·삭제할 수 있어요.</div>
+      <div style="display:grid;gap:6px;max-height:52vh;overflow:auto;">
+        ${arr.length ? arr.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t => `<button type="button" class="btn-soft" data-tax-ev-tx="${esc(t.id || '')}" style="text-align:left;height:auto;min-height:42px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;gap:8px;"><span><b>${esc(String(t.date || '').slice(5))}</b> · ${esc(t.title || '지출')} <span style="color:var(--quiet);font-size:11px;">${esc(t.category || '')} · ${esc(String(t.method || t.pay || ''))}</span></span><b style="white-space:nowrap;">${fmt(t.amount)}원</b></button>`).join('') : '<div style="font-size:12.5px;color:var(--quiet);padding:10px;text-align:center;">합산된 가계부 거래가 없어요.</div>'}
+      </div>
+      <button type="button" class="btn-soft" id="taxEvToLedger" style="margin-top:8px;height:38px;font-size:12.5px;">📒 가계부에서 보기</button>`;
+    if ($('delHubEditBtn')) $('delHubEditBtn').style.display = 'none';
+    if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = 'none';
+    $('hubEditBackdrop').classList.add('open');
+    $('hubEditFields').querySelectorAll('[data-tax-ev-tx]').forEach(b => {
+      b.onclick = () => { const id = b.dataset.taxEvTx; if (!id) return; $('hubEditBackdrop').classList.remove('open'); try { openLedgerTxById(id); } catch (e) {} };
+    });
+    if ($('taxEvToLedger')) $('taxEvToLedger').onclick = () => { $('hubEditBackdrop').classList.remove('open'); try { if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); } catch (e2) {} };
+  }
+
   function renderTaxHub() {
     const Y = window.WooriYearend;
     if (!Y) return;
@@ -24403,6 +25679,9 @@ body { overscroll-behavior-x: none; }
         years.map(y => `<button type="button" class="pill-chip${y === yr ? ' active' : ''}" data-tyear="${y}" aria-pressed="${y === yr}">${y}년</button>`).join('') +
         `<button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>`;
     }
+    try { renderTaxTypes(); } catch (eTT) {}
+    const singlePerson = (PEOPLE.length <= 1 || P_A === P_B);
+    const taxKeys = singlePerson ? ['A'] : ['A', 'B'];
     const data = taxBuildInput(yr);
     const { yd, result, plan, names, input } = data;
     const names2 = names.map((n, i) => i === 0 ? P_A : P_B);
@@ -24428,7 +25707,7 @@ body { overscroll-behavior-x: none; }
     // Doc who chips + status
     const whoWrap = $('taxDocWhoChips');
     if (whoWrap) {
-      whoWrap.innerHTML = ['A', 'B'].map((k, i) => `<button type="button" class="pill-chip${taxDocWho === k ? ' active' : ''}" data-tax-docwho="${k}">${personIconHTML(names2[i], i, 14)} ${esc(names2[i])}</button>`).join('');
+      whoWrap.innerHTML = taxKeys.map((k, i) => `<button type="button" class="pill-chip${taxDocWho === k ? ' active' : ''}" data-tax-docwho="${k}">${personIconHTML(names2[i], i, 14)} ${esc(names2[i])}</button>`).join('');
       whoWrap.querySelectorAll('[data-tax-docwho]').forEach(b => { b.onclick = () => { taxDocWho = b.dataset.taxDocwho; renderTaxHub(); }; });
     }
     const docInfo = $('taxDocStatus');
@@ -24443,7 +25722,7 @@ body { overscroll-behavior-x: none; }
 
     // Salary box
     if ($('taxSalaryBox')) {
-      $('taxSalaryBox').innerHTML = result.people.map((p, i) => {
+      $('taxSalaryBox').innerHTML = result.people.filter((p, i) => !singlePerson || i === 0).map((p, i) => {
         const key = i === 0 ? 'A' : 'B';
         const refundTxt = p.refund != null ? ((p.refund >= 0 ? '+' : '-') + fmt(Math.abs(p.refund)) + '원 ' + (p.refund >= 0 ? '환급' : '추납')) : ('절세 효과 ' + fmt(p.estimatedBenefit) + '원');
         return `<div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:8px;">
@@ -24485,7 +25764,7 @@ body { overscroll-behavior-x: none; }
     // Calc list (per person)
     if ($('taxCalcList')) {
       const rowsHtml = [];
-      result.people.forEach((p, i) => {
+      result.people.filter((p, i) => !singlePerson || i === 0).forEach((p, i) => {
         const key = i === 0 ? 'A' : 'B';
         const c = p.credits, lim = p.limits;
         rowsHtml.push(`<div class="hub-row" style="background:var(--fill);border-radius:10px;justify-content:space-between;">
@@ -24493,29 +25772,33 @@ body { overscroll-behavior-x: none; }
             <div class="hub-row-sub">소득공제 카드 ${fmt(p.card.deduction)}원 + 세액공제 ${fmt(c.specialTotal)}원</div></div>
           <button type="button" class="btn-soft" data-tax-edit-manual="${key}" style="flex:0 0 auto;height:32px;padding:0 9px;font-size:11.5px;">✏️ 직접 입력</button>
         </div>`);
-        const addRow = (icon, title, sub, amount, extra) => {
-          rowsHtml.push(`<div class="hub-row">
-            <div class="hub-row-main"><div class="hub-row-title">${icon} ${title}</div><div class="hub-row-sub">${sub}</div></div>
+        const addRow = (icon, title, sub, amount, extra, evItem) => {
+          rowsHtml.push(`<div class="hub-row"${evItem ? ` data-tax-ev="${key}:${evItem}" style="cursor:pointer;" title="누르면 합산된 가계부 거래를 봅니다"` : ''}>
+            <div class="hub-row-main"><div class="hub-row-title">${icon} ${title}${evItem ? ' <span style="font-size:10px;color:var(--quiet);">▸ 근거 보기</span>' : ''}</div><div class="hub-row-sub">${sub}</div></div>
             <div style="text-align:right;flex-shrink:0;"><div style="font-size:14px;font-weight:800;color:${amount > 0 ? 'var(--green)' : 'var(--quiet)'};">${amount > 0 ? '+' + fmt(amount) + '원' : '0원'}</div>${extra ? '<div style="font-size:10.5px;color:var(--quiet);">' + extra + '</div>' : ''}</div>
           </div>`);
         };
-        addRow('💳', '카드 · 페이 · 현금 (소득공제)', `신용 ${fmt(p.card.credit)} · 체크/여수페이 ${fmt(p.card.check)} · 대중교통 ${fmt(p.card.transit)} · 전통시장 ${fmt(p.card.market)}${p.card.threshold > 0 ? ' · 문턱 ' + fmt(p.card.threshold) : ' (총급여 입력 시 문턱 계산)'}`, p.cardSaving, '카드 소득공제 ' + fmt(p.card.deduction) + '원');
-        if (lim.rentRate > 0 || p.items.rent > 0) addRow('🏢', '월세 세액공제', `${fmt(p.items.rent)}원 중 ${fmt(lim.rentEligible)}원 · ${Math.round(lim.rentRate * 100)}% (한도 1,000만)`, c.rent, '');
-        addRow('🏦', '연금저축 · IRP', `연금저축 ${fmt(p.items.pension)} + IRP ${fmt(p.items.irp)} · ${fmt(lim.pensionEligible)}원 × ${Math.round(lim.pensionRate * 100)}% (한도 900만)`, c.pension, '');
-        addRow('🛡️', '보장성 보험료', `${fmt(p.items.insurance)}원 중 ${fmt(lim.insEligible)}원 × 12% (1인 100만 한도)`, c.insurance, '');
-        addRow('🏥', '의료비', `${fmt(p.items.medical)}원${p.gross > 0 ? ' · 문턱 3% ' + fmt(lim.medicalFloor) + '원 초과분' : ' (총급여 입력 시 문턱 계산)'} × 15%`, c.medical, '');
-        addRow('💝', '일반 기부금', `${fmt(p.items.donation)}원 × 15% (1,000만 초과분 30%)`, c.donation, '');
-        addRow('🎁', '고향사랑기부금', `${fmt(p.items.hometown)}원 · 10만 원까지 전액 + 초과분 15%`, c.hometown, '');
+        addRow('💳', '카드 · 페이 · 현금 (소득공제)', `신용 ${fmt(p.card.credit)} · 체크/여수페이 ${fmt(p.card.check)} · 대중교통 ${fmt(p.card.transit)} · 전통시장 ${fmt(p.card.market)}${p.card.threshold > 0 ? ' · 문턱 ' + fmt(p.card.threshold) : ' (총급여 입력 시 문턱 계산)'}`, p.cardSaving, '카드 소득공제 ' + fmt(p.card.deduction) + '원', 'card:all');
+        if (lim.rentRate > 0 || p.items.rent > 0) addRow('🏢', '월세 세액공제', `${fmt(p.items.rent)}원 중 ${fmt(lim.rentEligible)}원 · ${Math.round(lim.rentRate * 100)}% (한도 1,000만)`, c.rent, '', 'rent');
+        addRow('🏦', '연금저축 · IRP', `연금저축 ${fmt(p.items.pension)} + IRP ${fmt(p.items.irp)} · ${fmt(lim.pensionEligible)}원 × ${Math.round(lim.pensionRate * 100)}% (한도 900만)`, c.pension, '', 'pension');
+        addRow('🛡️', '보장성 보험료', `${fmt(p.items.insurance)}원 중 ${fmt(lim.insEligible)}원 × 12% (1인 100만 한도)`, c.insurance, '', null);
+        addRow('🏥', '의료비', `${fmt(p.items.medical)}원${p.gross > 0 ? ' · 문턱 3% ' + fmt(lim.medicalFloor) + '원 초과분' : ' (총급여 입력 시 문턱 계산)'} × 15%`, c.medical, '', 'medical');
+        addRow('💝', '일반 기부금', `${fmt(p.items.donation)}원 × 15% (1,000만 초과분 30%)`, c.donation, '', 'donation');
+        addRow('🎁', '고향사랑기부금', `${fmt(p.items.hometown)}원 · 10만 원까지 전액 + 초과분 15%`, c.hometown, '', 'hometown');
       });
       $('taxCalcList').innerHTML = rowsHtml.join('');
-      $('taxCalcList').querySelectorAll('[data-tax-edit-manual]').forEach(b => { b.onclick = () => taxManualEditModal(b.dataset.taxEditManual); });
+      $('taxCalcList').querySelectorAll('[data-tax-edit-manual]').forEach(b => { b.onclick = (e) => { e.stopPropagation(); taxManualEditModal(b.dataset.taxEditManual); }; });
+      $('taxCalcList').querySelectorAll('[data-tax-ev]').forEach(el => { el.onclick = () => { const p = el.dataset.taxEv.split(':'); openTaxEvidenceModal(yr, p[0], p.slice(1).join(':')); }; });
     }
     if ($('taxYearMeta')) $('taxYearMeta').textContent = yr + '년 가계부 · 보험 · 직접 입력 기준';
 
     // Couple compare
     if ($('taxCoupleBox')) {
       const cp = result.couple;
-      if (!cp || !cp.available) {
+      const cpCard = $('taxCoupleBox').closest('.card');
+      if (cpCard) cpCard.style.display = singlePerson ? 'none' : '';
+      if (singlePerson) { $('taxCoupleBox').innerHTML = ''; }
+      else if (!cp || !cp.available) {
         $('taxCoupleBox').innerHTML = '<div style="font-size:12.5px;color:var(--quiet);">구성원이 2명일 때 부부 몰아주기 비교가 나와요.</div>';
       } else {
         const metricLabel = cp.base.metric === 'refund' ? '예상 환급액' : '절세 효과';
@@ -25246,6 +26529,7 @@ body { overscroll-behavior-x: none; }
       try { renderRepeatSuggestion(); } catch (eRp) {}
       try { renderTaxHub(); } catch (eTx) {}
       try { renderInterestCard(); } catch (eInt) {}
+      try { renderAssetHub(); } catch (eAs) {}
       renderSmartAlertPanel();
     },
     get people() { return getPeople(); },
@@ -25254,6 +26538,12 @@ body { overscroll-behavior-x: none; }
   };
 
   // 알림 자동 기입 모듈(notification-ledger.js)이 기존 필수값 포커스·권장 항목 안내·토스트를 그대로 쓸 수 있게 공개한다.
+  window.WooriAssetTools = {
+    assetMktNow, assetFindStock, assetStockInfo, isDripOn, setDrip,
+    reinvestDividend, executeAutoBuyRule, skipAutoBuyRule, loadAutoBuyRules, saveAutoBuyRules,
+    autoBuyNextDate, autoBuyIsDue, assetDepositTotal, assetDepositAccounts,
+    applyHoldingsTextToAssets, openHoldingsResyncModal, openDividendCalcModal, openAutoBuyRuleModal, assetIsoDate
+  };
   window.WooriAppHooks = {
     focusRequiredField,
     clearRequiredFieldHighlight,
@@ -25263,7 +26553,10 @@ body { overscroll-behavior-x: none; }
     runCommand: runAppCommand,
     switchHub: (name) => { try { switchHub(name); return true; } catch (e) { return false; } },
     applyHubNames: () => { try { applyHubNames(); return true; } catch (e) { return false; } },
+    applyCardOrder: (hub) => { try { applyHubCardOrder(hub || 'ledger'); return true; } catch (e) { return false; } },
     openSettingsSheet: () => { try { openSettingsSheet(); } catch (e) {} },
+    fanOutAfterTxSave: fanOutAfterTxSave,
+    WooriAssetTools: window.WooriAssetTools,
     onTabTourClosed: (tab) => { if (tab === 'asset') setTimeout(maybeSuggestAssetLock, 60); if (tab === 'fridge') setTimeout(() => { try { maybeSuggestFridge3dPhoto(); } catch (e) {} }, 80); },
     reloadAll: () => {
       try { applyHubNames(); } catch (eHn) {}
@@ -25492,6 +26785,7 @@ body { overscroll-behavior-x: none; }
 <script src="doc-reader.js"></script>
 <script src="rewarded-ads.js"></script>
 <script src="ai-assistant.js"></script>
+<script src="pay-dict.js"></script>
 <script src="notification-ledger.js"></script>
 <script src="spotlight-tour.js"></script>
 <script src="local-notifications-sync.js"></script>
@@ -25502,6 +26796,7 @@ body { overscroll-behavior-x: none; }
 <script src="receipt-store.js"></script>
 <script src="widget-sync.js"></script>
 <script src="gamja-1229.js"></script>
+<script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>
 <script src="coupang-banner.js"></script>
 </body>

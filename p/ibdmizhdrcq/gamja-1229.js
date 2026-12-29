@@ -132,10 +132,273 @@
     });
     return t;
   }
+  /* ------------------------------------------------------------
+   * 🩹 2026-12-30 — 모바일 자판 겹받침·자모 분리·인접키·한영 실수 복원
+   *   · 잌ㅅ게끔→있게끔, 햌ㅅ잖아→했잖아, 연슺→연습, 방젖→방법, 보헌→보험,
+   *     랔ㅅ→맸, 읔→은, 끠→끼, 문지→먼지, 해여해→해야 해, 걍→그냥, 어색헐까→어색할까
+   *   · 두벌식 한영키 실수(dusrn→연구) — 영문 토큰이 한글 음절로 100% 조합되면 복원
+   * ------------------------------------------------------------ */
+  function jamoRecompose(ch, newJong) {
+    var c = ch.charCodeAt(0) - 0xAC00;
+    if (c < 0 || c > 11171) return ch;
+    var cho = Math.floor(c / 588), jung = Math.floor((c % 588) / 28);
+    return String.fromCharCode(0xAC00 + cho * 588 + jung * 28 + newJong);
+  }
+  function jamoInfo(ch) {
+    var c = ch.charCodeAt(0) - 0xAC00;
+    if (c < 0 || c > 11171) return null;
+    return { cho: Math.floor(c / 588), jung: Math.floor((c % 588) / 28), jong: c % 28 };
+  }
+  function fixJamoSplit(t) {
+    var out = '';
+    for (var i = 0; i < t.length; i++) {
+      var ch = t[i];
+      var nxt = t[i + 1];
+      // 받침 ㅋ(24) 뒤에 따로 떨어진 'ㅅ' → 받침 ㅆ(20)으로 합친다: 잌ㅅ→있, 햌ㅅ→했, 랔ㅅ→맸
+      if (nxt === 'ㅅ') {
+        var ji = jamoInfo(ch);
+        if (ji && ji.jong === 24) { out += jamoRecompose(ch, 20); i++; continue; }
+      }
+      // 받침 ㅈ(22)으로 끝나는 잘못된 겹받침 → ㅂ(17): 슺→습
+      var jj = jamoInfo(ch);
+      if (jj && jj.jong === 22 && jj.jung === 18 && jj.cho === 9) { out += jamoRecompose(ch, 17); continue; }
+      out += ch;
+    }
+    return out;
+  }
+  // 두벌식 영문자판 → 한글 자모 (초성 0=ㄱ 1=ㄲ 2=ㄴ 3=ㄷ 4=ㄸ 5=ㄹ 6=ㅁ 7=ㅂ 8=ㅃ 9=ㅅ 10=ㅆ 11=ㅇ 12=ㅈ 13=ㅉ 14=ㅊ 15=ㅋ 16=ㅌ 17=ㅍ 18=ㅎ
+  // 중성 0=ㅏ 1=ㅐ 2=ㅑ 3=ㅒ 4=ㅓ 5=ㅔ 6=ㅕ 7=ㅖ 8=ㅗ 9=ㅘ 10=ㅙ 11=ㅚ 12=ㅛ 13=ㅜ 14=ㅝ 15=ㅞ 16=ㅟ 17=ㅠ 18=ㅡ 19=ㅢ 20=ㅣ)
+  var Q2K = {
+    q: ['c', 7], w: ['c', 12], e: ['c', 3], r: ['c', 0], t: ['c', 9], y: ['v', 12], u: ['v', 6], i: ['v', 2], o: ['v', 1], p: ['v', 5],
+    a: ['c', 6], s: ['c', 2], d: ['c', 11], f: ['c', 5], g: ['c', 18], h: ['v', 8], j: ['v', 4], k: ['v', 0], l: ['v', 20],
+    z: ['c', 15], x: ['c', 16], c: ['c', 14], v: ['c', 17], b: ['v', 17], n: ['v', 13], m: ['v', 18]
+  };
+  var Q_FIN = { q: 17, w: 22, e: 7, r: 1, t: 19, a: 16, s: 4, d: 21, f: 8, g: 27, z: 24, x: 25, c: 23, v: 26 };
+  function koFromQwertyWord(w) {
+    // greedy: 초성+중성(+종성) 음절 조합. 조합 불가 문자가 남으면 null (영어 단어 오변환 방지)
+    var wl = String(w || '').toLowerCase();
+    if (!/^[a-z]{3,14}$/.test(wl)) return null;
+    var out = '', i = 0;
+    while (i < wl.length) {
+      var a = Q2K[wl[i]];
+      if (!a || a[0] !== 'c') return null;
+      var b = wl[i + 1] ? Q2K[wl[i + 1]] : null;
+      if (!b || b[0] !== 'v') return null;
+      var cho = a[1], jung = b[1], jong = 0;
+      i += 2;
+      // 다음 글자가 자음이고 그 자리에서 음절을 시작할 수 없으면(한글 종성) 종성으로
+      if (i < wl.length) {
+        var c1 = Q2K[wl[i]];
+        var after = wl[i + 1] ? Q2K[wl[i + 1]] : null;
+        if (c1 && c1[0] === 'c' && !(after && after[0] === 'v') && Q_FIN[wl[i]] != null) { jong = Q_FIN[wl[i]]; i++; }
+      }
+      out += String.fromCharCode(0xAC00 + cho * 588 + jung * 28 + jong);
+    }
+    return out || null;
+  }
+  var HANGUL_KEYWORD_LIKE = /(연구|연습|가계부|냉장고|보험|통장|결제|카드|병원|약국|영수증|커피|점심|저녁|아침|월세|관리비|가스|전기|휴대폰|구독|여행|생일|생신|선물|치킨|마트|편의점|택시|버스|지하철|주유|세탁|세제|휴지|우유|계란|두부|사과|바나나|김치|짜장|탕수육|치과|안과|수술|입원|사고|보장|실손|연말정산|세금|환급|월급|알바|배당|적금|예금|자산|주식|코인|비상금|취미|쇼핑|목표|달력|순서|사용법|오늘|어제|내일|이번|지난|다음|삼만|오천|만원)/;
+  function fixHangulKeyMistake(t) {
+    return t.replace(/[a-zA-Z]{3,14}/g, function (w) {
+      var ko = koFromQwertyWord(w);
+      if (ko && HANGUL_KEYWORD_LIKE.test(ko)) return ko;
+      return w;
+    });
+  }
+  var EXTRA_TYPO_RULES = [
+    [/방젖/g, '방법'],
+    [/보헌(?!\s*사)/g, '보험'],
+    [/어색헐까|어색헐게|어색헐|헐까/g, function (m) { return m.replace('헐', '할'); }],
+    [/헐꺼|헐거|헐\s*거/g, '할 거'],
+    [/끠/g, '끼'],
+    [/문지/g, '먼지'],
+    [/해여해|해여\s*해/g, '해야 해'],
+    [/해여(?=\s|$|\.|,)/g, '해야'],
+    [/걍(?=[가-힣])/g, '그냥 '],
+    [/걍/g, '그냥'],
+    [/(^|\s)낼(?=\s|$|,|\.)/g, '$1내일'],
+    [/담주(?=\s|$|[가-힣])/g, '다음 주'], [/낼모레/g, '모레'],
+    [/(^|\s)울\s*(엄마|아빠|가족|집)/g, '$1우리 $2'],
+    [/읔/g, '은'],
+    [/핮습맠/g, '학습만'], [/핮습/g, '학습'],
+    [/ㅋ스일/g, '쓰일'], [/쓰일수(?=\s*(?:있|없|있게|있어|없게))/g, '쓰일 수 '],
+    [/잌ㅅ/g, '있'], [/햌ㅅ/g, '했'], [/랔ㅅ/g, '맸'],
+    [/연슺/g, '연습'], [/슺(?=\s|$|[가-힣])/g, '습'],
+    // ㅐ/ㅔ 모음 오타 (자주 틀리는 것만 안전하게)
+    [/매세지|메시지/g, '메시지'], [/케쉬백|캐쉬백/g, '캐시백'], [/행운\s*번호|행운\s*번호/g, '행운번호'],
+    [/(^|\s)매(?=\s*일|일\s*(?:아침|저녁|밤|복용|알림))/g, '$1매'],
+    [/계좌\s*잔엑/g, '계좌 잔액'], [/잔엑/g, '잔액'], [/잘엑/g, '잔액'],
+    // ㅓ/ㅕ 모음 오타
+    [/벌써|벌서/g, '벌써'], [/적립\s*금액|적립\s*금엑/g, '적립 금액'],
+    [/퍼센트|프로(?=\s|$)/g, '프로'], [/어떻해|어떡해|어쩌카/g, '어떡해']
+  ];
+  /* ============================================================
+   * 🧠 일반 원칙 오타 복원 엔진 (2026-12-30) — 단어 테이블이 아니라
+   *    한글 자모 분해/재조합 + 두벌식 자판 인접 거리 + 모음 유사도 + 앱 도메인 어휘 매칭
+   *    → 처음 보는 오타도 구조적으로 복원한다.
+   * ============================================================ */
+  var _CHO_S = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  var _JUNG_S = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  var _JONG_S = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var _KEYPOS = (function () {
+    var rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], pos = {};
+    rows.forEach(function (row, r) { for (var i = 0; i < row.length; i++) pos[row[i]] = [r, i + (r === 1 ? 0.3 : (r === 2 ? 0.6 : 0))]; });
+    return pos;
+  })();
+  var _JAMO_KEY = (function () {
+    var m = {};
+    Object.keys(Q2K).forEach(function (k) { var a = Q2K[k]; m[a[0] === 'c' ? _CHO_S[a[1]] : _JUNG_S[a[1]]] = k; });
+    for (var k in Q_FIN) { var j = _JONG_S[Q_FIN[k]]; if (j && !m[j]) m[j] = k; }
+    return m;
+  })();
+  var _VOWEL_SIM = { 'ㅐ': 'ㅔ', 'ㅔ': 'ㅐ', 'ㅒ': 'ㅖ', 'ㅖ': 'ㅒ', 'ㅓ': 'ㅕ', 'ㅕ': 'ㅓ', 'ㅏ': 'ㅑ', 'ㅑ': 'ㅏ', 'ㅗ': 'ㅛ', 'ㅛ': 'ㅗ', 'ㅜ': 'ㅠ', 'ㅠ': 'ㅜ', 'ㅡ': 'ㅓ', 'ㅓ': 'ㅡ' };
+  function jamoDistCost(a, b) {
+    if (a === b) return 0;
+    var ka = _JAMO_KEY[a], kb = _JAMO_KEY[b];
+    if (ka && kb && _KEYPOS[ka] && _KEYPOS[kb]) { var pa = _KEYPOS[ka], pb = _KEYPOS[kb]; var dy = Math.abs(pa[0] - pb[0]), dx = Math.abs(pa[1] - pb[1]); if (dy <= 1 && dx <= 1.5) return 0.45; }
+    if (_VOWEL_SIM[a] === b) return 0.5;
+    return 1;
+  }
+  function decomposeJamo(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (ch === ' ') continue;
+      var ji = jamoInfo(ch);
+      if (ji) {
+        out.push(_CHO_S[ji.cho], _JUNG_S[ji.jung]);
+        if (ji.jong) { var fs = _JONG_S[ji.jong]; for (var j = 0; j < fs.length; j++) out.push(fs[j]); }
+      } else if (_CHO_S.indexOf(ch) >= 0 || _JUNG_S.indexOf(ch) >= 0 || /[ㄱ-ㅣ]/.test(ch)) out.push(ch);
+      else if (/[a-zA-Z0-9]/.test(ch)) out.push(ch.toLowerCase());
+    }
+    return out;
+  }
+  function jamoEditDist(A, B) {
+    var n = A.length, m = B.length; if (!n) return m; if (!m) return n;
+    var prev = new Array(m + 1), cur = new Array(m + 1);
+    for (var j = 0; j <= m; j++) prev[j] = j * 0.85;
+    for (var i = 1; i <= n; i++) {
+      cur[0] = i * 0.85;
+      for (var j2 = 1; j2 <= m; j2++) {
+        var sub = prev[j2 - 1] + jamoDistCost(A[i - 1], B[j2 - 1]);
+        var del = prev[j2] + 0.85, ins = cur[j2 - 1] + 0.85;
+        cur[j2] = Math.min(sub, del, ins);
+      }
+      var tmp = prev; prev = cur; cur = tmp;
+    }
+    return prev[m];
+  }
+  var _TYPO_VOCAB_CACHE = null;
+  function typoVocabTokens() {
+    if (_TYPO_VOCAB_CACHE && Date.now() - _TYPO_VOCAB_CACHE.at < 30000) return _TYPO_VOCAB_CACHE;
+    var base = ['학습만', '쓰일', '있게', '없게', '엄마', '아빠', '할머니', '할아버지', '아내', '신랑', '남편', '아들', '딸', '가계부', '냉장고', '냉동실', '팬트리', '유통기한', '소비기한', '영수증', '사진', '보험', '보험료', '실손', '보장내역', '연금저축', '연금', '자동매수', '자동이체', '배당', '재투자', '연말정산', '고정비', '관리비', '가스비', '전기세', '경조사', '모임', '회비', '축의금', '조의금', '기부', '여행', '통장', '비상금', '목적', '모으기', '목표', '금액', '적립금', '카드', '실적', '지역화폐', '충전', '예수금', '잔액', '결제', '환급', '공제', '의료비', '월세', '통신비', '구독', '생신', '생일', '환갑', '칠순', '기념일', '오늘', '어제', '내일', '이번', '다음', '지난달', '기록', '추가', '삭제', '수정', '변경', '바꿔', '알려', '만들어', '계산', '정리', '켜', '꺼', '보여', '찾아', '야채칸', '계란칸', '선반', '문짝', '영양제', '복용', '주식', '코인', '비트코인', '이더리움', '삼성전자', '증권', '거래소', '업비트', '빗썸', '체결', '미체결', '연금저축', '월급', '용돈', '식비', '외식', '장보기', '마트', '편의점', '커피', '택시', '버스', '지하철', '주유', '문자', '알림', '잔고', '부족', '부족해', '들어왔어', '샀어', '썼어', '먹었어', '있어', '없어', '많아', '적어', '얼마', '언제', '어디', '어떻게', '왜', '뭐야', '뭐가', '해줘', '줘', '주세요', '할까', '할게', '였어', '했어', '됐어', '이야', '거야', '거든', '잖아', '는데', '는데요', '습니다', 'ㅋㅋ', 'ㅎㅎ'];
+    var dyn = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) continue;
+        try {
+          if (k === 'people_names' || k === 'people_names_v1') { var pn = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(pn)) pn.forEach(function (x) { if (x) dyn.push(String(x)); }); }
+          else if (k.indexOf('pay_wallet_') === 0) { var w = JSON.parse(localStorage.getItem(k) || 'null'); if (w && w.name) dyn.push(String(w.name).replace(/\s+/g, '')); }
+          else if (k.indexOf('asset_stk_') === 0 || k.indexOf('asset_pen_stk_') === 0) { var st = JSON.parse(localStorage.getItem(k) || 'null'); if (st && st.name) dyn.push(String(st.name).split(/\s+/)[0]); }
+          else if (k.indexOf('custom_') === 0 || k.indexOf('item_') === 0) { var it = JSON.parse(localStorage.getItem(k) || 'null'); if (it && it.name && it.name.length <= 10) dyn.push(String(it.name)); }
+          else if (k.indexOf('fplan_') === 0) { var fp = JSON.parse(localStorage.getItem(k) || 'null'); if (fp && fp.title) String(fp.title).split(/\s+/).forEach(function (w2) { if (w2.length >= 2 && w2.length <= 8 && /[가-힣]/.test(w2)) dyn.push(w2); }); }
+        } catch (e1) {}
+      }
+    } catch (e2) {}
+    var seen = {}, list = [];
+    base.concat(dyn).forEach(function (w3) {
+      w3 = String(w3 || '').replace(/\s+/g, ''); if (w3.length < 2 || !/[가-힣]/.test(w3) || seen[w3]) return; seen[w3] = 1;
+      list.push({ word: w3, jamo: decomposeJamo(w3) });
+    });
+    _TYPO_VOCAB_CACHE = { at: Date.now(), list: list };
+    return _TYPO_VOCAB_CACHE;
+  }
+  function sylOf(ch) { var ji = jamoInfo(ch); return ji ? { cho: ji.cho, jung: ji.jung, jong: ji.jong } : null; }
+  function sylDist(a, b) {
+    if (!a || !b) return a === b ? 0 : 1.2;
+    if (a.cho === b.cho && a.jung === b.jung && a.jong === b.jong) return 0;
+    var d = 0;
+    if (a.cho !== b.cho) d += jamoDistCost(_CHO_S[a.cho], _CHO_S[b.cho]) === 0.45 ? 0.45 : 1.2;
+    if (a.jung !== b.jung) { var jc = jamoDistCost(_JUNG_S[a.jung], _JUNG_S[b.jung]); d += (jc === 0.5 ? 0.5 : 0.25) === 0.5 ? 0.5 : 0.55; }
+    if (a.jong !== b.jong) {
+      var fa = a.jong ? _JONG_S[a.jong] : '', fb = b.jong ? _JONG_S[b.jong] : '';
+      var jd = jamoEditDist(fa.split(''), fb.split('')) * 0.6;
+      d += Math.min(1.0, jd);
+    }
+    return d;
+  }
+  var _PARTICLE_RE = /(에서|에는|에|을|를|은|는|이|가|도|만|으로|로|와|과|하고|부터|까지|야|아|요)$/;
+  function sylMatchScore(token, word) {
+    // 한글 음절 단위 비교 — 음절 수가 같아야 하고, 바뀐 음절마다 '자판 인접/모음 유사' 정도만 허용
+    if (token.length !== word.length) return null;
+    var n = token.length, total = 0, changed = 0, choChangedIn2 = false;
+    for (var i = 0; i < n; i++) {
+      var a = sylOf(token[i]), b = sylOf(word[i]); if (!a || !b) return null;
+      var d = sylDist(a, b);
+      if (d === 0) continue;
+      if (d > 1.0) return null;
+      if (n <= 2 && a.cho !== b.cho) return null;     // 2음절 단어는 첫소리(초성)까지 바꾸지 않는다 (우유→주유 방지)
+      total += d; changed++;
+    }
+    if (!changed) return null;
+    if (n <= 3 && changed > 1 && total > 0.6) return null;
+    return total / n;
+  }
+  function generalTypoFix(text) {
+    var t = String(text || ''); if (!t) return t;
+    var V = typoVocabTokens().list;
+    var exact = {}; V.forEach(function (v) { exact[v.word] = 1; });
+    var parts = t.split(' ');
+    var out = [];
+    for (var pi = 0; pi < parts.length; pi++) {
+      var tok = parts[pi];
+      var clean = tok.replace(/[^가-힣]/g, '');
+      if (clean.length < 2 || /[a-zA-Z0-9]/.test(tok)) { out.push(tok); continue; }
+      if (exact[clean]) { out.push(tok); continue; }
+      // 조사 분리: '냉정고에' → '냉정고' + '에'
+      var stem = clean, part = '';
+      var pm = _PARTICLE_RE.exec(clean);
+      if (pm && clean.length - pm[1].length >= 2) { stem = clean.slice(0, clean.length - pm[1].length); part = pm[1]; if (exact[stem]) { out.push(tok); continue; } }
+      var target = stem.length >= 2 ? stem : clean;
+      var best = null, second = 9;
+      for (var vi = 0; vi < V.length; vi++) {
+        var v = V[vi]; if (v.word.length !== target.length) continue;
+        // 초성 즉시 필터: 앞 2음절의 초성이 모두 완전히 다르면 후보 제외
+        var okCho = 0; for (var q = 0; q < Math.min(2, target.length); q++) { var sa = sylOf(target[q]), sb = sylOf(v.word[q]); if (sa && sb && (sa.cho === sb.cho || sylDist(sa, sb) <= 1.0)) okCho++; }
+        if (okCho === 0) continue;
+        var sc = sylMatchScore(target, v.word); if (sc == null) continue;
+        if (!best || sc < best.d) { second = best ? best.d : second; best = { w: v.word, d: sc }; }
+        else if (sc < second) second = sc;
+      }
+      if (best && best.d <= 0.4 && (second - best.d) >= 0.1) out.push(tok.replace(stem, best.w));
+      else out.push(tok);
+    }
+    var res = out.join(' ');
+    // 다단어·자모 붙임 표현(예: "ㅋ스일수잌ㅅ게" → "쓰일 수 있게")은 공백을 뺀 문장 전체를 어휘 문형과 비교
+    try {
+      var compact = res.replace(/\s+/g, '');
+      if (!/ /.test(compact) && compact.length >= 4) {
+        var jc = decomposeJamo(compact); var bestP = null, secondP = 9;
+        var phrases = [['쓰일수있게', '쓰일 수 있게'], ['쓰일수있어', '쓰일 수 있어'], ['쓸수있게', '쓸 수 있게'], ['할수있게', '할 수 있게'], ['학습만', '학습만'], ['할수있어', '할 수 있어'], ['안써도돼', '안 써도 돼'], ['넣지말고', '넣지 말고'], ['해줄수있어', '해줄 수 있어']];
+        for (var pidx = 0; pidx < phrases.length; pidx++) {
+          var pj = decomposeJamo(phrases[pidx][0]); var dp = jamoEditDist(jc, pj) / Math.max(jc.length, pj.length);
+          if (!bestP || dp < bestP.d) { secondP = bestP ? bestP.d : secondP; bestP = { t: phrases[pidx][1], d: dp }; } else if (dp < secondP) secondP = dp;
+        }
+        if (bestP && bestP.d <= 0.3 && (secondP - bestP.d) >= 0.1) res = bestP.t;
+      }
+    } catch (eP) {}
+    return res;
+  }
+
   function preNormalize(raw) {
     var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
     if (!t) return '';
+    try { t = fixJamoSplit(t); } catch (eJ) {}
     for (var i = 0; i < TYPO_RULES.length; i++) { try { t = t.replace(TYPO_RULES[i][0], TYPO_RULES[i][1]); } catch (e) {} }
+    try { for (var ix = 0; ix < EXTRA_TYPO_RULES.length; ix++) t = t.replace(EXTRA_TYPO_RULES[ix][0], EXTRA_TYPO_RULES[ix][1]); } catch (eX) {}
+    try { t = fixHangulKeyMistake(t); } catch (eK) {}
+    try { t = fixJamoSplit(t); } catch (eJ2) {}
+    try { t = generalTypoFix(t); } catch (eG) {}
     if (/^(?:아아|뜨아|아메리카노|라떼)\s+\d/.test(t)) t = '카페 ' + t;
     t = expandShorthandAmounts(t);
     // 중간 번복: "어머님 생신 10만 원 보낸 거 아냐 5만 원만 적고" → 앞 금액 문구 삭제
@@ -2440,6 +2703,12 @@
     }
     if (op === 'tax-type') {
       ss('pjs_user_type_v1', intent.type);
+      try {
+        var ttm = JSON.parse(localStorage.getItem('tax_type_v1') || '{}') || {};
+        var who2 = (typeof P_B !== 'undefined' && P_B && P_B !== P_A && intent.text && intent.text.indexOf(P_B) >= 0) ? 'B' : 'A';
+        ttm[who2] = intent.type;
+        ss('tax_type_v1', JSON.stringify(ttm));
+      } catch (eTtm) {}
       var tl = ({ employee: '💼 직장인 — 1월 연말정산 간소화·월세 세액공제 중심으로 챙겨요.', business: '🏪 자영업·프리랜서 — 1/25·7/25 부가세, 5/31 종합소득세를 챙겨요.', both: '🔀 본업+부업 — 연말정산과 부가세·종소세 둘 다 챙겨요.', retired: '🌿 은퇴·연금 생활 — 연금 수입과 물가상승 인상 감지를 챙겨요.', basic: '🏠 가계부만 가볍게 — 세무 메뉴는 숨기고 가계부만 보여요.' })[intent.type] || '';
       return ans('🧾 세무 유형을 바꿨어요', [tl, '안 쓰는 세무 메뉴는 화면에서 숨겨요. 설정에서 언제든 다시 바꿀 수 있어요.']);
     }
@@ -2695,7 +2964,20 @@
       var I = window.WooriAssistant && window.WooriAssistant._internals;
       if (I && typeof I.applyOne === 'function' && !I.__plusWrapped) {
         var oApply = I.applyOne;
-        I.applyOne = function (a, suffix) { var rr = oApply(a, suffix); try { afterApply(a, rr); } catch (eAP) {} return rr; };
+        I.applyOne = function (a, suffix) {
+          // 🧊 칸 확대 모달의 [🎙️ 말로]·[📸 사진]으로 추가한 식재료는 그 칸(loc)으로 바로 넣는다
+          try {
+            var tsl = window.__pjsFridgeTargetSlot;
+            if (tsl && a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item')) {
+              a.data.loc = tsl;
+              a.data.zone = /^(freezer|fz3_freezer)/.test(tsl) ? 'freezer' : (tsl === 'room_temp' ? 'pantry' : 'fridge');
+              delete window.__pjsFridgeTargetSlot;
+            }
+          } catch (eSl) {}
+          var rr = oApply(a, suffix); try { afterApply(a, rr); } catch (eAP) {}
+          try { if (a && a.kind === 'tx' && a.data && window.WooriAppHooks && typeof WooriAppHooks.fanOutAfterTxSave === 'function') WooriAppHooks.fanOutAfterTxSave(a.data, null); } catch (eFan) {}
+          return rr;
+        };
         I.__plusWrapped = true;
       }
     } catch (eIW) {}
@@ -3048,6 +3330,23 @@
     } catch (e) {}
   }
 
+  /* 🔋 localStorage 변경번호(__pjs_rev) — 2.5초마다 전체 JSON을 다시 읽지 않고 '바뀌었을 때만' UI 갱신 */
+  function installStorageRev() {
+    if (window.__pjsRevInstalled) return; window.__pjsRevInstalled = true;
+    try {
+      var origSet = Storage.prototype.setItem, origRem = Storage.prototype.removeItem, origClr = Storage.prototype.clear;
+      var rev = Number(g('__pjs_rev', '0')) || 0;
+      var bump = function () { rev++; try { origSet.call(window.localStorage, '__pjs_rev', String(rev)); } catch (e) {} };
+      Storage.prototype.setItem = function (k, v) {
+        var r = origSet.apply(this, arguments);
+        try { if (this === window.localStorage && k !== '__pjs_rev' && String(k).indexOf('__sync_') !== 0) bump(); } catch (e) {}
+        return r;
+      };
+      Storage.prototype.removeItem = function (k) { var r = origRem.apply(this, arguments); try { if (this === window.localStorage) bump(); } catch (e) {} return r; };
+      Storage.prototype.clear = function () { var r = origClr.apply(this, arguments); try { if (this === window.localStorage) bump(); } catch (e) {} return r; };
+    } catch (e0) {}
+  }
+
   function initUI() {
     try { injectStyle(); applyBigFont(); applyPayVisibility(); } catch (e1) {}
     var host = document.getElementById('hubLedger');
@@ -3062,14 +3361,18 @@
         if (modal) { var mo2 = new MutationObserver(function () { if (modal.classList.contains('open')) { try { injectAllMenuExtras(); } catch (eI) {} } }); mo2.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] }); }
         injectAllMenuExtras();
       } catch (e4) {}
+      // 🔋 2026-12-30 배터리 절약 — 2.5초 통째 JSON 파싱 제거: localStorage 쓰기마다 바뀌는 가벼운 변경번호(__pjs_rev)+항목 수만 비교
+      try { installStorageRev(); } catch (eRv) {}
       var lastSig = '';
-      setInterval(function () {
+      var plusTick = function () {
         try {
-          var sig = loadMed().length + '|' + loadFridge().length + '|' + activeGifts().length + '|' + loadTx().length + '|' + g('ledger_cycle_start', '1') + '|' + g(K_BIGFONT, '0') + '|' + g('pay_manage_off_v1', '0');
-          if (sig !== lastSig) { lastSig = sig; renderGreeting(); renderGifticonCard(); applyBigFont(); applyPayVisibility(); }
-          refreshPlusUI();
+          if (document.visibilityState === 'hidden') return;      // 백그라운드에서는 아예 멈춘다
+          var sig = LS.length + '|' + g('__pjs_rev', '0');
+          if (sig !== lastSig) { lastSig = sig; renderGreeting(); renderGifticonCard(); applyBigFont(); applyPayVisibility(); refreshPlusUI(); }
         } catch (e5) {}
-      }, 2500);
+      };
+      setInterval(plusTick, 3000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) plusTick(); });
     }
     try { lightStartInit(); } catch (e6) {}
     try { initPlusObserver(); } catch (e7) {}
@@ -3093,6 +3396,12 @@
   window.WooriGamjaPlus = {
     version: '1.0.0',
     preNormalize: preNormalize,
+    fixJamoSplit: fixJamoSplit,
+    fixHangulKeyMistake: fixHangulKeyMistake,
+    koFromQwertyWord: koFromQwertyWord,
+    generalTypoFix: generalTypoFix,
+    jamoEditDist: jamoEditDist,
+    decomposeJamo: decomposeJamo,
     parseRelDate: parseRelDate,
     enrichActions: enrichActions,
     enrichOcrResult: enrichOcrResult,
@@ -3129,6 +3438,7 @@
     applyPayslip: applyPayslip,
     payslipPreviewLines: payslipPreviewLines,
     runAutoSavings: runAutoSavings,
+    installStorageRev: installStorageRev,
     accountBulkIntent: accountBulkIntent,
     cardLinkIntent: cardLinkIntent,
     twinCategoryOf: twinCategoryOf,

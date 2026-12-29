@@ -1404,6 +1404,7 @@
   }
 
   function handlePendingAction() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;   // 🔋 백그라운드 폴링 정지
     if (!nativePlugin()) return;
     callNative('getPendingAction', {}).then(function (res) {
       if (!res || !res.action) return;

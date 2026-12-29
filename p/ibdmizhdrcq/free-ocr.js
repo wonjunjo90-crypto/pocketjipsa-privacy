@@ -2144,6 +2144,98 @@
     };
   }
 
+  /* ============================================================
+   * 🧾 간이영수증 (표 양식: 영수증 / 공급자(상호·성명) / 작성년월일 / 공급대가(합계) / 품명·수량·단가·금액) 0원 파서 (2026-12-30)
+   * ============================================================ */
+  function parseSimpleReceipt(text) {
+    var raw = String(text || '');
+    if (!raw.trim()) return null;
+    var flat = raw.replace(/[\t]+/g, ' ').replace(/ {2,}/g, '  ');
+    var markers = 0;
+    if (/영수증/.test(flat)) markers++;
+    if (/공급\s*자|상\s*호|성\s*명/.test(flat)) markers++;
+    if (/작성\s*년\s*월\s*일|작성일/.test(flat)) markers++;
+    if (/공급\s*대가|합계\s*금액|합계금액|총\s*합계|합\s*계/.test(flat)) markers++;
+    if (/품\s*명/.test(flat) && /수\s*량/.test(flat)) markers++;
+    if (/단\s*가/.test(flat)) markers++;
+    if (markers < 3) return null;
+    // 신호 부족(간이영수증 외 일반 영수증)이면 기존 파서에 맡긴다
+    if (!/공급\s*자|공급\s*대가|작성\s*년\s*월\s*일/.test(flat) && !/간이\s*영수증/.test(flat)) return null;
+
+    // 📅 작성년월일
+    var date = '';
+    var dm = /(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(flat) ||
+             /(?:작성\s*년\s*월\s*일|작성일|일\s*자)\s*[:：]?\s*(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/.exec(flat) ||
+             /(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/.exec(flat);
+    if (dm) date = dm[1] + '-' + pad2(Number(dm[2])) + '-' + pad2(Number(dm[3]));
+    if (!date) { var dm6 = /\b(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\b/.exec(flat); if (dm6) date = '20' + pad2(Number(dm6[1])) + '-' + pad2(Number(dm6[2])) + '-' + pad2(Number(dm6[3])); }
+
+    // 🏪 공급자(상호·성명)
+    var merchant = '';
+    var lines = raw.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var BAD_MER = /^(공급자|공급\s*자|상호|성명|사업자|등록번호|주소|전화|대표|품명|수량|단가|금액|합계|공급대가|작성|영수증|간이영수증|비고|합계금액)$/;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (!/공급\s*자/.test(ln)) continue;
+      var rest = ln.replace(/공급\s*자\s*(\([^)]*\))?\s*[:：]?/, '').trim();
+      var toks = rest.split(/\s{1,}|[|｜\/]/).map(function (x) { return x.replace(/^[\-·:：]+|[\-·:：]+$/g, '').trim(); }).filter(function (x) { return x && x.length >= 2 && !BAD_MER.test(x) && !/^\d/.test(x) && /[가-힣A-Za-z]/.test(x) && !/(상호|성명|사업자|번호|주소|전화)/.test(x); });
+      if (toks.length) { merchant = toks[0]; break; }
+      var nx = lines[i + 1] || ''; if (nx && !BAD_MER.test(nx) && /[가-힣A-Za-z]/.test(nx)) { var t2 = nx.split(/\s+/).filter(function (x) { return x.length >= 2 && !BAD_MER.test(x) && !/^\d/.test(x) && !/(상호|성명|사업자|번호|주소|전화)/.test(x); }); if (t2.length) { merchant = t2[0]; break; } }
+    }
+    if (!merchant) {
+      var sm = /(?:상\s*호|성\s*명|업체명|상호명)\s*[:：]?\s*([가-힣A-Za-z][가-힣A-Za-z0-9&().]{1,18})/.exec(flat);
+      if (sm && !BAD_MER.test(sm[1]) && !/(상호|성명)/.test(sm[1])) merchant = sm[1];
+    }
+    if (!merchant && /영수증/.test(flat)) { var cm = flat.replace(/\n/g, ' ').match(/([가-힣A-Za-z0-9&()]{2,15})\s*(?:영수증|간이\s*영수증)/); if (cm && !/^(간이|일반|현금|카드|합계|공급)/.test(cm[1])) merchant = cm[1]; }
+
+    // 💰 공급대가(합계) — 라벨이 붙은 금액 우선, 없으면 가장 큰 금액
+    var amt = 0; var am;
+    var amLabel = /(?:공급\s*대가|합계\s*금액|합계금액|총\s*합계|총\s*액|받을\s*금액|합\s*계)\s*(?:\([^)]*\))?\s*[:：]?\s*(?:₩|￦|\\\\)?\s*([0-9][0-9, ]{2,})/.exec(flat);
+    if (!amLabel) amLabel = /(?:공급가액|공급\s*가액|금\s*액)\s*(?:\([^)]*\))?\s*[:：]?\s*(?:₩|￦|\\\\)?\s*([0-9][0-9, ]{2,})/.exec(flat);
+    if (amLabel) { amt = parseInt(amLabel[1].replace(/[^0-9]/g, ''), 10) || 0; if (amt < 100 || amt > 100000000) amt = 0; }
+    if (!amt) {
+      var all = flat.match(/(?:₩|￦)?\s*([0-9][0-9,]{2,})\s*원?/g) || [];
+      all.forEach(function (x) { var v = parseInt(x.replace(/[^0-9]/g, ''), 10) || 0; if (v >= 100 && v <= 100000000 && v > amt) amt = v; });
+    }
+
+    // 📋 품목 행: 품명 수량 단가 금액
+    var items = [];
+    var flatOne = flat.replace(/\n+/g, ' ').replace(/품\s*명\s+수\s*량\s+단\s*가\s+금\s*액/g, ' ').replace(/일\s*자\s+수\s*량\s+단\s*가\s+금\s*액/g, ' ').replace(/품\s*명\s+수\s*량\s+금\s*액/g, ' ');
+    function pushRow(nm0, q, up, la) {
+      var nm = String(nm0 || '').replace(/(^|\s)(품\s*명|수\s*량|단\s*가|금\s*액|합\s*계|일\s*자)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!nm || nm.length < 2 || nm.length > 16 || /[0-9]/.test(nm) || /^(명|량|가|액|일|자)$/.test(nm) || BAD_MER.test(nm) || /(합계|공급|작성|영수증|사업자|년|월|일|단가|수량|금액|품명)/.test(nm)) return;
+      if (!(la >= 100)) return;
+      if (up > 0 && Math.abs(up * q - la) > Math.max(10, la * 0.05)) return;   // 수량×단가 ≠ 금액이면 표 행이 아님
+      if (items.some(function (x) { return x.name === nm && x.amount === la; })) return;
+      items.push({ name: nm, qty: q, amount: la });
+    }
+    // ① 줄 단위 우선 (표의 한 행 = 품명 수량 단가 금액)
+    lines.forEach(function (ln) {
+      var lr = /^(.+?)\s+(\d{1,3})\s+([0-9][0-9,]{2,})\s+([0-9][0-9,]{2,})\s*$/.exec(ln.replace(/\s{2,}/g, '  ')) || /^(.+?)\s+(\d{1,3})\s+([0-9][0-9,]{2,})\s+([0-9][0-9,]{2,})\s*$/.exec(ln);
+      if (lr) pushRow(lr[1], Number(lr[2]) || 1, parseInt(lr[3].replace(/[^0-9]/g, ''), 10) || 0, parseInt(lr[4].replace(/[^0-9]/g, ''), 10) || 0);
+    });
+    // ② 줄이 합쳐져 OCR 된 경우(같은 줄에 여러 행)만 평탄화 텍스트로 보완
+    if (!items.length) {
+      var rowRe = /([가-힣A-Za-z][가-힣A-Za-z0-9()· ]{0,18}?)\s+(\d{1,3})\s+([0-9][0-9,]{2,})\s+([0-9][0-9,]{2,})/g, rm;
+      while ((rm = rowRe.exec(flatOne))) pushRow(rm[1], Number(rm[2]) || 1, parseInt(rm[3].replace(/[^0-9]/g, ''), 10) || 0, parseInt(rm[4].replace(/[^0-9]/g, ''), 10) || 0);
+    }
+    if (!items.length) {
+      for (var li = 0; li < lines.length; li++) { var itp = null; try { itp = parseReceiptItemLine(lines[li]); } catch (e0) {} if (itp) items.push({ name: itp.name, qty: itp.qty, amount: itp.amount }); }
+    }
+
+    // 🗂️ 부수 정보(메인 필드는 깔끔하게, 유용한 정보는 메모로 보존): 사업자번호·전화·주소·공급가액·세액·비고
+    var extras = {};
+    var biz = /(?:사업자\s*(?:등록)?\s*번호|등록\s*번호)\s*[:：]?\s*([0-9]{3}[\- ]?[0-9]{2}[\- ]?[0-9]{5})/.exec(flat); if (biz) extras.bizNo = biz[1].replace(/\s/g, '');
+    var tel = /(?:전화|TEL|Tel|연락처)\s*[:：]?\s*([0-9]{2,4}[\-.) ]?[0-9]{3,4}[\- ]?[0-9]{4})/.exec(flat); if (tel) extras.tel = tel[1].trim();
+    var addr = /(?:주\s*소|소재지)\s*[:：]?\s*([^\n]{4,40})/.exec(raw); if (addr) extras.addr = addr[1].trim();
+    var sup = /(?:공급\s*가액|공급가액)\s*[:：]?\s*([0-9][0-9,]{2,})/.exec(flat); if (sup) extras.supply = parseInt(sup[1].replace(/[^0-9]/g, ''), 10) || 0;
+    var vat = /(?:부가\s*세|세\s*액)\s*[:：]?\s*([0-9][0-9,]{2,})/.exec(flat); if (vat) extras.vat = parseInt(vat[1].replace(/[^0-9]/g, ''), 10) || 0;
+    var memo = /(?:비\s*고|메\s*모)\s*[:：]?\s*([^\n]{1,40})/.exec(raw); if (memo) extras.memo = memo[1].trim();
+
+    var confident = !!(merchant && amt > 0 && date);
+    return { ok: (amt > 0 || merchant), merchant: merchant, date: date, amount: amt, items: items, extras: extras, confidence: confident ? 88 : ((amt > 0 || merchant) ? 62 : 35) };
+  }
+
   function buildResult(text, note, context, opts) {
     context = context || {};
     opts = opts || {};
@@ -2183,6 +2275,44 @@
         }
       };
     }
+
+    // 🧾 간이영수증 (표 양식: 공급자·작성년월일·품명·수량·단가·금액·공급대가) — 0원 OCR 완결, 손글씨로 신뢰도 낮으면 AI 폴백 안내
+    try {
+      var simpR = parseSimpleReceipt(rawText);
+      if (simpR && simpR.ok) {
+        var srCls = classifyCategory(combined, simpR.merchant || '', parsedRules, validCategories);
+        var srCat = srCls.category || '기타';
+        var srItems = (simpR.items || []).map(function (it) { return { name: it.name, qty: it.qty, amount: it.amount, matchedKeyword: false }; });
+        var srCounts = { total: srItems.length, fridge: 0, pantry: 0, other: srItems.length };
+        var srHigh = simpR.confidence >= 80 && simpR.amount > 0 && simpR.merchant;
+        var srDate = simpR.date || todayStr;
+        var srItemTxt = srItems.slice(0, 6).map(function (x) { return x.name + (x.qty > 1 ? '×' + x.qty : '') + ' ' + Number(x.amount).toLocaleString('ko-KR') + '원'; }).join(', ');
+        var srEx = simpR.extras || {}; var srExtraBits = [];
+        if (srEx.bizNo) srExtraBits.push('사업자 ' + srEx.bizNo);
+        if (srEx.tel) srExtraBits.push('☎ ' + srEx.tel);
+        if (srEx.supply) srExtraBits.push('공급가 ' + srEx.supply.toLocaleString('ko-KR') + '원');
+        if (srEx.vat) srExtraBits.push('부가세 ' + srEx.vat.toLocaleString('ko-KR') + '원');
+        if (srEx.memo) srExtraBits.push('비고 ' + srEx.memo);
+        var srNote = '🧾 간이영수증 0원 OCR' + (srItemTxt ? ' · 품목: ' + srItemTxt : '') + (srEx.addr ? ' · 주소 ' + srEx.addr : '') + (srExtraBits.length ? ' · ' + srExtraBits.join(' · ') : '') + (simpR.date ? '' : ' · 작성일 미확인');
+        var srActions = [];
+        if (simpR.amount > 0 && simpR.merchant) {
+          srActions.push({ kind: 'tx', tab: 'ledger', title: simpR.merchant, data: { date: srDate, type: '지출', fixed: false, category: srCat, method: '현금', title: simpR.merchant, amount: simpR.amount, who: people[0] || '사용자 1', note: srNote, installmentMonths: 1, instFree: false, tags: ['간이영수증'] }, _originSource: 'free_ocr' });
+        }
+        srItems.forEach(function (it) {
+          if (!it.name) return;
+          srActions.push({ kind: 'pantry_item', tab: 'pantry', title: it.name, data: { name: it.name, qty: it.qty || 1, loc: '주방', note: '🧾 간이영수증 품목' }, _originSource: 'free_ocr' });
+        });
+        return {
+          ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+          summary: srHigh
+            ? ('🧾 간이영수증으로 읽었어요: ' + simpR.merchant + ' · ' + simpR.amount.toLocaleString('ko-KR') + '원 · ' + (simpR.date || '작성일 미확인') + (srItems.length ? ' · 품목 ' + srItems.length + '개' : ''))
+            : ('🧾 간이영수증 일부만 읽었어요: ' + [simpR.merchant, simpR.amount > 0 ? simpR.amount.toLocaleString('ko-KR') + '원' : '', simpR.date || ''].filter(Boolean).join(' · ') + ' — 손글씨면 ✨ AI 정밀 분석으로 이어서 읽어요.'),
+          confidence: simpR.confidence, confidenceLevel: srHigh ? 'high' : (simpR.confidence >= 50 ? 'medium' : 'low'), lowReason: srHigh ? '' : (simpR.amount > 0 || simpR.merchant ? 'structure' : 'no_text'), needsAi: !srHigh,
+          actions: srActions, questions: [], rules: [], sources: [], ocrText: rawText, note: noteTxt,
+          parsed: { amount: simpR.amount, merchant: simpR.merchant, date: srDate, hasDate: !!simpR.date, method: '현금', payName: '', cardName: '', wallet: null, who: people[0] || '사용자 1', category: srCat, categoryByRule: !!srCls.byRule, matchedRule: srCls.rule || null, matchedMethodRule: null, keywords: srCls.keywords || [], lowReason: srHigh ? '' : 'structure', installmentMonths: 1, instFree: false, tags: ['간이영수증'], learnedTag: null, learnedInstallment: null, receiptItems: srItems, receiptItemCounts: srCounts, life: [], simpleReceipt: true }
+        };
+      }
+    } catch (eSr) {}
 
     // 💳 카드별 월 실적 목표 (0원 구어체 파서) — "롯데카드 실적 40만원" · "삼성카드 이번 달 최소 30만"
     var cardTarget = null;
@@ -3734,6 +3864,142 @@
 
   var prepCache = { key: null, promise: null };
 
+  /* =====================================================================
+   * 🧹 2026-12-30 — 실물 픽셀 '눈' 전처리 고도화 (보편 원천 규칙)
+   *   1) 조명 평탄화(flat-field): 저주파 배경을 박스 블러(3회 ≈ 가우시안 σ≈W/64)로 추정해
+   *      구김 그림자·그라데이션·얼룩 조명을 나눠 글자 대비를 되살린다.
+   *   2) 기울기 보정(deskew): 축소 이진화 이미지의 행 투영 분산(projection variance)으로
+   *      기울기를 추정해 ±15° 안에서 회전 보정한다. (구김·찍은 각도 문제)
+   *   3) 언샤프 선명화: 평탄화 회색 영상에 고주파(σ≈1.2)를 더해 흐림·저해상도 글자 획을 살린다.
+   *   4) 이후 1–99% 대비 스트레치 → gray · Otsu(bin) · Sauvola(adapt) · 색반전(invert/invertAdapt).
+   *   · 깨끗한 스캔·스크린샷(isPhoto=false)은 원래대로 대비 스트레치만 해 회귀를 보존한다.
+   * ===================================================================== */
+  function boxBlurF32(src, W, H, win) {
+    var n = W * H;
+    var half = win >> 1;
+    var tmp = new Float32Array(n), out = new Float32Array(n);
+    var x, y, k, acc, cnt, v;
+    for (y = 0; y < H; y++) {
+      var row = y * W;
+      acc = 0; cnt = 0;
+      // 초기 창 합
+      for (x = 0; x <= Math.min(W - 1, half); x++) { acc += src[row + x]; cnt++; }
+      for (x = 0; x < W; x++) {
+        tmp[row + x] = acc / cnt;
+        var addX = x + half + 1;
+        if (addX < W) { acc += src[row + addX]; cnt++; }
+        var remX = x - half;
+        if (remX >= 0) { acc -= src[row + remX]; cnt--; }
+      }
+    }
+    for (x = 0; x < W; x++) {
+      acc = 0; cnt = 0;
+      for (y = 0; y <= Math.min(H - 1, half); y++) { acc += tmp[y * W + x]; cnt++; }
+      for (y = 0; y < H; y++) {
+        out[y * W + x] = acc / cnt;
+        var addY = y + half + 1;
+        if (addY < H) { acc += tmp[addY * W + x]; cnt++; }
+        var remY = y - half;
+        if (remY >= 0) { acc -= tmp[remY * W + x]; cnt--; }
+      }
+    }
+    return out;
+  }
+  function gaussBlurF32(src, W, H, win, passes) {
+    var cur = src;
+    for (var p = 0; p < (passes || 1); p++) cur = boxBlurF32(cur, W, H, win);
+    return cur;
+  }
+  /** 회전 보정 각도 추정 — 축소 이진화의 행 투영 분산이 최대가 되는 각(도)을 찾는다 */
+  function estimateSkewAngle(lum, W, H) {
+    var scale = Math.min(1, 420 / Math.max(W, H));
+    var sw = Math.max(32, Math.round(W * scale)), sh = Math.max(32, Math.round(H * scale));
+    var n = sw * sh;
+    var small = new Float32Array(n);
+    var hist = new Uint32Array(256);
+    var x, y, i;
+    for (y = 0; y < sh; y++) {
+      var sy = Math.min(H - 1, Math.floor(y * H / sh));
+      for (x = 0; x < sw; x++) {
+        var sx = Math.min(W - 1, Math.floor(x * W / sw));
+        var v = lum[sy * W + sx];
+        small[y * sw + x] = v;
+        hist[Math.max(0, Math.min(255, v | 0))]++;
+      }
+    }
+    var thr = otsuThreshold(hist, n);
+    // 글자(어두운 픽셀)=1, 밝은 배경=0 으로 뒤집어 이진화 (흰 종이에 검은 글씨 기준)
+    var dark = 0;
+    for (i = 0; i < n; i++) { if (small[i] < thr) dark++; }
+    var invert = dark > n * 0.5;   // 어두운 병·반전 사진이면 반대로
+    var bw = new Uint8Array(n);
+    for (i = 0; i < n; i++) bw[i] = (invert ? (small[i] > thr) : (small[i] < thr)) ? 1 : 0;
+    var cx = sw / 2, cy = sh / 2;
+    var cosT = new Float32Array(1), sinT = new Float32Array(1);
+    function scoreAngle(ang) {
+      var rad = ang * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+      var rows = new Float32Array(sh);
+      var maxR = Math.min(sh, sw);
+      for (y = 0; y < sh; y++) {
+        var dy = y - cy, accRows = 0;
+        for (x = 0; x < sw; x++) {
+          var dx = x - cx;
+          // 역회전 후 소스 좌표
+          var sx2 = Math.round(dx * c - dy * s + cx);
+          var sy2 = Math.round(dx * s + dy * c + cy);
+          if (sx2 >= 0 && sx2 < sw && sy2 >= 0 && sy2 < sh && bw[sy2 * sw + sx2]) accRows++;
+        }
+        rows[y] = accRows;
+      }
+      var mean = 0; for (y = 0; y < sh; y++) mean += rows[y]; mean /= sh;
+      var va = 0; for (y = 0; y < sh; y++) { var d = rows[y] - mean; va += d * d; }
+      return va;
+    }
+    var bestA = 0, bestS = -1, a;
+    for (a = -12; a <= 12 + 1e-6; a += 1.5) {
+      var sc = scoreAngle(a);
+      if (sc > bestS) { bestS = sc; bestA = a; }
+    }
+    var center = bestA;
+    for (a = center - 1.5; a <= center + 1.5 + 1e-6; a += 0.5) {
+      var sc2 = scoreAngle(a);
+      if (sc2 > bestS) { bestS = sc2; bestA = a; }
+    }
+    return bestA;
+  }
+  /** 각도(도)만큼 영상 회전 — 이중선형 보간, 가장자리는 주변 밝기로 채워 글자 손실을 막는다 */
+  function rotateLum(lum, W, H, angDeg) {
+    var rad = angDeg * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+    var out = new Float32Array(W * H);
+    var cx = W / 2, cy = H / 2;
+    // 가장자리 밝기 중앙값을 테두리 채움값으로
+    var edgeSamples = [];
+    for (var k = 0; k < 64; k++) {
+      edgeSamples.push(lum[Math.floor(k * (W - 1) / 63)]);
+      edgeSamples.push(lum[(H - 1) * W + Math.floor(k * (W - 1) / 63)]);
+      edgeSamples.push(lum[Math.floor(k * (H - 1) / 63) * W]);
+      edgeSamples.push(lum[Math.floor(k * (H - 1) / 63) * W + (W - 1)]);
+    }
+    edgeSamples.sort(function (a, b) { return a - b; });
+    var fill = edgeSamples[edgeSamples.length >> 1] || 240;
+    var x, y;
+    for (y = 0; y < H; y++) {
+      var dy = y - cy;
+      for (x = 0; x < W; x++) {
+        var dx = x - cx;
+        var sx = dx * c - dy * s + cx;
+        var sy = dx * s + dy * c + cy;
+        if (sx < 0 || sx > W - 1 || sy < 0 || sy > H - 1) { out[y * W + x] = fill; continue; }
+        var x0 = Math.floor(sx), y0 = Math.floor(sy);
+        var x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1);
+        var fx = sx - x0, fy = sy - y0;
+        var v00 = lum[y0 * W + x0], v10 = lum[y0 * W + x1], v01 = lum[y1 * W + x0], v11 = lum[y1 * W + x1];
+        out[y * W + x] = (v00 * (1 - fx) + v10 * fx) * (1 - fy) + (v01 * (1 - fx) + v11 * fx) * fy;
+      }
+    }
+    return out;
+  }
+
   function preprocessForOcr(dataUrl) {
     if (prepCache.key === dataUrl && prepCache.promise) return prepCache.promise;
     var pr = new Promise(function (resolve) {
@@ -3744,7 +4010,7 @@
         img.onerror = function () { resolve(fallback); };
         img.onload = function () {
           try {
-            // 📐 EXIF·가로세로 방향 보정: createImageBitmap(imageOrientation:'from-image')가 가능하면 그 비트맵을 쓴다
+            // 📐 EXIF·가로세로 방향 보정: 브라우저 drawImage가 EXIF 방향을 반영한다
             var w0 = img.naturalWidth || img.width || 0;
             var h0 = img.naturalHeight || img.height || 0;
             if (!w0 || !h0) { resolve(fallback); return; }
@@ -3752,7 +4018,8 @@
             var scale = 1;
             var maxSide = Math.max(w0, h0);
             // 큰 카메라 사진은 너무 무겁지 않게 줄이고, 폭 1000px 미만의 긴 영수증·주문 캡처는 1500px 폭까지 확대
-            if (maxSide > 2800) scale = 2800 / maxSide;
+            if (maxSide > 3200) scale = 1600 / maxSide;          // 🔋 초대형 사진(4000px+)은 ~1600px로 줄여 발열·메모리 절약
+            else if (maxSide > 2800) scale = 2800 / maxSide;
             else if (w0 < 1000 && ratio >= 1.9) scale = Math.max(1, Math.min(3.2, 1500 / w0));
             // 픽셀 수 상한(약 10MP) — 메모리 보호
             var px = w0 * h0 * scale * scale;
@@ -3760,30 +4027,85 @@
             var W = Math.max(1, Math.round(w0 * scale));
             var H = Math.max(1, Math.round(h0 * scale));
             var sc = document.createElement('canvas');
-            sc.width = w0; sc.height = h0;
+            sc.width = W; sc.height = H;
             var sctx = sc.getContext('2d');
             if (!sctx) { resolve(fallback); return; }
-            sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, w0, h0);
-            sctx.drawImage(img, 0, 0, w0, h0);
-            var sd = sctx.getImageData(0, 0, w0, h0).data;
-            var n0 = w0 * h0;
-            var lum0 = new Float32Array(n0);
-            for (var i = 0, p = 0; i < sd.length; i += 4, p++) {
-              lum0[p] = (sd[i] * 299 + sd[i + 1] * 587 + sd[i + 2] * 114) / 1000;
-            }
-            var lum = (W === w0 && H === h0) ? lum0 : resampleLanczos(lum0, w0, h0, W, H);
+            sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, W, H);
+            sctx.imageSmoothingEnabled = true;
+            try { sctx.imageSmoothingQuality = 'high'; } catch (eSm) {}
+            sctx.drawImage(img, 0, 0, W, H);
+            var sd = sctx.getImageData(0, 0, W, H).data;
             var n = W * H;
+            var lum = new Float32Array(n);
+            var sumL = 0;
+            for (var i = 0, p = 0; i < sd.length; i += 4, p++) {
+              var L = (sd[i] * 299 + sd[i + 1] * 587 + sd[i + 2] * 114) / 1000;
+              lum[p] = L;
+            }
+            var stepL = Math.max(1, Math.floor(n / 4000));
+            var cntL = 0;
+            for (var ql = 0; ql < n; ql += stepL) { sumL += lum[ql]; cntL++; }
+            var meanLum = sumL / (cntL || 1);
+            // 📷 종이 영수증·카메라 사진 판별: 큰 사진이면서 배경이 순백이 아님
+            var isPhoto = (w0 >= 900 && meanLum < 236);
+            var deskewAng = 0;
+            // 🌑 어두운 배경에 밝은 글씨(반전 사진·야간 라벨)는 평탄화가 글자까지 지우므로 건너뛴다 — 대비 스트레치+invert 패스로 처리
+            //    판별: 밝기 분포의 1~99% 중간값보다 어두운 픽셀이 65% 이상이면 '어두운 배경' 사진
+            var invertedScene = false;
+            if (isPhoto) {
+              try {
+                var hh = new Uint32Array(256);
+                for (var qh = 0; qh < n; qh += Math.max(1, Math.floor(n / 20000))) hh[Math.max(0, Math.min(255, lum[qh] | 0))]++;
+                var totH = 0; for (var vh = 0; vh < 256; vh++) totH += hh[vh];
+                var loC = totH * 0.01, hiC = totH * 0.99, accH = 0, loH = 0, hiH = 255;
+                for (vh = 0; vh < 256; vh++) { accH += hh[vh]; if (accH >= loC) { loH = vh; break; } }
+                accH = 0;
+                for (vh = 0; vh < 256; vh++) { accH += hh[vh]; if (accH >= hiC) { hiH = vh; break; } }
+                var midH = (loH + hiH) / 2;
+                var below = 0; for (vh = 0; vh < 256; vh++) if (vh < midH) below += hh[vh];
+                invertedScene = (hiH - loH >= 24) && (below / Math.max(1, totH) > 0.76);
+              } catch (eInvS) {}
+            }
+            var darkScene = isPhoto && invertedScene;
+            if (isPhoto) {
+              // 🌑 반전(어두운 배경) 사진은 밝기를 뒤집어 평탄화한 뒤 다시 원래대로 돌린다 — 지우지 않고 그림자만 벗긴다
+              if (darkScene) { for (var qInv = 0; qInv < n; qInv++) lum[qInv] = 255 - lum[qInv]; }
+              // 🧹 1단계 조명 평탄화 — 그림자·구김·그라데이션을 먼저 제거해야 기울기 추정도 정확해진다
+              try {
+                var win = Math.max(9, Math.round(W / 64));
+                if (win % 2 === 0) win++;
+                var bg = gaussBlurF32(lum, W, H, win, 3);
+                var flat = new Float32Array(n);
+                for (var qf = 0; qf < n; qf++) {
+                  var fv = lum[qf] / (bg[qf] + 1) * 255;
+                  flat[qf] = fv < 0 ? 0 : (fv > 255 ? 255 : fv);
+                }
+                lum = flat;
+              } catch (eFf) {}
+              // 📐 2단계 기울기 보정 — 추정 각이 의미 있을 때만(≥1.5°) 회전한다
+              try {
+                deskewAng = estimateSkewAngle(lum, W, H);
+                if (Math.abs(deskewAng) >= 1.5) lum = rotateLum(lum, W, H, deskewAng);
+                else deskewAng = 0;
+              } catch (eSk) { deskewAng = 0; }
+              // ✨ 3단계 언샤프 선명화
+              try {
+                var soft = gaussBlurF32(lum, W, H, 3, 1);
+                var sharp = new Float32Array(n);
+                for (var qu = 0; qu < n; qu++) {
+                  var sv = lum[qu] + 1.0 * (lum[qu] - soft[qu]);
+                  sharp[qu] = sv < 0 ? 0 : (sv > 255 ? 255 : sv);
+                }
+                lum = sharp;
+              } catch (eSh) {}
+              if (darkScene) { for (var qInv2 = 0; qInv2 < n; qInv2++) lum[qInv2] = 255 - lum[qInv2]; }
+            }
             var hist = new Uint32Array(256);
             var v, q;
             for (q = 0; q < n; q++) {
               v = lum[q] < 0 ? 0 : (lum[q] > 255 ? 255 : lum[q] | 0);
-              hist[v]++;
+              lum[q] = v; hist[v]++;
             }
-            // 📷 종이 영수증·카메라 사진 판별: 큰 사진이면서 배경이 순백이 아님
-            var sumL = 0;
-            for (q = 0; q < n; q += Math.max(1, Math.floor(n / 4000))) sumL += lum[q];
-            var meanLum = sumL / (Math.ceil(n / Math.max(1, Math.floor(n / 4000))) || 1);
-            var isPhoto = (w0 >= 900 && meanLum < 236);
             var loCut = Math.floor(n * 0.01), hiCut = Math.floor(n * 0.99);
             var acc = 0, lo = 0, hi = 255;
             for (v = 0; v < 256; v++) { acc += hist[v]; if (acc >= loCut) { lo = v; break; } }
@@ -3842,7 +4164,7 @@
                 invertAdaptUrl = buildAdaptiveBinaryUrl(invVals, W, H);
               }
             } catch (eInv) { invertUrl = null; invertAdaptUrl = null; }
-            resolve({ gray: grayUrl, bin: binUrl, adapt: adaptUrl, invert: invertUrl, invertAdapt: invertAdaptUrl, isPhoto: isPhoto, threshold: thr, meanLum: Math.round(meanLum) });
+            resolve({ gray: grayUrl, bin: binUrl, adapt: adaptUrl, invert: invertUrl, invertAdapt: invertAdaptUrl, isPhoto: isPhoto, threshold: thr, meanLum: Math.round(meanLum), deskewAng: Math.round(deskewAng * 10) / 10, flatField: isPhoto });
           } catch (e1) { resolve(fallback); }
         };
         img.src = dataUrl;
@@ -3924,16 +4246,17 @@
       return r.parts.map(function (p) { return p.text; }).join(' ');
     }).filter(function (t) { return t.length > 0; });
   }
-  /** 핵심 칸(금액·날짜·가맹점)이 비었거나 신뢰도가 낮은지 — 이때만 AI로 빈틈을 채우게 한다 */
+  /** 핵심 칸이 전혀 없을 때만 AI로 보낸다 — 금액·품목·라벨 중 하나라도 읽혔으면 먼저 0원 미리보기로 보여 주고 사용자가 판단·수정하게 한다 */
   function coreFieldsMissing(res) {
     try {
       if (!res) return true;
-      if (res.labelInfo && res.confidenceLevel === 'high' && (res.actions || []).length) return false;   // 🏷️ 제품 라벨 0원 인식은 금액이 없어도 바로 미리보기
+      var acts = res.actions || [];
+      if (!acts.length) return true;
+      if (res.labelInfo) return false;
       var p = res.parsed || {};
-      var lacks = !(Number(p.amount) > 0) || !p.merchant || !p.hasDate;
-      if (lacks) return true;
-      if (res.confidenceLevel && res.confidenceLevel !== 'high') return true;
-      return false;
+      if (Number(p.amount) > 0) return false;
+      if ((p.receiptItems || []).length > 0) return false;
+      return true;
     } catch (e) { return true; }
   }
 
@@ -3967,12 +4290,15 @@
     var s = String(t || '').replace(/\s+/g, '');
     return s.length + ((s.match(/[\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/g) || []).length * 0.5);
   }
-  function callMlkitLang(plug, dataUrl, lang, timeoutMs) {
+  function callMlkitLang(plug, dataUrl, lang, timeoutMs, extra) {
     return new Promise(function (resolve) {
       var done = false;
       var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, Number(timeoutMs) || 4500);
       try {
-        var ret = plug.recognize({ data: dataUrl, lang: lang });
+        var args = { data: dataUrl, lang: lang };
+        if (extra && extra.preprocess) args.preprocess = extra.preprocess;
+        if (extra && extra.cross) args.cross = true;
+        var ret = plug.recognize(args);
         if (!ret || typeof ret.then !== 'function') { done = true; clearTimeout(timer); resolve(null); return; }
         ret.then(function (r) {
           if (done) return; done = true; clearTimeout(timer);
@@ -3987,7 +4313,7 @@
     var plug = nativeOcrPlugin();
     if (!plug) return Promise.resolve(null);
     // 1차: Korean(한글+영어) 초고속 실행 → 한글이 없거나 글자가 적으면 Japanese·Chinese 인식기까지 0원 교차 실행
-    return callMlkitLang(plug, dataUrl, 'ko', timeoutMs).then(function (ko) {
+    return callMlkitLang(plug, dataUrl, 'ko', timeoutMs, { cross: true }).then(function (ko) {
       var koText = ko && ko.text ? String(ko.text) : '';
       if (koText && !mlkitNeedsForeignPass(koText)) return ko;
       return Promise.all([
@@ -4096,16 +4422,123 @@
     return sc;
   }
 
-  function recognizeAndBuild(dataUrl, note, context, opts, onProgress) {
-    opts = opts || {};
-    var bcP = null;
-    try { if (nativeOcrPlugin()) bcP = mlkitBarcode(dataUrl, 3500); } catch (eBcP) { bcP = null; }
+  /* ============================================================
+   * 🔄 90°/180°/270° 회전 영수증 읽기 + 📄 한 사진 다중(2~4분할) 영수증 분리 (2026-12-30)
+   * ============================================================ */
+  function loadCanvasFromDataUrl(dataUrl) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var maxDim = 1400, sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+            var W = Math.max(1, Math.round(img.width * sc)), H = Math.max(1, Math.round(img.height * sc));
+            var c = document.createElement('canvas'); c.width = W; c.height = H;
+            var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, W, H);
+            resolve({ canvas: c, ctx: ctx, W: W, H: H });
+          } catch (e) { reject(e); }
+        };
+        img.onerror = function () { reject(new Error('image load fail')); };
+        img.src = dataUrl;
+      } catch (e) { reject(e); }
+    });
+  }
+  function rotateDataUrl(dataUrl, deg) {
+    return loadCanvasFromDataUrl(dataUrl).then(function (o) {
+      var r = ((deg % 360) + 360) % 360; if (!r) return dataUrl;
+      var c = document.createElement('canvas'); var ctx = c.getContext('2d');
+      if (r === 90 || r === 270) { c.width = o.H; c.height = o.W; } else { c.width = o.W; c.height = o.H; }
+      ctx.translate(c.width / 2, c.height / 2); ctx.rotate(r * Math.PI / 180); ctx.drawImage(o.canvas, -o.W / 2, -o.H / 2);
+      return c.toDataURL('image/jpeg', 0.92);
+    }).catch(function () { return dataUrl; });
+  }
+  /** 한 사진에 영수증이 2~4장 나란히 있을 때 여백(거터) 투영으로 블록 분리 → 각각 크롭 dataURL 배열 */
+  function segmentReceiptBlocks(dataUrl) {
+    return loadCanvasFromDataUrl(dataUrl).then(function (o) {
+      var W = o.W, H = o.H; var maxW = 380; var sc = Math.min(1, maxW / W);
+      var w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
+      var small = document.createElement('canvas'); small.width = w; small.height = h;
+      var sctx = small.getContext('2d'); sctx.drawImage(o.canvas, 0, 0, w, h);
+      var data = sctx.getImageData(0, 0, w, h).data;
+      var lum = new Float32Array(w * h); var minL = 255, maxL = 0;
+      for (var i = 0, j = 0; i < data.length; i += 4, j++) { var v = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; lum[j] = v; if (v < minL) minL = v; if (v > maxL) maxL = v; }
+      var thr = Math.max(minL + (maxL - minL) * 0.16, 200);
+      if (maxL - minL < 40) thr = minL + 10;
+      function inkAt(x, y) { return lum[y * w + x] < thr ? 1 : 0; }
+      // ① 전체 잉크 영역(바깥 흰 여백 제거) → 여백 때문에 엉뚱하게 잘리지 않게
+      var bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (inkAt(x, y)) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+      if (bx1 <= bx0 || by1 <= by0) return [];
+      bx0 = Math.max(0, bx0 - 2); by0 = Math.max(0, by0 - 2); bx1 = Math.min(w - 1, bx1 + 2); by1 = Math.min(h - 1, by1 + 2);
+      function proj(x0, y0, x1, y1) {
+        var rows = new Float32Array(y1 - y0), cols = new Float32Array(x1 - x0), total = 0;
+        for (var y = y0; y < y1; y++) { for (var x = x0; x < x1; x++) { var k = inkAt(x, y); if (k) { rows[y - y0]++; cols[x - x0]++; total++; } } }
+        return { rows: rows, cols: cols, w: x1 - x0, h: y1 - y0, total: total };
+      }
+      function findGutters(arr, len, otherLen, minBand, noiseTh) {
+        var out = [], start = -1, th = (noiseTh != null ? noiseTh : 1);   // 빈 줄(기본 노이즈 1픽셀, 세로는 접힘·그림자 허용)
+        for (var i = 0; i <= len; i++) {
+          var empty = (i < len) && (arr[i] <= th);
+          if (empty && start < 0) start = i;
+          else if (!empty && start >= 0) { if (i - start >= minBand) out.push({ at: Math.floor((start + i) / 2), band: i - start }); start = -1; }
+        }
+        return out;
+      }
+      var leaves = [];
+      function split(x0, y0, x1, y1, depth) {
+        var pw = x1 - x0, ph = y1 - y0; if (pw < 24 || ph < 24) return;
+        var p = proj(x0, y0, x1, y1); var area = pw * ph; var inkRatio = p.total / area;
+        if (inkRatio < 0.004 || inkRatio > 0.6) return;
+        if (depth >= 3) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+        // 거터 최소 폭: 전체의 2.6% 이상이며 절대 7px 이상 (줄 간격 같은 얇은 빈 줄은 자르지 않음)
+        var hg = findGutters(p.rows, ph, pw, Math.max(6, Math.round(ph * 0.022)));
+        var vg = findGutters(p.cols, pw, ph, Math.max(5, Math.round(pw * 0.016)), Math.max(1, Math.round(ph * 0.012)));
+        var cut = null;
+        if (hg.length) { var bh = hg.slice().sort(function (a, b) { return b.band - a.band; })[0]; cut = { dir: 'h', at: y0 + bh.at, band: bh.band }; }
+        if (vg.length) { var bv = vg.slice().sort(function (a, b) { return b.band - a.band; })[0]; if (!cut || bv.band > cut.band) cut = { dir: 'v', at: x0 + bv.at, band: bv.band }; }
+        if (!cut) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+        if (cut.dir === 'h') {
+          var topH = cut.at - y0, botH = y1 - cut.at;
+          if (topH < ph * 0.16 || botH < ph * 0.16) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+          var a = proj(x0, y0, x1, cut.at), b = proj(x0, cut.at, x1, y1);
+          if (a.total / (pw * topH) < 0.006 || b.total / (pw * botH) < 0.006) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+          split(x0, y0, x1, cut.at, depth + 1); split(x0, cut.at, x1, y1, depth + 1);
+        } else {
+          var leftW = cut.at - x0, rightW = x1 - cut.at;
+          if (leftW < pw * 0.16 || rightW < pw * 0.16) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+          var a2 = proj(x0, y0, cut.at, y1), b2 = proj(cut.at, y0, x1, y1);
+          if (a2.total / (leftW * ph) < 0.006 || b2.total / (rightW * ph) < 0.006) { leaves.push({ x0: x0, y0: y0, x1: x1, y1: y1 }); return; }
+          split(x0, y0, cut.at, y1, depth + 1); split(cut.at, y0, x1, y1, depth + 1);
+        }
+      }
+      split(bx0, by0, bx1, by1, 0);
+      var totalArea = w * h;
+      var good = leaves.filter(function (b) { var ar = (b.x1 - b.x0) * (b.y1 - b.y0); return ar >= totalArea * 0.06 && ar <= totalArea * 0.92; });
+      try { window.__lastSegDebug = { w: w, h: h, leaves: leaves.map(function (b) { var pr = proj(b.x0, b.y0, b.x1, b.y1); return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, density: +(pr.total / ((b.x1 - b.x0) * (b.y1 - b.y0))).toFixed(3) }; }), good: good.length }; } catch (eDbg) {}
+      if (good.length < 2) return [];
+      // 같은 줄에 있는 블록은 왼→오른, 다른 줄은 위→아래
+      good.sort(function (a, b) { return (Math.abs(a.y0 - b.y0) > h * 0.08) ? a.y0 - b.y0 : a.x0 - b.x0; });
+      var inv = 1 / sc;
+      return good.slice(0, 4).map(function (b) {
+        var pad = 4; var sx = Math.max(0, Math.floor(b.x0 * inv) - pad), sy = Math.max(0, Math.floor(b.y0 * inv) - pad);
+        var ex = Math.min(W, Math.ceil(b.x1 * inv) + pad), ey = Math.min(H, Math.ceil(b.y1 * inv) + pad);
+        var cw = ex - sx, ch = ey - sy;
+        var cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
+        cc.getContext('2d').drawImage(o.canvas, sx, sy, cw, ch, 0, 0, cw, ch);
+        return cc.toDataURL('image/jpeg', 0.92);
+      });
+    }).catch(function () { return []; });
+  }
+  /** 한 조각(또는 단일 영수증) 읽기: 기본 gray → 부족하면 회전(90/180/270) 시도까지 */
+  function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
     var core = recognize(dataUrl, onProgress, 'gray').then(function (ocr1) {
       var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules });
+      if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
+        return { result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit' };
+      }
       if (!needsSecondPass(res1)) return { result: res1, confidence: ocr1.confidence, pass: 1 };
       return preprocessForOcr(dataUrl).then(function (prep) {
         if (!prep) return { result: res1, confidence: ocr1.confidence, pass: 1 };
-        // 📄 종이 영수증 사진은 지역 적응 이진화(adapt)를, 캡처·스크린샷은 Otsu 이진화(bin)를 먼저 시도한다
         var variants = [];
         if (prep.isPhoto && prep.invertAdapt) variants.push(['invertAdapt', prep.invertAdapt]);
         if (prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
@@ -4116,20 +4549,26 @@
         var best = { result: res1, confidence: ocr1.confidence, pass: 1 };
         var bestQ = qualityScore(res1);
         var chain = Promise.resolve();
-        // 🤖 안드로이드 ML Kit — 색 반전(어두운 병 위 밝은 글씨) 이미지도 한 번 더 읽어 본다
-        if (nativeOcrPlugin() && prep.invert && !(res1.labelInfo && res1.confidenceLevel === 'high')) {
-          chain = chain.then(function () {
-            return mlkitRecognize(prep.invert, 3500).then(function (mk) {
-              if (!mk || !mk.text) return;
-              var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules });
-              var qMk = qualityScore(resMk);
-              if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: 'mlkit-invert' }; bestQ = qMk; }
-            }, function () {});
+        if (nativeOcrPlugin()) {
+          var mkPasses = [];
+          if (prep.gray) mkPasses.push(['mlkit-gray', prep.gray]);
+          if (prep.adapt) mkPasses.push(['mlkit-adapt', prep.adapt]);
+          if (prep.invert && !(res1.labelInfo && res1.confidenceLevel === 'high')) mkPasses.push(['mlkit-invert', prep.invert]);
+          mkPasses.forEach(function (mp) {
+            chain = chain.then(function () {
+              if (best.result && best.result.confidenceLevel === 'high' && bestQ >= 14) return;
+              return mlkitRecognize(mp[1], 3500).then(function (mk) {
+                if (!mk || !mk.text) return;
+                var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules });
+                var qMk = qualityScore(resMk);
+                if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: mp[0] }; bestQ = qMk; }
+              }, function () {});
+            });
           });
         }
         variants.forEach(function (vr, vi) {
           chain = chain.then(function () {
-            if (vi > 0 && best.result && best.result.confidenceLevel === 'high' && bestQ >= 12) return;
+            if (best.result && best.result.confidenceLevel === 'high' && bestQ >= 12) return;
             if (typeof onProgress === 'function') { try { onProgress({ status: 'second pass', progress: 0 }); } catch (e0) {} }
             return recognizePrepared(vr[1], onProgress).then(function (ocr2) {
               var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules });
@@ -4141,11 +4580,101 @@
         return chain.then(function () { return best; });
       });
     });
-    if (!bcP) return core;
+    // 🔄 결과가 부족하면 90°/180°/270° 돌려서 다시 읽는다 (회전된 영수증 대응)
     return core.then(function (out) {
-      return bcP.then(function (codes) { attachBarcodeToResult(out.result, codes); return out; }, function () { return out; });
+      var q0 = (out && out.result) ? qualityScore(out.result) : 0;
+      var hasAmt = !!(out && out.result && out.result.parsed && out.result.parsed.amount > 0);
+      if (hasAmt && q0 >= 10) return out;
+      var best = out, bestQ = q0;
+      var chain = Promise.resolve();
+      [90, 270, 180].forEach(function (deg) {
+        chain = chain.then(function () {
+          if (bestQ >= 16) return;
+          return rotateDataUrl(dataUrl, deg).then(function (rot) {
+            return recognize(rot, onProgress, 'gray').then(function (ocrR) {
+              if (!ocrR || !ocrR.text) return;
+              var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules });
+              if (!resR || !(resR.parsed && resR.parsed.amount > 0) && !(resR.actions && resR.actions.length)) return;
+              var qr = qualityScore(resR) + 2;   // 회전해서 제대로 읽힌 경우 약간 가산
+              if (qr > bestQ) { best = { result: resR, confidence: ocrR.confidence, pass: 'rotate' + deg, rotated: deg }; bestQ = qr; }
+            }, function () {});
+          });
+        });
+      });
+      return chain.then(function () { return best; });
     });
   }
+
+  function recognizeAndBuild(dataUrl, note, context, opts, onProgress) {
+    opts = opts || {};
+    var bcP = null;
+    try { if (nativeOcrPlugin()) bcP = mlkitBarcode(dataUrl, 3500); } catch (eBcP) { bcP = null; }
+    // 📄 한 사진에 영수증이 여러 장(2~4분할) 나란히 있으면 여백으로 나눠 각각 읽는다
+    var segP = segmentReceiptBlocks(dataUrl).catch(function () { return []; });
+    var core = segP.then(function (blocks) {
+      if (blocks && blocks.length >= 2) {
+        var chain = Promise.resolve(), parts = [];
+        blocks.forEach(function (bUrl, bi) {
+          chain = chain.then(function () {
+            return recognizeOneWithRotation(bUrl, note, context, opts, onProgress).then(function (o) {
+              if (o && o.result) {
+                var r0 = o.result, amt0 = r0.parsed ? Number(r0.parsed.amount || 0) : 0;
+                if (amt0 > 0 || (r0.actions && r0.actions.length)) parts.push({ idx: bi, out: o });
+              }
+            }, function () {});
+          });
+        });
+        return chain.then(function () {
+          if (parts.length >= 2) return combineMultiReceipts(parts, context);
+          if (parts.length === 1) return parts[0].out;
+          return recognizeOneWithRotation(dataUrl, note, context, opts, onProgress);
+        });
+      }
+      return recognizeOneWithRotation(dataUrl, note, context, opts, onProgress);
+    });
+    if (!bcP) return core;
+    return core.then(function (out) {
+      return bcP.then(function (codes) { try { if (out && out.result && !out.result.multiReceipt) attachBarcodeToResult(out.result, codes); } catch (e) {} return out; }, function () { return out; });
+    });
+  }
+  /** 여러 조각에서 읽은 영수증들을 하나의 결과(다중 거래 actions + multiReceipts 요약)로 합친다 */
+  function combineMultiReceipts(parts, context) {
+    var actions = [], parsedList = [], txts = [], confs = 0, anyAi = false, names = [];
+    parts.forEach(function (p, k) {
+      var r = p.out.result, pd = r.parsed || {};
+      confs += Number(p.out.confidence || r.confidence || 70);
+      anyAi = anyAi || !!r.needsAi;
+      txts.push(r.ocrText || '');
+      var txActions = (r.actions || []).filter(function (a) { return a && a.kind === 'tx'; });
+      var itemActions = (r.actions || []).filter(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item'); });
+      txActions.forEach(function (a, ti) {
+        var cp = JSON.parse(JSON.stringify(a));
+        cp.data = cp.data || {}; cp.data._multiIdx = k; cp.data._multiOf = parts.length;
+        cp.data.note = ((cp.data.note || '') + ' · 📄 사진 속 영수증 ' + (k + 1) + '/' + parts.length + (p.out.rotated ? ' (회전 ' + p.out.rotated + '° 보정)' : '')).trim();
+        actions.push(cp);
+      });
+      if (!txActions.length && Number(pd.amount || 0) > 0 && pd.merchant) {
+        actions.push({ kind: 'tx', tab: 'ledger', title: pd.merchant, data: { date: pd.date, type: '지출', fixed: false, category: pd.category || '기타', method: pd.method || '기타', title: pd.merchant, amount: Number(pd.amount), who: pd.who || (context && context.people ? context.people[0] : '사용자 1'), note: '📄 사진 속 영수증 ' + (k + 1) + '/' + parts.length, installmentMonths: 1, instFree: false, tags: ['다중영수증'] }, _originSource: 'free_ocr' });
+      }
+      itemActions.forEach(function (a) { actions.push(JSON.parse(JSON.stringify(a))); });
+      parsedList.push({ merchant: pd.merchant || '', amount: Number(pd.amount || 0), date: pd.date || '', category: pd.category || '기타', confidence: r.confidence || 70, needsAi: !!r.needsAi, rotated: p.out.rotated || 0 });
+      names.push((pd.merchant || '영수증') + ' ' + Number(pd.amount || 0).toLocaleString('ko-KR') + '원');
+    });
+    var avgConf = Math.round(confs / parts.length);
+    var sumAmt = parsedList.reduce(function (a, x) { return a + (x.amount || 0); }, 0);
+    var first = parts[0].out.result.parsed || {};
+    var multi = {
+      ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+      summary: '📄 사진 한 장에서 영수증 ' + parts.length + '건을 나눠 읽었어요: ' + names.join(' / ') + ' (합계 ' + sumAmt.toLocaleString('ko-KR') + '원)' + (anyAi ? ' · 일부는 글씨가 흐려 ✨ AI 정밀 분석으로 이어서 읽을 수 있어요.' : ''),
+      confidence: anyAi ? Math.min(avgConf, 70) : Math.max(80, avgConf),
+      confidenceLevel: anyAi ? 'medium' : 'high', lowReason: anyAi ? 'structure' : '', needsAi: anyAi,
+      actions: actions, questions: [], rules: [], sources: [], ocrText: txts.join('\n---\n'), note: '',
+      parsed: Object.assign({}, first, { amount: sumAmt, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, multiReceipts: parsedList, multiReceipt: true }),
+      multiReceipts: parsedList, multiReceipt: true
+    };
+    return { result: multi, confidence: avgConf, pass: 'multi' + parts.length, multi: true };
+  }
+
 
   window.WooriFreeOCR = {
     version: '1.1.0',
@@ -4180,6 +4709,10 @@
     recognize: recognize,
     preprocessForOcr: preprocessForOcr,
     recognizePrepared: recognizePrepared,
+    parseSimpleReceipt: parseSimpleReceipt,
+    segmentReceiptBlocks: segmentReceiptBlocks,
+    rotateDataUrl: rotateDataUrl,
+    recognizeOneWithRotation: recognizeOneWithRotation,
     parseKoreanMoneyExpr: parseKoreanMoneyExpr,
     parseMedicalBillDoc: parseMedicalBillDoc,
     detectForeignCurrency: detectForeignCurrency,
