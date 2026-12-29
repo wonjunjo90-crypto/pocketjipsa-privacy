@@ -3428,13 +3428,19 @@ body { overscroll-behavior-x: none; }
     <div class="hub-hero">
       <div class="hub-hero-head">
         <div>
-          <h2 class="hub-hero-title">🐱 반려동물 케어 · 병원비 통장</h2>
-          <div style="font-size:12px;color:#5A6E66;margin-top:2px;">매달 일정 금액 고정 적립</div>
+          <h2 class="hub-hero-title" id="gamjaHeroTitle">🐱 반려동물 케어 · 병원비 적립</h2>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="gamjaHeroSub">🏥 병원비 적립 · 🛡️ 펫보험 · ✨ 둘 다 같이 — 아래에서 1탭으로 골라요</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="gamja" title="반려동물 사용법 다시 보기" aria-label="반려동물 사용법 다시 보기">❓ 사용법</button>
         <button type="button" class="add-btn" id="openGamjaLogBtn">+ 기록</button>
       </div>
-      <div class="hero-label">현재 병원비 적립 잔액</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px;" id="petCareModeChips" role="group" aria-label="반려동물 케어 방식">
+        <button type="button" class="pill-chip" data-pet-mode="vet_fund">🏥 병원비 적립</button>
+        <button type="button" class="pill-chip" data-pet-mode="insurance">🛡️ 펫보험</button>
+        <button type="button" class="pill-chip" data-pet-mode="both">✨ 둘 다 같이</button>
+      </div>
+      <div id="petInsSummaryCard" style="display:none;margin-bottom:8px;"></div>
+      <div class="hero-label" id="gamjaHeroBalanceLabel">현재 병원비 적립 잔액</div>
       <div class="hero-amount"><span id="gamjaVetBalance">0</span><span class="unit">원</span></div>
       <div class="hero-sub">
         <div class="hero-pill">
@@ -3492,9 +3498,9 @@ body { overscroll-behavior-x: none; }
       <div class="hub-list" id="petWeightList"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="gamjaFundCard">
       <div class="section-head">
-        <h3 class="section-title"><span data-uic="tool_fund" data-uic-size="20"></span> 적립금 입출금 메모</h3>
+        <h3 class="section-title" id="gamjaFundCardTitle"><span data-uic="tool_fund" data-uic-size="20"></span> 🏥 병원비 적립 입출금 메모</h3>
         <span class="section-meta" id="gamjaFundMeta">가계부 연동</span>
       </div>
       <div class="inline-form" style="margin-bottom:10px;">
@@ -12174,6 +12180,13 @@ body { overscroll-behavior-x: none; }
     };
   }
 
+  document.addEventListener('click', (e) => {
+    const pm = e.target && e.target.closest ? e.target.closest('#petCareModeChips [data-pet-mode]') : null;
+    if (!pm) return;
+    try { localStorage.setItem('pet_care_mode_v1', pm.dataset.petMode); } catch (_) {}
+    try { renderGamjaHub(); } catch (_) {}
+    try { pocketBackShowToast(pm.dataset.petMode === 'vet_fund' ? '🏥 병원비 적립 모드로 바꿨어요' : (pm.dataset.petMode === 'insurance' ? '🛡️ 펫보험 모드로 바꿨어요' : '✨ 병원비 적립 + 펫보험 둘 다 같이 켰어요')); } catch (_) {}
+  });
   function renderGamjaHub() {
     try { renderPetCare(); } catch (e) {}
     const allTx = loadAllTx();
@@ -12200,8 +12213,40 @@ body { overscroll-behavior-x: none; }
     const ledgerVet = allTx.filter(t => /병원비/.test(t.title || '') && txFixed(t) && /반려|동물|병원비/.test(t.title || '')).reduce((s, t) => s + t.amount, 0);
     const fundBalance = ledgerVet + vetFunds.reduce((s, f) => s + (f.type === 'out' ? -f.amount : f.amount), 0);
     $('gamjaVetBalance').textContent = fundBalance.toLocaleString('ko-KR');
+    // 🏥 병원비 적립 / 🛡️ 펫보험 / ✨ 둘 다 같이 — 선택한 방식에 맞춰 제목·라벨·카드 표시
+    try {
+      let petMode = localStorage.getItem('pet_care_mode_v1') || 'vet_fund';
+      if (['vet_fund', 'insurance', 'both'].indexOf(petMode) < 0) petMode = 'vet_fund';
+      const petName = (function () { try { const p = typeof loadPetProfile === 'function' ? loadPetProfile() : null; return (p && p.name) || '감자'; } catch (e) { return '감자'; } })();
+      const insPolicies = (typeof loadInsPolicies === 'function' ? loadInsPolicies() : []).filter(p => /반려|펫|동물/.test(String(p.owner || '') + ' ' + String(p.name || '') + ' ' + String(p.category || '')));
+      const insMonthly = insPolicies.reduce((s2, p) => s2 + (p.cycle === '연납' ? Math.round((Number(p.premium) || 0) / 12) : (Number(p.premium) || 0)), 0);
+      const titleMap = { vet_fund: '🐱 반려동물 케어 · 🏥 병원비 적립', insurance: '🐱 반려동물 케어 · 🛡️ 펫보험', both: '🐱 반려동물 케어 · 🏥 병원비 적립 + 🛡️ 펫보험' };
+      const subMap = { vet_fund: '매달 일정 금액을 병원비 적립 통장에 모아요', insurance: '🛡️ 펫보험 보험료·보장만 챙겨요', both: '🏥 병원비 적립 + 🛡️ 펫보험 둘 다 챙겨요' };
+      const balLabelMap = { vet_fund: '현재 병원비 적립 잔액', insurance: '🛡️ 펫보험 월 보험료 (홈)', both: '🏥 병원비 적립 잔액 (＋ 🛡️ 펫보험 별도)' };
+      if ($('gamjaHeroTitle')) $('gamjaHeroTitle').textContent = titleMap[petMode];
+      if ($('gamjaHeroSub')) $('gamjaHeroSub').textContent = subMap[petMode];
+      if ($('gamjaHeroBalanceLabel')) $('gamjaHeroBalanceLabel').textContent = balLabelMap[petMode];
+      if ($('gamjaVetBalance')) $('gamjaVetBalance').textContent = (petMode === 'insurance' ? insMonthly : fundBalance).toLocaleString('ko-KR');
+      if ($('gamjaFundCardTitle')) $('gamjaFundCardTitle').innerHTML = '<span data-uic="tool_fund" data-uic-size="20"></span> ' + (petMode === 'insurance' ? '🛡️ 펫보험 메모 (적립 안 쓰는 모드)' : '🏥 병원비 적립 입출금 메모');
+      if ($('gamjaFundCard')) $('gamjaFundCard').style.display = petMode === 'insurance' ? 'none' : '';
+      const insBox = $('petInsSummaryCard');
+      if (insBox) {
+        if (petMode === 'vet_fund') insBox.style.display = 'none';
+        else {
+          insBox.style.display = '';
+          insBox.innerHTML = insPolicies.length
+            ? ('<div style="padding:9px 11px;border-radius:12px;background:#EAF4EF;border:1px solid #BFDBCF;font-size:12px;line-height:1.55;"><b>🛡️ ' + esc(petName) + ' 펫보험 ' + insPolicies.length + '건</b> · 월 ' + insMonthly.toLocaleString('ko-KR') + '원<br>' + insPolicies.map(p => '· ' + esc(((p.company || '') + ' ' + (p.name || '')).trim()) + (p.renewDate ? ' · 갱신 ' + esc(p.renewDate) : '') + (Array.isArray(p.coverages) && p.coverages.length ? ' · ' + esc(p.coverages.slice(0, 3).join(', ')) : '')).join('<br>') + '<br><span style="color:var(--quiet);">🛡️ 보험 탭 [✏️]에서 추가·수정할 수 있어요 (참고용 · 실제 보장은 약관 확인)</span></div>')
+            : ('<div style="padding:9px 11px;border-radius:12px;background:#FFF7E8;border:1px solid #EAD9A6;font-size:12px;line-height:1.55;"><b>🛡️ ' + esc(petName) + ' 펫보험이 아직 없어요.</b> 🛡️ 보험 탭 [+ 추가]에서 피보험자 ‘' + esc(petName) + '’, 종류 ‘반려동물(펫)’으로 넣으면 여기에 보험료·보장이 자동으로 모여요.</div>');
+        }
+      }
+      document.querySelectorAll('#petCareModeChips [data-pet-mode]').forEach(b => b.classList.toggle('active', b.dataset.petMode === petMode));
+    } catch (ePm) {}
 
-    vetFunds.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    // 📅 날짜 정렬 정확히 — 최신 날짜순(같은 날은 최근 입력 순). 예전엔 ts/날짜가 섞여 7→8→9→11→10처럼 어긋났다
+    vetFunds.sort((a, b) => {
+      const da = String(a.date || ''), db = String(b.date || ''); if (da !== db) return db.localeCompare(da);
+      return (Number(b.ts) || 0) - (Number(a.ts) || 0);
+    });
     const fundList = $('gamjaFundList');
     const baseRow = ledgerVet > 0 ? `<div class="hub-row"><div class="hub-row-main"><div class="hub-row-title">반려동물 병원비 적립 (가계부)</div><div class="hub-row-sub">매달 고정 적립</div></div><strong style="color:var(--green);">+${ledgerVet.toLocaleString('ko-KR')}원</strong></div>` : '';
     fundList.innerHTML = baseRow + vetFunds.map(f => `
@@ -12688,25 +12733,41 @@ body { overscroll-behavior-x: none; }
       if (matched.length > 0) paid += matched.reduce((s, t) => s + Number(t.amount || 0), 0);
     });
 
-    let subgrpLabels = {};
+    let subgrpLabels = {}, subgrpIcons = {};
     try { subgrpLabels = JSON.parse(localStorage.getItem('subgrp_labels') || '{}') || {}; } catch {}
-    const getSubLabel = (k, def) => subgrpLabels[k] || def;
+    try { subgrpIcons = JSON.parse(localStorage.getItem('subgrp_icons_v1') || '{}') || {}; } catch {}
+    /** 🏷️ 묶음 이름 = [커스텀 벡터 아이콘 칩] + 순수 글자 (아이콘·글자 완전 분리) */
+    const getSubLabel = (k, def) => {
+      const txt = subgrpLabels[k] ? subgrpLabels[k] : String(def || '').replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
+      const key = subgrpIcons[k];
+      if (key && window.WooriUiChips && WooriUiChips.has && WooriUiChips.has(key)) return WooriUiChips.icon(key, { size: 18 }) + ' ' + esc(txt);
+      return esc(subgrpLabels[k] || def);
+    };
 
     const topGroups = [
       { key: 'top_housing', label: getSubLabel('top_housing', '🏠 주거 (월세·관리비·가스비)'), items: [] },
       { key: 'top_insurance', label: getSubLabel('top_insurance', '🛡️ 보험'), items: [] },
-      { key: 'top_saving_etc', label: getSubLabel('top_saving_etc', '🐱 적립 · 기타'), items: [] },
-      { key: 'top_event_2027', label: getSubLabel('top_event_2027', ym < '2027-01' ? '🎁 명절 · 생신 · 환갑칠순 (27.01~)' : '🎁 명절 · 생신 · 환갑칠순'), items: [] }
+      { key: 'top_pet', label: getSubLabel('top_pet', '🐾 반려동물'), items: [] },
+      { key: 'top_event_2027', label: getSubLabel('top_event_2027', ym < '2027-01' ? '🎁 명절 · 생신 · 환갑칠순 (27.01~)' : '🎁 명절 · 생신 · 환갑칠순'), items: [] },
+      { key: 'top_saving_etc', label: getSubLabel('top_saving_etc', '📌 기타'), items: [] }
     ];
+    // 🛡️ 보험 키워드 정밀화 — '무)종합건강…'·자동차보험·펫보험·실비·암보험 등 미래 예정(27.01~)이어도 성격대로 분류
+    const INS_GROUP_RE = /보험|실손|실비|라이프|화재|손해|종합건|종합보|암보|펫보|운전자보|저축보|변액|연금보|어린이보|치아보|주택보|전세보/;
+    const HOUSING_GROUP_RE = /월세|관리비|가스|수도|전기|주거|난방|공과금/;
+    const EVENT_GROUP_RE = /명절|생신|환갑|칠순|팔순|경조사|모임|회비|선물|축의|조의|기부|여행/;
+    const PET_GROUP_RE = /반려|펫|동물|감자|사료|고양이|강아지|병원비\s*적립|예방접종|캣타워|모래|배변|펫보/;
     topPlans.forEach(p => {
       const t = p.title || '';
-      if (p.id && p.id.startsWith('vplan_')) topGroups[3].items.push(p);
-      else if (/월세|관리비|가스|수도|전기|주거/.test(t)) topGroups[0].items.push(p);
-      else if (/보험|실손|라이프|화재|손해/.test(t)) topGroups[1].items.push(p);
-      else topGroups[2].items.push(p);
+      // 아이콘/앞머리 제거 후 판정 — 🐾 반려동물(전용판 감자 포함) → 🛡️ 보험 → 🏠 주거 → 🎁 이벤트 → 📌 기타
+      const tc = t.replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
+      if (PET_GROUP_RE.test(tc)) topGroups[2].items.push(p);
+      else if (INS_GROUP_RE.test(tc)) topGroups[1].items.push(p);
+      else if (HOUSING_GROUP_RE.test(tc)) topGroups[0].items.push(p);
+      else if ((p.id && p.id.startsWith('vplan_')) || EVENT_GROUP_RE.test(tc)) topGroups[3].items.push(p);
+      else topGroups[4].items.push(p);
     });
 
-    $('subsFplanList').innerHTML = topGroups.filter(g => g.items.length > 0).map(g => {
+    $('subsFplanList').innerHTML = topGroups.filter(g => g.items.length > 0 && (g.key !== 'top_pet' || petUiVisible())).map(g => {
       const isFutureOnly = g.items.every(p => p.preview2027);
       const gSum = g.items.reduce((s, p) => {
         if (p.preview2027) return s;
@@ -12720,7 +12781,7 @@ body { overscroll-behavior-x: none; }
         <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;">
           <div style="display:flex;align-items:center;background:var(--fill);">
             <button type="button" data-sgrp="${g.key}" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 8px 11px 12px;background:transparent;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left;">
-              <span style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.label)} ${isFutureOnly ? '' : `<span style="font-size:11.5px;color:var(--quiet);font-weight:600;">(${paidCnt}/${g.items.length}건)</span>`}</span>
+              <span style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px;">${g.label} ${isFutureOnly ? '' : `<span style="font-size:11.5px;color:var(--quiet);font-weight:600;">(${paidCnt}/${g.items.length}건)</span>`}</span>
               <span style="font-size:13.5px;font-weight:800;flex:0 0 auto;color:${isFutureOnly ? '#4f46e5' : 'var(--ink)'};">${isFutureOnly ? `월 ${futureSum.toLocaleString('ko-KR')}원` : `${gSum.toLocaleString('ko-KR')}원`} ${isOpen ? '▾' : '▸'}</span>
             </button>
             <button type="button" data-rename-sgrp="${g.key}" data-def-label="${esc(g.label)}" title="묶음 이름 수정" style="flex:0 0 auto;border:0;background:transparent;padding:8px 10px 8px 4px;font-size:12px;cursor:pointer;">✏️</button>
@@ -12774,13 +12835,28 @@ body { overscroll-behavior-x: none; }
         btn.onclick = (e) => {
           e.stopPropagation();
           const k = btn.dataset.renameSgrp;
+          const curPure = subgrpLabels[k] || String(btn.dataset.defLabel || '').replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
+          // 🎨 맥락별 관련 아이콘 6~8개만 (60개 전체 나열 금지)
+          const ICON_MAP = {
+            top_housing: ['tab_home','tool_fund','zone_kitchen','tool_supply','tab_car','tool_receipt','tool_lock','zone_bath'],
+            top_insurance: ['tab_ins','tab_med','tool_hospital','tab_car','tab_home','tool_fund','tool_lock','tool_profile'],
+            top_pet: ['pet_paw','pet_cat','pet_dog','tool_hospital','tool_supply','tool_cart','tool_fund','tab_gamja'],
+            top_saving_etc: ['tab_gamja','tool_fund','tab_asset','tool_cart','tab_subs','tool_profile','tool_lock','tab_ledger'],
+            top_event_2027: ['tab_events','tab_home','tab_gamja','tool_fund','tab_car','tab_asset','tool_receipt','tool_lock']
+          };
+          const ICON_KEYS = ICON_MAP[k] || ICON_MAP.top_saving_etc;
+          // 기본 아이콘 추정 (지정 없을 때)
+          const defIcon = k === 'top_housing' ? 'tab_home' : (k === 'top_insurance' ? 'tab_ins' : (k === 'top_pet' ? 'pet_paw' : (k === 'top_event_2027' ? 'tab_events' : 'tab_gamja')));
           openHubEditModal('🏷️ 묶음 이름 수정', [
-            { key: 'label', label: '새 이름', value: btn.dataset.defLabel || '' }
+            { key: 'icon', label: '🎨 아이콘 (1탭 선택 · 글자와 따로 바뀌어요)', type: 'chips', value: subgrpIcons[k] || defIcon, options: ICON_KEYS.map(ik => ({ value: ik, label: '', html: WooriUiChips.icon(ik, { size: 20 }) })) },
+            { key: 'label', label: '새 이름 (글자만 — 아이콘은 위에서 따로 선택)', value: curPure }
           ], (v) => {
-            const nxt = (v.label || '').trim();
+            const nxt = String(v.label || '').replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
             if (!nxt) return focusHubEditField('label', '새 이름을 입력해 주세요');
             subgrpLabels[k] = nxt;
+            if (v.icon && WooriUiChips.has(v.icon)) subgrpIcons[k] = v.icon;
             localStorage.setItem('subgrp_labels', JSON.stringify(subgrpLabels));
+            localStorage.setItem('subgrp_icons_v1', JSON.stringify(subgrpIcons));
             renderSubsHub();
           });
         };
@@ -12788,8 +12864,8 @@ body { overscroll-behavior-x: none; }
       root.querySelectorAll('[data-add-top-grp]').forEach(btn => {
         btn.onclick = () => {
           const gk = btn.dataset.addTopGrp;
-          const labelMap = { top_housing: '🏠 주거비', top_insurance: '🛡️ 보험', top_saving_etc: '🐱 적립·기타' };
-          const hintMap = { top_housing: '예: 수도세, 월세', top_insurance: '예: 실손보험료', top_saving_etc: '예: 비상금 적립' };
+          const labelMap = { top_housing: '🏠 주거비', top_insurance: '🛡️ 보험', top_pet: '🐾 반려동물', top_event_2027: '🎁 명절·생신·환갑칠순', top_saving_etc: '📌 기타' };
+          const hintMap = { top_housing: '예: 수도세, 월세', top_insurance: '예: 실손보험료', top_pet: '예: 사료, 병원비 적립, 펫보험', top_event_2027: '예: 어머니 생신 적립', top_saving_etc: '예: 비상금 적립' };
           openHubEditModal(`${labelMap[gk] || '고정비'} 항목 추가`, [
             { key: 'title', label: `항목 이름 (${hintMap[gk] || ''})`, value: '' },
             { key: 'amount', label: '예정 금액 (원)', type: 'number', value: '' },
@@ -12797,7 +12873,8 @@ body { overscroll-behavior-x: none; }
           ], (v) => {
             let title = (v.title || '').trim();
             if (!title) return focusHubEditField('title', '항목 이름을 입력해 주세요');
-            if (gk === 'top_insurance' && !/보험|실손|라이프|화재|손해/.test(title)) title = `${title} 보험`;
+            if (gk === 'top_insurance' && !/보험|실손|라이프|화재|손해|종합건|종합보|실비/.test(title)) title = `${title} 보험`;
+            if (gk === 'top_pet' && !/반려|펫|동물|감자|사료|병원비|예방접종/.test(title)) title = `반려동물 ${title}`;
             if (gk === 'top_housing' && !/월세|관리비|가스|수도|전기|주거/.test(title)) title = `주거 ${title}`;
             const id = 'fplan_' + Date.now().toString(36);
             localStorage.setItem(id, JSON.stringify({ id, title, amount: Math.max(0, Number(v.amount || 0)), day: (v.day || '').trim() }));
@@ -15008,7 +15085,7 @@ body { overscroll-behavior-x: none; }
           <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div>
           <input type="hidden" data-hef="${esc(f.key)}" value="${esc(curVal)}">
           <div class="fz-loc-chips" data-hef-chips="${esc(f.key)}"${setsAttr}>
-            ${opts.map(o => `<button type="button" class="pill-chip fz-loc-chip${String(o.value) === curVal ? ' active' : ''}" data-hef-chip="${esc(o.value)}" data-hef-target="${tgt}" data-hef-chip-key="${esc(f.key)}"${setsAttr} aria-pressed="${String(o.value) === curVal}">${esc(o.label)}</button>`).join('')}
+            ${opts.map(o => `<button type="button" class="pill-chip fz-loc-chip${String(o.value) === curVal ? ' active' : ''}" data-hef-chip="${esc(o.value)}" data-hef-target="${tgt}" data-hef-chip-key="${esc(f.key)}"${setsAttr} aria-pressed="${String(o.value) === curVal}"${o.title ? ' title="' + esc(o.title) + '"' : ''}>${o.html ? o.html : esc(o.label)}</button>`).join('')}
           </div>
         </div>`;
       }
@@ -16282,6 +16359,15 @@ body { overscroll-behavior-x: none; }
     return [];
   }
 
+  /** 🐾 반려동물 UI 표시 여부 — 반려동물 데이터가 없거나 '반려동물' 탭이 숨김이면 관련 그룹·섹션을 모두 숨긴다 */
+  function petUiVisible() {
+    try { if (getHubHidden().indexOf('gamja') >= 0) return false; } catch (e0) {}
+    try {
+      if (localStorage.getItem('pet_profile')) return true;
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(gvac_|gweight_|gfund_|glog_|gsup_|petlog_)/.test(k)) return true; }
+    } catch (e1) {}
+    return false;
+  }
   function ensureVisibleActiveHub() {
     const hidden = getHubHidden();
     if (hidden.includes(activeHub)) {
@@ -17018,10 +17104,10 @@ body { overscroll-behavior-x: none; }
     return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   }
   function openPurposeFundModal(existing) {
-    const p = existing || { name: '', emoji: '🎯', goal: 0, balance: 0, inTotal: false, note: '' };
+    const p = existing || { name: '', emoji: '🎯', iconKey: 'tool_fund', goal: 0, balance: 0, inTotal: false, note: '' };
     openHubEditModal(existing ? '✏️ 목적 통장 수정' : '🎯 목적별 모으기 통장 추가', [
-      { key: 'emoji', label: '목적 (1탭)', type: 'chips', value: p.emoji || '🎯', options: [{ value: '✈️', label: '✈️ 여행' }, { value: '🎨', label: '🎨 취미' }, { value: '🛍️', label: '🛍️ 큰 지출' }, { value: '🛟', label: '🛟 비상금' }, { value: '🎁', label: '🎁 경조사' }, { value: '🎯', label: '🎯 기타' }] },
-      { key: 'name', label: '통장 이름', value: p.name || '', placeholder: '예: 여행 준비 통장, 취미 통장, 비상금' },
+      { key: 'iconKey', label: '🎨 아이콘 (1탭 · 글자와 따로)', type: 'chips', value: p.iconKey || 'tool_fund', options: ['tab_asset','tool_map','tab_events','tool_cart','tool_fund','tab_home','tab_gamja','tool_lock'].map(ik => ({ value: ik, label: '', html: WooriUiChips.icon(ik, { size: 20 }) })) },
+      { key: 'name', label: '통장 이름 (글자만)', value: p.name || '', placeholder: '예: 여행 준비 통장, 취미 통장, 비상금' },
       { key: 'goal', label: '목표 금액 (원)', type: 'number', value: String(p.goal || 0), placeholder: '예: 1,000,000' },
       { key: 'balance', label: '지금 모인 금액 (원)', type: 'number', value: String(p.balance || 0) },
       { key: 'inTotal', label: '총 자산에 포함할까요?', type: 'select', value: p.inTotal ? 'yes' : 'no', options: [{ value: 'no', label: '⬜ 총 자산에서 제외 (쓸 돈)' }, { value: 'yes', label: '✅ 총 자산에 포함' }] },
@@ -17031,9 +17117,10 @@ body { overscroll-behavior-x: none; }
       if (!name) return focusHubEditField('name', '통장 이름을 입력해 주세요');
       const id = existing ? existing.id : ('pf_' + Date.now().toString(36));
       const key = 'purpose_fund_' + id;
-      const em = (v.emoji || '').trim() || purposeFundEmoji(name);
+      const em = existing && existing.emoji ? existing.emoji : purposeFundEmoji(name);
+      const ikey = (v.iconKey && WooriUiChips.has(v.iconKey)) ? v.iconKey : (existing && existing.iconKey ? existing.iconKey : 'tool_fund');
       localStorage.setItem(key, JSON.stringify({
-        id, name, emoji: em, goal: Math.max(0, Math.round(parseCommaNum(v.goal || 0))), balance: Math.max(0, Math.round(parseCommaNum(v.balance || 0))),
+        id, name, emoji: em, iconKey: ikey, goal: Math.max(0, Math.round(parseCommaNum(v.goal || 0))), balance: Math.max(0, Math.round(parseCommaNum(v.balance || 0))),
         inTotal: v.inTotal === 'yes', note: (v.note || '').trim(), createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(), updatedAt: Date.now()
       }));
       renderAssetHub();
@@ -17066,7 +17153,7 @@ body { overscroll-behavior-x: none; }
       return `<div class="hub-row" data-pf-row="${esc(f.id)}" style="flex-direction:column;align-items:stretch;gap:5px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">
-            <span class="hub-row-title" style="white-space:nowrap;">${esc(em)} ${esc(f.name)}</span>
+            <span class="hub-row-title" style="white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">${(f.iconKey && WooriUiChips.has(f.iconKey)) ? WooriUiChips.icon(f.iconKey, { size: 18 }) : esc(em)} ${esc(f.name)}</span>
             ${goal > 0 ? `<span class="badge" style="font-size:10.5px;">목표 ${fmt(goal)}원 · ${pct}%</span>` : ''}
           </div>
           <strong style="font-size:15px;white-space:nowrap;">${fmt(bal)}원</strong>
@@ -19638,7 +19725,7 @@ body { overscroll-behavior-x: none; }
     // 🐾 반려동물 보험이 있으면 → 올해 동물병원 지출·청구 후보 1줄 연동
     try {
       const hasPetIns = all.some(x => /(반려|펫|동물)/.test(String(x.owner || '') + ' ' + String(x.name || '') + ' ' + String(x.category || '')));
-      if (hasPetIns && insOwnerFilter !== '연납') {
+      if (hasPetIns && insOwnerFilter !== '연납' && petUiVisible()) {
         const vs = petInsVetSummary();
         const box = document.createElement('div');
         box.style.cssText = 'margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:11.5px;color:var(--quiet);line-height:1.5;';
