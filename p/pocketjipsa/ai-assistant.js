@@ -1104,7 +1104,8 @@
       ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
           '<button type="button" class="btn-soft accent" id="aiErrVoiceBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">🎙️ 말로 알려주기</button>' +
           '<button type="button" class="btn-soft" id="aiErrManualBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">✏️ 직접 입력하기</button>' +
-        '</div>'
+          '<button type="button" class="btn-soft accent" id="aiErrVideoBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">📹 영상·실시간 스캔</button>' +
+        '</div><div style="font-size:11.5px;line-height:1.5;margin-top:7px;opacity:.9;">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 영상·실시간 스캔]</b>으로 천천히 훑어 보세요! 여러 프레임을 합쳐서 읽어요.</div>'
       : '';
     return '<div class="ai-error"><div>' + esc(S.error) + '</div>' + extras + '</div>';
   }
@@ -1720,6 +1721,19 @@
       });
     });
     chain.then(function () {
+      // 📹 영상·실시간 스캔에서 여러 프레임을 합쳐 넘긴 텍스트가 있으면 함께 읽어 긴 영수증·다중 문서도 합체 인식
+      try {
+        if (window.__pjsLiveScanMergedText && results.length === 1) {
+          var mergedTxt = String(window.__pjsLiveScanMergedText || ''); window.__pjsLiveScanMergedText = '';
+          if (mergedTxt.trim()) {
+            var resLive = window.WooriFreeOCR.buildResult(mergedTxt, '', ctx, { ocrConfidence: confs[0] });
+            var curA = (results[0] && results[0].parsed && results[0].parsed.amount) || 0, liveA = (resLive && resLive.parsed && resLive.parsed.amount) || 0;
+            var curN = (results[0] && results[0].actions || []).length, liveN = (resLive && resLive.actions || []).length;
+            if (liveA > curA || liveN > curN || (resLive && resLive.confidence > (results[0] && results[0].confidence || 0))) { resLive.ocrText = mergedTxt; results[0] = resLive; }
+            else { results[0].ocrText = mergedTxt; }
+          }
+        }
+      } catch (eLive) {}
       if (results.length === 1) { finishOcrResult(results[0], confs[0]); return; }
       var merged = mergeOcrResults(results, confs);
       finishOcrResult(merged, merged.confidence);
@@ -1879,7 +1893,8 @@
         '<button type="button" class="btn-primary" id="aiLowAiBtn" style="height:42px;font-size:13.5px;">' + (isTextAmbiguous ? '✨ AI로 정확히 정리하기' : '✨ AI 정밀 분석으로 보내기') + '</button>' +
         (S.actions && S.actions.length ? '<button type="button" class="btn-soft accent" id="aiLowOcrPreviewBtn" style="height:38px;font-size:13px;">⚡ 무료 OCR 결과 그대로 수정해서 저장 (0원)</button>' : '') +
       '</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button></div>';
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button><button type="button" class="btn-soft accent" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;">📹 영상·실시간 스캔</button></div>' +
+        '<div style="font-size:11.5px;line-height:1.5;margin:6px 2px 0;color:var(--quiet);">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 영상·실시간 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.</div>';
   }
 
   function bindOcrLow() {
