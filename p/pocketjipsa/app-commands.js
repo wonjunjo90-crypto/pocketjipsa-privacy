@@ -157,12 +157,22 @@
 
   function normPhrase(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
   function normKeyPhrase(s) { return normPhrase(s).replace(/[^0-9a-z가-힣]/g, ''); }
+  /** ❓ 질문 문장인지 — 질문은 탭 열기 명령으로 실행하거나 학습하지 않는다 (2026-12-28) */
+  function isQuestionPhrase(s) {
+    var t = String(s == null ? '' : s).trim();
+    if (!t) return false;
+    if (/[?？]\s*$/.test(t)) return true;
+    if (/(얼마|몇\s*(?:개|번|건|시|일)|있어|있나|없어|없나|언제|뭐야|뭔데|일까|인가요|나요|할까|됐어|야\s*$)/.test(t) && !/(열어|보여\s*줘|보여줘|이동해|가\s*줘|들어가|켜\s*줘|켜줘|해\s*줘|해줘|지워|삭제|바꿔|고쳐|등록해|추가해|설정해)/.test(t)) return true;
+    return false;
+  }
 
   /** 🧠 사용자가 모호한 명령 확인 팝업에서 고른 표현을 app_cmd 학습 규칙으로 기억한다 */
   function learn(phrase, commandId, opts) {
     var kw = normPhrase(phrase);
     var id = String(commandId || '').trim();
     if (!kw || !id) return null;
+    // ❓ 질문 문장은 “탭 열기” 같은 앱 명령으로 학습하지 않는다
+    if (isQuestionPhrase(kw)) return null;
     var slug = APP_CMD_SLUG_PREFIX + normKeyPhrase(kw).slice(0, 40);
     var c = cmdOf(id);
     var auto = !!(opts && opts.source === 'ai_auto');
@@ -540,6 +550,8 @@
     // 8) 탭 이동 (예: "냉장고 보여 줘", "차량 탭 열어 줘")
     (function () {
       if (commands.length) return;
+      // ❓ 질문(“달걀 몇 개 있어” · “화장지 있어?”)은 탭 열기 명령으로 빠지지 않는다
+      if (isQuestionPhrase(text)) return;
       for (var i = 0; i < TABS.length; i++) {
         var tb = TABS[i];
         var m = tb.re.exec(low);
@@ -598,6 +610,7 @@
     findLearned: findLearned,
     cmdOf: cmdOf,
     normalizeDialect: normalizeDialect,
+    isQuestionPhrase: isQuestionPhrase,
     DIALECT_MAP: DIALECT_MAP,
     parseWonToken: parseWonToken,
     APP_CMD_RULE_PREFIX: RULE_PREFIX + APP_CMD_SLUG_PREFIX,

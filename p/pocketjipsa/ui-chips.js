@@ -87,6 +87,16 @@
     zone_pantry:  ['kraft',  '<path d="M7 8h10l-1 12H8z"/><path d="M6 8h12"/><path d="M9 8V5.5h6V8"/><path d="M10 12.5h4M10 16h4"/>'],
     zone_kimchi:  ['forest', '<path d="M12 20c-4 0-7-3-7-7 4 0 7 2 7 7z"/><path d="M12 20c4 0 7-3 7-7-4 0-7 2-7 7z"/><path d="M12 20V9"/><path d="M12 9c0-3 2-5 4.5-5 0 3-2 5-4.5 5z"/>'],
 
+    /* ── 구성원(가족·프로필) 파스텔 인물 아이콘 8종 — 👨/👩/👤 대체 (2026-12-28) ── */
+    prof_sky:      ['sky',    '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_rose:     ['rose',   '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_mint:     ['mint',   '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_amber:    ['amber',  '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_purple:   ['purple', '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_green:    ['green',  '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_coral:    ['coral',  '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+    prof_teal:     ['teal',   '<circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c.5-3.5 3.2-5.6 7-5.6s6.5 2.1 7 5.6"/>'],
+
     /* ── 상단 도구 버튼·카드 제목 아이콘 ── */
     tool_profile: ['yellow', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="1.8"/><path d="M6 16c.8-1.3 2-2 3-2s2.2.7 3 2"/><path d="M14.5 10h3.5M14.5 13h3.5"/>'],
     tool_vaccine: ['blue',   '<path d="M5 4a1.5 1.5 0 0 1 1.5-1.5H17A1.5 1.5 0 0 1 18.5 4v16a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 20z"/><path d="M8 4v17"/><path d="M11 9h4M11 12h4"/><path d="M19.5 8.5l1 1M20 9l-3.5 3.5-1.5-1.5L18.5 7.5z"/>'],
@@ -309,8 +319,44 @@
     document.head.appendChild(st);
   }
 
+  /* ============================================================
+   * 👤 구성원 프로필 파스텔 아이콘 (2026-12-28)
+   *   · 구성원별로 고른 아이콘을 localStorage 'people_icons_v1' { 이름: 아이콘키 } 에 저장
+   *   · 지정이 없으면 people_names 순서대로 기본 파스텔 색을 돌려 쓴다
+   * ============================================================ */
+  var PERSON_ICON_STORE_KEY = 'people_icons_v1';
+  var PERSON_ICON_ORDER = ['prof_sky', 'prof_rose', 'prof_mint', 'prof_amber', 'prof_purple', 'prof_green', 'prof_coral', 'prof_teal'];
+  function readPersonIcons() {
+    try { var o = JSON.parse(localStorage.getItem(PERSON_ICON_STORE_KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; }
+  }
+  function writePersonIcons(o) { try { localStorage.setItem(PERSON_ICON_STORE_KEY, JSON.stringify(o || {})); } catch (e) {} }
+  function peopleListSafe() {
+    try { var a = JSON.parse(localStorage.getItem('people_names') || 'null'); if (Array.isArray(a) && a.length) return a.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean); } catch (e) {}
+    return [];
+  }
+  function defaultPersonIconKey(idx) {
+    var i = Number(idx); if (!isFinite(i) || i < 0) i = 0;
+    return PERSON_ICON_ORDER[((i % PERSON_ICON_ORDER.length) + PERSON_ICON_ORDER.length) % PERSON_ICON_ORDER.length];
+  }
+  function personIconKey(name, idx) {
+    var nm = String(name == null ? '' : name).trim();
+    var m = readPersonIcons();
+    if (nm && m[nm] && DEFS[m[nm]]) return m[nm];
+    if ((idx == null || idx < 0) && nm) { var arr = peopleListSafe(); idx = arr.indexOf(nm); if (idx < 0) idx = 0; }
+    return defaultPersonIconKey(idx || 0);
+  }
+  /** 구성원 이름·순번에 맞는 파스텔 인물 아이콘 HTML */
+  function personIcon(name, idx, size) { return icon(personIconKey(name, idx), { size: size || 16 }); }
+  function setPersonIcon(name, key) {
+    var nm = String(name == null ? '' : name).trim(); if (!nm) return;
+    var m = readPersonIcons();
+    if (key && DEFS[key]) m[nm] = key; else delete m[nm];
+    writePersonIcons(m);
+  }
+  function personIconChoices() { return PERSON_ICON_ORDER.slice(); }
+
   window.WooriUiChips = {
-    version: '1.0.0',
+    version: '1.1.0',
     PAL: PAL,
     DEFS: DEFS,
     DEFAULT_TAB_NAMES: DEFAULT_TAB_NAMES,
@@ -331,6 +377,15 @@
     defaultTabIconKey: defaultTabIconKey,
     tabIconChoices: tabIconChoices,
     splitEmojiTitle: splitEmojiTitle,
+    personIcon: personIcon,
+    personIconKey: personIconKey,
+    setPersonIcon: setPersonIcon,
+    personIconChoices: personIconChoices,
+    defaultPersonIconKey: defaultPersonIconKey,
+    readPersonIcons: readPersonIcons,
+    writePersonIcons: writePersonIcons,
+    PERSON_ICON_ORDER: PERSON_ICON_ORDER,
+    PERSON_ICON_STORE_KEY: PERSON_ICON_STORE_KEY,
     has: function (key) { return !!DEFS[key]; }
   };
   /* 별칭 — 프로젝트 표준 이름(WooriChips.ic)으로도 같은 파스텔 벡터 아이콘을 쓴다 */

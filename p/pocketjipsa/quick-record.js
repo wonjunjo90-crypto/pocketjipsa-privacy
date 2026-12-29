@@ -171,7 +171,7 @@
           '<button type="button" class="qr-chip" id="qrChipReceipt">📷 영수증 촬영</button>' +
           '<button type="button" class="qr-chip" id="qrChipPhoto">🖼️ 사진/캡처</button>' +
           '<button type="button" class="qr-chip on" id="qrChipText">💬 한 줄 입력</button>' +
-          '<button type="button" class="qr-chip qr-chip-voice" id="qrChipVoiceAuto" title="🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 0원 로컬 파서 → 못 읽으면 AI 확인창">🎙️✨ 말로 자동 기록</button>' +
+          '<button type="button" class="qr-chip qr-chip-voice" id="qrChipVoiceAuto" title="말로 자동 기록 — 0원 로컬 파서 → 미이해 시 AI 자동">🎙️✨ 말로 자동 기록</button>' +
         '</div>' +
         '<input type="file" id="qrReceiptFile" accept="image/*" capture="environment" hidden>' +
         '<input type="file" id="qrPhotoFile" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>' +
@@ -196,7 +196,7 @@
     $('quickRecordClose').onclick = close;
     $('qrCancelBtn').onclick = close;
     $('qrChipText').onclick = function () { setMode('text'); try { $('qrText').focus(); } catch (e) {} };
-    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 파서 → 못 읽으면 AI 확인창(크레딧 차감 전 사용자 확인)
+    // 🎙️✨ 말로 자동 기록 — 받아쓰기 🎤 와 구별: 말한 내용을 0원 로컬 파서 → 미이해 시 AI 자동으로 처리
     if ($('qrChipVoiceAuto')) $('qrChipVoiceAuto').onclick = function () {
       setMode('text');
       try {
@@ -239,7 +239,7 @@
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '', answer: null, contextAsk: null };
+    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '', answer: null };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -384,6 +384,7 @@
     QR.text = String($('qrText').value || '');
     QR.image = null; QR.thumb = '';
     QR.questions = []; QR.answers = []; QR.previous = null;
+    QR.ruleCommands = null; QR.recordText = ''; QR.ruleResults = null;
     QR.pendingActions = null; QR.pendingSummary = ''; QR.aiConfirmLead = '';
     if (debounceTimer) clearTimeout(debounceTimer);
     var txt = QR.text.trim();
@@ -392,6 +393,74 @@
     QR.state = 'typing';
     render();
     debounceTimer = setTimeout(function () { analyzeNow(); }, 550);
+  }
+
+  /** 🗣️ 학습 규칙 명령 해석 — WooriAILearningRules.interpretCommand 에 위임 */
+  function parseRuleCommand(txt) {
+    try {
+      var L = window.WooriAILearningRules;
+      if (L && typeof L.interpretCommand === 'function') return L.interpretCommand(txt, ruleCtx());
+    } catch (e) {}
+    return null;
+  }
+  function ruleCtx() {
+    try {
+      if (window.WooriAIApp) return { categories: window.WooriAIApp.categories || [], methods: window.WooriAIApp.methods || [] };
+    } catch (e) {}
+    return {};
+  }
+  function applyRuleCommandsNow(commands) {
+    var L = window.WooriAILearningRules;
+    if (!L || typeof L.applyCommands !== 'function') return [];
+    var applied = L.applyCommands(commands, ruleCtx());
+    return (L.describeResults ? L.describeResults(applied) : []) || [];
+  }
+  function ruleCommandPreviewLines(commands) {
+    var out = [];
+    (commands || []).forEach(function (c) {
+      if (!c) return;
+      if (c.action === 'delete') { out.push('🧠 학습 규칙 지움: ' + c.keyword); return; }
+      var res = c.field === 'fixed' ? (c.result === '1' ? '고정비' : '변동비') : (c.field === 'no_stock' ? '재고에 넣지 않음' : String(c.result || ''));
+      if (c.field === 'tab') { res = ({ 'fridge:freezer': '🧊 냉동', 'fridge:fridge': '🧊 냉장', 'pantry': '📦 팬트리', 'med': '💊 약·영양제', 'subs': '🔁 구독·고정비', 'gamja': '🐾 반려동물', 'car': '🚗 차량' })[c.result] || c.result; }
+      out.push('🧠 ' + c.keyword + ' → ' + res);
+    });
+    return out;
+  }
+
+  function analyzeNow(skipCommand) {
+    if (!QR) return;
+    QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
+    var txt = QR.text.trim();
+    if (!QR.image && !txt) { QR.state = 'idle'; render(); return; }
+    if (QR.image) { analyzeByAi(false); return; }
+    // 🗣️ 0차: 말·글로 학습 규칙 명령(기억해/지워/넣지 마) — 기록 문장과 섞여 있으면 명령만 떼어낸다
+    if (!skipCommand) {
+      var rcmd = parseRuleCommand(txt);
+      if (rcmd && rcmd.hasCommand) {
+        var rresidual = String(rcmd.residualText || '').trim();
+        if (!rresidual) {
+          // 순수 명령 — 바로 WooriAILearningRules 에 추가·수정·삭제하고 피드백 카드
+          seq++;
+          var rlines = applyRuleCommandsNow(rcmd.commands);
+          QR.state = 'rule_saved';
+          QR.source = 'rule';
+          QR.ruleResults = rlines;
+          QR.actions = []; QR.error = ''; QR.questions = [];
+          QR.ruleCommands = null; QR.recordText = '';
+          render();
+          reloadApp();
+          if (rlines.length) toast(rlines[0]);
+          return;
+        }
+        // 기록 + 명령 혼합 — 명령은 저장 버튼을 누를 때 함께 반영, 남은 문장은 기록 파서로
+        QR.ruleCommands = rcmd.commands;
+        QR.recordText = rresidual;
+        analyzeText(rresidual, false);
+        return;
+      }
+    }
+    QR.ruleCommands = null; QR.recordText = txt;
+    analyzeText(txt, skipCommand);
   }
 
   /** 🐱 감자 두뇌 (0원 로컬) — 조회·길잡이·수정·삭제·복합·되돌리기·사진·유통기한 */
@@ -447,13 +516,9 @@
     return true;
   }
 
-  function analyzeNow(skipCommand) {
-    if (!QR) return;
-    QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
-    var txt = QR.text.trim();
-    if (!QR.image && !txt) { QR.state = 'idle'; render(); return; }
-    if (QR.image) { analyzeByAi(false); return; }
-    // 🐱 감자 두뇌 (0원 로컬) — 조회·수정·삭제·이동·복합·되돌리기·사진·유통기한
+  /** 🗣️ 말로 앱 기능 명령 + 0원 로컬 파서 → (전용판) 이해 못 하거나 복합 문장이면 자동 AI 전환 */
+  function analyzeText(txt, skipCommand) {
+    // 🐱 감자 두뇌 (0원 로컬) — 어느 탭에서 불러도 조회·수정·삭제·이동·복합·되돌리기·사진·유통기한을 먼저 처리
     if (!skipCommand && txt) { try { if (gamjaTry(txt)) return; } catch (eGamja) {} }
     // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 버튼 확인 팝업
     if (!skipCommand && txt && window.WooriAppCommands) {
@@ -478,6 +543,7 @@
             // 기록 문장과 섞여 있으면 명령만 실행하고 남은 문장은 계속 기록으로 인식
             toast(cmdMsg || ('✅ ' + cmdRes.command.label));
             QR.text = residual;
+            QR.recordText = residual;
             try { if ($('qrText')) $('qrText').value = residual; } catch (eR) {}
             setTimeout(function () { try { analyzeNow(true); } catch (eA) {} }, 0);
             return;
@@ -539,6 +605,8 @@
         render();
         return;
       }
+      // 🎙️✨ 전용판: 로컬 파서가 이해하지 못하거나 확신이 낮으면 자동으로 AI(Gemini)로 넘어간다 (한도 없음)
+      if (isPersonal()) { analyzeByAi(false); return; }
       // 🤖 OCR→AI 확인창: 0원 로컬 파서가 확신하지 못한 한 줄 → 크레딧 차감 전에 먼저 물어본다
       QR.pendingActions = (local && local.actions && local.actions.length) ? local.actions : null;
       QR.pendingSummary = local ? (local.summary || '') : '';
@@ -551,7 +619,8 @@
       render();
       return;
     }
-    // 복합 문장(여러 항목·다른 탭 품목)은 0원 로컬로 못 읽음 → 확인창 후 AI
+    // 복합 문장(여러 항목·다른 탭 품목)은 0원 로컬로 못 읽음 → (전용판) 자동 AI / (스토어) 확인창 후 AI
+    if (isPersonal()) { analyzeByAi(false); return; }
     seq++;
     QR.aiConfirmLead = '여러 항목·영수증 품목처럼 복합 문장이에요. 0원 로컬 파서로는 부족해 AI 정밀 분석이 필요해요.';
     QR.state = 'ai_confirm';
@@ -587,6 +656,7 @@
     var residual = String(QR.commandResidual || '').trim();
     if (residual && /\d/.test(residual)) {
       QR.text = residual;
+      QR.recordText = residual;
       try { if ($('qrText')) $('qrText').value = residual; } catch (eR) {}
       if (msg) toast(msg + (learned ? ' · 다음부터는 바로 실행돼요' : ''));
       setTimeout(function () { try { analyzeNow(true); } catch (eA) {} }, 0);
@@ -737,8 +807,9 @@
     if (key) { headers.apikey = key; headers.Authorization = 'Bearer ' + key; }
     if (isPersonal()) { headers['x-personal-key'] = personalKey(); headers['x-personal-edition'] = '1'; }
     var internals = (window.WooriAssistant && window.WooriAssistant._internals) || {};
+    var noteForAi = (QR.recordText != null && QR.recordText !== '') ? QR.recordText : String(($('qrText') && $('qrText').value) || QR.text || '').trim();
     var payload = {
-      note: String(($('qrText') && $('qrText').value) || QR.text || '').trim(),
+      note: String(noteForAi || '').trim(),
       deviceId: realDeviceId(),
       rules: typeof internals.readRulesForPrompt === 'function' ? internals.readRulesForPrompt() : [],
       context: typeof internals.buildContext === 'function' ? internals.buildContext() : {},
@@ -776,7 +847,14 @@
           else if (acRaw && acRaw.id) acIds = [String(acRaw.id)];
           else if (d.app_command_candidates && d.app_command_candidates.length) acIds = d.app_command_candidates.map(function (x) { return typeof x === 'string' ? x : (x && x.id); }).filter(Boolean);
           if (acIds.length && window.WooriAppCommands) {
-            var acPhrase = String(($('qrText') && $('qrText').value) || QR.text || '').trim();
+            // ❓ 질문은 “탭 열기” 같은 앱 명령으로 실행하거나 학습하지 않는다 (2026-12-28)
+            var acPhraseChk = String(noteForAi || QR.text || '').trim();
+            var acIsQuestion = false;
+            try { acIsQuestion = WooriAppCommands.isQuestionPhrase ? WooriAppCommands.isQuestionPhrase(acPhraseChk) : false; } catch (eAq) {}
+            if (acIsQuestion) acIds = [];
+          }
+          if (acIds.length && window.WooriAppCommands) {
+            var acPhrase = String(noteForAi || QR.text || '').trim();
             if (acIds.length > 1) {
               seq++;
               QR.state = 'command_confirm';
@@ -816,6 +894,7 @@
           render();
           return;
         }
+        if (window.WooriGamjaPlus && typeof WooriGamjaPlus.mergePhotoHints === 'function') { try { d.actions = WooriGamjaPlus.mergePhotoHints(Array.isArray(d.actions) ? d.actions : [], noteForAi, d); } catch (ePh) {} }
         var acts = (Array.isArray(d.actions) ? d.actions : []).filter(function (a) {
           if (!a || !a.data || a.kind === 'tax_manual' || a.kind === 'tax_profile' || a.tab === 'tax') return false;
           // 🚫 일회성·즉석·단발 소품은 재고(fridge/pantry)로 자동 등록하지 않음 — 가계부 tx만
@@ -995,6 +1074,12 @@
       var badge = QR.source === 'free'
         ? '<span class="qr-badge free" id="qrSourceBadge">⚡ 0원 로컬 인식 · AI 호출 0회</span>'
         : '<span class="qr-badge" id="qrSourceBadge">✨ AI 인식</span>';
+      var rulePendingHtml = '';
+      if (QR.ruleCommands && QR.ruleCommands.length) {
+        rulePendingHtml = ruleCommandPreviewLines(QR.ruleCommands).map(function (t) {
+          return '<div class="qr-line qr-rule-line"><span class="qr-ico" aria-hidden="true">🧠</span><span>' + esc(t) + '</span></div>';
+        }).join('');
+      }
       html = '<div class="qr-result" id="qrResult">' +
         '<div class="qr-result-head"><span>함께 저장될 항목 (빼려면 탭)</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a, idx) {
@@ -1008,8 +1093,21 @@
             '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + tipHtml + '</span>' +
             (a && a.kind === 'tx' && a.data ? ('<button type="button" class="qr-method-chip" data-qr-method="' + idx + '" title="탭해서 결제수단 바꾸기" aria-label="결제수단 ' + esc(String(a.data.method || '신용카드')) + ' · 탭해서 바꾸기">💳 ' + esc(String(a.data.method || '신용카드')) + ' ⇄</button>') : '') +
             '</div>';
-        }).join('') + '</div>' +
+        }).join('') + rulePendingHtml + '</div>' +
         '<div class="qr-hint">' + (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.') + '</div>' +
+      '</div>';
+    } else if (QR.state === 'rule_saved') {
+      html = '<div class="qr-result" id="qrRuleSaved">' +
+        '<div class="qr-result-head"><span>🧠 학습 규칙 반영</span><span class="qr-badge free">말·글로 명령</span></div>' +
+        '<div class="qr-lines">' + (QR.ruleResults || []).map(function (s) {
+          return '<div class="qr-line"><span class="qr-ico" aria-hidden="true">🧠</span><span>' + esc(s) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="qr-hint">앞으로 이 가게·품목은 기억한 대로 AI 없이 0원으로 분류·기록해요.</div>' +
+      '</div>';
+    } else if (QR.state === 'cancel') {
+      html = '<div class="qr-result" id="qrCancelCard">' +
+        '<div class="qr-result-head"><span>↩️ 취소·환불 안내</span><span class="qr-badge free">기록 안 함</span></div>' +
+        '<div class="qr-hint" id="qrCancelHint">' + esc(QR.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') + '</div>' +
       '</div>';
     } else if (QR.state === 'questions' && QR.questions.length) {
       var q = QR.questions[0];
@@ -1034,11 +1132,6 @@
         '<button type="button" class="btn-primary" id="qrAiConfirmYes" style="height:40px;font-size:13px;">🤖 AI로 분석하기' + ((cInfo && !cInfo.personal) ? ' (크레딧 1장)' : '') + '</button>' +
         (hasLocal ? '<button type="button" class="btn-soft accent" id="qrAiConfirmLocal" style="height:36px;font-size:12.5px;">⚡ 0원 결과 그대로 수정해서 저장 (0원)</button>' : '') +
         '<button type="button" class="btn-soft" id="qrAiConfirmNo" style="height:36px;font-size:12.5px;">취소 (AI 사용 안 함)</button>' +
-      '</div>';
-    } else if (QR.state === 'cancel') {
-      html = '<div class="qr-result" id="qrCancelCard">' +
-        '<div class="qr-result-head"><span>↩️ 취소·환불 안내</span><span class="qr-badge free">기록 안 함</span></div>' +
-        '<div class="qr-hint" id="qrCancelHint">' + esc(QR.summary || '승인취소·환불 문구라 새 지출로 기록하지 않았어요.') + '</div>' +
       '</div>';
     } else if (QR.state === 'local_fail') {
       html = '<div class="qr-result">' +
@@ -1234,6 +1327,15 @@
           if (learnedRules && learnedRules.length && typeof internals.persistRules === 'function') internals.persistRules(learnedRules);
         }
       } catch (eRule) {}
+      // 🗣️ 실제 저장까지 끝낸 말투는 “질문이 아니라 기록”으로 자동 학습 (2026-12-28)
+      try { if (QR.text && window.WooriGamjaBrain && typeof WooriGamjaBrain.learnRecordPhrase === 'function') WooriGamjaBrain.learnRecordPhrase(String(QR.text)); } catch (eLrp) {}
+      // 🗣️ 기록 문장과 섞인 학습 규칙 명령도 저장과 함께 반영한다
+      var ruleAppliedLines = [];
+      if (QR.ruleCommands && QR.ruleCommands.length) {
+        try { ruleAppliedLines = applyRuleCommandsNow(QR.ruleCommands) || []; } catch (eRc) { ruleAppliedLines = []; }
+        ruleAppliedLines.forEach(function (x) { saved.push(x); });
+        QR.ruleCommands = null;
+      }
       QR.saved = saved;
       QR.state = 'saved';
       QR.tab = (function () { try { var m = (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.kindToTab) || {}; for (var qi = 0; qi < acts.length; qi++) { var tb = m[acts[qi].kind]; if (tb && tb !== 'ledger') return tb; } } catch (eQt) {} return 'ledger'; })();
@@ -1257,10 +1359,11 @@
       try { if (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.offerForKinds) setTimeout(function () { WooriGamjaUnhideOffer.offerForKinds(acts.map(function (x) { return x.kind; })); }, 500); } catch (eUo) {}
       var hasUndoRec = !!(window.WooriGamjaBrain && WooriGamjaBrain.getUndo && WooriGamjaBrain.getUndo());
       if (hasUndoRec && window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') {
-        window.WooriAppHooks.undoToast('✅ ' + saved.length + '개 항목을 기록했어요', function () {
+        window.WooriAppHooks.undoToast(ruleAppliedLines.length ? ruleAppliedLines[0] : ('✅ ' + saved.length + '개 항목을 기록했어요'), function () {
           try { var ur = WooriGamjaBrain.undoLast(); toast((ur && ur.message) || '↩️ 되돌렸어요'); try { if (window.WooriGamjaFab && WooriGamjaFab.refresh) WooriGamjaFab.refresh(); } catch (e3) {} } catch (e2) {}
         }, 9000, '↩️ 되돌리기');
-      } else toast('✅ ' + saved.length + '개 항목을 기록했어요');
+      } else if (ruleAppliedLines.length) toast(ruleAppliedLines[0]);
+      else toast('✅ ' + saved.length + '개 항목을 기록했어요');
     } catch (err) {
       QR.state = 'error';
       QR.error = '저장에 실패했어요: ' + String((err && err.message) || err);
@@ -1301,6 +1404,7 @@
   }
 
   function handlePendingAction() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;   // 🔋 백그라운드 폴링 정지
     if (!nativePlugin()) return;
     callNative('getPendingAction', {}).then(function (res) {
       if (!res || !res.action) return;

@@ -70,7 +70,14 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-  function isOptedIn() { return lsGet(OPTIN_KEY) === '1'; }
+  /** 🏠 원준·은희 전용판(personal)에서는 익명 공동 사전을 쓰지 않는다(스토어 전용 · 개인정보 안전 유지). */
+  function isPersonalEdition() {
+    try { var c = window.APP_CONFIG || {}; return c.EDITION === 'personal' || c.AI_UNLIMITED === true; } catch (e) { return false; }
+  }
+  function isOptedIn() {
+    if (isPersonalEdition()) return false;
+    return lsGet(OPTIN_KEY) === '1';
+  }
 
   function normKeyword(name) { return String(name == null ? '' : name).replace(/\s+/g, ' ').trim(); }
 
@@ -414,6 +421,7 @@
   }
 
   function setOptIn(on) {
+    if (isPersonalEdition()) { lsSet(OPTIN_KEY, '0'); return false; }
     var val = on ? '1' : '0';
     lsSet(OPTIN_KEY, val);
     if (on) {
@@ -468,6 +476,14 @@
   }
   function bindUI() {
     try {
+      if (isPersonalEdition()) {
+        // 전용판: 스토어 전용 기능(익명 가게 사전 동의 UI) 숨김
+        var sbox = document.getElementById('communityDictSettingBox');
+        if (sbox) sbox.style.display = 'none';
+        var obc = document.getElementById('obCommunityDict');
+        if (obc && obc.closest) { var row = obc.closest('label'); if (row) row.style.display = 'none'; }
+        return;
+      }
       syncCheckboxes();
       ['communityDictToggle', 'obCommunityDict'].forEach(function (id) {
         var el = document.getElementById(id);

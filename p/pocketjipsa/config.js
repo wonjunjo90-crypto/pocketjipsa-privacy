@@ -10,15 +10,18 @@ window.APP_CONFIG = {
   SYNC_POLL_MS: 4000,
 
   // ============================================================
-  // 🛍️ 스토어판 (main 브랜치 · Google Play AAB)
+  // 🏠 전용판 (personal-couple 브랜치 · Android APK + 아이폰 PWA)
   // ------------------------------------------------------------
-  // · AdMob 광고 정상 ON (보상형: AI 사진 분석 크레딧·매월 1일 소비 분석)
-  // · AI 무료 체험 10장 제한 (ANDROID_ID 기준 · 크레딧 충전 시 +3장)
-  // · PDF 첨부 최대 3쪽 제한 (전용판 personal 만 무제한 분할)
+  // · 스토어 main 앱(ADS_ENABLED:true, AI 무료 체험 10장 제한)과는 별개로,
+  //   이 개인판은 광고 0개 · AI 무제한(무료 체험 10장/하루 30장/크레딧 한도 없음)으로 동작한다.
+  // · AI_PERSONAL_KEY 는 Edge Function(ai-assistant)이 PERSONAL_EDITION_KEY 비밀값과 비교해
+  //   개인판 요청에만 한도를 풀어 주는 열쇠다. (개인 데이터 아님 · 서버의 가구 데이터 접근에는 쓰이지 않음)
   // ============================================================
-  EDITION: "store",
-  ADS_ENABLED: true,
-  AI_UNLIMITED: false,
+  EDITION: "personal",
+  ADS_ENABLED: false,
+  AI_UNLIMITED: true,
+  AI_PERSONAL_KEY: "afc9507715333fdac06fe5e9f62e46dc",
+  QUICK_BAR_DEFAULT_ON: true,
 
   // ============================================================
   // Google AdMob (2026-12-23 발급 · 포켓집사)

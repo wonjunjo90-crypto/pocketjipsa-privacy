@@ -135,8 +135,8 @@
           body: '유통기한이 가까운 재료부터 알려 주고 레시피도 추천해요. 실수로 <b>먹음·버림</b>을 눌러도 아래에서 언제든 <b>복구</b>할 수 있어요.' },
         { targets: ['#fridgeTypeChips'], fallback: ['#fridgeZoneMapCard'], title: '🗺️ 우리집 냉장고 구역 지도',
           body: '4도어·양문형·2도어·1도어 중 우리 집 냉장고를 고르고 김치냉장고 칸도 켜 보세요. 칸을 한 번 누르면 수량 조절, 두 번 누르면 이름 수정이에요!' },
-        { targets: ['#fridge3dToolbar'], fallback: ['#fridgeZoneMapCard'], title: '🧊 3D 입체 맞춤 냉장고 도면',
-          body: '4도어 / 양문형 / 2도어 / 1도어 중 고르면 그 틀 그대로 3D 도면이 보여요. <b>+칸 / -칸 / ✏️ 이름</b>으로 직접 고치고 <b>↺ 기본 도면</b>으로 되돌려요.' },
+        { targets: ['#fridge3dToolbar'], fallback: ['#fridgeZoneMapCard'], title: '🧊 사진으로 만드는 3D 냉장고 도면',
+          body: '냉장고 문을 찍어 올리면 실제 칸 그대로 3D 도면이 만들어져요. <b>+칸 / -칸 / ✏️ 이름</b>으로 직접 고칠 수도 있어요.' },
         { targets: ['#fridgeWasteCard', '#fridgeConsumedCard'], fallback: ['#fridgeList'], title: '↩️ 먹음·버림 실수 복구',
           body: '먹거나 버린 재료도 아래 목록에 남아요. <b>[복구]</b>로 되돌리거나 <b>✏️</b>로 금액을 고칠 수 있어요.' },
       ]
@@ -171,10 +171,16 @@
     events: {
       name: '🎁 경조사·모임', view: 'hubEvents',
       steps: [
-        { targets: ['#evCardFamilyBday'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 환갑 · 칠순 디데이',
-          body: '생일과 출생연도를 적으면 환갑·칠순 날짜가 자동 계산돼요.' },
-        { targets: ['#evCardMfund #addMgoalBtn'], fallback: ['#evCardMfund'], title: '✈️ 환갑·칠순 여행 통장 · 🎯 목표 추가',
-          body: '<b>[+ 목표 추가]</b>에서 가족을 고르면 목표 금액만 바로 적을 수 있어요.' },
+        { targets: ['#hubEvents .hub-hero'], title: '🎁 경조사·모임',
+          body: '오고 간 마음(축의금·조의금·선물)과 모임 회비를 한곳에 모아요. <b>[+ 새 통장]</b>으로 경조사·모임 전용 통장을 만들 수 있어요.' },
+        { targets: ['#evCardFamilyBday'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 환갑 · 칠순 D-day',
+          body: '호칭·출생연도·생일을 적으면 다가오는 생신과 <b>환갑(60)·칠순(70)·팔순(80)</b>을 자동 계산하고 30일·3일·2일 전에 알려 드려요.' },
+        { targets: ['#evCardEfund', '#evCardBfund', '#evCardMfund'], fallback: ['#customEvFundList'], title: '🧧 명절 · 생신 · 환갑칠순 대비 통장',
+          body: '<b>명절·생신·환갑칠순</b> 통장은 매달 모은 돈과 목표를 게이지로 보여 줘요. ✏️로 목표·월 적립액을 고치고, 아래에서 적립·사용을 기록해요.' },
+        { targets: ['#evCardGiftBook'], title: '📒 오고 간 경조사 장부 · 지인별 내역',
+          body: '보냄↗·받음↙을 기록하면 가계부(경조사·선물·축의·조의금·모임·회비·기부·후원)와 자동 연동돼요. <b>지인별로 보낸/받은 금액</b>과 <b>가족 생신 ±2일 지출</b>도 함께 짚어 드려요.' },
+        { targets: ['#evCardCal'], fallback: ['#hubEvents .hub-hero'], title: '🎂 가족 생신 · 기념일 · 회비 일정',
+          body: '생신·기념일·모임 회비 날짜를 메모해 두면 잊지 않게 모아 보여 줘요.' },
       ]
     },
     car: {
@@ -200,6 +206,8 @@
       steps: [
         { targets: ['#hubAsset .hub-hero'], title: '💼 자산·주식',
           body: '우리집 순자산과 주식·배당·연금을 실시간 시세로 확인해요.' },
+        { targets: ['#purposeFundCard'], fallback: ['#addStockBtn'], title: '🎯 목적별 모으기 통장',
+          body: '✈️ 여행·🎨 취미·🛍️ 큰 지출·🛟 비상금처럼 목적별로 모아요. 통장마다 <b>[✅ 총 자산에 포함]</b> / <b>[⬜ 총 자산에서 제외(쓸 돈)]</b>을 1탭으로 고를 수 있어요.' },
         { targets: ['#addStockBtn'], title: '📈 종목 추가 · 🔒 지문/비밀번호 잠금',
           body: '<b>[＋ 종목 추가]</b>로 주식·코인을 넣으면 평가금액이 자동 계산돼요. 내 자산은 <b>🔒 버튼</b>으로 안전하게 잠글 수 있어요.' },
       ]
@@ -218,8 +226,8 @@
       steps: [
         { targets: ['#hubIns .hub-hero'], title: '🛡️ 보험',
           body: '월 보험료와 가족별 합계를 한눈에 봐요. 이름 버튼을 두 번 누르면 이름을 바꿔요.' },
-        { targets: ['#addInsBtn'], title: '➕ 보험 추가',
-          body: '<b>[＋ 추가]</b>로 보험료와 만기를 적어 두면 만기일을 챙겨 줘요.' },
+        { targets: ['#addInsBtn'], title: '➕ 보험 추가 · 사고/병원 보장 찾기',
+          body: '<b>[＋ 추가]</b>로 보험료·만기·세부 보장을 적어 두면 고정비와 연동되고, <b>“교통사고 났어”·“치과 갔다 왔어”</b>처럼 말하면 관련 보장을 찾아 알려 드려요 (참고용).' },
       ]
     },
     med: {
@@ -334,7 +342,12 @@
       '.spotlight-dots{display:flex;align-items:center;gap:4px;flex:1;min-width:0;}',
       '.spotlight-dot{width:6px;height:6px;border-radius:999px;background:rgb(15 23 42 / .16);transition:width .16s ease-out,background .16s ease-out;}',
       '.spotlight-dot.active{width:20px;background:var(--p1,#2563EB);}',
-      '.spotlight-skip-btn{flex:0 0 auto;appearance:none;border:0;background:transparent;color:var(--quiet,#6B7280);font-family:inherit;font-size:12px;font-weight:700;padding:6px 4px;min-height:32px;cursor:pointer;}',
+      '.spotlight-skip-btn{flex:0 0 auto;appearance:none;border:1.5px solid #CFDCD5;background:linear-gradient(180deg,#FFFFFF,#EEF5F1);color:#33463F;font-family:inherit;font-size:12px;font-weight:800;padding:0 11px;height:32px;border-radius:10px;box-shadow:0 2px 0 #D3DFD9;cursor:pointer;transition:transform .06s ease,box-shadow .06s ease;}',
+      '.spotlight-skip-btn:active{transform:translateY(1.5px);box-shadow:0 0 0 transparent;}',
+      '.spotlight-gamja-row{display:flex;align-items:center;gap:6px;margin:0 0 7px;}',
+      '.spotlight-gamja-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,#FFF8E8,#FBEBC9);border:1px solid #E8D39E;color:#6B4E16;font-size:11.5px;font-weight:900;line-height:1.35;box-shadow:0 1.5px 0 #E2CFA0;}',
+      '.spotlight-gamja-said{font-size:11px;color:var(--quiet,#6B7280);font-weight:700;}',
+      '.spotlight-tip::before{content:"";position:absolute;left:22px;top:-7px;width:14px;height:14px;background:var(--card,#ffffff);border-left:1px solid rgb(15 23 42 / .08);border-top:1px solid rgb(15 23 42 / .08);transform:rotate(45deg);border-radius:3px 0 0 0;}',
       '.spotlight-title{font-size:15.5px;font-weight:800;line-height:1.35;margin:9px 0 0;word-break:keep-all;}',
       '.spotlight-body{font-size:13px;line-height:1.55;color:var(--text,#14181F);opacity:.82;margin:5px 0 0;word-break:keep-all;}',
       '.spotlight-body strong,.spotlight-body b{font-weight:800;color:var(--text,#14181F);}',
@@ -363,6 +376,7 @@
           '<div class="spotlight-dots" id="spotlightTourDots" aria-hidden="true"></div>' +
           '<button type="button" class="spotlight-skip-btn" id="spotlightTourSkipBtn">건너뛰기</button>' +
         '</div>' +
+        '<div class="spotlight-gamja-row"><span class="spotlight-gamja-badge">🐱 감자 집사</span><span class="spotlight-gamja-said">가 하나씩 직접 알려 드려요</span></div>' +
         '<div class="spotlight-title" id="spotlightTourTitle"></div>' +
         '<div class="spotlight-body" id="spotlightTourBody"></div>' +
         '<div class="spotlight-actions">' +
