@@ -711,7 +711,7 @@
       return true;
     }
     QR.state = 'command_done'; QR.source = 'free';
-    QR.commandResult = { id: gInt.kind, icon: res.icon || '✨', label: res.title || '', message: res.message || ((res.lines || []).join(' · ')), learned: false, undoable: !!(res.undo || res.undoable), tab: res.tab || (gInt.kind === 'expiry' ? 'fridge' : 'ledger') };
+    QR.commandResult = { id: gInt.kind, icon: res.icon || '✨', label: res.title || '', message: res.message || ((res.lines || []).join(' · ')), lines: (res.lines || []).slice(0, 8), learned: false, undoable: !!(res.undo || res.undoable), tab: res.tab || (gInt.kind === 'expiry' ? 'fridge' : 'ledger') };
     QR.summary = (gInt.kind === 'undo' || gInt.kind === 'edit' || gInt.kind === 'delete' || gInt.kind === 'expiry') ? '' : (QR.summary || '');
     render();
     try { if (window.WooriGamjaFab && WooriGamjaFab.refresh) WooriGamjaFab.refresh(); } catch (eR) {}
@@ -1377,6 +1377,16 @@
         }).join('');
       }
       var isBasket = !!(QR.actions && QR.actions.some(function (x) { return x && x._basket; }));
+      // 🧠 v1.0.214 — 가계부·냉장고 교차 추론: 중복 구매 선제 경고 · 임박 재료 0원 레시피 · 가격 상승(쿠팡 제휴)
+      var crossHintsHtml = '';
+      try {
+        if (window.WooriCrossSense && typeof window.WooriCrossSense.previewHints === 'function') {
+          var crossHints = window.WooriCrossSense.previewHints(QR.actions || [], { today: todayIso() }) || [];
+          crossHintsHtml = crossHints.map(function (h) {
+            return '<div class="qr-line qr-cross-line" data-cross-kind="' + esc(h.kind || '') + '"><span class="qr-ico" aria-hidden="true">' + esc(h.icon || '🧠') + '</span><span class="qr-line-text">' + esc(h.text) + '</span></div>';
+          }).join('');
+        }
+      } catch (eCross) {}
       var overdueHtml = '';
       if (QR.overdue && !QR.overdueChoice) {
         overdueHtml = '<div class="qr-overdue-card" id="qrOverdueCard">' +
@@ -1402,7 +1412,7 @@
             (a && a._needCheck ? ('<button type="button" class="qr-fix-btn" data-qr-fix="' + idx + '">✏️ 고치기</button>') : '') +
             (a && a.kind === 'tx' && a.data ? ('<button type="button" class="qr-method-chip" data-qr-method="' + idx + '" title="탭해서 결제수단 바꾸기" aria-label="결제수단 ' + esc(String(a.data.method || '신용카드')) + ' · 탭해서 바꾸기">💳 ' + esc(String(a.data.method || '신용카드')) + ' ⇄</button>') : '') +
             '</div>';
-        }).join('') + rulePendingHtml + '</div>' +
+        }).join('') + rulePendingHtml + crossHintsHtml + '</div>' +
         '<div class="qr-hint">' + (isBasket ? '🧺 다중 장바구니 통합 확인표예요 — 빼려면 탭, 이름을 고치려면 ✏️, 다 되면 아래 [✅ 싹 다 저장]을 누르세요.' : (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.')) + '</div>' +
       '</div>';
     } else if (QR.state === 'rule_saved') {
@@ -1500,7 +1510,7 @@
       var cr = QR.commandResult || {};
       html = '<div class="qr-result" id="qrCommandCard">' +
         '<div class="qr-result-head"><span>🗣️ 말로 실행했어요</span>' + ((cr.source === 'ai' || QR.source === 'ai') ? '<span class="qr-badge">✨ AI가 알아듣고 실행</span>' : '<span class="qr-badge free">0원 로컬</span>') + '</div>' +
-        '<div class="qr-lines"><div class="qr-line"><span class="qr-ico" aria-hidden="true">' + esc(cr.icon || '✨') + '</span><span id="qrCommandLabel">' + esc(cr.label || '') + '</span></div></div>' +
+        '<div class="qr-lines"><div class="qr-line"><span class="qr-ico" aria-hidden="true">' + esc(cr.icon || '✨') + '</span><span id="qrCommandLabel">' + esc(cr.label || '') + '</span></div>' + ((cr.lines || []).map(function (l) { return '<div class="qr-line qr-cmd-detail"><span class="qr-line-text">' + esc(l) + '</span></div>'; }).join('')) + '</div>' +
         (cr.message ? '<div class="qr-hint" id="qrCommandMsg">' + esc(cr.message) + '</div>' : '') +
         (QR.summary ? '<div class="qr-hint" id="qrCommandNote">' + esc(QR.summary) + '</div>' : '') +
         (cr.undoable ? '<div class="qr-act-row" id="qrCmdActRow"><button type="button" class="qr-act-btn" id="qrUndoBtn">' + (function () { try { var U = window.WooriUiChips; return (U && U.icon && U.has('tool_undo')) ? U.icon('tool_undo', { size: 18 }) : ''; } catch (e) { return ''; } })() + '<span>취소</span></button><button type="button" class="qr-act-btn" id="qrEditBtn">' + (function () { try { var U = window.WooriUiChips; return (U && U.icon && U.has('tool_edit')) ? U.icon('tool_edit', { size: 18 }) : ''; } catch (e) { return ''; } })() + '<span>수정</span></button></div>' : '') +
@@ -1664,6 +1674,14 @@
         var ln = actionLine(a);
         saved.push(ln.text + (r === 'update' ? ' (기존 항목에 합침)' : ''));
       }
+      // 🧠 v1.0.214 — 저장한 장바구니를 구매 이력(pjs_purchase_log_v1)에 남겨 다음엔 중복·소진·가격 상승을 0원으로 추론
+      try {
+        if (window.WooriCrossSense && typeof window.WooriCrossSense.recordPurchases === 'function') {
+          var txA = null; for (var ci = 0; ci < acts.length; ci++) { if (acts[ci] && acts[ci].kind === 'tx' && acts[ci].data) { txA = acts[ci].data; break; } }
+          var pItems = acts.filter(function (a) { return a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); }).map(function (a) { return { name: a.data.name, qty: a.data.qty, price: a.data.price || 0 }; });
+          if (pItems.length) window.WooriCrossSense.recordPurchases(pItems, { date: (txA && txA.date) || todayIso(), store: (txA && txA.title) || '' });
+        }
+      } catch (eRec) {}
       // 🧺 저장 끝 — 전역 장바구니를 비워 다음 세션으로
       try { window.__pjsQuickBasket = null; QR.scanBase = null; QR._adoptedGlobalId = null; QR.basketText = ''; QR._basketDoneText = ''; QR.basket = null; QR.overdue = null; QR.photos = []; QR.thumb = ''; QR.image = null; renderThumbs(); renderChips(); } catch (eSb) {}
       // 🧠 AI가 분류한 가맹점·카드·품목 키워드 → 카테고리·결제수단·탭/구역 학습 규칙 자동 저장

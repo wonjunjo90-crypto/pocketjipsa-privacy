@@ -13,7 +13,7 @@
  * ============================================================ */
 (function () {
   'use strict';
-  var VERSION = '1.0.213';
+  var VERSION = '1.0.214';
 
   /* ---------------- 날짜·문자 도우미 ---------------- */
   function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
@@ -531,6 +531,7 @@
   function buildActions(session, opts) {
     opts = opts || {};
     var today = opts.today || todayIso();
+    if (session && session._scan) _flushScan(session, opts);
     var acts = [];
     var r = session && session.receipt;
     if (r && r.total > 0 && !r.duplicatePayment) {
@@ -635,6 +636,130 @@
   }
 
   /* ============================================================
+   * 7-b) v1.0.214 — 실시간 프레임 스트림 리듀서 (addFrame / flushScan)
+   *   영수증·바코드·앞면·바닥(날짜)·말 프레임이 어떤 순서로 뒤섞여 들어와도
+   *   "지금 비추고 있는 제품 1개"의 슬롯(name·barcode·expiry)을 프레임 사이에 유지·누적하고,
+   *   슬롯이 다 차면(이름 + 기한 [+ 바코드]) 그 자리에서 바구니에 1줄로 확정한다.
+   *   → 중복 누적 0 · 엉뚱한 품목에 기한 배정 0 · 영수증+실물 이중 기록 0 (일반 규칙)
+   * ============================================================ */
+  function _scanSlot(session) { if (!session._scan) session._scan = { name: '', score: 0, nameFrom: '', barcode: '', expiry: '', qty: 0, barcodeItem: null, frames: 0 }; return session._scan; }
+  function _slotEmpty(s) { return !s.name && !s.barcode && !s.expiry; }
+  function _flushScan(session, opts) {
+    opts = opts || {};
+    var s = session && session._scan; if (!s) return null;
+    session._scan = null;
+    if (!s.name && !s.barcode) { return null; }
+    var nm = s.name || (s.barcodeItem && s.barcodeItem.name) || '';
+    if (!nm) return null;
+    var it = addScanItem(session, { name: nm, qty: s.qty || 1, expiry: s.expiry || '', barcode: s.barcode || '', barcodeItem: s.barcodeItem ? { ok: true, item: s.barcodeItem } : null, source: 'scan' }, opts);
+    if (it) { it.scanFrames = (it.scanFrames || 0) + (s.frames || 1); }
+    session._lastScan = { name: nm, barcode: s.barcode || '', expiry: s.expiry || '', itemId: it && it.id };
+    session._echo = true;
+    return it;
+  }
+  function flushScan(session, opts) { return _flushScan(session, opts); }
+  /** 슬롯이 다 찼는가 — 이름 + 기한 + 바코드가 모두 모이면 그 제품은 끝난 것 (바코드 없는 단일 상품은 세션 끝/다음 제품에서 확정) */
+  function _scanComplete(s) { return !!(s && s.name && s.expiry && s.barcode); }
+  /** 방금 확정한 제품의 반복 프레임(같은 바코드·같은 앞면·같은 날짜)인가 — 중복 누적 0 */
+  function _isEcho(session, kind, val) {
+    var L = session && session._lastScan; if (!L || !session._echo) return false;
+    if (kind === 'barcode') return !!L.barcode && L.barcode === val;
+    if (kind === 'name') return !!L.name && jsim(L.name, val) >= 0.62;
+    if (kind === 'date') return !!L.expiry && L.expiry === val;
+    return false;
+  }
+  function addFrame(session, frame, opts) {
+    opts = opts || {};
+    if (!session) session = newSession();
+    frame = frame || {};
+    var today = opts.today || todayIso();
+    var type = frame.type || frame.kind || '';
+    if (type === 'receipt') {
+      if (frame.receipt) addReceipt(session, frame.receipt, opts);
+      return session;
+    }
+    if (type === 'voice') {
+      // 말은 열린 스캔 슬롯을 닫지 않는다 — 프레임 사이에 끼어들어도 같은 제품 슬롯이 이어진다
+      if (frame.text) {
+        addUtterance(session, frame.text, { today: today, now: opts.now || new Date(), source: 'voice' });
+        // 지금 비추는 제품을 말로 보완(수량·기한) — 음성이 1순위
+        var sV = session._scan;
+        if (sV && sV.name) {
+          var lastV = session.items.length ? session.items[session.items.length - 1] : null;
+          if (lastV && jsim(sV.name, lastV.name) >= 0.72) {
+            if (lastV.expiry) sV.expiry = lastV.expiry;
+            if (Number(lastV.qty) > 1) sV.qty = Number(lastV.qty);
+            if (_scanComplete(sV)) _flushScan(session, opts);
+          }
+        }
+      }
+      return session;
+    }
+    if (type === 'barcode') {
+      var code = String(frame.code || (frame.item && frame.item.code) || '').replace(/[^0-9A-Za-z]/g, '');
+      if (!code) return session;
+      var sB = session._scan;
+      if ((!sB || _slotEmpty(sB)) && _isEcho(session, 'barcode', code)) { session.dupes = (session.dupes || 0) + 1; return session; }
+      if (sB && sB.barcode && sB.barcode !== code) { _flushScan(session, opts); sB = null; }        // 다른 바코드 → 새 제품
+      var itm = frame.item || null;
+      // 앞면 글씨로 이름이 잡혀 있는데 바코드가 전혀 다른 제품을 가리키면 → 앞 제품은 끝난 것
+      if (sB && sB.name && sB.nameFrom === 'front' && !sB.barcode && itm && itm.name && jsim(sB.name, itm.name) < 0.62) { _flushScan(session, opts); sB = null; }
+      sB = _scanSlot(session); sB.frames++; session._echo = false;
+      sB.barcode = code;
+      if (itm && itm.name) {
+        sB.barcodeItem = itm;
+        if (!sB.name) { sB.name = compact(itm.name); sB.score = 0.5; sB.nameFrom = 'barcode'; }
+      }
+      if (_scanComplete(sB)) _flushScan(session, opts);
+      return session;
+    }
+    if (type === 'label' || type === 'frame' || type === 'photo') {
+      var blocks = frame.blocks || [];
+      var text = frame.text != null ? frame.text : (Array.isArray(blocks) ? blocks.map(function (b) { return b.text || ''; }).join('\n') : String(blocks || ''));
+      var an = {};
+      var sL0 = session._scan;
+      try { var ps = PS(); if (ps && ps.analyze) an = ps.analyze(blocks, text, { barcodeItem: (sL0 && sL0.barcodeItem) ? { ok: true, item: sL0.barcodeItem } : null }) || {}; } catch (eL) {}
+      var isFront = an.side === 'front' && an.name && (an.confidence || 0) >= 0.45;
+      // 날짜(소비기한·유통기한) — live-scan 과 같은 0원 감지기
+      var date = '';
+      try { if (window.WooriLiveScan && typeof window.WooriLiveScan.detectText === 'function') { var det = window.WooriLiveScan.detectText(text); date = (det && det.date) || ''; } } catch (eD) {}
+      // 뒷면·영양정보 같은 잡음 프레임은 슬롯도 반복상태도 건드리지 않는다
+      if (!isFront && !date) return session;
+      if ((!sL0 || _slotEmpty(sL0)) && isFront && _isEcho(session, 'name', an.name)) { session.dupes = (session.dupes || 0) + 1; return session; }
+      if ((!sL0 || _slotEmpty(sL0)) && date && !isFront && _isEcho(session, 'date', date)) { session.dupes = (session.dupes || 0) + 1; return session; }
+      // 다른 제품의 앞면이 새로 들어옴 → 지금 슬롯 확정 후 새 제품 시작
+      if (isFront && sL0 && sL0.name && sL0.nameFrom === 'front' && jsim(sL0.name, an.name) < 0.62) { _flushScan(session, opts); sL0 = null; }
+      var sL = _scanSlot(session); sL.frames++; session._echo = false;
+      if (isFront) {
+        if (!sL.name || sL.nameFrom !== 'front' || (an.confidence || 0) >= sL.score - 0.03) {
+          sL.name = compact(an.name); sL.score = Number(an.confidence) || 0.5; sL.nameFrom = 'front';
+        }
+      }
+      if (date && !sL.expiry) sL.expiry = date;
+      if (_scanComplete(sL)) _flushScan(session, opts);
+      return session;
+    }
+    if (type === 'date' || type === 'expiry') {
+      var dd = frame.date || '';
+      if (!dd && frame.text) { try { var d2 = window.WooriLiveScan && window.WooriLiveScan.detectText ? window.WooriLiveScan.detectText(frame.text) : null; dd = (d2 && d2.date) || ''; } catch (eD2) {} }
+      if (!dd) return session;
+      var sD0 = session._scan;
+      if ((!sD0 || _slotEmpty(sD0)) && _isEcho(session, 'date', dd)) { session.dupes = (session.dupes || 0) + 1; return session; }
+      // 열린 제품이 없고(이미 확정) 같은 세션의 마지막 스캔 품목이 기한을 아직 못 받았으면 그 품목에 배정
+      if (!sD0 || _slotEmpty(sD0)) {
+        var pend = null;
+        for (var ii = session.items.length - 1; ii >= 0; ii--) { var cand = session.items[ii]; if (cand && !cand._discard && (cand.sources || []).indexOf('scan') >= 0 && !cand.expiry) { pend = cand; break; } }
+        if (pend) { pend.expiry = dd; pend.daysLeft = daysUntil(dd, today); pend.overdue = pend.daysLeft != null && pend.daysLeft <= -2; session._echo = false; return session; }
+      }
+      var sD = _scanSlot(session); sD.frames++; session._echo = false;
+      if (!sD.expiry) sD.expiry = dd;
+      if (_scanComplete(sD)) _flushScan(session, opts);
+      return session;
+    }
+    return session;
+  }
+
+  /* ============================================================
    * 8) 부부 동시 수정 — 같은 품목을 둘 다 고쳤을 때 최신(updatedAt) 우선 + 충돌 기록
    * ============================================================ */
   function mergeConcurrent(local, remote) {
@@ -670,6 +795,8 @@
     addReceipt: addReceipt,
     addScanItem: addScanItem,
     addFromLiveScan: addFromLiveScan,
+    addFrame: addFrame,
+    flushScan: flushScan,
     buildActions: buildActions,
     inferStorage: inferStorage,
     splitClauses: splitClauses,

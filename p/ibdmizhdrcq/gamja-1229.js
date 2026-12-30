@@ -942,6 +942,31 @@
     if (/(꺼|숨겨)/.test(t)) return null;
     return { kind: 'plus', op: 'pay-toggle', on: true, text: t };
   }
+  /** ↩️ 부분 환불 — "이마트 30000원 중 12000원 환불됐어" · "스타벅스 4500원 중 2000원만 취소" · "이마트 18600원 중 6000원 환불됐어 감자탕 한개 반품" */
+  function partialRefundIntent(t) {
+    if (!/(환불|취소)/.test(t)) return null;
+    if (!/(부분\s*환불|일부\s*환불|중\s*[\d,]+\s*(?:만|천)?\s*원|\d[\d,]*\s*(?:만|천)?\s*원\s*(?:만|만큼|어치)|일부만|부분만|일부 취소|부분 취소)/.test(t)) return null;
+    if (/(썼고|했고|하고|넣고|먹고)/.test(t)) return null;
+    var work = String(t);
+    // 돌려준 품목을 말했으면 먼저 떼어 둔다 ("감자탕 한개 반품" → items, 나머지에서 키워드 추출)
+    var items = [];
+    var im = /([가-힣A-Za-z0-9]+)\s*(한|하나|두|둘|세|셋|네|\d+)\s*(?:개|입|팩|봉|병|캔|판|모|줄|통)?\s*(?:반품|환불|빼고|빼|돌려)/.exec(work);
+    if (im) { var qm2 = { '한': 1, '하나': 1, '두': 2, '둘': 2, '세': 3, '셋': 3, '네': 4 }[im[2]] || Number(im[2]) || 1; if (im[1] && im[1].length >= 1 && !/^(?:부분|일부|전액|결제|구매|그|이|저|방금)$/.test(im[1])) { items.push({ name: im[1], qty: qm2 }); work = work.replace(im[0], ' '); } }
+    var pm2 = /([가-힣A-Za-z0-9]+)\s*(?:반품|환불)했어/.exec(work.replace(/\d[\d,]*\s*(?:만|천)?\s*원/g, ' '));
+    if (!items.length && pm2 && pm2[1] && !/^(?:부분|일부|결제|구매|전액|다|모두|그|이|저)$/.test(pm2[1])) { items.push({ name: pm2[1], qty: 1 }); work = work.replace(pm2[0], ' '); }
+    var amounts = []; var re = /(\d[\d,]*)\s*(만|천)?\s*원/g, m;
+    while ((m = re.exec(work))) { var v = parseWonLoose(m[1] + (m[2] || '')); if (v > 0) amounts.push(v); }
+    if (!amounts.length) return null;
+    var refund = amounts.length >= 2 ? amounts[1] : amounts[0];
+    var paid = amounts.length >= 2 ? amounts[0] : 0;
+    var kw = work.replace(/\d[\d,]*\s*(?:만|천)?\s*원/g, ' ')
+      .replace(/(?:부분|일부|전액)\s*(?:환불|취소)(?:됐어|됐다|되었|되었어|받았어|받았|해줘|해\s*줘|돼|왔어)?/g, ' ')
+      .replace(/(?:환불|취소)(?:됐어|됐다|되었|되었어|받았어|받았|해줘|해\s*줘|돼|왔어)?/g, ' ')
+      .replace(/(?:^|\s)(?:방금|아까|그거|그|이|저|내|제|중|에서|에게|결제|승인|구매|지출|거|것|만|만큼|어치|한|하나|두|둘|세|셋|네|개|입|팩|봉|병|캔|판|반품|빼고|빼|돌려)(?=\s|$)/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    if (normKey(kw).length < 2 && !(paid && items.length)) return null;
+    return { kind: 'plus', op: 'cancel-refund', partial: true, keyword: kw, amount: paid || 0, refundAmount: refund, items: items, text: t };
+  }
   function cancelRefundIntent(t) {
     var m = /(.+?)\s*(?:결제|승인|구매|지출|거)?\s*(?:가|이)?\s*(취소\s*됐|취소\s*되었|취소\s*했|취소\s*해|환불\s*됐|환불\s*되었|환불\s*받았|환불\s*해|승인\s*취소)/.exec(t);
     if (!m) return null;
@@ -2366,6 +2391,8 @@
     // 🧠 v1.0.212 — 0원 로컬 추론 엔진 (오버 원인·사도 돼?) — 다른 조회보다 먼저
     if ((x = reasonOverspendIntent(t))) return x;
     if ((x = reasonCanIBuyIntent(t))) return x;
+    // 🧠 v1.0.214 — 가계부·냉장고 교차 추론(또 샀어? · 뭐 떨어져? · 임박 재료 레시피 · 비싸졌어?) 0원 로컬
+    if (window.WooriCrossSense && typeof window.WooriCrossSense.answerText === 'function') { try { var xcs = window.WooriCrossSense.answerText(t, { today: todayIso() }); if (xcs) return xcs; } catch (eCs) {} }
     if ((x = followupIntent(t))) return x;
     if ((x = reminderIntent(t))) return x;
     if ((x = mixedUiIntent(t))) return x;
@@ -2384,6 +2411,7 @@
     if ((x = accountBulkIntent(t))) return x;
     if ((x = whyIntent(t))) return x;
     if ((x = guardPhrase(t))) return x;
+    if ((x = partialRefundIntent(t))) return x;
     if ((x = cancelRefundIntent(t))) return x;
     if ((x = ctxCorrectionIntent(t))) return x;
     if ((x = shareIntent(t))) return x;
@@ -2555,6 +2583,24 @@
     }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)); });
     if (!cand.length) return ans('↩️ 취소·환불할 결제 내역을 못 찾았어요', [kw ? '‘' + intent.keyword + '’' + (amt ? ' ' + won(amt) : '') + ' 내역이 최근 60일 안에 없어요.' : '금액·가게 이름을 함께 말해 주세요.', '예: “스타벅스 4,500원 취소됐어”']);
     var t = cand[0]; var before = snapNow();
+    // ↩️ v1.0.214 — 생활 정산 엔진(WooriSettlement): 부분 환불·전액 취소 모두 한 곳에서 멱등하게 (재고·카드·페이 연쇄)
+    if (window.WooriSettlement && typeof window.WooriSettlement.apply === 'function') {
+      if (intent.partial) {
+        var rp = window.WooriSettlement.apply({ type: 'partial', txId: t.id, amount: Number(intent.refundAmount) || 0, items: intent.items || [] });
+        if (!rp.ok) return ans('↩️ 부분 환불하지 못했어요', rp.lines || []);
+        finishUndo(before, '부분 환불', { byGamja: true, kind: 'edit' }); reloadApp();
+        var opP = ans('↩️ 부분 환불 — ‘' + t.title + '’ -' + won(rp.refundAmount) + (rp.remaining != null ? ' · 남은 ' + won(rp.remaining) : ''), rp.lines, { undo: true });
+        opP.message = opP.title; return opP;
+      }
+      var rf = window.WooriSettlement.apply({ type: 'full', txId: t.id });
+      if (rf.ok && !rf.idempotent) {
+        finishUndo(before, '취소·환불', { byGamja: true, kind: 'delete' }); reloadApp();
+        var linesF = rf.lines.slice();
+        if (t.giftApplied) linesF.push('기프티콘 ' + won(t.giftApplied) + ' 사용분은 지갑에 다시 돌려놨어요.');
+        var outF = ans('↩️ 취소·환불 원복 — ‘' + t.title + '’ ' + won(rf.refundAmount), linesF, { undo: true });
+        outF.message = '↩️ ‘' + t.title + '’ ' + won(rf.refundAmount) + ' 취소 원복'; return outF;
+      }
+    }
     // 휴지통 보관
     var tr = loadTrash(); tr.push({ key: t.id, value: LS.getItem(t.id), at: Date.now(), label: t.title || '지출', reason: 'cancel' }); saveTrash(tr.slice(-100));
     if (t.instGroup) { readPrefix('tx_').forEach(function (e) { if (e.obj && e.obj.instGroup === t.instGroup) { LS.removeItem(e.key); } }); }
