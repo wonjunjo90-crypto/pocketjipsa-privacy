@@ -356,6 +356,24 @@
     t = t.replace(/^(?:그리고|그러고|그런데|또|,|;|및)\s+/g, '').trim();
     return t;
   }
+  /** 카테고리 이름을 자연어 단어에서 느슨하게 찾는다 ("생활비" → 생활·마트/생필품·마트) */
+  function pickCategoryLoose(text, cats) {
+    var c = pickCategory(text, cats);
+    if (c) return c;
+    var v = String(text || '').replace(/(?:로|으로|비용|비|값|용|비로)$/g, '').trim();
+    if (!v) return '';
+    for (var i = 0; i < cats.length; i++) { var c2 = String(cats[i] || ''); if (c2.length >= 2 && (c2.indexOf(v) >= 0 || v.indexOf(c2) >= 0)) return c2; }
+    var SYN = { '생활': ['생활', '생필품'], '장보기': ['식재료', '장보기'], '마트': ['마트', '생필품'], '밥': ['식비'], '커피': ['카페'], '택시': ['택시', '대중교통'], '약': ['약국'], '술': ['술'] };
+    var keys = Object.keys(SYN);
+    for (var k = 0; k < keys.length; k++) {
+      if (v.indexOf(keys[k]) >= 0) {
+        for (var j = 0; j < SYN[keys[k]].length; j++) {
+          for (var h = 0; h < cats.length; h++) { var c3 = String(cats[h] || ''); if (c3.indexOf(SYN[keys[k]][j]) >= 0) return c3; }
+        }
+      }
+    }
+    return '';
+  }
   function parseRememberValue(valText, cats, methods) {
     var val = String(valText || '').trim();
     var out = {};
@@ -404,19 +422,80 @@
       spans.push([m.index, m.index + m[0].length]);
     }
     // 2-b) 🔕 알림 자동등록 차단 해제 — "모임통장 알림 자동등록 다시 허용해 줘" / "모임통장 알림 차단 풀어줘"
-    var ignDelRe = /(?:앞으로(?:는)?\s*)?([^,;。.\n]{1,24}?)\s*(?:알림|문자|알림톡|푸시)\s*(?:은|는|이|가)?\s*(?:자동\s*등록\s*|자동\s*기입\s*)?(?:다시\s*)?(?:허용해|허용|해제해|해제|풀어\s*줘|풀어줘|풀어|받아\s*줘|받아줘|지워\s*줘|지워줘|지워|지우|삭제해|삭제|없애)\s*(?:줘|주세요|줘요|라|어|버려|버려줘)*/g;
+    var ignDelRe = /(?:앞으로(?:는)?\s*)?([^,;。.\n]{1,24}?)\s*(?:알림|문자|알림톡|푸시)\s*(?:은|는|이|가)?\s*(?:자동\s*등록\s*|자동\s*기입\s*)?(?:다시\s*)?(?:허용해|허용|해제해|해제|풀어\s*줘|풀어줘|풀어|받아\s*줘|받아줘|복구해\s*줘|복구해줘|복구|다시\s*기록해\s*줘|다시\s*기록해줘|다시\s*기록해|다시\s*기록|지워\s*줘|지워줘|지워|지우|삭제해|삭제|없애)\s*(?:줘|주세요|줘요|라|어|버려|버려줘)*/g;
     while ((m = ignDelRe.exec(text))) {
       var kid = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
       if (!kid || overlaps(m.index, m.index + m[0].length)) continue;
       commands.push({ action: 'ignore_remove', field: 'ignore_notif', keyword: kid, result: '' });
       spans.push([m.index, m.index + m[0].length]);
     }
-    // 2-c) 🔕 알림 자동등록 차단 — "모임통장 알림 자동등록 막아줘" / "세이프박스 알림 차단해 줘"
-    var ignRe = /(?:앞으로(?:는)?\s*)?([^,;。.\n]{1,24}?)\s*(?:알림|문자|알림톡|푸시)\s*(?:은|는|이|가)?\s*(?:자동\s*등록|자동\s*기입|등록|기입)?\s*(?:을|를)?\s*(?:막아\s*줘|막아줘|막아|막|차단해\s*줘|차단해줘|차단|제외해\s*줘|제외해줘|제외|무시해\s*줘|무시해줘|무시|안\s*되게|안\s*돼게|안\s*하게|안\s*해\s*줘|안\s*해줘|안\s*해|하지\s*마|하지\s*말아|하지\s*말|하지말|빼\s*줘|빼줘|오지\s*마|오지\s*말)/g;
-    while ((m = ignRe.exec(text))) {
-      var kig = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
-      if (!kig || kig.length < 2 || overlaps(m.index, m.index + m[0].length)) continue;
-      commands.push({ action: 'upsert', field: 'ignore_notif', keyword: kig, result: '차단' });
+    // 2-c) 🔕 알림 자동등록 차단 — 원천 규칙 (v1.0.209)
+    //   · "9538은 내 용돈통장이라 알림떠도 기록 무시" → keyword 9538 · note 용돈통장
+    //   · "끝자리 0424 통장은 이체라 넣지 마" → 0424 · "모임통장 알림 오면 자동기록 빼줘" → 모임통장
+    //   · "카카오페이 충전 알림 무시해" → 카카오페이 충전 · ("알림 떠도/와도/올 때/오는 거/뜨면" + "기록" 동사 포함)
+    function ignCleanNote(x) {
+      var t = String(x || '').replace(/^[\s,·\-]+|[\s,·\-]+$/g, '');
+      t = t.replace(/^(?:앞으로(?:는)?|이제|나의|내|제|우리)\s+/, '').replace(/(?:은|는|이|가|을|를|도|의|라서|이라|니까|라|야|요)+$/g, '').trim();
+      return t.slice(0, 24);
+    }
+    function extractIgnoreKeyword(cl) {
+      if (!cl) return null;
+      var s0 = String(cl);
+      var mHint = /(?:내|제|나의|우리)?\s*([가-힣A-Za-z0-9]*(?:통장|페이|카드|계좌|뱅킹|박스)[가-힣A-Za-z0-9]*)/.exec(s0);
+      var hint = mHint ? ignCleanNote(mHint[1]) : '';
+      // ① 끝자리/끝4자리 숫자
+      var m = /(?:끝\s*(?:자리|4\s*자리|네\s*자리)|끝자리)\s*(?:번호)?\s*(\d{2,6})/.exec(s0);
+      if (m) return { keyword: m[1], note: hint };
+      // ② 3~6자리 숫자 코드 (계좌·카드 끝자리·통장 번호 조각)
+      var m2 = /(?:^|[^\d])(\d{3,6})(?!\d)/.exec(s0);
+      if (m2) {
+        var rest = s0.replace(m2[0], ' ').replace(/\d{3,6}/g, ' ');
+        var nm = /(?:내|제|나의|우리)?\s*([가-힣A-Za-z0-9]*(?:통장|페이|카드|계좌|뱅킹|박스|용돈|월급|적금|예금)[가-힣A-Za-z0-9]*)/.exec(rest);
+        return { keyword: m2[1], note: nm ? ignCleanNote(nm[1]) : hint };
+      }
+      // ③ '알림/문자/알림톡/푸시' 앞의 이름 ("모임통장", "카카오페이 충전")
+      var m3 = /^(.*?)\s*(?:의\s*)?(?:알림|문자|알림톡|푸시)/.exec(s0);
+      if (m3) {
+        var k3 = String(m3[1] || '');
+        k3 = k3.replace(/\s*(?:이라서|이라|라서|이니까|니까|거라서|이어서|여서|해서)\s*.*$/, '').replace(/(?:은|는|이|가|을|를|도)\s*$/, '').trim();
+        k3 = k3.replace(/^(?:앞으로(?:는)?|이제)\s+/, '').replace(/^(?:내|제|나의|우리)\s+/, '').trim();
+        if (k3.length > 16) { var mNoun = /([가-힣A-Za-z0-9]{2,14}(?:통장|페이|카드|계좌|뱅킹|박스|충전)?)$/.exec(k3); if (mNoun) k3 = mNoun[1]; }
+        if (k3.length >= 2) return { keyword: k3, note: '' };
+      }
+      // ④ 알림 단어가 없는 문장 ("끝자리 0424 통장은 이체라 넣지 마") — 이유 연결어 앞부분에서 뽑기
+      var partA = s0.split(/\s*(?:이라서|이라|라서|이니까|니까|거라서|이어서|여서|해서)/)[0];
+      partA = partA.replace(/(?:알림|문자|알림톡|푸시|자동\s*기록|자동\s*기입|자동\s*등록|기록|기입|등록|입력|저장|무시|차단|제외|막아|빼|넣지|하지|말아|줘|주세요|해|요)+/g, ' ').replace(/\s+/g, ' ').trim();
+      partA = partA.replace(/^(?:앞으로(?:는)?|이제|내|제|나의|우리)\s+/, '').replace(/(?:은|는|이|가|을|를|도)\s*$/, '').trim();
+      if (partA.length > 20) { var mN2 = /([가-힣A-Za-z0-9]{2,14}(?:통장|페이|카드|계좌|뱅킹|박스)?)$/.exec(partA); if (mN2) partA = mN2[1]; }
+      if (partA.length >= 2) return { keyword: partA, note: hint };
+      return null;
+    }
+    var ignClauses = text.split(/[,\n;。]+/).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    if (!ignClauses.length) ignClauses = [text];
+    ignClauses.forEach(function (cl) {
+      if (/(냉장고|냉동|팬트리|재고|창고|장바구니)/.test(cl)) return;
+      if (/(?:말고|대신|아니라)/.test(cl)) return;   // "쿠팡은 식비 말고 생활비로 잡아줘" 같은 분류 문장은 여기서 처리하지 않는다
+      var hasNotifCtx = /(알림|문자|알림톡|푸시|기록|기입|자동\s*등록|통장|계좌|카드|페이)/.test(cl);
+      if (!hasNotifCtx) return;
+      var neg = /(무시|차단|빼\s*(?:줘|주세요)?|빼줘|제외|막아|넣지\s*마|넣지\s*말|기록\s*하지\s*마|기록하지마|기록\s*말아|하지\s*마|하지\s*말|안\s*해\s*줘|안\s*해줘|안\s*해|안\s*돼|안\s*되게|중단)/.test(cl);
+      if (!neg) return;
+      var st = text.indexOf(cl); if (st < 0) st = 0;
+      var en = st + cl.length;
+      if (overlaps(st, en)) return;
+      var ex = extractIgnoreKeyword(cl);
+      if (!ex || !ex.keyword || ex.keyword.length < 2) return;
+      commands.push({ action: 'upsert', field: 'ignore_notif', keyword: ex.keyword, result: '차단', note: ex.note || '' });
+      spans.push([st, en]);
+    });
+    // 2-f) 🔁 카테고리 교정 명령 — "쿠팡은 식비 말고 생활비로 잡아줘" / "쿠팡은 식비 말고 생활비로 기억해"
+    var catFixRe = /(?:앞으로(?:는)?\s*)?([^\s,;。.\n]{1,20}?)(?:은|는|이|가)?\s+(?:[^\s,;。.\n]{1,16}?\s*(?:말고|대신|아니라)\s+)?([^\s,;。.\n]{1,16}?)(?:으로|로)\s*(?:잡아\s*(?:줘|주세요|줘요)?|분류해\s*(?:줘|주세요)?|처리해\s*(?:줘|주세요)?|기억해\s*(?:줘|주세요|줘요)?|해\s*줘|해줘)/g;
+    while ((m = catFixRe.exec(text))) {
+      var kcf = String(m[1] || '').replace(/(?:의|은|는|이|가)$/, '').trim();
+      var vcf = String(m[2] || '').replace(/^(?:앞으로\s+|그냥\s+)/, '').trim();
+      if (!kcf || kcf.length < 2 || !vcf || overlaps(m.index, m.index + m[0].length)) continue;
+      var catPick = pickCategoryLoose(vcf, U.cats);
+      if (!catPick) continue;
+      commands.push({ action: 'upsert', field: 'category', keyword: kcf, result: catPick });
       spans.push([m.index, m.index + m[0].length]);
     }
     // 2) 재고 제외 명령 — "파티용품은 팬트리에 넣지 마"
@@ -553,12 +632,13 @@
       var resTxt = isIgn ? '알림 자동등록 안 함' : (field === 'food_zone' ? (FOOD_SLOT_LABEL[resultVal] || resultVal) : (field === 'fixed' ? (resultVal === '1' ? '고정비' : '변동비') : (field === 'tab' ? tabLabel(resultVal) : (field === 'no_stock' ? '재고에 넣지 않음' : (field === 'installment' ? (resultVal === '1' ? '일시불' : resultVal + '개월 할부') : (field === 'tag' ? '#' + resultVal : (field === 'app_cmd' ? (resultVal + ' 기능 실행') : resultVal)))))));
       var objNew = {
         slug: slug,
-        title: kw + ' → ' + resTxt + (isIgn ? ' (알림 자동 기입 차단)' : (field === 'food_zone' ? ' (보관 칸 학습)' : ' (말·글로 기억)')),
-        value: kw + (isIgn ? ' 알림은 앞으로 자동등록하지 않는다. (사용자가 직접 차단)' : (field === 'food_zone' ? ('은(는) 앞으로 ' + resTxt + '에 보관한다. (식재료 보관 칸)') : ('은(는) 앞으로 ' + resTxt + (field === 'no_stock' ? ' — 냉장고·팬트리 재고에 자동 등록하지 않는다.' : '로 정리한다. (사용자가 말·글로 직접 지정)')))),
+        title: kw + ' → ' + resTxt + (isIgn ? ((c.note ? ' (' + c.note + ')' : '') + ' (알림 자동 기입 차단)') : (field === 'food_zone' ? ' (보관 칸 학습)' : ' (말·글로 기억)')),
+        value: kw + (isIgn ? (' 알림은 앞으로 자동등록하지 않는다.' + (c.note ? (' (' + c.note + ' 알림)') : '') + ' (사용자가 직접 차단)') : (field === 'food_zone' ? ('은(는) 앞으로 ' + resTxt + '에 보관한다. (식재료 보관 칸)') : ('은(는) 앞으로 ' + resTxt + (field === 'no_stock' ? ' — 냉장고·팬트리 재고에 자동 등록하지 않는다.' : '로 정리한다. (사용자가 말·글로 직접 지정)')))),
         source: 'manual',
         field: field,
         keyword: kw,
         result: isIgn ? '차단' : resultVal,
+        note: isIgn ? String(c.note || '') : undefined,
         updatedAt: new Date().toISOString()
       };
       try { localStorage.setItem(RULE_PREFIX + slug, JSON.stringify(objNew)); } catch (e3) {}

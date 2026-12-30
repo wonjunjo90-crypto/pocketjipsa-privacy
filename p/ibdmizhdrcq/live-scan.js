@@ -16,19 +16,55 @@
   var DATE_RE = /(?:EXP|MFG|제조|사용\s*기한|유통\s*기한|소비\s*기한)?\s*(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/;
   var PAO_RE = /\b(6|12|24)\s*M\b|개봉\s*후\s*(6|12|24)\s*개월/i;
 
+  // 🚫 제품 라벨 잡음 — 조리시간(4분)·브랜드만(오뚜기)·끓는물·조리예 같은 줄은 제품명/영수증 품목으로 쓰지 않는다 (v1.0.209)
+  var NOISE_LINE_RE = /^(?:\d{1,2}\s*(?:분|초)(?:\s*(?:조리|뜨거운))?|\d{1,2}\s*분\s*\d{1,2}\s*초?|끓\s*는\s*물.{0,12}|조리\s*예|조리법|조리\s*방법|오뚜기|농심|삼양|삼양식품|팔도|빙그레|롯데|해태|CJ|동원|하림|풀무원|100\s*%|국물\s*없음|표준\s*조리|기준\s*조리|뚜껑\s*열고|뚜껑을\s*열고)$/;
+  var COOK_HINT_RE = /(?:\d{1,2}\s*분(?:\s*조리)?|끓는\s*물|조리\s*예|조리법|뜨거운\s*물)/;
+  var BRAND_ONLY_RE = /^(?:오뚜기|농심|삼양|삼양식품|팔도|빙그레|롯데|해태|CJ제일제당|동원|하림|풀무원|오뚜기라면)$/;
+  function compactText(s) { return String(s || '').replace(/\s+/g, ''); }
+  function isNoiseLine(line) {
+    var l = String(line || '').replace(/\s+/g, ' ').trim();
+    if (!l) return true;
+    var c = compactText(l);
+    if (NOISE_LINE_RE.test(l) || NOISE_LINE_RE.test(c) || BRAND_ONLY_RE.test(c)) return true;
+    if (/^[\d\s.,:%()\-~+*]+$/.test(l)) return true;                    // 숫자·기호만
+    if (COOK_HINT_RE.test(l) && c.length <= 16) return true;               // 짧은 조리 안내
+    if (/^(?:EXP|MFG|LOT|제조|유통|소비|사용)\s*[:.]?\s*[A-Z0-9.\-]+$/i.test(l)) return true;
+    return false;
+  }
   function detectText(text) {
     var t = String(text || '');
     var lines = t.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
-    var hasReceipt = /(합계|총액|결제\s*금액|승인|가맹점|영수증|매출\s*전표|받을\s*금액|실결제)/.test(t) && /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,})\s*원?/.test(t);
+    var flat = compactText(t);
+    // 영수증 신호 — 자간이 벌어져도("합 계", "승 인") 잡히도록 공백 제거본으로 판단
+    var rcptKey = /(합계|총액|결제금액|결제내역|승인|가맹점|영수증|매출전표|받을금액|실결제|카드번호|부가세|과세물품|사업자등록|포인트적립)/.test(flat);
+    var rcptAmt = /(\d{1,3}(?:,\d{3})+|\d{4,})\s*원?/g;
+    var amtMax = 0, am; while ((am = rcptAmt.exec(t))) { var n = Number(am[1].replace(/,/g, '')); if (n > amtMax) amtMax = n; }
+    var hasReceipt = rcptKey && amtMax >= 100;
+    var strongReceipt = hasReceipt && amtMax >= 500 && /(합계|총액|결제금액|받을금액|실결제|승인|카드)/.test(flat) && (/(승인|카드|영수증|가맹점|사업자|포인트|부가세|과세|결제)/.test(flat));
     var dm = DATE_RE.exec(t.replace(/\s+/g, ' '));
     var date = dm ? (dm[1] + '-' + String(dm[2]).padStart(2, '0') + '-' + String(dm[3]).padStart(2, '0')) : '';
     var pm = PAO_RE.exec(t); var pao = pm ? Number(pm[1] || pm[2]) : 0;
     var name = '';
     var cm = COSMETIC_RE.exec(t); if (cm) name = cm[0];
-    if (!name) { for (var i = 0; i < lines.length; i++) { var ln = lines[i].replace(/^[^가-힣A-Za-z0-9]+/, '').trim(); if (ln.length >= 2 && ln.length <= 28 && /[가-힣A-Za-z]/.test(ln) && !/^(합계|총액|영수증|사용기한|유통기한|EXP|MFG)/i.test(ln) && !/[0-9]{3,}/.test(ln)) { name = ln; break; } } }
-    var isProduct = !!(name && (date || pao || /(EXP|MFG|유통기한|사용기한|화장품|크림|로션|세럼|샴푸|선크림|립|토너|에센스|앰플|쿠션|파운데이션|향수|미스트|PDRN)/i.test(t)));
-    var score = t.replace(/\s+/g, '').length + (date ? 40 : 0) + (pao ? 15 : 0) + (hasReceipt ? 60 : 0) + (isProduct ? 20 : 0);
-    return { receipt: hasReceipt, product: isProduct, name: name, date: date, pao: pao, score: score, text: t };
+    if (!name) {
+      for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i].replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
+        if (isNoiseLine(ln)) continue;
+        if (ln.length < 2 || ln.length > 28) continue;
+        if (!/[가-힣A-Za-z]/.test(ln)) continue;
+        if (/^(합계|총액|영수증|사용기한|유통기한|EXP|MFG|가맹점|사업자|주소|전화|TEL)/i.test(ln)) continue;
+        if (/[0-9]{3,}/.test(ln.replace(/\d+(?:\.\d+)?(?:kg|g|ml|mL|L|입|개|구|포|팩|봉|병|캔)\b/gi, ''))) continue;
+        name = ln; break;
+      }
+    }
+    var productEvidence = /(EXP|MFG|유통기한|사용기한|소비기한|화장품|크림|로션|세럼|샴푸|선크림|립|토너|에센스|앰플|쿠션|파운데이션|향수|미스트|PDRN|개봉\s*후|PAO)/i.test(t);
+    var isProduct = !!(name && (date || pao || productEvidence));
+    // 1줄 미리보기: 마지막으로 쓸모 있는 글자 줄
+    var prevLine = '';
+    for (var pi = lines.length - 1; pi >= 0; pi--) { if (lines[pi].length >= 2 && !isNoiseLine(lines[pi])) { prevLine = lines[pi].slice(0, 42); break; } }
+    if (!prevLine && lines.length) prevLine = lines[lines.length - 1].slice(0, 42);
+    var score = flat.length + (date ? 40 : 0) + (pao ? 15 : 0) + (hasReceipt ? 60 : 0) + (strongReceipt ? 40 : 0) + (isProduct ? 20 : 0) - (COOK_HINT_RE.test(t) && !hasReceipt ? 15 : 0);
+    return { receipt: hasReceipt, strongReceipt: strongReceipt, product: isProduct, name: name, date: date, pao: pao, score: score, text: t, preview: prevLine };
   }
 
   function ensureOverlay() {
@@ -49,6 +85,7 @@
       + '  <div id="liveScanFlash" style="position:absolute;inset:0;border:4px solid transparent;pointer-events:none;border-radius:16px;"></div>'
       + '</div>'
       + '<div id="liveScanBadges" style="width:100%;max-width:460px;display:flex;flex-wrap:wrap;gap:6px;"></div>'
+      + '<div id="liveScanPreview" style="width:100%;max-width:460px;font-size:12px;line-height:1.45;background:#101a2f;border:1px solid #22314d;border-radius:10px;padding:7px 10px;color:#a8ffd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔎 읽는 중…</div>'
       + '<div id="liveScanHint" style="width:100%;max-width:460px;font-size:12px;line-height:1.5;opacity:.85;background:#172033;border-radius:12px;padding:9px 11px;">영수증은 합계·가맹점이 잡히면 자동으로 찍고, 제품은 앞면 제품명 → 뒷면/바닥 EXP·12M을 합쳐서 한 번에 등록해요.</div>'
       + '<div style="width:100%;max-width:460px;display:flex;gap:8px;flex-wrap:wrap;">'
       + '  <button type="button" id="liveScanShot" style="flex:1 1 45%;height:46px;border:0;border-radius:12px;background:#2E9E7E;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">📸 지금 프레임으로 분석</button>'
@@ -64,16 +101,51 @@
     parts.push('<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (st.product && st.name ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + (st.product && st.name ? '✅ 제품명 ' + esc(st.name) : '⬜ 제품명') + '</span>');
     var expOk = !!(st.product && st.date);
     parts.push('<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (expOk ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + (expOk ? '✅ 유통기한 ' + st.date + (st.pao ? ' · ' + st.pao + 'M' : '') : '⬜ 유통기한 EXP/12M') + '</span>');
-    parts.push('<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (st.receipt ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + (st.receipt ? '✅ 영수증 구조' : '⬜ 영수증') + '</span>');
+    parts.push('<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (st.strongReceipt ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + (st.strongReceipt ? '✅ 영수증 구조' : (st.receipt ? '🟡 영수증? 조금 더' : '⬜ 영수증')) + '</span>');
+    if (state.barcode) parts.push('<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#3b2f6b;color:#e9dfff;">🏷️ ' + esc(state.barcode.raw) + (state.barcodeItem && state.barcodeItem.ok ? (' · ' + esc(state.barcodeItem.item.name)) : '') + '</span>');
     return parts.join('');
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  var state = { stream: null, timer: null, busy: false, best: null, bestSt: { receipt: false, product: false, name: '', date: '', pao: 0, score: -1 }, lastFrame: '', closed: false, autoDone: false, merged: [], mergedSet: {} };
+  var state = { stream: null, timer: null, busy: false, best: null, bestSt: { receipt: false, strongReceipt: false, product: false, name: '', date: '', pao: 0, score: -1 }, lastFrame: '', closed: false, autoDone: false, merged: [], mergedSet: {}, barcode: null, barcodeItem: null, mode: '' };
+  // 🏷️ 바코드 감지 — 웹 BarcodeDetector(0원) 또는 ML Kit 훅 → barcode-rules.js 로 검증·해석
+  function barcodeDetectorAvailable() { try { return typeof window.BarcodeDetector === 'function'; } catch (e) { return false; } }
+  var _bdet = null;
+  function detectBarcodeFromVideo(video) {
+    var BR = window.WooriBarcodeRules; if (!BR || state.busy) return;
+    if (barcodeDetectorAvailable()) {
+      try {
+        if (!_bdet) _bdet = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'data_matrix'] });
+        _bdet.detect(video).then(function (codes) {
+          if (!codes || !codes.length || state.closed) return;
+          var raw = codes[0].rawValue || codes[0].value || ''; handleBarcode(raw);
+        }).catch(function () {});
+      } catch (e) {}
+    } else if (typeof window.WooriMlkitBarcode === 'function') {
+      try { window.WooriMlkitBarcode(state.lastFrame || '').then(function (list) { if (list && list.length) handleBarcode(list[0].rawValue || list[0].value || ''); }).catch(function () {}); } catch (e2) {}
+    }
+  }
+  function handleBarcode(raw) {
+    var BR = window.WooriBarcodeRules; if (!BR || !raw) return;
+    var info = BR.classify(raw);
+    if (info.kind === 'ignore') return;                               // 쿠팡 내부 S… 무시
+    if (info.kind === 'retail' && info.valid === false) { setPreview('🏷️ ' + raw + ' · 체크디지트 불일치 — 다시 비춰 주세요'); return; }
+    if (state.barcode && state.barcode.raw === raw) return;
+    state.barcode = { raw: raw, info: info };
+    setPreview('🏷️ ' + raw + ' (' + (info.kind === 'store_var' ? ('점내 코드 · PLU ' + info.plu + (info.priceWon ? ' · ' + info.priceWon.toLocaleString('ko-KR') + '원' : '')) : info.kind) + ') 확인…');
+    if (info.kind === 'store_var') { var sv = BR.storeVarGet(info.code, ''); setPreview(sv ? ('🏷️ ' + raw + ' → ' + sv.name) : ('🏷️ ' + raw + ' · 점내 가변 코드(가격 ' + (info.priceWon || info.weightG || '') + (info.priceWon ? '원' : 'g') + ') — 매장에서만 쓰는 코드예요')); return; }
+    BR.resolveCode(raw, { store: (state.bestSt && state.bestSt.name) || '' }).then(function (r) {
+      if (state.closed) return;
+      state.barcodeItem = r;
+      if (r.ok) setPreview('🏷️ ' + (r.info && r.info.code || raw) + ' → ' + r.item.name + (r.item.brand ? ' · ' + r.item.brand : '') + (r.source ? ' (' + r.source + ')' : ''));
+      else setPreview('🏷️ ' + raw + ' · 처음 보는 코드예요 — 저장하면 다음부터 바로 알아봐요');
+    });
+  }
+  function setPreview(txt) { var el = document.getElementById('liveScanPreview'); if (el) el.textContent = '🔎 ' + String(txt || '').slice(0, 120); }
 
-  function feedFrameToAi(dataUrl) {
+  function feedFrameToAi(dataUrl, mode) {
     var blob = dataUrlToBlob(dataUrl);
-    var file = new File([blob], 'live-scan-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+    var file = new File([blob], 'live-scan-' + (mode || 'receipt') + '-' + Date.now() + '.jpg', { type: 'image/jpeg' });
     var fi = document.getElementById('aiFileInput');
     if (fi) {
       try {
@@ -119,36 +191,52 @@
     var v = document.getElementById('liveScanVideo'); if (!v || !v.videoWidth) return;
     var frame = grabFrame(v); if (!frame) return;
     state.lastFrame = frame; state.busy = true;
+    // 🏷️ 매 프레임 바코드부터 확인 (BarcodeDetector · 0원)
+    try { detectBarcodeFromVideo(v); } catch (eBc) {}
     ocrFrame(frame).then(function (text) {
       state.busy = false; if (state.closed) return;
       mergeText(text);
       var st = detectText(state.merged.join('\n'));
       if (st.score > state.bestSt.score) { state.bestSt = st; state.bestFrame = frame; }
       state.lastSt = st;
+      // 🔎 1줄 실시간 미리보기 — 방금 읽은 내용
+      if (st.preview) setPreview(st.preview);
       var hint = '';
-      if (st.receipt) hint = '🧾 영수증 구조를 잡았어요 — 가장 선명한 프레임을 자동으로 분석할게요!';
-      else if (st.product && st.name && !st.date) hint = '✅ 제품명 확인! 이제 바닥이나 튜브 끝단의 EXP / 12M을 비춰 주세요.';
-      else if (st.product && st.name && st.date) hint = '✅ 제품명 + 유통기한 모두 확인! [📸 지금 프레임으로 분석]을 누르거나 잠시만 기다려 주세요.';
+      if (st.strongReceipt) hint = '🧾 영수증 구조를 잡았어요 — 가장 선명한 프레임을 자동으로 분석할게요!';
+      else if (st.receipt) hint = '🧾 영수증 같은 글자가 보여요 — 합계·승인 줄까지 비춰 주세요.';
+      else if (st.product && st.name && !st.date) hint = '✅ 제품명 ' + st.name + ' 확인! 이제 바닥이나 튜브 끝단의 EXP / 12M을 비춰 주세요.';
+      else if (st.product && st.name && st.date) hint = '✅ 제품명 + 유통기한 모두 확인! 잠시만 기다려 주세요.';
       else if (st.product && st.date && !st.name) hint = '✅ 유통기한 확인! 제품 앞면(이름)을 보여 주세요.';
       var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(st);
       var h = document.getElementById('liveScanHint'); if (h && hint) h.textContent = hint;
-      // 자동 포착: 영수증 구조 또는 제품명+유통기한이 함께 잡히면 가장 선명한 프레임으로 분석
-      if (!state.autoDone && (st.receipt || (st.product && st.name && st.date))) {
-        state.autoDone = true;
-        var flash = document.getElementById('liveScanFlash'); if (flash) flash.style.borderColor = '#4ade80';
-        setTimeout(function () { if (!state.closed) finishWithFrame(state.bestFrame || frame); }, 350);
+      // 자동 포착은 '뚜렷한' 신호에서만 — 애매한 글자(조리시간·브랜드·부분 숫자)로는 자동 완료하지 않는다
+      if (!state.autoDone) {
+        if (st.strongReceipt) {
+          state.autoDone = true; state.mode = 'receipt';
+          var flash = document.getElementById('liveScanFlash'); if (flash) flash.style.borderColor = '#4ade80';
+          setTimeout(function () { if (!state.closed) finishWithFrame(state.bestFrame || frame); }, 350);
+        } else if (st.product && st.name && st.date && st.name.length >= 2 && !isNoiseLine(st.name)) {
+          state.autoDone = true; state.mode = 'product';
+          var flash2 = document.getElementById('liveScanFlash'); if (flash2) flash2.style.borderColor = '#4ade80';
+          setTimeout(function () { if (!state.closed) finishWithFrame(state.bestFrame || frame); }, 350);
+        }
       }
     });
   }
-  function finishWithFrame(frame) {
+  function finishWithFrame(frame, modeOverride) {
     if (!frame || state.closed) return;
+    var stF = state.lastSt || state.bestSt || {};
+    var mode = modeOverride || state.mode || (stF.strongReceipt ? 'receipt' : 'product');
     stopCamera(); state.closed = true;
-    try { window.__pjsLiveScanMergedText = state.merged.join('\n'); } catch (eMg) {}
+    try { window.__pjsLiveScanMergedText = state.merged.join('\n'); window.__pjsLiveScanMode = mode; window.__pjsLiveScanBarcode = state.barcode ? state.barcode.raw : ''; window.__pjsLiveScanBarcodeItem = state.barcodeItem || null; } catch (eMg) {}
+    // 🚫 제품 프레임은 영수증 파서로 보내지 않는다 — 제품(냉장고·팬트리·화장품) 흐름으로만 전달
+    try {
+      if (mode === 'product') window.__pjsLiveScanHint = { name: (stF.name || ''), date: (stF.date || ''), pao: (stF.pao || 0), productOnly: true, mergedText: state.merged.join('\n'), barcode: state.barcode ? state.barcode.raw : '', barcodeItem: state.barcodeItem || null };
+      else window.__pjsLiveScanHint = { receiptOnly: true, mergedText: state.merged.join('\n'), barcode: state.barcode ? state.barcode.raw : '', barcodeItem: state.barcodeItem || null };
+    } catch (e0) {}
     var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove();
-    // 제품 다중 프레임(앞면 이름 + 뒷면 EXP) 텍스트를 노트로 합쳐 전달 — AI 사진 모달이 같은 이미지로 이어서 분석
-    try { if (state.bestSt && state.bestSt.product && !state.bestSt.receipt) window.__pjsLiveScanHint = { name: state.bestSt.name, date: state.bestSt.date, pao: state.bestSt.pao }; } catch (e0) {}
-    feedFrameToAi(frame);
-    try { if (window.pocketBackShowToast) pocketBackShowToast('📹 실시간 스캔 프레임을 분석 중이에요'); } catch (e1) {}
+    feedFrameToAi(frame, mode);
+    try { if (window.pocketBackShowToast) pocketBackShowToast(mode === 'product' ? '📹 제품 프레임을 정리하고 있어요' : '📹 실시간 스캔 프레임을 분석 중이에요'); } catch (e1) {}
   }
   function stopCamera() {
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -171,7 +259,7 @@
   }
   function open() {
     var ov = ensureOverlay();
-    state.closed = false; state.autoDone = false; state.bestSt = { receipt: false, product: false, name: '', date: '', pao: 0, score: -1 }; state.bestFrame = ''; state.lastSt = null; state.merged = []; state.mergedSet = {};
+    state.closed = false; state.autoDone = false; state.mode = ''; state.barcode = null; state.barcodeItem = null; state.bestSt = { receipt: false, strongReceipt: false, product: false, name: '', date: '', pao: 0, score: -1 }; state.bestFrame = ''; state.lastSt = null; state.merged = []; state.mergedSet = {};
     var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.bestSt);
     var h = document.getElementById('liveScanHint'); if (h) h.textContent = '카메라를 영수증·제품에 비춰 주세요. 0원 로컬 OCR로 계속 읽어요.';
     try { var vv = document.getElementById('liveScanVideo'); if (vv) { try { vv.pause(); } catch (eP0) {} vv.srcObject = null; } } catch (eP1) {}
@@ -179,7 +267,8 @@
     document.getElementById('liveScanClose').onclick = function () { close(); };
     document.getElementById('liveScanShot').onclick = function () {
       var v = document.getElementById('liveScanVideo'); var frame = state.bestFrame || (v && v.videoWidth ? grabFrame(v) : state.lastFrame);
-      if (frame) finishWithFrame(frame);
+      var stS = state.lastSt || state.bestSt || {};
+      if (frame) finishWithFrame(frame, stS.strongReceipt ? 'receipt' : (stS.product ? 'product' : (stS.receipt ? 'receipt' : 'product')));
     };
     document.getElementById('liveScanFileBtn').onclick = function () { document.getElementById('liveScanFileInput').click(); };
     document.getElementById('liveScanFileInput').onchange = function (ev) {
@@ -239,7 +328,7 @@
     function doneVideo() {
       try { URL.revokeObjectURL(url); } catch (e) {}
       if (state.closed) return;
-      if (best.frame) { state.bestSt = best.st; state.bestFrame = best.frame; finishWithFrame(best.frame); }
+      if (best.frame) { state.bestSt = best.st; state.bestFrame = best.frame; state.lastSt = best.st; finishWithFrame(best.frame, best.st && best.st.strongReceipt ? 'receipt' : 'product'); }
       else if (h) h.textContent = '영상에서 글자를 못 찾았어요. 더 밝고 가깝게 찍은 영상으로 다시 시도해 주세요.';
     }
   }

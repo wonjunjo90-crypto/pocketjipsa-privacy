@@ -1001,6 +1001,367 @@
     return null;
   }
 
+  /* ============================================================
+   * 8-c) 🧮 복수 날짜·기간·제외·비교·통계 지출 조회 원천 엔진 (v1.0.209)
+   *  3축 분리: ① 포함(matchAll) ② 제외(exclude) ③ 연산(합/평균/비교/순위/횟수)
+   *  · 응답: 적용 조건 1줄 + 핵심 숫자 1줄 + 날짜별/달별 소계 + 고정비/변동비 구분
+   * ============================================================ */
+  var MQ_STOP = /^(?:쓴|쓴돈|돈|지출|소비|합|합계|총|총합|합쳐|얼마|얼마야|이번|지난|저번|전|올해|올|주|달|년|내역|목록|비교|차이|평균|하루|계산|구해|알려|줘|주세요|해|봐|어디|뭐|뭘|무슨|몇|번|건|회|인지|였지|이었어|이야|야|까|데|때|정도|기준|포함|전체|모두|다|합산|구간|동안|안에|중에|에서|에|로|으로|만|을|를|은|는|이|가|도)$/;
+  var MQ_CAT_EXTRA = { '편의점': ['CU', 'CU편의점', 'GS25', '세븐일레븐', '7-ELEVEN', '7eleven', '이마트24', 'emart24', '미니스톱', 'StoryWay'], '카페·간식': ['스타벅스', '투썸', '메가커피', '컴포즈', '빽다방', '이디야'], '배달·외식': ['배달의민족', '배민', '쿠팡이츠', '요기요'], '대중교통·택시': ['카카오T', '카카오택시', '우버'], '생필품·마트': ['다이소', '이마트', '홈플러스', '롯데마트', '마트'] };
+  function mqSynWords(cat) {
+    var out = [];
+    for (var i = 0; i < CAT_SYN.length; i++) { if (CAT_SYN[i][0] === cat) out = out.concat(CAT_SYN[i][1]); }
+    out = out.concat(MQ_CAT_EXTRA[cat] || []);
+    if (out.indexOf(cat) < 0) out.push(cat);
+    return out;
+  }
+  function mqCatMatch(x, cat) {
+    if (String(x.category || '') === cat) return true;
+    var hay = String(x.title || '') + ' ' + String(x.note || '');
+    var ws = mqSynWords(cat);
+    for (var i = 0; i < ws.length; i++) { if (ws[i] && ws[i].length >= 2 && hay.indexOf(ws[i]) >= 0) return true; }
+    return false;
+  }
+  function mqDow(iso) { var dt = new Date(String(iso) + 'T12:00:00'); return isNaN(dt) ? -1 : dt.getDay(); }
+  function mqDaysInMonth(yy, mo) { return new Date(yy, mo, 0).getDate(); }
+  function mqMd(iso) { var p = String(iso || '').split('-'); return Number(p[1]) + '월 ' + Number(p[2]) + '일'; }
+
+  function multiAxisQuery(rawText) {
+    var t = String(rawText || '').trim();
+    if (!t) return null;
+    if (/(카드\s*실적|실적\s*(?:얼마|남|달성|목표)|카드\s*달성)/.test(t)) return null;
+    if (/(구독|보험|자산|주식|연금|코인|필터|영양제|냉장고|팬트리|반려|경조사|차량|연말정산|약|접종|백신|복용|먹었|챙겼)/.test(t) && !/(지출|내역|썼|소비|결제|샀|구매|카드값|투자|돈|합|얼마|빼고|제외|말고)/.test(t)) return null;
+    if (!/(썼|쓰는|쓴|지출|나갔|나간|나왔|얼마|얼매|몇|합계|총|총합|합쳐|합|평균|목록|내역|가장|제일|수입|벌|들어온|결제|카드값|소비|생활비|샀|구매|갔어|갔나|갔니|방문|들렀|먹었|마셨|비교|차이|순위|top|TOP|탑|빼고|빼면|제외|말고|말구|없이)/.test(t)) return null;
+    var now = new Date(); var y = now.getFullYear(); var m = now.getMonth() + 1; var today = todayIso();
+    var pn = peopleNames();
+
+    /* ----- ② 제외 조건 파싱 (빼고/제외/말고/없이) ----- */
+    var ex = { days: [], months: [], weekend: false, weekday: false, fixed: false, variable: false, cats: [], methods: [], who: [], kws: [], raws: [], labels: [], any: false };
+    var exSpans = [];
+    var exRe = /(?:빼고|빼면|빼서|빼\s*줘|제외(?:하고|해서|하면|한|해|는)?|말고|말구|없이|이외(?:에는|에|는)?|외에(?:는)?)/g;
+    var mm;
+    while ((mm = exRe.exec(t))) {
+      var preStart = Math.max(0, mm.index - 40);
+      var pre = t.slice(preStart, mm.index);
+      var toks = pre.split(/[\s,]+/).filter(Boolean);
+      var took = []; var fam0 = '';
+      function exFam(tkv) {
+        if (/^\d{1,2}\s*일$/.test(tkv)) return 'day';
+        if (/^\d{1,2}\s*월$/.test(tkv)) return 'month';
+        if (/^(?:주말|평일|주중)$/.test(tkv)) return 'dow';
+        if (/^(?:고정비|고정\s*지출|변동비|변동\s*지출|구독|정기\s*결제)$/.test(tkv)) return 'fixed';
+        if (pn.indexOf(tkv) >= 0 || /^(?:내|내가|나)$/.test(tkv)) return 'who';
+        return '';
+      }
+      for (var ti = toks.length - 1; ti >= 0 && took.length < 6; ti--) {
+        var rawTk = toks[ti]; var tk = rawTk.replace(/(?:은|는|이|가|을|를|도)$/, '');
+        if (!tk) continue;
+        if (/^(?:거|꺼|것|그|이|저)$/.test(tk)) continue;
+        if (/^(?:앞으로|아까|방금|다|모두|전부|좀|그리고|근데|하지만)$/.test(tk)) break;
+        if (MQ_STOP.test(tk)) break;
+        var fam = exFam(tk);
+        if (took.length) {
+          // 같은 종류(날짜 나열·같은 사람 등)만 이어서 제외한다 — "24일 25일 고정비 빼고"에서 24·25일이 함께 빠지지 않게
+          if (!fam || fam !== fam0 || fam0 === 'fixed' || fam0 === 'who') break;
+        } else { fam0 = fam; }
+        took.unshift(tk);
+        if (!fam) break;
+      }
+      if (!took.length) continue;
+      var s0 = t.lastIndexOf(took[0], mm.index); if (s0 < 0 || mm.index - s0 > 46) s0 = mm.index;
+      exSpans.push([s0, mm.index + mm[0].length]);
+      took.forEach(function (tkx) {
+        var c = String(tkx).replace(/(?:은|는|이|가|을|를|도)$/, '');
+        var mD = /^(\d{1,2})\s*일$/.exec(c);
+        if (mD) { ex.days.push(Number(mD[1])); ex.labels.push(c); ex.any = true; return; }
+        var mMo = /^(\d{1,2})\s*월$/.exec(c);
+        if (mMo) { ex.months.push(Number(mMo[1])); ex.labels.push(c); ex.any = true; return; }
+        if (/^(?:주말|토요일|일요일)$/.test(c)) { ex.weekend = true; ex.labels.push('주말'); ex.any = true; return; }
+        if (/^(?:평일|주중)$/.test(c)) { ex.weekday = true; ex.labels.push('평일'); ex.any = true; return; }
+        if (/^(?:고정비|고정\s*지출|구독|정기\s*결제|고정)$/.test(c)) { ex.fixed = true; ex.labels.push('고정비'); ex.any = true; return; }
+        if (/^(?:변동비|변동\s*지출)$/.test(c)) { ex.variable = true; ex.labels.push('변동비'); ex.any = true; return; }
+        if (pn.indexOf(c) >= 0) { ex.who.push(c); ex.labels.push(c); ex.any = true; return; }
+        if (c === '내' || c === '내가' || c === '나') { ex.who.push(pn[0] || '나'); ex.labels.push((pn[0] || '나') + ' 거'); ex.any = true; return; }
+        var cCat = findCategoryInText(c);
+        if (cCat) { ex.cats.push(cCat); ex.raws.push(c); ex.labels.push(cCat); ex.any = true; return; }
+        var cMeth = methodInText(c);
+        if (cMeth) { ex.methods.push(cMeth); ex.labels.push(c); ex.any = true; return; }
+        ex.kws.push(c); ex.raws.push(c); ex.labels.push(c); ex.any = true;
+      });
+    }
+    // work = 제외 구문을 지운 포함 문장
+    var work = ''; var lastI = 0;
+    exSpans.sort(function (a, b) { return a[0] - b[0]; });
+    exSpans.forEach(function (sp) { if (sp[0] < lastI) return; work += t.slice(lastI, sp[0]) + ' '; lastI = sp[1]; });
+    work += t.slice(lastI);
+
+    /* ----- ① 포함 조건 파싱 ----- */
+    var inc = { days: [], ranges: [], months: [], cat: '', catWord: '', meth: '', who: '', kw: '', weekend: false, weekday: false, fixedOnly: false };
+    var workNoRange = work;
+    // 날짜 범위: "24~26일", "24일부터 26일까지", "12월 15일~20일"
+    var rgM = /(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?\s*(?:부터|에서|~|〜|–|—|-)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?:\s*까지)?/.exec(work);
+    if (rgM) {
+      var rMo = Number(rgM[1] || rgM[3] || m); var rY = y; if (rMo > m) rY = y - 1;
+      var rA = Number(rgM[2]), rB = Number(rgM[4]);
+      if (rA >= 1 && rB >= rA && rB <= 31) {
+        inc.ranges.push({ y: rY, m: rMo, a: rA, b: rB });
+        workNoRange = work.replace(rgM[0], ' ');
+      }
+    }
+    // 명시 날짜: "12월 24일" / "24일"
+    var dayRe = /(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일/g; var dm;
+    while ((dm = dayRe.exec(workNoRange))) {
+      var dMo = Number(dm[1] || m); var dY = y; if (dMo > m) dY = y - 1;
+      var dd = Number(dm[2]);
+      if (dd >= 1 && dd <= 31 && !/까지|부터/.test(workNoRange.slice(dm.index, dm.index + dm[0].length + 3))) inc.days.push({ y: dY, m: dMo, d: dd });
+    }
+    // 월: "10월 11월" / "12월"
+    var monRe = /(?<!\d)(\d{1,2})\s*월(?!\s*\d{1,2}\s*일)/g; var mo;
+    while ((mo = monRe.exec(workNoRange))) {
+      var mv = Number(mo[1]); if (mv >= 1 && mv <= 12) {
+        var usedInRange = inc.ranges.some(function (r) { return r.m === mv; }) || inc.days.some(function (x) { return x.m === mv; });
+        if (!usedInRange && inc.months.indexOf(mv) < 0) inc.months.push(mv);
+      }
+    }
+    // 기간 키워드
+    var perKey = '';
+    if (/지난\s*주|지난주|저번\s*주|저번주|전\s*주/.test(workNoRange)) perKey = '지난주';
+    else if (/이번\s*주|이번주|금주/.test(workNoRange)) perKey = '이번주';
+    else if (/지난\s*달|지난달|저번\s*달|저번달|전\s*달|전달/.test(workNoRange)) perKey = '지난달';
+    else if (/이번\s*달|이번달|이달|금월|당월/.test(workNoRange)) perKey = '이번달';
+    else if (/올해|올\s*해|금년/.test(workNoRange)) perKey = '올해';
+    else if (/어제/.test(workNoRange)) perKey = '어제';
+    else if (/그제|그저께/.test(workNoRange)) perKey = '그제';
+    else if (/오늘|금일/.test(workNoRange)) perKey = '오늘';
+    if (/(?:^|\s|빼고\s*)주말(?:\s|에는|에|은|는)?/.test(workNoRange) && !ex.weekend) inc.weekend = true;
+    if (/(?:^|\s)평일(?:\s|에는|에|은|는)?/.test(workNoRange)) inc.weekday = true;
+    if (/(?:^|\s)고정비(?:\s+|\s*$)/.test(workNoRange)) inc.fixedOnly = true;
+    var incCatWordM = (function () {
+      var best = null;
+      for (var i = 0; i < CAT_SYN.length; i++) for (var k = 0; k < CAT_SYN[i][1].length; k++) { var w = CAT_SYN[i][1][k]; if (workNoRange.indexOf(w) >= 0 && (!best || w.length > best.len)) best = { cat: CAT_SYN[i][0], w: w, len: w.length }; }
+      return best;
+    })();
+    inc.cat = findCategoryInText(workNoRange) || (incCatWordM ? incCatWordM.cat : '');
+    inc.catWord = incCatWordM ? incCatWordM.w : '';
+    inc.meth = methodInText(workNoRange);
+    inc.who = whoInText(workNoRange);
+
+    /* ----- ③ 연산 ----- */
+    var isAvg = /평균|하루\s*평균|월\s*평균/.test(t);
+    var isCount = /몇\s*(?:번|건|회|개)/.test(t) || /횟수/.test(t) || /몇\s*번\s*(?:갔|방문|들|썼|시켰|샀)/.test(t);
+    var topHit = /(?:제일|가장)\s*많이\s*(?:쓴|나간)\s*날|(?:제일|가장)\s*(?:많이|큰)\s*(?:지출|결제|쓴\s*거|쓴\s*것)|최대\s*지출|(?:^|\s)(?:top|탑|순위|랭킹)\b/i.test(t);
+    var topN = 3; var tNm = /(?:top|탑|순위|상위)\s*(\d+)/i.exec(t); if (tNm) topN = Math.max(1, Math.min(10, Number(tNm[1])));
+    var isCompare = /(?:비교|차이|vs\.?|versus|대비|얼마나\s*(?:더|적게|많이)\s*(?:썼|나갔)|더\s*(?:많이|적게)\s*(?:썼|나갔))/.test(t);
+    var isSum = /(?:합|합쳐|총합|합계|모두\s*합|다\s*합|모아)/.test(t);
+
+    // 이 엔진이 맡을 만큼 '복수·제외·연산' 요소가 있는지
+    var strong = inc.days.length + inc.ranges.length + inc.months.length + (ex.any ? 1 : 0) + (isCompare ? 1 : 0) + (topHit ? 1 : 0) + (isCount ? 1 : 0) + (isAvg ? 1 : 0) + ((inc.weekend || inc.weekday) ? 1 : 0);
+    if (inc.days.length === 1 && inc.ranges.length === 0 && !ex.any && !isCompare && !topHit && !isCount && !isAvg) return null;   // 단일 날짜 단순 조회는 기존 엔진
+    if (strong < 1) return null;
+
+    var txAll = loadTx();
+    var isIncome = /수입|벌었|들어온\s*돈|버는\s*돈/.test(t);
+    var kind = isIncome ? '수입' : '지출';
+
+    function inRange(x, from, to) { var d = String(x.date || ''); return d >= from && d <= to; }
+    function dowOk(x) {
+      var dw = mqDow(x.date);
+      if (ex.weekend && (dw === 0 || dw === 6)) return false;
+      if (ex.weekday && dw > 0 && dw < 6) return false;
+      if (inc.weekend && !(dw === 0 || dw === 6)) return false;
+      if (inc.weekday && !(dw > 0 && dw < 6)) return false;
+      return true;
+    }
+    function exDayMonthOk(x) {
+      var ds = String(x.date || '');
+      if (ex.days.length && ex.days.indexOf(Number(ds.slice(8, 10))) >= 0) return false;
+      if (ex.months.length && ex.months.indexOf(Number(ds.slice(5, 7))) >= 0) return false;
+      return true;
+    }
+    function filterList(base, opts) {
+      opts = opts || {};
+      return base.filter(function (x) {
+        if (txTypeOf(x) !== kind) return false;
+        if (!opts.skipScope && opts.scope && !opts.scope(x)) return false;
+        if (!opts.skipScope && !exDayMonthOk(x)) return false;
+        if (!dowOk(x)) return false;
+        if (ex.fixed && txFixedOf(x)) return false;
+        if (ex.variable && !txFixedOf(x)) return false;
+        if (inc.fixedOnly && !txFixedOf(x)) return false;
+        if (ex.cats.some(function (c) { return mqCatMatch(x, c); })) return false;
+        if (ex.raws.length && ex.raws.some(function (k) { var nk = normKey(k); return nk && (normKey(x.title).indexOf(nk) >= 0 || normKey(x.note).indexOf(nk) >= 0); })) return false;
+        if (ex.who.length && ex.who.indexOf(String(x.who || '')) >= 0) return false;
+        if (ex.methods.length && ex.methods.some(function (mt) { return String(x.method || '').indexOf(String(mt).replace('(페이)', '')) >= 0; })) return false;
+        if (inc.cat && !mqCatMatch(x, inc.cat)) return false;
+        if (inc.who && String(x.who || '') !== inc.who) return false;
+        if (inc.meth && String(x.method || '').indexOf(inc.meth.replace('(페이)', '')) < 0) return false;
+        return true;
+      });
+    }
+    function sumOf(arr) { return arr.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0); }
+    function fmtW(n) { return Number(Math.round(n)).toLocaleString('ko-KR') + '원'; }
+    var exLabel = ex.labels.length ? ('제외: ' + ex.labels.join(', ')) : '';
+    function buildRes(icon, title, lines, extra) {
+      var r = { kind: 'answer', icon: icon || (isIncome ? '💵' : '📒'), title: title, lines: lines, focus: { tab: 'ledger' } };
+      if (extra) for (var k in extra) r[k] = extra[k];
+      return r;
+    }
+    function periodScopeOf(key) {
+      if (key === '어제') { var a1 = addIso(today, -1); return { from: a1, to: a1, label: '어제', single: true }; }
+      if (key === '그제') { var a2 = addIso(today, -2); return { from: a2, to: a2, label: '그제', single: true }; }
+      if (key === '오늘') return { from: today, to: today, label: '오늘', single: true };
+      if (key === '이번달') return { from: y + '-' + p2(m) + '-01', to: today, label: m + '월 (이번 달)' };
+      if (key === '지난달') { var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; var ld = mqDaysInMonth(py, pm); return { from: py + '-' + p2(pm) + '-01', to: py + '-' + p2(pm) + '-' + p2(ld), label: (pm) + '월 (지난달)' }; }
+      if (key === '이번주') { var dow = (now.getDay() + 6) % 7; return { from: addIso(today, -dow), to: today, label: '이번 주 (' + addIso(today, -dow).slice(5).replace('-', '/') + '~' + today.slice(5).replace('-', '/') + ')' }; }
+      if (key === '지난주') { var dow2 = (now.getDay() + 6) % 7; var mon2 = addIso(today, -dow2 - 7); var sun2 = addIso(mon2, 6); return { from: mon2, to: sun2, label: '지난주 (' + mon2.slice(5).replace('-', '/') + '~' + sun2.slice(5).replace('-', '/') + ')' }; }
+      if (key === '올해') return { from: y + '-01-01', to: today, label: '올해 (' + y + '년 1/1~' + Number(today.slice(5, 7)) + '/' + Number(today.slice(8, 10)) + ')' };
+      return null;
+    }
+    function monthScope(mo) { var yy = y; if (mo > m) yy = y - 1; var full = (yy === y && mo === m) ? today : (yy + '-' + p2(mo) + '-' + p2(mqDaysInMonth(yy, mo))); return { from: yy + '-' + p2(mo) + '-01', to: full, label: mo + '월' + (yy !== y ? ' ' + yy : '') }; }
+
+    /* ----- 비교 ----- */
+    if (isCompare) {
+      var pairs = [];
+      if (inc.days.length >= 2) {
+        pairs = inc.days.slice(0, 5).map(function (dobj) { return { label: mqMd(dobj.y + '-' + p2(dobj.m) + '-' + p2(dobj.d)), from: dobj.y + '-' + p2(dobj.m) + '-' + p2(dobj.d), to: dobj.y + '-' + p2(dobj.m) + '-' + p2(dobj.d) }; });
+      } else if (/지난\s*달|지난달|저번\s*달|저번달|전월/.test(t) && /이번\s*달|이번달|이달|금월|당월/.test(t)) {
+        pairs = [periodScopeOf('지난달'), periodScopeOf('이번달')];
+      } else if (/지난\s*주|지난주|저번\s*주|저번주/.test(t) && /이번\s*주|이번주/.test(t)) {
+        pairs = [periodScopeOf('지난주'), periodScopeOf('이번주')];
+      } else if (/주말/.test(t) && /평일/.test(t)) {
+        var base = perKey ? periodScopeOf(perKey) : periodScopeOf('이번달');
+        var rw = filterList(txAll, { scope: function (x) { return inRange(x, base.from, base.to); } });
+        var wkEnd = rw.filter(function (x) { var dw = mqDow(x.date); return dw === 0 || dw === 6; });
+        var wkDay = rw.filter(function (x) { var dw = mqDow(x.date); return dw > 0 && dw < 6; });
+        var sE = sumOf(wkEnd), sD = sumOf(wkDay);
+        var hdr = [base.label + ' 전체', exLabel].filter(Boolean).join(' · ');
+        return buildRes(isIncome ? '💵' : '📒', '⚖️ ' + base.label + ' 주말 vs 평일 비교', [
+          '📌 적용: ' + hdr,
+          '주말 ' + fmtW(sE) + ' (' + wkEnd.length + '건) vs 평일 ' + fmtW(sD) + ' (' + wkDay.length + '건)',
+          '차이 ' + (sD - sE >= 0 ? '평일이 +' : '주말이 +') + fmtW(Math.abs(sD - sE)) + (wkEnd.length ? ' · 주말 하루 평균 ' + fmtW(sE / new Set(wkEnd.map(function (x) { return x.date; })).size) : ''),
+          '주말 ' + Math.round(sE / Math.max(1, sE + sD) * 100) + '% · 평일 ' + Math.round(sD / Math.max(1, sE + sD) * 100) + '%'
+        ]);
+      } else if (/(지난달|지난\s*달|전월|지난주|지난\s*주|어제)\s*(?:이랑|과|와)?\s*(?:대비|비교|차이)/.test(t) && !/이번|오늘/.test(t)) {
+        var cur = /지난\s*주|지난주/.test(t) ? periodScopeOf('이번주') : (/어제/.test(t) ? periodScopeOf('오늘') : periodScopeOf('이번달'));
+        var prev = /지난\s*주|지난주/.test(t) ? periodScopeOf('지난주') : (/어제/.test(t) ? periodScopeOf('어제') : periodScopeOf('지난달'));
+        pairs = [prev, cur];
+      } else if (inc.months.length >= 2) {
+        pairs = inc.months.slice(0, 4).map(monthScope);
+      }
+      if (pairs.length >= 2) {
+        var rows = pairs.map(function (p) {
+          var pv = Object.assign({}, p, { label: p.label || '' });
+          var l = filterList(txAll, { scope: function (x) { return inRange(x, pv.from, pv.to); } });
+          return { label: pv.label, sum: sumOf(l), cnt: l.length };
+        });
+        var lines = ['📌 적용: ' + pairs.map(function (p) { return p.label; }).join(' vs ') + (exLabel ? ' · ' + exLabel : '')];
+        rows.forEach(function (r2) { lines.push('· ' + r2.label + ': ' + fmtW(r2.sum) + ' (' + r2.cnt + '건)'); });
+        for (var ci = 1; ci < rows.length; ci++) {
+          var df = rows[ci].sum - rows[ci - 1].sum;
+          lines.push(rows[ci].label + ' − ' + rows[ci - 1].label + ' = ' + (df >= 0 ? '+' : '-') + fmtW(Math.abs(df)) + (df >= 0 ? ' (' + rows[ci].label + '이 더 썼어요)' : ' (' + rows[ci - 1].label.replace(/ \(.*\)/, '') + '이 더 썼어요)') + (rows[ci - 1].sum > 0 ? ' · ' + (df >= 0 ? '+' : '-') + Math.round(Math.abs(df) / rows[ci - 1].sum * 100) + '%' : ''));
+        }
+        return buildRes(isIncome ? '💵' : '📒', '⚖️ ' + rows.map(function (r3) { return r3.label.replace(/ \(.*\)/, ''); }).join(' vs ') + ' 비교', lines);
+      }
+    }
+
+    /* ----- 조회 범위 결정 ----- */
+    var scopeFn = null, scopeDates = null, scopeLabel = '', spanDays = 0, monthBreak = false, dayLabels = [];
+    if (inc.ranges.length) {
+      var rg = inc.ranges[0]; var dset = [];
+      for (var dd2 = rg.a; dd2 <= rg.b; dd2++) dset.push(rg.y + '-' + p2(rg.m) + '-' + p2(dd2));
+      scopeDates = dset; scopeLabel = rg.m + '월 ' + rg.a + '일~' + rg.b + '일 (' + dset.length + '일)';
+    } else if (inc.days.length) {
+      var dsorted = inc.days.slice().sort(function (a, b) { return (a.m - b.m) || (a.d - b.d); });
+      scopeDates = dsorted.map(function (o) { return o.y + '-' + p2(o.m) + '-' + p2(o.d); });
+      scopeLabel = dsorted.map(function (o) { return (o.m !== m ? o.m + '월 ' : '') + o.d + '일'; }).join('·');
+      if (inc.months.length) scopeLabel = inc.months.map(function (mo2) { return mo2 + '월 '; }).join('') + scopeLabel;
+    } else if (perKey) {
+      var ps = periodScopeOf(perKey); scopeLabel = ps.label;
+      scopeFn = (function (f, to) { return function (x) { return inRange(x, f, to); }; })(ps.from, ps.to);
+      spanDays = Math.round((new Date(ps.to + 'T12:00:00') - new Date(ps.from + 'T12:00:00')) / 86400000) + 1;
+    } else if (inc.months.length) {
+      var mss = inc.months.map(monthScope);
+      if (mss.length === 1) { scopeLabel = mss[0].label; scopeFn = (function (f, to) { return function (x) { return inRange(x, f, to); }; })(mss[0].from, mss[0].to); spanDays = Math.round((new Date(mss[0].to + 'T12:00:00') - new Date(mss[0].from + 'T12:00:00')) / 86400000) + 1; }
+      else { scopeDates = null; scopeLabel = inc.months.map(function (mo3) { return mo3 + '월'; }).join('·'); scopeFn = function (x) { var mo4 = Number(String(x.date || '').slice(5, 7)); return inc.months.indexOf(mo4) >= 0; }; spanDays = 60; }
+    } else {
+      var defp = periodScopeOf('이번달'); scopeLabel = defp.label;
+      scopeFn = (function (f, to) { return function (x) { return inRange(x, f, to); }; })(defp.from, defp.to);
+      spanDays = Math.round((new Date(defp.to + 'T12:00:00') - new Date(defp.from + 'T12:00:00')) / 86400000) + 1;
+    }
+    var scopeFilter = scopeDates ? function (x) { return scopeDates.indexOf(String(x.date || '')) >= 0; } : scopeFn;
+    var list = filterList(txAll, { scope: scopeFilter });
+
+    var filterBits = [];
+    if (inc.cat) filterBits.push(inc.cat);
+    if (inc.who) filterBits.push(inc.who);
+    if (inc.meth) filterBits.push(inc.meth);
+    if (inc.weekend) filterBits.push('주말만');
+    if (inc.weekday) filterBits.push('평일만');
+    if (inc.fixedOnly) filterBits.push('고정비만');
+    var hdr = '📌 적용: ' + scopeLabel + (isIncome ? ' 수입' : ' 지출') + (filterBits.length ? ' · ' + filterBits.join(' · ') : '') + (exLabel ? ' · ' + exLabel : '');
+    var sum = sumOf(list), cnt = list.length;
+    try { saveQueryCtx({ period: scopeDates ? { from: scopeDates[0], to: scopeDates[scopeDates.length - 1] } : null, cat: inc.cat || '', meth: inc.meth || '', who: inc.who || '', kw: '' }); } catch (eQc) { if (inc.cat || inc.who) {} }
+    if (!cnt) {
+      return buildRes('📒', '📒 ' + scopeLabel + (isIncome ? ' 수입' : ' 지출') + ' 0원', [hdr, '이 조건에 맞는 ' + (isIncome ? '수입' : '지출') + ' 기록이 없어요.', '날짜·제외 조건을 바꿔 다시 물어보시거나 [🤖 AI에게 묻기]를 눌러 주세요.']);
+    }
+    // 날짜별/달별 소계
+    var byDay = {};
+    list.forEach(function (x) { var d = String(x.date || ''); byDay[d] = (byDay[d] || 0) + (Number(x.amount) || 0); });
+    var dayKeys = Object.keys(byDay).sort();
+    var fixedSum = sumOf(list.filter(txFixedOf)), varSum = sum - fixedSum;
+    var splitTxt = '고정비 ' + fmtW(fixedSum) + ' · 변동비 ' + fmtW(varSum);
+
+    if (topHit) {
+      // 제일 많이 쓴 날 / 최대 지출 TOP N
+      var isDayRank = /날|날짜/.test(t) || !/지출|결제|거|것/.test(t);
+      if (isDayRank) {
+        var rankedDays = dayKeys.map(function (d) { return { d: d, v: byDay[d], n: list.filter(function (x) { return x.date === d; }).length }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, topN);
+        var l2 = [hdr, '총 ' + fmtW(sum) + ' · ' + cnt + '건 · ' + splitTxt];
+        rankedDays.forEach(function (r, i) { l2.push((i + 1) + '. ' + mqMd(r.d) + ' (' + ['일', '월', '화', '수', '목', '금', '토'][mqDow(r.d)] + ') ' + fmtW(r.v) + ' · ' + r.n + '건'); });
+        return buildRes('📒', '🏆 ' + scopeLabel + ' 제일 많이 쓴 날 TOP ' + rankedDays.length, l2);
+      }
+      var rankedTx = list.slice().sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); }).slice(0, topN);
+      var l3 = [hdr, '총 ' + fmtW(sum) + ' · ' + cnt + '건 · ' + splitTxt];
+      rankedTx.forEach(function (x, i) { l3.push((i + 1) + '. ' + mqMd(x.date) + ' · ' + (x.title || '지출') + ' ' + fmtW(x.amount) + ' · ' + (x.category || '기타')); });
+      return buildRes('📒', '🏆 ' + scopeLabel + ' 최대 ' + (isIncome ? '수입' : '지출') + ' TOP ' + rankedTx.length, l3);
+    }
+
+    if (isCount) {
+      var l4 = [hdr, '총 ' + cnt + '번 · 합계 ' + fmtW(sum) + ' · ' + splitTxt];
+      var recent = list.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 6);
+      recent.forEach(function (x) { l4.push('· ' + mqMd(x.date) + ' ' + (x.title || '') + ' ' + fmtW(x.amount)); });
+      if (cnt > 6) l4.push('… 외 ' + (cnt - 6) + '건');
+      return buildRes('📒', '🔢 ' + scopeLabel + (inc.cat ? ' ' + inc.cat : (isIncome ? ' 수입' : ' 지출')) + ' ' + cnt + '번', l4);
+    }
+
+    if (isAvg) {
+      var daysUsed = scopeDates ? new Set(list.map(function (x) { return x.date; })).size : Math.max(1, Math.round((new Date((scopeFn && dayKeys.length ? dayKeys[dayKeys.length - 1] : today) + 'T12:00:00') - new Date((scopeDates ? scopeDates[0] : (perKey ? periodScopeOf(perKey).from : (y + '-' + p2(m) + '-01'))) + 'T12:00:00')) / 86400000) + 1);
+      if (scopeDates) daysUsed = scopeDates.length;
+      var monthsUsed = Math.max(1, new Set(dayKeys.map(function (d) { return d.slice(0, 7); })).size);
+      var l5 = [hdr, '총 ' + fmtW(sum) + ' · ' + cnt + '건 · ' + splitTxt];
+      l5.push('하루 평균 ' + fmtW(sum / Math.max(1, daysUsed)) + ' (' + daysUsed + '일 기준)');
+      if (monthsUsed > 1) l5.push('한 달 평균 ' + fmtW(sum / monthsUsed) + ' (' + monthsUsed + '개월 기준)');
+      l5.push('기록 있는 날 ' + dayKeys.length + '일');
+      return buildRes('📒', '📊 ' + scopeLabel + ' 지출 평균', l5);
+    }
+
+    // 합계(기본)
+    var lines = [hdr, '합계 ' + fmtW(sum) + ' · ' + cnt + '건 · ' + splitTxt];
+    if (spanDays > 45) {
+      var byMon = {};
+      list.forEach(function (x) { var mm2 = String(x.date || '').slice(0, 7); byMon[mm2] = (byMon[mm2] || 0) + (Number(x.amount) || 0); });
+      var mkeys = Object.keys(byMon).sort();
+      lines.push('— 달별 소계 —');
+      mkeys.slice(-12).forEach(function (mk) { lines.push('· ' + Number(mk.slice(5, 7)) + '월: ' + fmtW(byMon[mk])); });
+    } else {
+      lines.push('— 날짜별 소계 —');
+      var showDays = dayKeys.slice(0, 12);
+      showDays.forEach(function (d) { var n = list.filter(function (x) { return x.date === d; }).length; lines.push('· ' + mqMd(d) + ': ' + fmtW(byDay[d]) + ' (' + n + '건)'); });
+      if (dayKeys.length > showDays.length) lines.push('… 외 ' + (dayKeys.length - showDays.length) + '일');
+    }
+    return buildRes(isIncome ? '💵' : '📒', (isIncome ? '💵 ' : '📒 ') + scopeLabel + (filterBits.length ? ' · ' + filterBits.join('·') : '') + (isIncome ? ' 수입 합계' : ' 지출 합계'), lines);
+  }
+
   function ledgerQuery(text) {
     var t = String(text || '');
     var exRes = parseExclusions(t); var ex = exRes.ex; var tMain = exRes.rest;
@@ -1010,6 +1371,8 @@
     if (/(카드\s*실적|실적\s*(?:얼마|남|달성|목표)|카드\s*달성)/.test(t)) return null;
     if (/(고정비|구독|보험|자산|주식|연금|코인|필터|영양제|냉장고|팬트리|반려|경조사|차량|연말정산|약|접종|백신|복용|먹었|챙겼)/.test(t) && !/(지출|내역|썼|소비|결제|샀|구매|카드값|투자)/.test(t)) return null;
     var txAll = loadTx();
+    // 🧮 복수 날짜·기간·제외·비교·통계 원천 엔진 (v1.0.209) — 해당되면 먼저 처리
+    try { var _mqRes = multiAxisQuery(t); if (_mqRes) return _mqRes; } catch (eMq) { try { console.warn('multiAxisQuery', eMq); } catch (e0) {} }
     var per = parsePeriod(t);
     // 🔗 직전 조회 맥락 이어받기 — “방금 물어본 거 그 중에 제일 큰 지출 뭐야” · “그중에 뭐가 제일 커?”
     var followUp = /(방금\s*물어|방금\s*물어본|아까\s*물어|그\s*중에|그\s*중|그중|거기서|그\s*날|그날|그\s*때|그때|위에서|방금\s*거\s*중|아까\s*그\s*거)/.test(t);
@@ -2655,6 +3018,9 @@
     if (dlPre) return dlPre;
 
     // 4) 📒 조회 — 비교 질문 → 소비 코칭·메뉴 추천 → 가계부(날짜·기간·지출/수입/소비/얼마 질문 우선) → 길잡이 → 생활
+    //    🧮 복수 날짜·제외·비교·통계 원천 엔진(v1.0.209)이 해당되면 비교 질문보다 먼저 정확히 답한다
+    var mqx = null; try { mqx = multiAxisQuery(t); } catch (eMx) { mqx = null; }
+    if (mqx) return mqx;
     var cmpq = null; try { cmpq = compareQuery(t); } catch (eCmp) {}
     if (cmpq) return cmpq;
     var cq = null; try { cq = coachQuery(t); } catch (eCq) {}

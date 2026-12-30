@@ -3284,6 +3284,51 @@
     oldBtn.textContent = expanded ? '▲ 최근 5건만 보기 (접기)' : '▼ 전체 내역 펼치기 (' + items.length + '건)';
     oldBtn.onclick = function () { sessionStorage.setItem('pjsTxExpanded', expanded ? '0' : '1'); enhanceTxList(); };
   }
+  /* 🗑️ 달력 일자 내역 인라인 2단계 삭제 — 1탭: 버튼이 빨간 [한 번 더 누르면 삭제](3.5초 뒤 원복), 2탭: 수정창 없이 즉시 삭제 + 실행 취소 토스트 + 전 탭 동기화 */
+  function _findTxRecordById(id) {
+    if (!id) return null;
+    var keys = ['tx_' + id, id];
+    for (var i = 0; i < keys.length; i++) {
+      var raw = LS.getItem(keys[i]);
+      if (raw) { try { var o = JSON.parse(raw); if (o && (o.id === id || keys[i] === 'tx_' + id)) return { key: keys[i], obj: o }; } catch (e) {} }
+    }
+    return null;
+  }
+  function inlineDeleteCalendarTx(item, db) {
+    var id = item.getAttribute('data-tx-id') || '';
+    var hit = _findTxRecordById(id);
+    if (!hit) { try { WooriAppHooks.toast('삭제할 기록을 찾지 못했어요'); } catch (e0) {} return; }
+    if (!db.classList.contains('confirming')) {
+      db.classList.add('confirming'); db.textContent = '한 번 더 누르면 삭제';
+      if (db._confirmTimer) clearTimeout(db._confirmTimer);
+      db._confirmTimer = setTimeout(function () { try { db.classList.remove('confirming'); db.textContent = '🗑️ 삭제'; } catch (e1) {} }, 3500);
+      return;
+    }
+    if (db._confirmTimer) clearTimeout(db._confirmTimer);
+    var tx = hit.obj, key = hit.key;
+    var before = snapNow();
+    var raw = LS.getItem(key);
+    try { var tr = loadTrash(); tr.push({ key: key, value: raw, at: Date.now(), label: tx.title || '지출', reason: 'delete' }); saveTrash(tr.slice(-100)); } catch (e2) {}
+    try {
+      if (tx.instGroup) { readPrefix('tx_').forEach(function (e) { if (e.obj && e.obj.instGroup === tx.instGroup) LS.removeItem(e.key); }); }
+      else LS.removeItem(key);
+    } catch (e3) {}
+    try { if (window.WooriReceipts && typeof WooriReceipts.keyOf === 'function') { var rk = WooriReceipts.keyOf(tx); if (rk && rk.indexOf('g_') !== 0) WooriReceipts.remove(rk); } } catch (e4) {}
+    try { if (window.WooriTxUtil && typeof WooriTxUtil.clearLastSaved === 'function') WooriTxUtil.clearLastSaved(); } catch (e5) {}
+    finishUndo(before, '‘' + (tx.title || '지출') + '’ 삭제', { byGamja: true, kind: 'delete' });
+    reloadApp();
+    var msg = '🗑️ ‘' + (tx.title || '지출') + '’ ' + won(tx.amount || 0) + ' 기록을 삭제했어요';
+    var undoFn = function () {
+      try { if (window.WooriGamjaBrain && WooriGamjaBrain.undoLast) WooriGamjaBrain.undoLast(); } catch (eU) {}
+      try { var tr2 = loadTrash(); if (tr2.length && tr2[tr2.length - 1].key === key) { tr2.pop(); saveTrash(tr2); } } catch (eT) {}
+      reloadApp();
+      try { WooriAppHooks.toast('↩️ ‘' + (tx.title || '지출') + '’ 기록을 되돌렸어요'); } catch (eT2) {}
+    };
+    try {
+      if (window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') WooriAppHooks.undoToast(msg, undoFn, 7000, '↩️ 돌리기');
+      else if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast(msg);
+    } catch (e6) {}
+  }
   function enhanceCalDetail() {
     var box = document.getElementById('calSelectedBox'); if (!box) return;
     Array.prototype.forEach.call(box.querySelectorAll('.cat-detail-item'), function (item) {
@@ -3292,7 +3337,7 @@
       var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'cal-day-btn'; eb.textContent = '✏️ 수정';
       var db = document.createElement('button'); db.type = 'button'; db.className = 'cal-day-btn del'; db.textContent = '🗑️ 삭제';
       eb.onclick = function (e) { e.stopPropagation(); item.click(); };
-      db.onclick = function (e) { e.stopPropagation(); item.click(); };
+      db.onclick = function (e) { e.stopPropagation(); inlineDeleteCalendarTx(item, db); };
       act.append(eb, db); item.appendChild(act);
     });
   }

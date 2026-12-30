@@ -924,6 +924,19 @@
     try { if (st._clearLast) { st._clearLast(); return true; } } catch (e) {}
     return false;
   }
+  /** ⏸️ 일시정지 — 결과 전달 없이 인식만 멈추고 지금까지 들은 부분 텍스트를 돌려준다 (감자 말풍선 상태바 토글) */
+  function pauseActive() {
+    var st = active;
+    if (!st) return { ok: false, text: '' };
+    var part = String(st.shown || '').trim();
+    try { if (typeof st._collectNow === 'function') { var c = st._collectNow(); if (c && c.length && c[0]) part = String(c[0]).trim() || part; } } catch (eC) {}
+    st.cancelled = true;
+    st.userStopped = false;
+    if (st.mode === 'web' && st.rec) { try { st.rec.abort(); } catch (e) {} }
+    else if (st.mode === 'native' && st.native && typeof st.native.cancel === 'function') { try { st.native.cancel({}); } catch (e2) {} }
+    cleanup();
+    return { ok: true, text: part };
+  }
   function cancelActive() {
     var st = active;
     if (!st) { hideBar(); return; }
@@ -3387,6 +3400,7 @@
     },
     restart: restartActive,
     cancel: cancelActive,
+    pause: pauseActive,
     manualSend: manualSend,
     clearLastChunk: clearLastChunk,
     isManualActive: function () { return !!(active && active.manual && !active.userStopped && !active.cancelled); },

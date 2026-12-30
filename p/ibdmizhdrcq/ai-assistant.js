@@ -923,6 +923,8 @@
   }
   function ruleCmdLabel(c) {
     if (!c) return '';
+    if (c.action === 'ignore_remove') return '🔕 알림 무시 해제: ' + c.keyword + ' (다시 자동 기록)';
+    if (c.field === 'ignore_notif' || c.field === 'no_notif' || c.field === 'notif_ignore') return '🔕 알림 기록 무시: ' + c.keyword + (c.note ? ' (' + c.note + ')' : '');
     if (c.action === 'delete') return '🧠 학습 규칙 지움: ' + c.keyword;
     var res = c.field === 'fixed' ? (c.result === '1' ? '고정비' : '변동비') : (c.field === 'no_stock' ? '재고에 넣지 않음' : String(c.result || ''));
     if (c.field === 'tab') res = ({ 'fridge:freezer': '🧊 냉동', 'fridge:fridge': '🧊 냉장', 'pantry': '📦 팬트리', 'med': '💊 약·영양제', 'subs': '🔁 구독·고정비', 'gamja': '🐾 반려동물', 'car': '🚗 차량' })[c.result] || c.result;
@@ -2793,11 +2795,13 @@
         selectHtml('누가 썼나요', 'who', d.who || ppl[0], own) +
         selectHtml('구분', 'type', d.type || '지출', ['지출', '수입', '저축·투자', '이체']) +
         '</div>' + checkHtml('필수 고정비 (예산에서 미리 차감)', 'fixed', !!d.fixed) +
+        '<div data-transfer-fields' + (String(d.type || '') === '이체' ? '' : ' style="display:none"') + '>' +
         '<div class="ai-grid-2">' +
-        inputHtml('이체 방향 (이체일 때 · 예: 사용자1 → 사용자2 / 내 통장 이동)', 'transferDirection', d.transferDirection || '', 'text', 'text') +
-        inputHtml('출금 계좌·페이 (이체일 때)', 'fromAccount', d.fromAccount || '', 'text', 'text') +
+        inputHtml('이체 방향 (예: 사용자1 → 사용자2 / 내 통장 이동)', 'transferDirection', d.transferDirection || '', 'text', 'text') +
+        inputHtml('출금 계좌·페이', 'fromAccount', d.fromAccount || '', 'text', 'text') +
         '</div>' +
-        inputHtml('입금 계좌·페이 (이체일 때)', 'toAccount', d.toAccount || '', 'text', 'text') +
+        inputHtml('입금 계좌·페이', 'toAccount', d.toAccount || '', 'text', 'text') +
+        '</div>' +
         '<div class="ai-lead">🔄 구분을 <b>이체</b>로 고르면 지출·수입 합계와 남은 소비 예산에서 빠져요. (이체 방향·계좌는 선택 입력)</div>' +
         '<div class="ai-grid-2">' +
         selectHtml('🔁 할부 (지출일 때 · 선택)', 'installmentMonths', String(Math.max(1, Math.min(120, Number(d.installmentMonths) || 1))), (function () { var o = [['1', '일시불']]; for (var n = 2; n <= 120; n++) o.push([String(n), '🔁 ' + n + '개월 할부']); return o; })()) +
@@ -3542,7 +3546,10 @@
       (learn.length ? '<div class="ai-card"><div class="ai-card-title"><strong>🧠 이번에 새로 배울 규칙</strong><span class="ai-badge">' + learn.length + '개</span></div><div class="ai-rule-list">' +
         learn.map(function (r) { return '<div><b>' + esc(r.title || r.slug) + '</b> — ' + esc(r.value) + '</div>'; }).join('') +
         '</div><div class="ai-lead">[확인 및 저장]을 누르면 위 규칙도 자동 저장되어 다음부터는 묻지 않고 처리해요.</div></div>' : '') +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiPreviewBackBtn" style="height:44px;font-size:14px;">← 다시 입력</button><button type="button" class="btn-primary ai-grow" id="aiSaveAllBtn" style="height:44px;font-size:14px;"' + (!acts.length ? ' disabled style="opacity:.45;"' : '') + '>✅ 확인 및 저장</button></div>';
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiPreviewBackBtn" style="height:44px;font-size:14px;">← 다시 입력</button>' +
+        (!acts.length && hasRuleCommands()
+          ? '<button type="button" class="btn-primary ai-grow" id="aiSaveRulesOnlyBtn" style="height:44px;font-size:14px;">🔕 규칙 저장하기</button>'
+          : '<button type="button" class="btn-primary ai-grow" id="aiSaveAllBtn" style="height:44px;font-size:14px;"' + (!acts.length ? ' disabled style="opacity:.45;"' : '') + '>✅ 확인 및 저장</button>') + '</div>';
   }
 
   function bindPreview() {
@@ -3582,6 +3589,11 @@
         else if (cast === 'lines') v = String(el.value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         else v = el.value;
         action.data[field] = v;
+        // 💸 구분이 '이체'일 때만 이체 방향·출금/입금 계좌 칸을 보여 준다 (지출·수입 카드에서 숨김)
+        if (field === 'type') {
+          var tfBox = card.querySelector('[data-transfer-fields]');
+          if (tfBox) tfBox.style.display = (String(v) === '이체') ? '' : 'none';
+        }
         if (field === 'loc') {
           var fz = window.WooriFridgeZones;
           var zoneEl = card.querySelector('[data-act-field="zone"]');
@@ -3686,6 +3698,7 @@
     });
     var back = $('aiPreviewBackBtn'); if (back) back.addEventListener('click', function () { S.error = ''; S.view = 'input'; renderModal(); });
     var save = $('aiSaveAllBtn'); if (save) save.addEventListener('click', saveAll);
+    var saveRules = $('aiSaveRulesOnlyBtn'); if (saveRules) saveRules.addEventListener('click', saveRulesOnly);
     var aiBtn = $('aiPreviewAiBtn'); if (aiBtn) aiBtn.addEventListener('click', function () { analyzeInput(false); });
   }
 
@@ -4905,6 +4918,23 @@
     throw new Error('지원하지 않는 항목: ' + action.kind);
   }
 
+  function hasRuleCommands() { return !!((S.ruleCommands && S.ruleCommands.length) || (S.aiRuleCommands && S.aiRuleCommands.length)); }
+  /** 🔕 저장할 항목(items)이 없고 학습 규칙 명령만 있을 때도 규칙을 바로 저장한다 */
+  function saveRulesOnly() {
+    var out = [];
+    try {
+      var allCmds = (S.ruleCommands || []).concat(S.aiRuleCommands || []);
+      if (allCmds.length && window.WooriAILearningRules && typeof WooriAILearningRules.applyCommands === 'function') {
+        var ap = WooriAILearningRules.applyCommands(allCmds, aiRuleCtx());
+        out = WooriAILearningRules.describeResults(ap) || [];
+      }
+    } catch (eR) {}
+    try { if (window.WooriAIApp && WooriAIApp.reloadAll) WooriAIApp.reloadAll(); } catch (e1) {}
+    try { if (window.HouseSync && typeof HouseSync.push === 'function') HouseSync.push(); } catch (e2) {}
+    S.applied = { items: [], rules: [], ruleCommands: out, firstTab: 'ledger' };
+    S.ruleCommands = null; S.aiRuleCommands = null; S.error = ''; S.view = 'success';
+    renderModal();
+  }
   function saveAll() {
     // 🏦 계좌 목록 캡처: 체크 해제한 계좌는 저장 대상에서 뺀다
     if (Array.isArray(S.actions)) S.actions = S.actions.filter(function (a) { return !(a && a.kind === 'account_item' && a._include === false); });
