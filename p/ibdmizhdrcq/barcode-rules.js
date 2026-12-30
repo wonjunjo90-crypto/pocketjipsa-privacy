@@ -814,14 +814,23 @@
     if (_revIdx[pack]) return Promise.resolve(_revIdx[pack]);
     if (_revIdxPending[pack]) return _revIdxPending[pack];
     _revIdxPending[pack] = fetchBufferTimeout(PACK_BASE + 'reverse/' + pack + '.idx.gz', 6000).then(function (buf) {
-      if (!buf) { _revIdx[pack] = false; return null; }
-      return gunzipToText(buf).then(function (txt) {
-        if (!txt) { _revIdx[pack] = false; return null; }
-        _revIdx[pack] = parseRevIndex(txt);
-        return _revIdx[pack];
-      });
+      if (buf) {
+        return gunzipToText(buf).then(function (txt) {
+          if (txt) { _revIdx[pack] = parseRevIndex(txt); return _revIdx[pack]; }
+          return loadRevIndexPlain(pack);
+        });
+      }
+      // Android APK: aapt 가 .gz 자산을 풀어 .idx(평문)로 넣는다 → 평문 경로로 이어서 시도
+      return loadRevIndexPlain(pack);
     });
     return _revIdxPending[pack];
+  }
+  function loadRevIndexPlain(pack) {
+    return fetchTextTimeout(PACK_BASE + 'reverse/' + pack + '.idx', 6000).then(function (txt) {
+      if (!txt || txt.indexOf('#keys=') !== 0) { _revIdx[pack] = false; return null; }
+      _revIdx[pack] = parseRevIndex(txt);
+      return _revIdx[pack];
+    });
   }
   function loadRevChunk(pack, key) {
     var ck = pack + '|' + key;
