@@ -954,6 +954,8 @@
     var st = active;
     if (st) {
       if (st.silenceTimer) { try { clearTimeout(st.silenceTimer); } catch (e) {} st.silenceTimer = null; }
+      if (st.stopWatch) { try { clearTimeout(st.stopWatch); } catch (eW) {} st.stopWatch = null; }
+      if (st.restartTimer) { try { clearTimeout(st.restartTimer); } catch (eR) {} st.restartTimer = null; }
       (st.listeners || []).forEach(function (h) { try { if (h && typeof h.remove === 'function') h.remove(); } catch (e) {} });
       try { if (st.btn) setBtnListening(st.btn, false); } catch (e2) {}
     }
@@ -962,17 +964,36 @@
     active = null;
   }
 
-  /** 📤 전송 — 수동 완료 모드에서 지금까지 들은 조각을 모두 합쳐 완료한다 */
+  /** 📤 전송 — 수동 완료 모드에서 지금까지 들은 조각을 모두 합쳐 완료한다
+   *  v1.0.216 #43599/#43631 — 네이티브(안드로이드)에서 두 번째 [전송]이 씹히던 원천 수정:
+   *   · 인식기가 재시작 사이에 있으면(pending 없음) 기다리지 않고 그동안 들은 partial 텍스트로 바로 확정
+   *   · stop() 을 보낸 뒤 1.3초 안에 응답이 없으면 watchdog 이 partial 로 확정 (버튼이 영영 죽지 않 는다) */
   function manualSend() {
     var st = active; if (!st) return false;
+    if (st.cancelled) return false;
     st.userStopped = true;
+    if (st.restartTimer) { try { clearTimeout(st.restartTimer); } catch (eRt) {} st.restartTimer = null; }
     if (st.mode === 'web') {
       if (st.rec) { try { st.rec.stop(); } catch (e) { if (st._finalizeWeb) st._finalizeWeb(); } }
       else { cleanup(); }
       return true;
     }
-    if (st.mode === 'native' && st.native && typeof st.native.stop === 'function') {
-      try { st.native.stop({}); } catch (e2) { var all = (st.carry || []).join(' ').trim(); cleanup(); if (all) deliverSpeechResult(st.target, all); }
+    if (st.mode === 'native') {
+      if (!st.nativePending || !st.native || typeof st.native.stop !== 'function') {
+        if (typeof st._finalizeNative === 'function') { st._finalizeNative(); return true; }
+        cancelActive(); return false;
+      }
+      try { st.native.stop({}); } catch (e2) {
+        if (typeof st._finalizeNative === 'function') { st._finalizeNative(); return true; }
+        cancelActive(); return false;
+      }
+      if (st.stopWatch) { try { clearTimeout(st.stopWatch); } catch (eW) {} }
+      st.stopWatch = setTimeout(function () {
+        st.stopWatch = null;
+        if (active !== st || !st.userStopped) return;
+        try { if (st.native && typeof st.native.cancel === 'function') st.native.cancel({}); } catch (e3) {}
+        if (typeof st._finalizeNative === 'function') st._finalizeNative();
+      }, 1300);
       return true;
     }
     cancelActive();
@@ -1895,27 +1916,63 @@
           if (active !== st) return;
           var t = ev && (ev.text != null ? ev.text : ev.transcript);
           t = t == null ? '' : String(t);
-          if (t) { st.shown = t; updateBar(listeningText(el, t)); }
+          if (t) { st.shown = t; st.partialText = t; updateBar(listeningText(el, t)); }
         });
         if (h && typeof h.then === 'function') h.then(function (hh) { st.listeners.push(hh); }).catch(function () {});
         else if (h) st.listeners.push(h);
       }
     } catch (eL) {}
     st.carry = [];
-    st._collectNow = function () { return st.carry.slice(); };
+    st.partialText = '';
+    st.nativePending = false;
+    st.nativeRetry = 0;
+    st.restartTimer = null;
+    st.stopWatch = null;
+    /** 이번 세션에서 들은 조각(carry) + 아직 확정 안 된 partial 자막을 중복 없이 합침 */
+    function mergeNativeText() {
+      var parts = (st.carry || []).slice();
+      var p = String(st.partialText || '').trim();
+      if (p) {
+        var lastC = parts.length ? String(parts[parts.length - 1] || '').trim() : '';
+        if (!lastC) parts.push(p);
+        else if (p === lastC || lastC.indexOf(p) === 0) { /* 이미 carry에 들어 있음 */ }
+        else if (p.indexOf(lastC) === 0) parts[parts.length - 1] = p;   // partial 이 carry를 포함해 더 길어졌으면 대체
+        else parts.push(p);
+      }
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    /** 네이티브 수동 세션을 지금 들은 내용으로 즉시 확정 (탐지·재시작 대기·watchdog 모두 이 경로로 합류) */
+    function finalizeNative() {
+      if (active !== st) return;
+      if (st.stopWatch) { try { clearTimeout(st.stopWatch); } catch (eW) {} st.stopWatch = null; }
+      if (st.restartTimer) { try { clearTimeout(st.restartTimer); } catch (eR) {} st.restartTimer = null; }
+      st.nativePending = false;
+      var all = mergeNativeText();
+      var target = st.target;
+      cleanup();
+      if (all) deliverSpeechResult(target, all);
+      else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+    }
+    st._finalizeNative = finalizeNative;
+    st._collectNow = function () { var a = mergeNativeText(); return a ? [a] : st.carry.slice(); };
     st._clearLast = function () {
-      st.carry.pop();
-      var shown = st.carry.join(' ');
+      // ↩️ 방금 말 지우기 — 아직 확정 안 된 partial 부터 지우고, 없으면 마지막 확정 조각을 뺀다
+      if (String(st.partialText || '').trim()) st.partialText = '';
+      else st.carry.pop();
+      var shown = mergeNativeText();
       st.shown = shown;
       updateBar(listeningText(el, shown));
       try { if (window.WooriGamjaVoice && WooriGamjaVoice.onLive) WooriGamjaVoice.onLive(shown ? ('“' + shown + '”') : ''); } catch (eG) {}
     };
     function runNative() {
-      if (active !== st) return;
+      if (active !== st || st.userStopped) return;
+      st.restartTimer = null;
+      st.nativePending = true;
       var promise;
       try { promise = native.start({ lang: 'ko-KR', prompt: promptForField(el), silenceMs: NATIVE_SILENCE_MS }); }
       catch (e) { promise = Promise.reject(e); }
       Promise.resolve(promise).then(function (res) {
+        st.nativePending = false;    // ⚠️ active !== st 보다 먼저: cleanup 후에도 남은 pending 표시를 끈다
         if (active !== st) return;    // 그 사이 취소·다시 말하기로 새 세션이 시작됨
         var cancelled = st.cancelled || !!(res && res.cancelled);
         // 🎯 후보 5개 — candidates / matches / results 중 있는 배열을 모두 모아 우리집 단어와 맞는 후보를 고른다
@@ -1930,24 +1987,23 @@
         var text = cands.length ? pickBestSpeechCandidate(cands, el) : '';
         if (cancelled && !st.userStopped) { cleanup(); return; }
         if (st.manual) {
+          st.nativeRetry = 0;
           if (text && text.trim()) {
             var lastC = st.carry.length ? st.carry[st.carry.length - 1] : '';
             if (text.trim() !== lastC) st.carry.push(text.trim());
+            st.partialText = '';
             st.shown = st.carry.join(' ');
             updateBar(listeningText(el, st.shown));
           }
           if (st.userStopped) {
-            var all = st.carry.join(' ').trim();
-            cleanup();
-            if (all) deliverSpeechResult(el, all);
-            else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+            finalizeNative();
             return;
           }
           // 🎙️ 무음 대기: 끊지 않고 조용히 다시 이어 듣는다
           st.restarts = (st.restarts || 0) + 1;
-          if (st.restarts > 150) { var all2 = st.carry.join(' ').trim(); cleanup(); if (all2) deliverSpeechResult(el, all2); else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.'); return; }
+          if (st.restarts > 150) { finalizeNative(); return; }
           st.error = '';
-          setTimeout(function () { if (active === st && !st.userStopped) runNative(); }, 200);
+          st.restartTimer = setTimeout(function () { st.restartTimer = null; if (active === st && !st.userStopped) runNative(); }, 200);
           return;
         }
         cleanup();
@@ -1955,8 +2011,19 @@
         if (text && text.trim()) deliverSpeechResult(el, text);
         else toast('🎙️ 말소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
       }).catch(function (err) {
+        st.nativePending = false;
         if (active !== st) return;
         var code = String((err && (err.code || err.message)) || err || '');
+        if (st.manual) {
+          // 📤 [전송]을 누른 뒤라면 어떤 오류가 나도 그동안 들은 조각으로 확정
+          if (st.userStopped) { finalizeNative(); return; }
+          // 🔁 v1.0.216 #43631 — 이전 세션 정리 중(busy) 등 일시 오류는 잠시 뒤 자동 재시도
+          if (/busy|failed/i.test(code) && (st.nativeRetry || 0) < 2) {
+            st.nativeRetry = (st.nativeRetry || 0) + 1;
+            st.restartTimer = setTimeout(function () { st.restartTimer = null; if (active === st && !st.userStopped) runNative(); }, 320);
+            return;
+          }
+        }
         cleanup();
         if (/not.?implemented|unimplemented|unavailable|not.?found|no.?activity/i.test(code)) {
           if (getWebSR()) { startWeb(el, btn); return; }

@@ -1311,6 +1311,27 @@
     var fixedSum = sumOf(list.filter(txFixedOf)), varSum = sum - fixedSum;
     var splitTxt = '고정비 ' + fmtW(fixedSum) + ' · 변동비 ' + fmtW(varSum);
 
+    // 📜 v1.0.216 #43610 — “상세 / 내역 / 목록 / 리스트 / 건별 / 결제상세 / 영수증 / 뭐 썼어” 요청이면
+    //    합계 1줄은 맨 위 보조 요약으로만 두고, 바로 아래에 날짜별 건별 거래(가맹점·금액·분류·결제수단)를 전부 펼쳐 스크롤 카드로 보여 준다.
+    //    ([상세 내역 펼치기] 같은 추가 버튼 없이 즉시 펼침 — 합계·평균·갯수·최대·비교 같은 연산 요청이 명시될 때만 합계 카드 유지)
+    var wantDetail = /(상세|내역|목록|리스트|건별|하나씩|하나하나|결제\s*상세|상세\s*내역|상세내역|영수증|뭐\s*(?:썼|샀|결제)|뭘\s*(?:썼|샀|결제)|무슨\s*(?:거|걸|것)|어디에\s*썼|뭐에\s*썼)/.test(t);
+    var detailAgg = isAvg || isCount || topHit || isCompare;
+    if (wantDetail && !detailAgg) {
+      var byDayD = {};
+      list.forEach(function (x) { var d = String(x.date || ''); if (!byDayD[d]) byDayD[d] = []; byDayD[d].push(x); });
+      var dkeysD = Object.keys(byDayD).sort();
+      var dl = [hdr, '합계 ' + fmtW(sum) + ' · ' + cnt + '건 · ' + splitTxt];
+      dkeysD.forEach(function (d) {
+        var items = byDayD[d].slice().sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0) || String(a.title || '').localeCompare(String(b.title || '')); });
+        var daySum = items.reduce(function (s2, x) { return s2 + (Number(x.amount) || 0); }, 0);
+        dl.push('— ' + mqMd(d) + ' (' + ['일', '월', '화', '수', '목', '금', '토'][mqDow(d)] + ') · ' + items.length + '건 · ' + fmtW(daySum) + ' —');
+        items.forEach(function (x) {
+          dl.push('· ' + String(x.title || '지출') + ' ' + fmtW(x.amount) + ' · ' + (x.category || '기타') + (x.method ? ' · ' + x.method : '') + (x.who ? ' · ' + x.who : ''));
+        });
+      });
+      return buildRes(isIncome ? '💵' : '📒', (isIncome ? '💵 ' : '📒 ') + scopeLabel + (filterBits.length ? ' · ' + filterBits.join('·') : '') + (isIncome ? ' 수입 내역' : ' 지출 내역'), dl, { listScroll: true });
+    }
+
     if (topHit) {
       // 제일 많이 쓴 날 / 최대 지출 TOP N
       var isDayRank = /날|날짜/.test(t) || !/지출|결제|거|것/.test(t);
@@ -1519,7 +1540,7 @@
       return { kind: 'answer', icon: '📒', title: labelParts.join(' · ') + ' 카테고리별 지출', lines: lines, focus: { tab: 'ledger' } };
     }
     // 📜 “내역 보여 줘 / 뭐 썼어 / 목록” → 합계·요약이 아니라 건별 전체 내역을 말풍선 스크롤 목록으로 (2026-12-28)
-    var wantList = /(내역|목록|건별|전부\s*보여|전체\s*보여|다\s*보여|하나씩|하나하나|뭐\s*썼|뭘\s*썼|뭐\s*샀|뭘\s*샀|무슨\s*(?:거|걸|것)|뭐에\s*썼|어디에\s*썼|뭐\s*샀어|뭐\s*샀나)/.test(t);
+    var wantList = /(내역|목록|리스트|상세|건별|전부\s*보여|전체\s*보여|다\s*보여|하나씩|하나하나|뭐\s*썼|뭘\s*썼|뭐\s*샀|뭘\s*샀|무슨\s*(?:거|걸|것)|뭐에\s*썼|어디에\s*썼|뭐\s*샀어|뭐\s*샀나|결제상세|영수증)/.test(t);
     if (wantList && !askBiggest) {
       var fullList = list.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || (Number(b.amount) || 0) - (Number(a.amount) || 0); });
       lines.push('총 ' + won(sum) + ' · ' + cnt + '건' + (cnt > 1 ? ' (평균 ' + won(sum / cnt) + ')' : '') + ' · 전체 내역');
