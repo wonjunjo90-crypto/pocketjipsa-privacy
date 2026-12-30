@@ -21,6 +21,18 @@
 (function () {
   'use strict';
   var K_CACHE = 'bc_cache_v1';
+  // 🏷️ v1.0.215 #43168 — 사용자가 이름을 1회 고쳐 등록한 내 바코드 (영구)
+  var K_MY = 'pjs_my_barcodes';
+  function myBarcodeGet(code) { var all = lsGet(K_MY, {}); return all[String(code || '').replace(/\D/g, '')] || null; }
+  function myBarcodePut(code, item) {
+    var c = String(code || '').replace(/\D/g, '');
+    if (!c || !item || !item.name) return null;
+    var all = lsGet(K_MY, {});
+    var prev = all[c] || {};
+    all[c] = { name: String(item.name).trim(), brand: item.brand || prev.brand || '', qty: item.qty || prev.qty || '', price: Number(item.price) || prev.price || 0, at: nowMs(), src: 'my' };
+    lsSet(K_MY, all);
+    return all[c];
+  }
   var K_STORE = 'bc_store_var_v1';
   var K_DAISO = 'bc_daiso_v1';
   var K_PENDING = 'bc_unknown_v1';
@@ -326,7 +338,9 @@
       var fixed = fixCheckDigit(code);
       return Promise.resolve({ ok: false, kind: 'retail', info: info, reason: 'bad_checkdigit', candidates: fixed.slice(0, 3), confidence: 'none', badge: badgeOf('none') });
     }
-    var lc = cacheGet(code);
+    var lc = myBarcodeGet(code);
+    if (lc) return Promise.resolve(enrichBarcodeResult({ ok: true, source: 'my-barcode', kind: info.kind, item: lc, info: info, localOnly: true, stage: 1 }, code, opts));
+    lc = cacheGet(code);
     if (lc) return Promise.resolve(enrichBarcodeResult({ ok: true, source: 'local-cache', kind: info.kind, item: lc, info: info, stage: 2 }, code, opts));
     // ① 내장 공공 바코드팩 (코레일유통 편의점 → 심평원 의약품) — 로컬 파일, 0원·오프라인. 조각 1개만 lazy-load
     var packP = packLookup(code).then(function (pit) {
@@ -435,12 +449,14 @@
       { label: '🔎 구글에서 이 번호 찾기', engine: 'google', url: 'https://www.google.com/search?q=' + q }
     ];
   }
-  /** 직접 등록(4단계) — 개인 사전 영구 학습 + 공용 사전 후보 제출 · 가격 이력 기록 */
+  /** 직접 등록(4단계) — 개인 사전 영구 학습(pjs_my_barcodes) + 공용 사전 후보 제출 · 가격 이력 기록 */
   function registerManual(code, item, opts) {
     opts = opts || {};
     var c = String(code || '').replace(/[^0-9]/g, '');
     if (!c || !item || !item.name) return null;
+    var mine = myBarcodePut(c, item);
     var saved = cachePut(c, { name: item.name, brand: item.brand || '', qty: item.qty || '', price: item.price || 0, store: opts.store || '', src: 'manual', category: item.category || '' });
+    if (mine) saved.my = true;
     try { if (window.WooriBarcodeCommunity && typeof window.WooriBarcodeCommunity.contribute === 'function') window.WooriBarcodeCommunity.contribute(c, { name: saved.name, brand: saved.brand || '' }); } catch (e) {}
     if (item.price > 0) recordPrice(c, item.price, { store: opts.store || '', qty: saved.qty || '' });
     return saved;
@@ -680,6 +696,8 @@
     crossCheckLabel: crossCheckLabel,
     searchLinks: searchLinks,
     registerManual: registerManual,
+    myBarcodeGet: myBarcodeGet,
+    myBarcodePut: myBarcodePut,
     priceCompare: priceCompare,
     recordPrice: recordPrice,
     loadPriceRef: loadPriceRef,

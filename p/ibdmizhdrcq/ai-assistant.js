@@ -784,8 +784,9 @@
     els.recipeBackdrop = $('fridgeRecipeBackdrop');
     els.recipeBody = $('fridgeRecipeBody');
 
-    $('aiCloseXBtn').addEventListener('click', closeAssistant);
+    $('aiCloseXBtn').addEventListener('click', function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} closeAssistant(); });
     els.aiBackdrop.addEventListener('click', function (ev) { if (ev.target === els.aiBackdrop) closeAssistant(); });
+    // 🚫 v1.0.215 #43199 — 당겨서 닫기(sheet-pull)는 작성 중 내용이 있으면 닫히지 않게: pull 이 backdrop/닫기버튼을 클릭해도 closeAssistant 가 확인창으로 막는다
     $('aiRulesCloseXBtn').addEventListener('click', closeRules);
     els.rulesBackdrop.addEventListener('click', function (ev) { if (ev.target === els.rulesBackdrop) closeRules(); });
     $('fridgeRecipeCloseXBtn').addEventListener('click', closeFridgeRecipe);
@@ -829,15 +830,79 @@
   /* ------------------------------------------------------------------
    * 1. 모달 열기 / 그리기
    * ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+   * 📝 v1.0.215 #43199 — 작성 중 실수 닫힘 방지 + 임시저장(draft)
+   *   · 사진·문서·메모 중 하나라도 있으면 배경 터치/당겨 닫기로 바로 닫지 않는다
+   *   · ✕·뒤로가기·Escape → "작성 중인 내용을 버릴까요?" 확인(임시저장하고 닫기 / 버리고 닫기 / 계속 작성)
+   *   · 작성 중 내용은 localStorage(pjs_ai_draft_v1)에 자동 임시저장 → 다시 열면 이어 쓰기 · 저장 성공 후 자동 삭제
+   * ------------------------------------------------------------------ */
+  var AI_DRAFT_KEY = 'pjs_ai_draft_v1';
+  var _aiDraftTimer = null;
+  function aiHasDraftContent() {
+    try { return !!((S && S.note && String(S.note).trim()) || (S && Array.isArray(S.images) && S.images.length) || (S && Array.isArray(S.docs) && S.docs.length)); } catch (e) { return false; }
+  }
+  function aiSaveDraftNow() {
+    try {
+      if (!aiHasDraftContent()) { try { localStorage.removeItem(AI_DRAFT_KEY); } catch (e0) {} return; }
+      if (S && (S.view === 'success' || S.view === 'ocr_loading' || S.view === 'loading')) return;
+      var imgs = (S.images || []).slice(0, 9).map(function (im) { return { dataUrl: im.dataUrl, thumb: im.thumb || '', name: im.name || '', mimeType: im.mimeType || '', isPdf: !!im.isPdf, w: im.w, h: im.h, kind: im.kind }; });
+      var payload = { note: String(S.note || ''), images: imgs, at: Date.now() };
+      try { localStorage.setItem(AI_DRAFT_KEY, JSON.stringify(payload)); }
+      catch (eQuota) { try { localStorage.setItem(AI_DRAFT_KEY, JSON.stringify({ note: payload.note, images: [], at: Date.now() })); } catch (e2) {} }
+    } catch (e) {}
+  }
+  function aiScheduleDraft() { try { clearTimeout(_aiDraftTimer); _aiDraftTimer = setTimeout(aiSaveDraftNow, 250); } catch (e) {} }
+  function aiClearDraft() { try { localStorage.removeItem(AI_DRAFT_KEY); } catch (e) {} try { clearTimeout(_aiDraftTimer); } catch (e2) {} }
+  function aiReadDraft() { try { var d = JSON.parse(localStorage.getItem(AI_DRAFT_KEY) || 'null'); return (d && (String(d.note || '').trim() || (d.images && d.images.length))) ? d : null; } catch (e) { return null; } }
+  function closeAiDiscardDialog() { var el = $('aiDiscardConfirm'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function aiAskDiscard() {
+    closeAiDiscardDialog();
+    aiSaveDraftNow();
+    var wrap = document.createElement('div');
+    wrap.id = 'aiDiscardConfirm';
+    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgb(15 23 42 / .5);display:flex;align-items:center;justify-content:center;padding:18px;';
+    wrap.innerHTML = '<div style="width:100%;max-width:330px;background:#fff;border-radius:18px;padding:16px 14px 12px;box-shadow:0 18px 50px rgb(0 0 0 / .25);color:#16241e;font-family:inherit;">' +
+      '<div id="aiDiscardTitle" style="font-size:15px;font-weight:900;line-height:1.4;">📝 작성 중인 내용을 버릴까요?</div>' +
+      '<div style="margin-top:6px;font-size:12.5px;line-height:1.5;color:#4E625A;">임시저장하면 다음에 열었을 때 이어서 쓸 수 있어요.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">' +
+      '<button type="button" class="btn-primary" id="aiDiscardKeep" style="height:42px;font-size:13.5px;border-radius:12px;">📝 임시저장하고 닫기</button>' +
+      '<button type="button" class="btn-soft" id="aiDiscardDrop" style="height:40px;font-size:13px;border-radius:12px;">🗑️ 버리고 닫기</button>' +
+      '<button type="button" class="btn-soft accent" id="aiDiscardStay" style="height:40px;font-size:13px;border-radius:12px;">← 계속 작성</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    $('aiDiscardKeep').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} aiSaveDraftNow(); closeAiDiscardDialog(); aiDoClose(); };
+    $('aiDiscardDrop').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} aiClearDraft(); closeAiDiscardDialog(); try { S.note = ''; S.images = []; S.docs = []; } catch (e1) {} aiDoClose(); };
+    $('aiDiscardStay').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} closeAiDiscardDialog(); };
+    wrap.addEventListener('click', function (ev) { if (ev.target === wrap) closeAiDiscardDialog(); });
+  }
+
   function openAssistant() {
     var fresh = initialState();
     Object.keys(fresh).forEach(function (k) { S[k] = fresh[k]; });
+    // 📝 v1.0.215 #43199 — 임시저장해 둔 작성 내용이 있으면 이어서 불러오기
+    var dr = aiReadDraft();
+    if (dr && S.view === 'input') {
+      try {
+        S.note = String(dr.note || '');
+        if (Array.isArray(dr.images) && dr.images.length) { S.images = dr.images; syncPrimaryImage(); }
+        S.notice = S.notice || '📝 작성 중이던 내용을 불러왔어요.';
+      } catch (eDr) {}
+    }
     renderModal();
     els.aiBackdrop.classList.add('open');
   }
-  function closeAssistant() {
+  function aiDoClose() {
+    closeAiDiscardDialog();
     if (els.aiBackdrop) els.aiBackdrop.classList.remove('open');
     try { if (S.view === 'ocr_loading' && window.WooriFreeOCR) window.WooriFreeOCR.terminate(); } catch (e) {}
+  }
+  /** force=true 면 확인 없이 닫기(저장 성공 후 등) · 기본은 작성 내용이 있으면 확인창 */
+  function closeAssistant(force) {
+    force = (force === true);
+    try { if (!force && S && S.view !== 'success' && aiHasDraftContent()) { aiAskDiscard(); return; } } catch (eG) {}
+    if (force) aiClearDraft();
+    aiDoClose();
   }
   // 사진 등록 버튼(📷 영수증·📷 사진 등록·📷 캡쳐 등)에서 고른 사진을 바로 모달에 채워 연다.
   function openAssistantWithFile(file) {
@@ -896,6 +961,8 @@
     else if (S.view === 'command_done') { els.aiBody.innerHTML = htmlCommandDone(); bindCommandDone(); }
     else if (S.view === 'answer') { els.aiBody.innerHTML = htmlAnswer(); bindAnswer(); }
     else { els.aiBody.innerHTML = htmlInput(); bindInput(); }
+    // 📝 v1.0.215 #43199 — 작성 중 내용 자동 임시저장 (성공 화면이면 저장 안 함)
+    try { if (S.view !== 'success') aiScheduleDraft(); } catch (eDs) {}
   }
 
   /* ------------------------------------------------------------------
@@ -1416,6 +1483,7 @@
     var note = $('aiNoteInput');
     if (note) note.addEventListener('input', function () {
       S.note = note.value;
+      try { aiScheduleDraft(); } catch (eSd0) {}
       var ok = canAnalyze();
       var b = $('aiAnalyzeBtn'); if (b) b.disabled = !ok;
       var o = $('aiOcrBtn'); if (o) o.disabled = !ok;
@@ -1697,8 +1765,15 @@
     if (!imgs.length) {
       // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 확인 팝업
       if (handleNoteAppCommands(S.note)) return;
-      // 메모만 있을 때도 무료 규칙 엔진으로 바로 처리 (API 0회)
-      var res0 = window.WooriFreeOCR.buildResult('', S.note, buildContext(), { ocrConfidence: null });
+      // 메모만 있을 때도 무료 규칙 엔진으로 바로 처리 (API 0회) — v1.0.215: 두벌식 타이핑 오타·영타→한타 물리 규칙 먼저 적용
+      var noteForParse = S.note;
+      try {
+        if (window.WooriInputPhysics && typeof window.WooriInputPhysics.normalize === 'function' && S.note) {
+          var ipN = window.WooriInputPhysics.normalize(String(S.note), { channel: 'dubeolsik', vocab: window.WooriInputPhysics.defaultVocab() });
+          if (ipN && ipN.text) noteForParse = ipN.text;
+        }
+      } catch (eIpN) {}
+      var res0 = window.WooriFreeOCR.buildResult('', noteForParse, buildContext(), { ocrConfidence: null });
       finishOcrResult(res0, 0);
       return;
     }
@@ -1935,7 +2010,7 @@
   }
 
   function openManualEntry() {
-    closeAssistant();
+    closeAssistant(true);
     try {
       if (window.WooriAIApp && typeof window.WooriAIApp.switchHub === 'function') window.WooriAIApp.switchHub('ledger');
     } catch (e) {}
@@ -3359,6 +3434,35 @@
     }
     return out;
   }
+  /* 🥘 v1.0.215 #43231 — 공통 요리명(부대찌개·김치찌개…)만 겹쳐도 제조사·용량(≥30%)·식품군이 다르면 다른 제품으로 본다 (일반 규칙) */
+  var ITEM_MAKERS = (function () {
+    var m = {}, s = '농심 삼양 삼양식품 오뚜기 팔도 빙그레 롯데 롯데제과 해태 해태제과 크라운 오리온 cj cj제일제당 동원 하림 풀무원 남양 매일 서울우유 비비고 청정원 샘표 대상 양반 삼립 파리바게뜨 spc 동서 종가집 장사의신 곰곰 피코크 노브랜드 코스트코 이마트 cu gs25 세븐일레븐 펩시 코카콜라 페리에 덴마크 매일유업 롯데웰푸드 롯데칠성 동아오츠카 웅진 광동 남양유업 일동후디스 아이배넷 자연드림 풀리오 이롬'; 
+    s.split(/\s+/).forEach(function (w) { if (w) m[w] = 1; }); return m;
+  })();
+  function parseFoodMeta(name) {
+    var s = String(name || '');
+    var vol = 0;
+    var mm = /(\d+(?:\.\d+)?)\s*(kg|g|ml|L|l)(?![A-Za-z])/.exec(s);
+    if (mm) { var v = Number(mm[1]); var u = mm[2].toLowerCase(); vol = (u === 'kg' || u === 'l') ? v * 1000 : v; }
+    var maker = '';
+    var toks = s.split(/\s+/);
+    for (var i = 0; i < toks.length; i++) { var tk = normalizeName(toks[i]); if (ITEM_MAKERS[tk]) { maker = tk; break; } }
+    var group = '';
+    if (/(큰사발|사발면|컵라면|컵면|컵밥|컵떡볶이|용기면|ramen|ramyun|noodle|cup\s*(?:noodle|ramen))/i.test(s)) group = 'cup';
+    else if (/(파우치|밀키트|meal\s*kit|레토르트|키트|포장\s*찌개)/i.test(s)) group = 'pouch';
+    else if (/(반찬|나물|무침|조림|볶음|장아찌)/.test(s)) group = 'banchan';
+    else if (/(라면|우동|당면|파스타|스파게티|쫄면)/.test(s)) group = 'noodle';
+    else if (/(과자|스낵|칩|쿠키|초콜릿|사탕)/.test(s)) group = 'snack';
+    else if (/(커피|음료|주스|콜라|사이다|탄산수|생수)/.test(s)) group = 'drink';
+    return { vol: vol, maker: maker, group: group };
+  }
+  function isDifferentFoodProduct(a, b) {
+    var ma = parseFoodMeta(a), mb = parseFoodMeta(b);
+    if (ma.maker && mb.maker && ma.maker !== mb.maker) return true;
+    if (ma.vol && mb.vol) { var mx = Math.max(ma.vol, mb.vol), mn = Math.min(ma.vol, mb.vol); if (mx > 0 && (mx - mn) / mx >= 0.3) return true; }
+    if (ma.group !== mb.group && (ma.group || mb.group)) return true;
+    return false;
+  }
   function findExistingMatchForAction(action) {
     if (!action || !action.data) return null;
     var kind = action.kind;
@@ -3373,6 +3477,7 @@
       // 📷 바코드가 같으면 이름이 달라도 같은 제품으로 매칭
       if (action.data.barcode && r.barcode && String(action.data.barcode) === String(r.barcode)) { hit = r; break; }
       if (itemNameSimilar(name, r.name)) {
+        if ((kind === 'fridge_item' || kind === 'pantry_item') && isDifferentFoodProduct(name, r.name)) continue;
         var sc = itemNormLoose(name) === itemNormLoose(r.name) ? 3 : 2;
         if (sc > best) { best = sc; hit = r; }
       }
@@ -3534,10 +3639,38 @@
     return out;
   }
 
+  /** 🤔 v1.0.215 #43252 — 무료 OCR 결과가 미덥지 않을 때(미등록 바코드·짧은 일반명 조각·로고 노이즈·저신뢰) 1탭 AI 확인 배너 */
+  function isLowConfidenceOcr(res) {
+    if (!res || res.source !== 'free_ocr') return false;
+    try {
+      if (res.lowReason) return true;
+      if (res.barcodeUnregistered) return true;
+      if (Number(res.confidence) < 70) return true;
+      var acts = res.actions || [];
+      var itemActs = acts.filter(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); });
+      for (var i = 0; i < itemActs.length; i++) {
+        var a = itemActs[i];
+        if (a._placeholderName || isPlaceholderItemName(a.data && a.data.name)) return true;
+        var nm = String((a.data && a.data.name) || '').replace(/\s+/g, '');
+        if (nm.length <= 2) return true;                                      // 한두 글자 일반명 조각 (예: "농심", "O")
+        if (/^[A-Za-z]{1,3}$/.test(nm) || /^[0-9]+$/.test(nm)) return true;     // 로고·숫자 노이즈
+      }
+    } catch (e) {}
+    return false;
+  }
   function htmlPreview() {
     var acts = S.actions || [];
     var res = S.result || {};
     var isOcr = res.source === 'free_ocr';
+    var aiCheckBanner = '';
+    if (isOcr && isLowConfidenceOcr(res)) {
+      aiCheckBanner = '<div class="ai-refine" id="aiCheckBanner" style="border:1.5px solid #f59e0b;background:#fffbeb;border-radius:14px;padding:11px 12px;margin-bottom:10px;">' +
+        '<div id="aiCheckTitle" style="font-size:13px;font-weight:900;line-height:1.45;color:#92400e;">🤔 무료 인식으로는 확신이 안 서요. AI 정밀 분석으로 정확히 읽어 볼까요?</div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px;">' +
+          '<button type="button" class="btn-soft" id="aiCheckEditBtn" style="flex:1 1 50%;height:40px;font-size:12.5px;font-weight:900;border-radius:11px;">직접 고칠게요</button>' +
+          '<button type="button" class="btn-primary" id="aiCheckAiBtn" style="flex:1 1 50%;height:40px;font-size:12.5px;font-weight:900;border-radius:11px;">✨ AI로 정확히 분석</button>' +
+        '</div></div>';
+    }
     var learn = buildRulesToLearn();
     var badgeHtml = '';
     if (isOcr) {
@@ -3585,6 +3718,7 @@
     return '' +
       '<div class="ai-step">바로 저장 가능 · 미리보기</div>' +
       htmlError() +
+      aiCheckBanner +
       '<div class="ai-summary">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' + badgeHtml + '</div>' +
         esc(res.summary || '아래 내용을 확인해 주세요.') +
@@ -3771,6 +3905,15 @@
     try { applyRecallNotices(); } catch (eRn) {}
     var saveRules = $('aiSaveRulesOnlyBtn'); if (saveRules) saveRules.addEventListener('click', saveRulesOnly);
     var aiBtn = $('aiPreviewAiBtn'); if (aiBtn) aiBtn.addEventListener('click', function () { analyzeInput(false); });
+    // 🤔 v1.0.215 #43252 — 저신뢰 배너 1탭 선택: 직접 고칠게요 / AI로 정확히 분석
+    var chkAi = $('aiCheckAiBtn'); if (chkAi) chkAi.addEventListener('click', function () { analyzeInput(false); });
+    var chkEdit = $('aiCheckEditBtn'); if (chkEdit) chkEdit.addEventListener('click', function () {
+      try {
+        var f = els.aiBody.querySelector('[data-act-field="name"]') || els.aiBody.querySelector('[data-act-field]');
+        if (f) { try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (eSc) {} try { f.focus(); } catch (eFo) {} }
+        else { var card = els.aiBody.querySelector('[data-act-index]'); if (card) card.scrollIntoView({ block: 'center' }); }
+      } catch (eEd) {}
+    });
   }
 
   function convertActionTab(action, tab) {
@@ -5030,6 +5173,7 @@
     try { if (window.HouseSync && typeof HouseSync.push === 'function') HouseSync.push(); } catch (e2) {}
     S.applied = { items: [], rules: [], ruleCommands: out, firstTab: 'ledger' };
     S.ruleCommands = null; S.aiRuleCommands = null; S.error = ''; S.view = 'success';
+    try { aiClearDraft(); } catch (eCd2) {}
     renderModal();
   }
   function saveAll() {
@@ -5145,6 +5289,7 @@
       try { recordLastSaved(applied, S.actions); } catch (eRecSv) {}
       S.ruleCommands = null; S.aiRuleCommands = null;
       S.view = 'success'; S.error = '';
+      try { aiClearDraft(); } catch (eCd) {}
       renderModal();
       // 🧾 냉장고 품목이 방금 일괄 등록되고 유통기한이 비어 있으면 감자가 먼저 말을 건다
       try {
@@ -5901,6 +6046,9 @@
     // 테스트·확장용 (UI를 거치지 않고 같은 저장 로직을 재사용할 때)
     _internals: {
       validateActions: validateActions,
+      isLowConfidenceOcr: isLowConfidenceOcr,
+      isDifferentFoodProduct: isDifferentFoodProduct,
+      findExistingMatchForAction: findExistingMatchForAction,
       applyOne: applyOne,
       persistRules: persistRules,
       buildRulesToLearn: buildRulesToLearn,

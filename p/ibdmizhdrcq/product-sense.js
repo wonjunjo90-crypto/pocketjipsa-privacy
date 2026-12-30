@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.0.213';
+  var VERSION = '1.0.215';
   var LS_PRON = 'pjs_pron_dict_v1';
 
   /* ---------------- 한글 자모 퍼지 매칭 ---------------- */
@@ -154,6 +154,20 @@
   var COSMETIC_RE = /(선크림|썬크림|선스틱|자외선\s*차단|수분\s*크림|크림|로션|세럼|토너|에센스|앰플|립밤|립스틱|마스크팩|샴푸|컨디셔너|바디로션|핸드크림|쿠션|파운데이션|향수|미스트|클렌저|폼클렌징|파우더|헤어\s*세럼|PDRN|REEDLE|VT)/i;
 
   function compact(s) { return String(s == null ? '' : s).replace(/\s+/g, ''); }
+  /** 🧹 v1.0.215 #43168 — 품목명 앞머리 고립 잡글자 제거 (일반 규칙)
+   *  "O Samyang 화끈한매운맛" → "Samyang 화끈한매운맛" · "TM 제품명" → "제품명" · "•제품명" → "제품명"
+   *  (로고 동그라미가 O/D/R 같은 한 글자 로마자로 읽힌 것, TM/® 같은 상표 기호, 앞머리 기호류) */
+  function stripLeadJunk(s) {
+    var x = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    for (var pass = 0; pass < 4; pass++) {
+      var before = x;
+      x = x.replace(/^(?:TM|T\.M\.|®|™|©|ⓒ|Ⓡ)\s*/i, '');
+      x = x.replace(/^[^0-9A-Za-z가-힣]+/, '').trim();
+      x = x.replace(/^[A-Za-z]\s+(?=[0-9A-Za-z가-힣])/, '');
+      if (x === before) break;
+    }
+    return x.trim();
+  }
   function cleanLine(s) {
     return String(s == null ? '' : s).replace(/^[^가-힣A-Za-z0-9]+/, '').replace(/[●■◆▶★☆※·\s]+$/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -345,8 +359,8 @@
     if (sideInfo.side === 'bottom' || sideInfo.side === 'back') { out.reason = sideInfo.reason + ' — 상품명 생성 안 함'; return out; }
     if (sideInfo.side === 'barcode') {
       var bi = opts.barcodeItem;
-      if (bi && bi.name) { out.name = String(bi.name).trim(); out.brand = String(bi.brand || '').trim(); out.confidence = 0.95; out.from = 'barcode'; out.candidates.push({ name: out.name, score: 9 }); }
-      else if (bi && bi.item && bi.item.name) { out.name = String(bi.item.name).trim(); out.brand = String(bi.item.brand || '').trim(); out.confidence = 0.95; out.from = 'barcode'; out.candidates.push({ name: out.name, score: 9 }); }
+      if (bi && bi.name) { out.name = stripLeadJunk(String(bi.name).trim()); out.brand = String(bi.brand || '').trim(); out.confidence = 0.95; out.from = 'barcode'; out.candidates.push({ name: out.name, score: 9 }); }
+      else if (bi && bi.item && bi.item.name) { out.name = stripLeadJunk(String(bi.item.name).trim()); out.brand = String(bi.item.brand || '').trim(); out.confidence = 0.95; out.from = 'barcode'; out.candidates.push({ name: out.name, score: 9 }); }
       out.reason = sideInfo.reason + (out.name ? ' → 바코드 상품명' : ' — 바코드면은 글자로 이름을 만들지 않음');
       return out;
     }
@@ -361,7 +375,7 @@
     var unitPresent = UNIT_COMPANION_RE.test(text) || scored.some(function (b) { return UNIT_COMPANION_RE.test(b.text); });
     var cands = [];
     function addCand(name, score, from) {
-      var n = cleanLine(name).replace(/\s{2,}/g, ' ');
+      var n = stripLeadJunk(cleanLine(name)).replace(/\s{2,}/g, ' ');
       if (n.length < 2 || n.length > 30 || isBaitLine(n)) return;
       if (!/[가-힣A-Za-z]/.test(n)) return;
       for (var i = 0; i < cands.length; i++) { if (compact(cands[i].name) === compact(n)) { cands[i].score = Math.max(cands[i].score, score); return; } }
@@ -563,6 +577,62 @@
     };
   }
 
+  /** 날짜 두 개의 일수 차이 (YYYY-MM-DD) */
+  function isoDayDiff(a, b) {
+    var da = new Date(String(a) + 'T12:00:00'), db = new Date(String(b) + 'T12:00:00');
+    if (isNaN(da.getTime()) || isNaN(db.getTime())) return 0;
+    return Math.round((db.getTime() - da.getTime()) / 86400000);
+  }
+
+  /* ============================================================
+   * v1.0.215 — 말 vs 화면 "크게 충돌" 감지 → [🎙️ 말대로] / [🖥️ 화면대로] 1탭 선택
+   *   · 유통기한 차이 ≥ 14일
+   *   · 수량 차이 ≥ 3개
+   *   · 바코드 확정 상품명과 음성 상품명의 자모 유사도 < 0.55 (완전히 다른 물건)
+   *   평소에는 기존대로 음성 1순위. 크게 다를 때만 자동 덮어쓰기 대신 사람이 1탭으로 고른다.
+   * ============================================================ */
+  function detectMajorConflict(scan, voice, out, barcodeName) {
+    var fields = [];
+    var vName = String(voice.name || '').trim();
+    var bName = String(barcodeName || '').trim();
+    var vExp = String(voice.expiry || '').trim(), cExp = String(scan.expiry || '').trim();
+    var vQty = Number(voice.qty) || 0, cQty = Number(scan.qty) || 0;
+    if (vName && bName && compact(vName) !== compact(bName) && jamoSim(vName, bName) < 0.55) {
+      fields.push({ field: 'name', label: '상품명', voice: vName, camera: bName, why: '바코드 확정 상품명과 말이 완전히 다른 물건' });
+    }
+    if (vExp && cExp && vExp !== cExp) {
+      var dd = Math.abs(isoDayDiff(vExp, cExp));
+      if (dd >= 14) fields.push({ field: 'expiry', label: '소비기한', voice: vExp, camera: cExp, diffDays: dd, why: '유통기한 차이 ' + dd + '일' });
+    }
+    if (vQty > 0 && cQty > 0 && Math.abs(vQty - cQty) >= 3) {
+      fields.push({ field: 'qty', label: '수량', voice: vQty, camera: cQty, diff: Math.abs(vQty - cQty), why: '수량 차이 ' + Math.abs(vQty - cQty) + '개' });
+    }
+    if (!fields.length) return null;
+    return {
+      fields: fields,
+      choice: '',                 // '' = 아직 안 고름(기본은 음성 1순위 유지) | 'voice' | 'camera'
+      voice: { name: vName || out.name, qty: vQty || out.qty, expiry: vExp || out.expiry },
+      camera: { name: bName || out.name, qty: cQty || out.qty, expiry: cExp || out.expiry }
+    };
+  }
+  /** 1탭 선택 적용 — '[🎙️ 말대로]' 는 음성 값, '[🖥️ 화면대로]' 는 화면 값을 충돌 필드에 반영 */
+  function applyConflictChoice(card, choice) {
+    if (!card || !card.majorConflict) return null;
+    var mc = card.majorConflict;
+    choice = (choice === 'camera') ? 'camera' : 'voice';
+    mc.choice = choice; card.conflictChoice = choice;
+    var src = mc[choice];
+    mc.fields.forEach(function (f) {
+      if (f.field === 'name') { card.name = src.name; card.source.name = (choice === 'voice') ? 'voice' : 'camera'; }
+      else if (f.field === 'qty') { card.qty = Number(src.qty) || 1; card.source.qty = (choice === 'voice') ? 'voice' : 'camera'; }
+      else if (f.field === 'expiry') { card.expiry = src.expiry; card.source.expiry = (choice === 'voice') ? 'voice' : 'camera'; }
+    });
+    card.conflicts.push({ field: 'major', choice: choice, decided: src, why: choice === 'voice' ? '🎙️ 말대로 1탭 선택' : '🖥️ 화면대로 1탭 선택' });
+    card.allDone = !!(card.name && card.expiry);
+    card.voiceUsed = choice === 'voice' || !!(card.voiceUsed && choice !== 'voice');
+    return { choice: choice, name: card.name, qty: card.qty, expiry: card.expiry, source: card.source };
+  }
+
   /* ============================================================
    * 5) 화면(실시간 스캔) + 음성 합체 — 음성 1순위 절대 규칙 (#42468)
    *    · 이름: 음성이 뭉개졌으면 화면/바코드/사전 후보와 자모 퍼지(≥0.72)로 보정
@@ -577,6 +647,7 @@
 
     // --- 이름 (음성 1순위, 뭉개짐만 화면 후보로 보정) ---
     var vName = String(voice.name || '').trim();
+    var barcodeName = String((scan.barcodeItem && scan.barcodeItem.ok && scan.barcodeItem.item && scan.barcodeItem.item.name) || '').trim();
     var camName = String((scan.barcodeItem && ((scan.barcodeItem.item && scan.barcodeItem.item.name) || scan.barcodeItem.name)) || scan.name || '').trim();
     var extra = (opts.candidates || []).concat(collectRecentWords(7)).concat(collectStapleWords());
     var pool = [camName].concat(extra).filter(function (x) { return x && String(x).trim().length >= 2; });
@@ -630,6 +701,9 @@
     out.allDone = !!(out.name && out.expiry);
     out.voiceUsed = !!(vName || vQty || voice.expiry);
     out.cameraUsed = !!(camName || scan.expiry || scan.barcode || scan.qty);
+    // 🚨 v1.0.215 — 말 vs 화면 크게 충돌 시 1탭 선택 정보
+    out.majorConflict = detectMajorConflict(scan, voice, out, barcodeName);
+    out.conflictChoice = '';
     return out;
   }
 
@@ -678,6 +752,9 @@
     parseVoiceQty: parseVoiceQty,
     parseVoiceItem: parseVoiceItem,
     mergeVoiceAndScan: mergeVoiceAndScan,
+    applyConflictChoice: applyConflictChoice,
+    detectMajorConflict: detectMajorConflict,
+    stripLeadJunk: stripLeadJunk,
     guideLine: guideLine,
     collectRecentWords: collectRecentWords,
     collectStapleWords: collectStapleWords,

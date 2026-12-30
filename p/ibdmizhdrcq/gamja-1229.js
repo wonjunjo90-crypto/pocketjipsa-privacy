@@ -396,6 +396,20 @@
     var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
     if (!t) return '';
     try { t = fixJamoSplit(t); } catch (eJ) {}
+    // ⌨️ v1.0.215 — 3갈래 입력 물리학(두벌식): 영타→한타 조합 · 쌍자음/겹받침 분리 복원 · 옆키 인접 자모 사전 보정
+    try {
+      var IPx = window.WooriInputPhysics;
+      if (IPx && typeof IPx.normalize === 'function') {
+        var ipVocab = null;
+        try {
+          ipVocab = IPx.defaultVocab().slice();
+          var tvx = typoVocabTokens();
+          if (tvx && tvx.list) tvx.list.forEach(function (v) { if (v && v.word) ipVocab.push(v.word); });
+        } catch (eVx) { ipVocab = null; }
+        var ipx = IPx.normalize(t, { channel: 'dubeolsik', vocab: ipVocab || undefined });
+        if (ipx && typeof ipx.text === 'string' && ipx.text) t = ipx.text;
+      }
+    } catch (eIPx) {}
     // 🗣️ v1.0.212 — 말 더듬기·자기 수정: "어 삼천, 아니 삼천오백 원 커피" → 앞 금액(삼천) 삭제하고 뒤 금액만 남김
     try {
       t = t.replace(/(?:^|\s)(?:[0-9][\d,]*|[영공일이삼사오육칠팔구십백천만]+)\s*(?:원)?\s*,?\s*(?:아니(?:라|고|야|에요|예요)?|아니야|아니고|말고|뭐지\s*아니)\s+(?=(?:[0-9][\d,]*|[영공일이삼사오육칠팔구십백천만]+)\s*(?:원|만|천|백)?\s*\S)/g, ' ');

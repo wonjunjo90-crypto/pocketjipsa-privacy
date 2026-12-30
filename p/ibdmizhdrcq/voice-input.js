@@ -129,6 +129,8 @@
     try {
       if (!el) return '입력칸';
       if (el.id && VI_NAMES[el.id]) return VI_NAMES[el.id];
+      var lab0 = el.getAttribute('data-vi-label');
+      if (lab0 && String(lab0).trim()) return String(lab0).trim();
       var explicit = el.getAttribute('data-vi-name');
       if (explicit) return explicit;
       var al = el.getAttribute('aria-label');
@@ -136,11 +138,12 @@
       var ph = el.getAttribute('placeholder') || '';
       if (ph) {
         var p = String(ph).replace(/\(.*$/, '').replace(/^예\s*:?\s*/, '').split(',')[0].trim();
-        if (p && !/^YYYY/i.test(p) && !/^0+$/.test(p)) return p;
+        // 🏷️ v1.0.215 #43199 — 긴 placeholder(예시 문장·따옴표·콜론 섞인 안내문)를 라벨로 쓰지 않는다 → 짧은 기본 라벨
+        if (p && p.length <= 12 && !/[“”"':·]/.test(p) && !/^예/.test(String(ph)) && !/^YYYY/i.test(p) && !/^0+$/.test(p)) return p;
       }
       var fg = el.closest ? el.closest('.field-group') : null;
       if (fg) { var lab = fg.querySelector('.field-label'); if (lab && (lab.textContent || '').trim()) return lab.textContent.trim(); }
-      if (el.id) return el.id;
+      if (el.id && String(el.id).length <= 14) return el.id;
     } catch (e) {}
     return '입력칸';
   }
@@ -439,8 +442,11 @@
       return '🔴 듣는 중 · 🎤 ' + mnm + ' 한 번에 채우는 중… (하고 싶은 말을 한 번에 말해 주세요)';
     }
     var nm = fieldNameOf(el);
-    if (shown) return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… “' + trimPreview(shown, 18) + '”';
-    return '🔴 듣는 중 · 🎤 ' + nm + '에 받아 적는 중… (다른 칸을 눌러 바꾸고 말할 수도 있어요)';
+    var isGeneric = (!nm || nm === '입력칸');
+    var base = isGeneric ? '받아 적는 중…' : ('🎤 ' + nm + '에 받아 적는 중…');
+    if (shown) return '🔴 듣는 중 · ' + base + ' “' + trimPreview(shown, 18) + '”';
+    if (isGeneric) return '🔴 듣는 중 · 받아 적는 중…';
+    return '🔴 듣는 중 · ' + base + ' (다른 칸을 눌러 바꾸고 말할 수도 있어요)';
   }
 
   /* ---------------- 입력칸 판별 ---------------- */
@@ -803,6 +809,8 @@
   }
 
   function showBar(mode, target) {
+    // 🎙️ v1.0.215 #43220 — 인라인 모드(실시간 스캔 🎙️ 말로): 별도 하단 바 없이 대상 칸·안내줄로만 상태를 보여 준다
+    if (active && active.inline) { updateBar(listeningText(target, '')); return; }
     // 🐱 감자 음성 우선 창(#gamjaVoiceSink)으로 듣는 중이면 기본 음성 바 대신 감자 말풍선이 상태·자막을 보여 준다
     if (target && target.getAttribute && target.getAttribute('data-gamja-voice') === '1') {
       try { if (window.WooriGamjaVoice && typeof window.WooriGamjaVoice.onLive === 'function') window.WooriGamjaVoice.onLive('', 'listening'); } catch (eG0) {}
@@ -842,6 +850,10 @@
 
   /** listeningText(...) 전체 문구를 상태 줄 + 실시간 큰 자막으로 나눠 보여 준다 (textContent 에 둘 다 들어간다) */
   function updateBar(txt) {
+    if (active && active.inline) {
+      try { if (active.onLive) active.onLive(String(txt == null ? '' : txt)); } catch (eIn) {}
+      return;
+    }
     try { if (active && active.target && active.target.getAttribute && active.target.getAttribute('data-gamja-voice') === '1' && window.WooriGamjaVoice && typeof window.WooriGamjaVoice.onLive === 'function') window.WooriGamjaVoice.onLive(String(txt == null ? '' : txt), 'listening'); } catch (eGl) {}
     var s = String(txt == null ? '' : txt);
     var m = /^(.*?…)\s*(?:“([\s\S]*)”)?\s*$/.exec(s);
@@ -929,9 +941,10 @@
   }
 
   /* ---------------- 상태 ---------------- */
-  function beginActive(el, btn, mode) {
+  function beginActive(el, btn, mode, opts) {
+    opts = opts || {};
     active = { target: el, btn: btn, mode: mode, rec: null, native: null, cancelled: false, error: '', baseValue: String(el.value || ''), shown: '', listeners: [], silenceTimer: null,
-      manual: true, carry: [], userStopped: false, restarts: 0, idxOffset: 0 };   // 🎙️ 2026-12-29: 무음에는 끊지 않고 이어 듣다가 [📤 전송]을 누를 때만 완료
+      manual: !opts.inline, inline: !!opts.inline, onLive: opts.onLive || null, carry: [], userStopped: false, restarts: 0, idxOffset: 0 };   // 🎙️ 2026-12-29: 무음에는 끊지 않고 이어 듣다가 [📤 전송]을 누를 때만 완료
     setBtnListening(btn, true);
     highlightTarget(el, true);
     return active;
@@ -1615,6 +1628,14 @@
       try { t = (window.WooriProductSense && WooriProductSense.applyPronDict) ? WooriProductSense.applyPronDict(t) : t; } catch (ePdr) {}
       t = applyVoiceWordFixes(t);
       try { t = fuzzyVocabFix(t); } catch (eFv) {}
+      // 🎙️ v1.0.215 — STT 채널 물리학: 영타 변환 없음 · 순수 발음 혼동(예사/된/거센소리 · ㅐ↔ㅔ · ㅢ↔ㅣ · 연음 · ㅎ 약화) + 띄어쓰기 뭉개짐 복원
+      try {
+        var IPv = window.WooriInputPhysics;
+        if (IPv && typeof IPv.normalize === 'function') {
+          var ipv = IPv.normalize(t, { channel: 'stt' });
+          if (ipv && typeof ipv.text === 'string' && ipv.text) t = ipv.text;
+        }
+      } catch (eIPv) {}
       t = convertKoreanQuantities(t);
       for (var i = 0; i < MERCHANT_FIXES.length; i++) { try { t = t.replace(MERCHANT_FIXES[i][0], MERCHANT_FIXES[i][1]); } catch (e0) {} }
       // 🕐 한글 시각 → 숫자 (“여덟시 반” → “8시 30분”)
@@ -1712,13 +1733,13 @@
     }
   }
 
-  function startWeb(el, btn) {
+  function startWeb(el, btn, opts) {
     var SR = getWebSR();
     if (!SR) {
       toast('🎙️ 이 브라우저에서는 음성 인식을 지원하지 않아요. 키보드의 🎙️ 마이크 버튼을 눌러 말씀해 주세요.');
       return;
     }
-    var st = beginActive(el, btn, 'web');
+    var st = beginActive(el, btn, 'web', opts);
     var rec;
     try { rec = new SR(); } catch (e) {
       cleanup();
@@ -1863,8 +1884,8 @@
   }
 
   /* ---------------- Android 네이티브 (SpeechRecognizer · 실시간 자막 이벤트) ---------------- */
-  function startNative(el, btn, native) {
-    var st = beginActive(el, btn, 'native');
+  function startNative(el, btn, native, opts) {
+    var st = beginActive(el, btn, 'native', opts);
     st.native = native;
     showBar('native', el);
     // 📡 실시간 자막(partial results) — 플러그인이 notifyListeners('partial', {text}) 로 보낸다
@@ -1979,20 +2000,22 @@
 
   /** 지정한 칸을 무조건 대상으로 고정해 음성 입력을 바로 시작한다
    *  (빠른 기록 팝업 #qrText · 퀵 바 [음성] 모드 — 이전에 포커스가 있던 다른 칸을 따르지 않는다). */
-  function startOn(el) {
+  function startOn(el, opts) {
     try {
       if (!el) return false;
       if (active) cancelActive();
+      var ipOpts = opts || {};
+      if (el.getAttribute && el.getAttribute('data-vi-inline') === '1' && !ipOpts.inline) ipOpts = Object.assign({}, ipOpts, { inline: true });
       injectStyles();
-      ensureBar();
+      if (!ipOpts.inline) ensureBar();
       lastFocused = { el: el, at: Date.now() };
       // ⌨️ 음성 입력을 시작할 때는 입력칸을 focus() 하지 않는다 — 안드로이드 소프트 키보드가 올라와
       //    #voiceInputBar(예시 문구·파형·인식 텍스트)를 가리는 문제 방지. 이미 열린 키보드는 내린다.
       blurActiveForVoice();
       var native = nativeBridge();
       var btn = micFor(el);
-      if (native) { startNative(el, btn, native); return true; }
-      startWeb(el, btn);
+      if (native) { startNative(el, btn, native, ipOpts); return true; }
+      startWeb(el, btn, ipOpts);
       return true;
     } catch (e) { return false; }
   }

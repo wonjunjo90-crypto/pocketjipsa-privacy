@@ -2307,6 +2307,7 @@
   function buildLiveScanProductResult(hint, noteTxt, context, todayStr) {
     hint = hint || {}; context = context || {};
     var nameRaw = String(hint.name || '').replace(/\s+/g, ' ').trim();
+    try { if (nameRaw && window.WooriProductSense && WooriProductSense.stripLeadJunk) nameRaw = WooriProductSense.stripLeadJunk(nameRaw); } catch (eSL0) {}
     if (nameRaw && (isNoiseLabelText(nameRaw) || nameRaw.length > 40)) nameRaw = '';
     var bItem = (hint.barcodeItem && hint.barcodeItem.ok && hint.barcodeItem.item) ? hint.barcodeItem.item : null;
     var bName = bItem && bItem.name ? String(bItem.name).trim() : '';
@@ -2391,7 +2392,10 @@
       }
     });
     r.summary = '📹 실시간 스캔: ' + name + (qtyHint > 1 ? ' × ' + qtyHint : '') + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '') + (voiceCard && voiceCard.voiceUsed ? ' · 🎙️ 음성 1순위' : '');
+    // 🤔 v1.0.215 #43252 — 바코드를 찍었는데 미등록/조회 실패면 저신뢰로 표시 (AI 확인 배너)
+    if (code && hint.barcodeItem && hint.barcodeItem.ok === false) r.barcodeUnregistered = true;
     r.confidence = 88; r.confidenceLevel = 'high'; r.needsAi = false; r.lowReason = '';
+    if (r.barcodeUnregistered) { r.confidence = 55; r.confidenceLevel = 'low'; }
     return r;
   }
 

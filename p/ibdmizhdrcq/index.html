@@ -2762,7 +2762,7 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
 .cal-card{position:relative;overflow:hidden;}
 /* v1.0.209 — 12달 고양이 배경을 날짜 칸(.cal-grid) 안에 고정: #calSelectedBox 내역이 펼쳐져도 고양이가 밀려 내려가지 않는다 */
 .cal-grid{position:relative;isolation:isolate;}
-.cal-grid::before{content:"";position:absolute;inset:0;background-image:var(--cal-bg,none);background-repeat:no-repeat;background-position:right -6px bottom -8px;background-size:62% auto;opacity:.42;mix-blend-mode:multiply;pointer-events:none;z-index:0;}
+.cal-grid::before{content:"";position:absolute;inset:0;background-image:var(--cal-bg,none);background-repeat:no-repeat;background-position:right -6px bottom -8px;background-size:44% auto;opacity:.42;mix-blend-mode:multiply;pointer-events:none;z-index:0;}
 .cal-grid>*{position:relative;z-index:1;}
 .cal-card>*{position:relative;z-index:1;}
 .cal-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:10px;}
@@ -3211,11 +3211,8 @@ body { overscroll-behavior-x: none; }
 </script>
 <style id="v211Style">
 /* ===== v1.0.211 — FAB/pill 자동 비키기 도지 · 통계 라벨 등 ===== */
-/* 🐱 플로팅 감자·요약 알약이 화면 속 버튼을 가리면 → 알약 숨김 + 감자는 구석으로 작게 도지 */
+/* 🐱 플로팅 감자·요약 알약이 화면 속 버튼을 가리면 → 알약 숨김만 (감자 버튼은 56px 고정 — 축소/점프 없음 · v1.0.215 #43105·#43116) */
 #pjsFabWrap.pjs-pill-away .pjs-tabby-name{opacity:0 !important;transform:translateY(-50%) translateX(6px) !important;pointer-events:none !important;}
-#pjsFabWrap.pjs-fab-dodge{transform:translateY(32px) scale(.62) !important;transform-origin:100% 100% !important;opacity:.9;}
-#pjsFabWrap.pjs-fab-dodge .pjs-tabby-name{opacity:0 !important;pointer-events:none !important;}
-#pjsFabWrap.pjs-fab-dodge #pjsFabBtn{box-shadow:0 4px 10px -6px rgba(28,107,73,.45),0 1px 0 #1C6B49,0 0 0 2px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9) !important;}
 /* 🧾 연말정산 헤더 연도 탭 한 줄 수납 (#41863) */
 #taxYearPills{flex-wrap:nowrap !important;}
 #taxYearPills button{white-space:nowrap;}
@@ -3268,7 +3265,7 @@ body { overscroll-behavior-x: none; }
         <button type="button" class="add-btn" id="ledgerVoiceBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="말로 기록 · 감자에게 말하기"><span data-uic="tool_voice" data-uic-size="15"></span> 말로</button>
         <button type="button" class="add-btn" id="ledgerPhotoBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="사진·영수증·캡처로 자동 기록"><span data-uic="tool_receipt" data-uic-size="15"></span> 사진·영수증</button>
         <button type="button" class="add-btn" id="openAddBtn" style="font-size:11.5px;padding:0 8px;">
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          <span data-uic="tool_add" data-uic-size="15"></span>
           <span>직접 추가</span>
         </button>
       </div>
@@ -25483,7 +25480,11 @@ body { overscroll-behavior-x: none; }
       const vp = fabViewport(); const vw = vp.vw, vh = vp.vh;
       // 🧊 레이아웃이 아직 잡히지 않은 초기 프레임(vw<200)에서는 위치를 찍지 않는다 — 잘못된 좌표로 버튼이 화면 밖에 눌리거나 width가 줄지 않게
       if (vw < 200 || vh < 300) { lockFabSquare(); return; }
-      const maxX = Math.max(4, vw - FAB_SIZE - 4), maxY = Math.max(4, vh - FAB_SIZE - 4);
+      const maxX = Math.max(4, vw - FAB_SIZE - 4);
+      // 🚫 v1.0.215 #43124 — 아래는 안드로이드 하단 제스처 바/네비게이션 영역과 절대 겹치지 않게 최소 여백을 강제
+      //    (하단 최소 24px + safe-area-inset-bottom, 최소 60px 확보)
+      const bottomSafe = Math.max(60, 24 + safeInsetPx('bottom', 0));
+      const maxY = Math.max(4, vh - FAB_SIZE - bottomSafe);
       // 🚫 위로는 상태바(safe-area-inset-top)+56px · 상단 탭 줄 아래까지만 — 상태바·탭 줄 위로 감자가 넘어가지 않게
       let minTop = safeInsetPx('top', 28) + 56;
       try { const tw = document.querySelector('.hub-tabs-wrap'); const tb = tw ? tw.getBoundingClientRect().bottom : 0; if (tb > 0 && tb + 4 > minTop) minTop = tb + 4; } catch (eTb) {}
@@ -25536,7 +25537,8 @@ body { overscroll-behavior-x: none; }
       if (wasDragging) {
         const r = wrap.getBoundingClientRect();
         const snapX = (r.left + FAB_SIZE / 2 < window.innerWidth / 2) ? 12 : (window.innerWidth - FAB_SIZE - 16);
-        const y = Math.max(8, Math.min(window.innerHeight - FAB_SIZE - 8, r.top));
+        const bottomSafe2 = Math.max(60, 24 + safeInsetPx('bottom', 0));
+        const y = Math.max(8, Math.min(window.innerHeight - FAB_SIZE - bottomSafe2, r.top));
         setFabPos(snapX, y);
         try { localStorage.setItem('pjs_fab_pos_v1', JSON.stringify({ x: Math.round(snapX), y: Math.round(y) })); } catch (e3) {}
         fabSuppressClick = true; setTimeout(() => { fabSuppressClick = false; }, 400);
@@ -27996,6 +27998,7 @@ body { overscroll-behavior-x: none; }
 <script src="local-notifications-sync.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="quick-record.js"></script>
+<script src="input-physics.js"></script>
 <script src="voice-input.js"></script>
 <script src="app-lock.js"></script>
 <script src="receipt-store.js"></script>
@@ -28104,11 +28107,7 @@ body { overscroll-behavior-x: none; }
         if (nr.width > 2 && nr.height > 2) hidePill = overlapsInteractive(nr);
       }
       wrap.classList.toggle('pjs-pill-away', hidePill);
-      // 2) 감자 버튼 — 도지 전 크기로 측정해 조작 대상을 가리면 구석으로 작게 도지
-      wrap.classList.remove('pjs-fab-dodge');
-      var fr = fab ? fab.getBoundingClientRect() : wrap.getBoundingClientRect();
-      var needDodge = overlapsInteractive(fr);
-      wrap.classList.toggle('pjs-fab-dodge', needDodge);
+      // 2) v1.0.215 — 감자 버튼은 도지(축소·점프) 없이 항상 56px 고정 (#43105·#43116·#43124)
     } catch (e) {}
   }
   function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; evaluate(); }, 90); }

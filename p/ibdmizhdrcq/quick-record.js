@@ -136,6 +136,12 @@
       '.qr-overdue-opts{display:flex;gap:6px;}',
       '.qr-overdue-opt{flex:1 1 0;appearance:none;border:1.5px solid rgb(245 158 11 / .5);background:#fff;color:#92400e;border-radius:999px;height:34px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}',
       '.qr-overdue-opt.on{background:#f59e0b;color:#fff;}',
+      '.qr-conflict-card{border:1px solid rgb(180 83 9 / .45);background:rgb(245 158 11 / .12);border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;}',
+      '.qr-conflict-title{font-size:12.5px;font-weight:900;line-height:1.45;color:#92400e;}',
+      '.qr-conflict-diff{font-size:11.5px;font-weight:700;line-height:1.5;color:#b45309;word-break:break-all;}',
+      '.qr-conflict-btns{display:flex;gap:6px;}',
+      '.qr-conflict-btn{flex:1 1 0;appearance:none;border:1.5px solid rgb(180 83 9 / .55);background:#fff;color:#92400e;border-radius:999px;height:36px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;}',
+      '.qr-conflict-btn.on{background:#b45309;color:#fff;}',
       '.qr-ai-big{appearance:none;display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;text-align:left;padding:16px 15px;border-radius:18px;border:1.5px solid var(--line,#d7dce3);background:var(--fill,#f1f3f5);color:var(--text,#14181F);font:inherit;cursor:pointer;}',
       '.qr-ai-big:active{transform:scale(.985);}',
       '.qr-ai-big.qr-ai-receipt{border-color:rgb(37 99 235 / .35);background:rgb(37 99 235 / .08);}',
@@ -247,7 +253,7 @@
     if ($('qrAiReceiptBtn')) $('qrAiReceiptBtn').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
     if ($('qrAiPhotoBtn')) $('qrAiPhotoBtn').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
     if ($('qrAiLiveBtn')) $('qrAiLiveBtn').onclick = function () {
-      try { close(); } catch (e) {}
+      try { close(true); } catch (e) {}
       setTimeout(function () { try { if (window.WooriLiveScan && typeof WooriLiveScan.open === 'function') WooriLiveScan.open(); } catch (e2) {} }, 90);
     };
     $('qrReceiptFile').onchange = function () { onPickFiles(this.files); };
@@ -302,12 +308,72 @@
     renderThumbs(); renderChips(); render();
   }
 
+  /* ---------------- 📝 v1.0.215 #43199 — 작성 중 실수 닫힘 방지 + 임시저장(draft) ---------------- */
+  var QR_DRAFT_KEY = 'pjs_qr_draft_v1';
+  var _qrDraftTimer = null;
+  function qrHasDraftContent() {
+    try {
+      if (!QR || QR.state === 'saved') return false;
+      if (QR.text && String(QR.text).trim()) return true;
+      if (QR.photos && QR.photos.length) return true;
+      if (QR.basket && ((QR.basket.items && QR.basket.items.length) || QR.basket.receipt)) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+  function qrSaveDraftNow() {
+    try {
+      if (!qrHasDraftContent()) { try { localStorage.removeItem(QR_DRAFT_KEY); } catch (e0) {} return; }
+      var ph = (QR.photos || []).slice(0, 6).map(function (p) { return { dataUrl: p.dataUrl, thumb: p.thumb || '', mimeType: p.mimeType || 'image/jpeg', name: p.name || '' }; });
+      var payload = { text: String(QR.text || ''), photos: ph, basket: QR.basket || null, at: Date.now() };
+      try { localStorage.setItem(QR_DRAFT_KEY, JSON.stringify(payload)); }
+      catch (eQ) { try { localStorage.setItem(QR_DRAFT_KEY, JSON.stringify({ text: payload.text, photos: [], basket: payload.basket || null, at: Date.now() })); } catch (e2) {} }
+    } catch (e) {}
+  }
+  function qrScheduleDraft() { try { clearTimeout(_qrDraftTimer); _qrDraftTimer = setTimeout(qrSaveDraftNow, 250); } catch (e) {} }
+  function qrClearDraft() { try { localStorage.removeItem(QR_DRAFT_KEY); } catch (e) {} try { clearTimeout(_qrDraftTimer); } catch (e2) {} }
+  function qrReadDraft() { try { var d = JSON.parse(localStorage.getItem(QR_DRAFT_KEY) || 'null'); return (d && ((String(d.text || '').trim()) || (d.photos && d.photos.length) || (d.basket && ((d.basket.items && d.basket.items.length) || d.basket.receipt)))) ? d : null; } catch (e) { return null; } }
+  function closeQrDiscardDialog() { var el = $('qrDiscardConfirm'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function qrAskDiscard() {
+    closeQrDiscardDialog();
+    qrSaveDraftNow();
+    var wrap = document.createElement('div');
+    wrap.id = 'qrDiscardConfirm'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgb(15 23 42 / .5);display:flex;align-items:center;justify-content:center;padding:18px;';
+    wrap.innerHTML = '<div style="width:100%;max-width:330px;background:#fff;border-radius:18px;padding:16px 14px 12px;box-shadow:0 18px 50px rgb(0 0 0 / .25);color:#16241e;font-family:inherit;">' +
+      '<div id="qrDiscardTitle" style="font-size:15px;font-weight:900;line-height:1.4;">📝 작성 중인 내용을 버릴까요?</div>' +
+      '<div style="margin-top:6px;font-size:12.5px;line-height:1.5;color:#4E625A;">임시저장하면 다음에 열었을 때 이어서 쓸 수 있어요.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">' +
+      '<button type="button" class="btn-primary" id="qrDiscardKeep" style="height:42px;font-size:13.5px;border-radius:12px;">📝 임시저장하고 닫기</button>' +
+      '<button type="button" class="btn-soft" id="qrDiscardDrop" style="height:40px;font-size:13px;border-radius:12px;">🗑️ 버리고 닫기</button>' +
+      '<button type="button" class="btn-soft accent" id="qrDiscardStay" style="height:40px;font-size:13px;border-radius:12px;">← 계속 작성</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    $('qrDiscardKeep').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} qrSaveDraftNow(); closeQrDiscardDialog(); close(true); };
+    $('qrDiscardDrop').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} try { clearTimeout(_qrDraftTimer); _qrDraftTimer = null; } catch (eT0) {} qrClearDraft(); try { window.__pjsQuickBasket = null; } catch (e1) {} try { if (QR) { QR.text = ''; QR.photos = []; QR.thumb = ''; QR.image = null; QR.basket = null; } if ($('qrText')) $('qrText').value = ''; } catch (e2) {} closeQrDiscardDialog(); close(true); try { qrClearDraft(); } catch (e3) {} };
+    $('qrDiscardStay').onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} closeQrDiscardDialog(); };
+    wrap.addEventListener('click', function (ev) { if (ev.target === wrap) closeQrDiscardDialog(); });
+  }
+
   /* ---------------- 열기 · 닫기 ---------------- */
   function open(opts) {
     opts = opts || {};
     ensureDom();
     if (!QR || QR.state === 'saved') resetState();
     syncBasketFromGlobal();
+    // 📝 v1.0.215 #43199 — 임시저장해 둔 작성 내용이 있고 지금 비어 있으면 이어서 불러오기
+    if (!opts.noDraft && !qrHasDraftContent()) {
+      var dr = qrReadDraft();
+      if (dr) {
+        try {
+          QR.text = String(dr.text || ''); if ($('qrText')) $('qrText').value = QR.text;
+          QR.photos = Array.isArray(dr.photos) ? dr.photos : [];
+          QR.thumb = (QR.photos[0] && QR.photos[0].thumb) || ''; QR.image = (QR.photos[0] && QR.photos[0].dataUrl) || null;
+          if (dr.basket && dr.basket.items && dr.basket.items.length) { QR.basket = dr.basket; QR.scanBase = cloneSession(dr.basket); QR._adoptedGlobalId = null; }
+          if (QR.photos.length) mode = 'photo';
+          setTimeout(function () { try { toast('📝 작성 중이던 내용을 불러왔어요'); } catch (eT) {} }, 150);
+        } catch (eDr) {}
+      }
+    }
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
     document.documentElement.classList.add('qr-open');
@@ -550,7 +616,12 @@
     if (tries < 12) setTimeout(function () { startVoiceFromNative(tries + 1); }, 150);
   }
 
-  function close() {
+  function close(force) {
+    // 📝 v1.0.215 #43199 — 사진·스캔칩·입력글이 있으면 당겨 닫기·배경 터치·✕·뒤로가기로 바로 닫지 않고 확인
+    force = (force === true);   // onclick 이벤트 객체가 첫 인자로 들어와도 강제 닫기로 오해하지 않는다
+    try { if (!force && qrHasDraftContent()) { qrSaveDraftNow(); qrAskDiscard(); return; } } catch (eG) {}
+    try { if (force) { clearTimeout(_qrDraftTimer); _qrDraftTimer = null; } } catch (eT1) {}
+    closeQrDiscardDialog();
     var ov = $(OVERLAY_ID);
     if (ov) ov.classList.remove('open');
     document.documentElement.classList.remove('qr-open');
@@ -569,7 +640,7 @@
   }
   /** 🐱 상단바·위젯 음성(투명 액티비티)에서 감자 말풍선만 닫혔을 때 — 시트가 안 떠 있으면 액티비티도 닫는다 */
   function finishNativeIfIdle() {
-    try { if (nativeSession && !isOpen()) close(); } catch (e) {}
+    try { if (nativeSession && !isOpen()) close(true); } catch (e) {}
   }
 
   function isOpen() {
@@ -919,6 +990,14 @@
       if (!window.WooriFreeOCR || typeof window.WooriFreeOCR.buildResult !== 'function') return null;
       var ctx = (window.WooriAssistant && window.WooriAssistant._internals && window.WooriAssistant._internals.buildContext)
         ? window.WooriAssistant._internals.buildContext() : { today: todayIso() };
+      // ⌨️ v1.0.215 — 두벌식 옆키·분리 오타 + 한영 미전환 영타→한타 등 3갈래 입력 물리 규칙을 타이핑 입력에도 적용
+      try {
+        var IPq = window.WooriInputPhysics;
+        if (IPq && typeof IPq.normalize === 'function' && txt) {
+          var ntx = IPq.normalize(String(txt), { channel: 'dubeolsik', vocab: IPq.defaultVocab() });
+          if (ntx && ntx.text) txt = ntx.text;
+        }
+      } catch (eIp) {}
       var res = window.WooriFreeOCR.buildResult('', txt, ctx, { ocrConfidence: null });
       // 🚫 승인취소·환불·-금액 문구 → 새 지출로 기록하지 않고 취소 안내
       if (res && res.cancel) return { actions: [], cancel: true, summary: res.summary || '' };
@@ -944,7 +1023,7 @@
     // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX)는 0원 자동 읽기 모달로 넘긴다
     if (window.WooriDocReader && window.WooriDocReader.isDocFile(arr[0])) {
       var docFile = arr[0];
-      close();
+      close(true);
       try { if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(docFile); } catch (eDoc) {}
       return;
     }
@@ -1332,6 +1411,10 @@
       var v = String(inp.value || '').trim();
       if (v && v !== cur) {
         a.title = v; if (a.data) a.data.name = v;
+        // 🏷️ v1.0.215 #43168 — 바코드가 있으면 이름 1회 수정 = 내 바코드 영구 등록(pjs_my_barcodes)
+        try {
+          if (a.data && a.data.barcode && window.WooriBarcodeRules && WooriBarcodeRules.registerManual) WooriBarcodeRules.registerManual(a.data.barcode, { name: v });
+        } catch (eBr0) {}
         a._needCheck = false; a._why = '';
         var MBk = MB();
         if (MBk && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
@@ -1388,6 +1471,25 @@
         }
       } catch (eCross) {}
       var overdueHtml = '';
+      // 🚨 v1.0.215 — 말 vs 화면 크게 충돌: [🎙️ 말대로] / [🖥️ 화면대로] 1탭 선택 카드
+      var conflictHtml = '';
+      var cfAct = (QR.actions || []).filter(function (a) { return a && a._conflict && !a._conflict.choice; })[0] || null;
+      if (cfAct) {
+        var cf = cfAct._conflict;
+        var cfBits = (cf.fields || []).map(function (f) {
+          if (f.field === 'name') return '상품명 ' + f.voice + ' ↔ ' + f.camera;
+          if (f.field === 'expiry') return '소비기한 ' + f.voice + ' ↔ ' + f.camera + ' (' + f.diffDays + '일 차이)';
+          if (f.field === 'qty') return '수량 ' + f.voice + '개 ↔ ' + f.camera + '개';
+          return f.label || '';
+        }).join(' · ');
+        conflictHtml = '<div class="qr-conflict-card" id="qrConflictCard" data-item="' + esc(cfAct._itemId || '') + '">' +
+          '<div class="qr-conflict-title" id="qrConflictTitle">⚠️ 말과 화면이 크게 달라요 — 어느 쪽으로 할까요?</div>' +
+          '<div class="qr-conflict-diff" id="qrConflictDiff">' + esc(cfBits) + '</div>' +
+          '<div class="qr-conflict-btns">' +
+            '<button type="button" class="qr-conflict-btn" id="qrConflictVoice" data-qr-conflict="voice">🎙️ 말대로</button>' +
+            '<button type="button" class="qr-conflict-btn" id="qrConflictCamera" data-qr-conflict="camera">🖥️ 화면대로</button>' +
+          '</div></div>';
+      }
       if (QR.overdue && !QR.overdueChoice) {
         overdueHtml = '<div class="qr-overdue-card" id="qrOverdueCard">' +
           '<div class="qr-overdue-q" id="qrOverdueQ">' + esc(QR.overdue.question || '') + '</div>' +
@@ -1397,7 +1499,7 @@
       } else if (QR.overdue && QR.overdueChoice) {
         overdueHtml = '<div class="qr-hint" id="qrOverdueDone">' + esc(QR.overdueChoice === 'discard' ? '🗑️ 버렸어요 — 재고에 안 남기고 저장해요.' : '🍽️ 먹었어요 — 재고에 그대로 기록해요.') + '</div>';
       }
-      html = overdueHtml + '<div class="qr-result" id="qrResult">' +
+      html = conflictHtml + overdueHtml + '<div class="qr-result" id="qrResult">' +
         '<div class="qr-result-head"><span>' + (isBasket ? '🧺 통합 확인표 — 다 되면 한 번에 저장 (빼려면 탭)' : '함께 저장될 항목 (빼려면 탭)') + '</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a, idx) {
           var ln = actionLine(a);
@@ -1521,6 +1623,8 @@
         : '🐱 감자에게 말하듯 적어 주세요 — 사진·스캔 칩과 말/글을 함께 보내도 돼요.';
     }
     body.innerHTML = html;
+    // 📝 v1.0.215 #43199 — 작성 중 내용 자동 임시저장 (렌더될 때마다 살짝 늦게 모아서)
+    try { if (QR && QR.state !== 'saved') qrScheduleDraft(); } catch (eQd) {}
     // 버튼 상태
     if (QR.state === 'preview') {
       var checkedN = qrCheckedActions().length;
@@ -1558,6 +1662,15 @@
     // 🔴 확인 필요 ✕ 고치기 — 1탭 인라인 수정 (v1.0.213)
     Array.prototype.forEach.call(body.querySelectorAll('[data-qr-fix]'), function (b) {
       b.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} beginActionEdit(Number(b.dataset.qrFix)); };
+    });
+    // 🚨 v1.0.215 — 말 vs 화면 충돌 1탭 선택 (말대로 / 화면대로)
+    Array.prototype.forEach.call(body.querySelectorAll('[data-qr-conflict]'), function (b) {
+      b.onclick = function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+        var card = b.closest ? b.closest('#qrConflictCard') : null;
+        var itemId = card ? card.getAttribute('data-item') : '';
+        applyQrConflict(itemId, b.getAttribute('data-qr-conflict'));
+      };
     });
     // ⚠️ 소비기한 D+2 지남 선제 질문 — 버렸어요 / 먹었어요
     Array.prototype.forEach.call(body.querySelectorAll('[data-qr-overdue]'), function (b) {
@@ -1611,7 +1724,7 @@
     var qEdit = $('qrEditBtn'); if (qEdit) qEdit.onclick = function () {
       try {
         var tb = (QR && QR.tab) || 'ledger';
-        close();
+        close(true);
         if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub(tb);
         if (typeof toast === 'function') toast('✏️ 수정할 항목을 눌러 고쳐 주세요');
       } catch (eE0) {}
@@ -1629,6 +1742,35 @@
     }
     if (cPet) cPet.onclick = function () { pickCtx('pet'); };
     if (cFood) cFood.onclick = function () { pickCtx('fridge'); };
+  }
+
+  /** 🚨 v1.0.215 — 말 vs 화면 크게 충돌 시 고른 쪽을 바구니 품목에 적용하고 확인표를 다시 그린다 */
+  function applyQrConflict(itemId, choice) {
+    if (!QR || !QR.basket) return null;
+    var it = (QR.basket.items || []).filter(function (x) { return x && String(x.id) === String(itemId); })[0];
+    if (!it || !it.conflict) return null;
+    var c = it.conflict; choice = choice === 'camera' ? 'camera' : 'voice';
+    c.choice = choice;
+    var src = c[choice];
+    (c.fields || []).forEach(function (f) {
+      if (f.field === 'name' && src.name) {
+        it.name = src.name;
+        try {
+          var MBk = MB();
+          if (MBk && MBk.inferStorage && !it.explicitLoc) {
+            var st = MBk.inferStorage(it.name, {});
+            it.kind = st.kind; it.zone = st.zone; it.loc = st.loc; it.cat = st.cat || '';
+          }
+        } catch (eSt) {}
+      } else if (f.field === 'qty' && src.qty) {
+        it.qty = Math.max(1, Number(src.qty) || 1);
+      } else if (f.field === 'expiry' && src.expiry) {
+        it.expiry = src.expiry;
+      }
+    });
+    it.note = ((it.note || '') + (it.note ? ' · ' : '') + (choice === 'camera' ? '🖥️ 화면대로' : '🎙️ 말대로')).trim();
+    try { pushBasketPreview(QR.basket); } catch (ePb) { render(); }
+    return c;
   }
 
   function save() {
@@ -1703,6 +1845,7 @@
       }
       QR.saved = saved;
       QR.state = 'saved';
+      try { qrClearDraft(); } catch (eQcd) {}
       QR.tab = (function () { try { var m = (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.kindToTab) || {}; for (var qi = 0; qi < acts.length; qi++) { var tb = m[acts[qi].kind]; if (tb && tb !== 'ledger') return tb; } } catch (eQt) {} return 'ledger'; })();
       QR.actions = [];
       render();
@@ -1851,6 +1994,7 @@
     _renderChips: renderChips,
     _renderThumbs: renderThumbs,
     _beginChipEdit: beginChipEdit,
+    _applyConflict: applyQrConflict,
     handlePendingAction: handlePendingAction
   };
 

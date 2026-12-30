@@ -63,7 +63,7 @@
   var BATH_RE = /(샴푸|린스|컨디셔너|바디워시|바디로션|핸드크림|핸드워시|폼클렌저|클렌저|클렌징|세안|치약|칫솔|구강|가글|비누|면도|쉐이빙|제모|화장지|두루마리|휴지|키친타월|물티슈|세탁세제|섬유유연제|표백제|세제|빨래|수건|타월|면봉|마스크|생리대|기저귀|로션|세럼|토너|에센스|앰플|선크림|썬크림|립밤|립스틱|향수|미스트|파우더|쿠션|파운데이션|헤어|탈취제|방향제|소독제|화장품|스킨|soap|shampoo|rinse|toothpaste|toothbrush|detergent|tissue|lotion|serum|toner|cosmetic)/i;
   var BATH_NEG_RE = /(생크림|휘핑크림|크림스프|아이스\s*크림|아이스크림|크림빵|크림떡|커피크림|크림치즈|사워크림|스킨\s*밀|에센스\s*오일)/i;
   // 🥫 실온 보관 식품(컵라면·통조림·과자·커피·생수 등) — 사전에 없어도 팬트리로
-  var PANTRY_FOOD_RE = /(컵라면|봉지라면|^라면$|컵밥|즉석밥|햇반|도시락|통조림|참치캔|스팸|런천미트|과자|스낵|포카칩|새우깡|초콜릿|초코|사탕|젤리|커피믹스|원두|티백|녹차|보리차|생수|탄산수|음료수|탄산음료|사이다|소주|맥주|캔맥주|막걸리|와인|주스팩|두유팩|우동|당면|파스타면|밀가루|부침가루|튀김가루|카레|건어물|다시마|미숫가루|견과|아몬드|호두|땅콩|시리얼|씨리얼|오트밀|비스킷|쿠키|크래커|떡국떡|빵가루|ramen|noodle|snack|biscuit|cookie|cereal|can)/i;
+  var PANTRY_FOOD_RE = /(컵라면|봉지라면|^라면$|컵밥|즉석밥|햇반|도시락|통조림|참치캔|스팸|런천미트|과자|스낵|포카칩|새우깡|초콜릿|초코|사탕|젤리|커피믹스|원두|티백|녹차|보리차|생수|탄산수|음료수|탄산음료|사이다|소주|맥주|캔맥주|막걸리|와인|주스팩|두유팩|우동|당면|파스타면|밀가루|부침가루|튀김가루|카레|건어물|다시마|미숫가루|견과|아몬드|호두|땅콩|시리얼|씨리얼|오트밀|비스킷|쿠키|크래커|떡국떡|빵가루|큰사발|사발면|화끈한\s*매운맛|매운맛|컵\s*떡볶이|컵\s*식품|(?:찌개|국|탕|김치|짬뽕|볶음|비빔)면|ramen|ramyun|noodle|snack|biscuit|cookie|cereal|topokki|tteokbokki|cup\s*(?:noodle|ramen)|can)/i;
   var MED_RE = /(비타민|유산균|프로바이오틱스|오메가|엽산|영양제|루테인|마그네슘|글루코사민|콜라겐|홍삼|아연|철분|칼슘|밀크씨슬|코큐텐|코엔자임|감기약|진통제|소화제|제산제|알레르기약|타이레놀|아스피린|처방약|약통|vitamin|supplement|medicine)/i;
   var MED_NEG_RE = /(음료|워터|사탕|껌|젤리|캔디|요거트|우유)/i;
 
@@ -243,6 +243,8 @@
     var out = [], good = 0;
     for (var i = 0; i < toks.length; i++) {
       var rawTok = toks[i];
+      // 🥣 v1.0.215 — 두 토막 이름에서 뒤 토막이 용기·사발 수식어(큰사발면·사발면·컵라면…)면 앞 요리명에 붙는 이름이다 ("감자탕 큰사발면")
+      if (toks.length === 2 && i === 1 && /^(?:큰\s*사발(?:면)?|사발면|컵\s*라면|컵밥|용기면|컵\s*떡볶이)$/.test(rawTok)) return null;
       var tk = rawTok.length >= 3 ? (rawTok.replace(P_TRAIL_RE, '').trim() || rawTok) : rawTok;
       if (isKnownItemName(tk)) { out.push(tk); good++; }
       else out.push(null);
@@ -324,6 +326,11 @@
       note: raw.note || '', needCheck: !!raw.needCheck, why: raw.why || '',
       mergedFrom: [], addedAt: Date.now()
     };
+    // 🚨 v1.0.215 — 실시간 스캔의 말 vs 화면 크게 충돌(1탭 선택 대기)을 바구니 품목에 보존
+    if (raw.conflict && raw.conflict.fields && raw.conflict.fields.length) {
+      it.conflict = raw.conflict;
+      it.voiceCardRef = raw.voiceCard || null;
+    }
     if (loc) applyExplicitLoc(it, loc);
     if (expiry) {
       var dd = daysUntil(expiry, opts.today || todayIso());
@@ -479,7 +486,9 @@
       name: name, qty: Math.max(1, Number(hint.qty) || 1), expiry: hint.expiry || hint.date || '',
       barcode: hint.barcode || (bi && bi.code) || '', price: (bi && bi.price) || hint.price || 0,
       source: hint.source || 'scan', loc: hint.loc || '', kind: hint.kind || '',
-      note: (hint.voiceCard && hint.voiceCard.voiceUsed) ? '🎙️ 음성 1순위' : ''
+      note: (hint.voiceCard && hint.voiceCard.voiceUsed) ? '🎙️ 음성 1순위' : '',
+      conflict: (hint.voiceCard && hint.voiceCard.majorConflict) ? hint.voiceCard.majorConflict : (hint.conflict || null),
+      voiceCard: hint.voiceCard || null
     }, { today: opts.today || todayIso() });
   }
   /** 실시간 스캔 결과(제품 카드·영수증)를 통째로 바구니에 — 단일 상품은 이것만으로 1탭 기록 가능 */
@@ -570,6 +579,10 @@
       }
       if (it.barcode) a.data.barcode = it.barcode;
       if (it.photo) a.data.photo = it.photo;
+      // 🚨 v1.0.215 — 말대로/화면대로 1탭 선택이 아직 안 됐으면 확인표 카드가 선택 바를 그린다
+      if (it.conflict && it.conflict.fields && it.conflict.fields.length) {
+        a._conflict = { fields: it.conflict.fields, choice: it.conflict.choice || '', voice: it.conflict.voice, camera: it.conflict.camera };
+      }
       acts.push(a);
     });
     return acts;
