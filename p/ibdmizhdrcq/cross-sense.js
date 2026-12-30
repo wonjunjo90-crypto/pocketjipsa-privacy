@@ -4,7 +4,7 @@
  *  · 중복 구매 감지   — "저번에 산 우유 또 샀어?" · 냉장고/팬트리/약에 이미 있으면 선제 경고
  *  · 재고 소진 예측   — 구매 이력의 구매 주기 + 현재 수량으로 "다음에 떨어질 때" 예측
  *  · 임박 재료 레시피 — 유통기한 임박 재료를 쓰는 0원 로컬 레시피(재료 패턴 일반 규칙)
- *  · 단가·가격 상승   — 이전 구매가·바코드 가격이력·참가격 평균과 비교 → 비싸졌으면 쿠팡 제휴(AF9461572)
+ *  · 단가·가격 상승   — 내 구매 이력·바코드 가격이력 기준 비교(저번(MM/DD)엔 → 오늘) → 비싸졌으면 쿠팡 제휴(AF9461572)
  *  전부 이 기기 안에서 0원으로 계산한다 · 서버 AI 호출 0 · 외부 요청 0
  * ============================================================ */
 (function () {
@@ -246,15 +246,18 @@
         var BR = window.WooriBarcodeRules; if (BR && BR.priceHistOf) { var ph = BR.priceHistOf(opts.code).filter(function (h) { return h && h.price > 0; }); if (ph.length) { prev = Number(ph[ph.length - 1].price); prevDate = ph[ph.length - 1].at ? new Date(ph[ph.length - 1].at).toISOString().slice(0, 10) : ''; out.source = 'barcode'; } }
       } catch (eBC) {}
     }
+    // 💰 v1.0.217 #43971/#43978 — 내 구매 이력 기준 비교 1순위: "저번(MM/DD)엔 ○○원 → 오늘 ○○원"
     if (prev != null && p > 0) {
       out.found = true; out.prev = prev; out.prevDate = prevDate; out.diff = p - prev;
       out.pct = prev > 0 ? Math.round((p - prev) / prev * 1000) / 10 : 0;
       out.rose = p - prev > 0;
-      if (out.rose) out.line = '📈 ' + name + ' 저번' + (prevDate ? '(' + prevDate.slice(5) + ')' : '') + '보다 ' + won(p - prev) + ' 비싸요 (+' + out.pct + '%)';
-      else if (p < prev) out.line = '📉 ' + name + ' 저번보다 ' + won(prev - p) + ' 싸요';
-      else out.line = '➖ ' + name + ' 저번과 같은 가격이에요';
+      var mmdd = prevDate ? String(prevDate).slice(5).replace('-', '/') : '';
+      var head = '저번' + (mmdd ? '(' + mmdd + ')' : '') + '엔 ' + won(prev) + ' → 오늘 ' + won(p);
+      if (out.rose) out.line = '📈 ' + name + ' ' + head + ' (+' + won(p - prev) + ' · 저번보다 ' + won(p - prev) + ' 비싸요 +' + out.pct + '%)';
+      else if (p < prev) out.line = '📉 ' + name + ' ' + head + ' (-' + won(prev - p) + ' · 저번보다 ' + won(prev - p) + ' 싸요)';
+      else out.line = '➖ ' + name + ' ' + head + ' (저번과 같은 가격이에요)';
     }
-    // ③ 참가격 전국 평균 (로드돼 있으면)
+    // ③ (내부 참고용 · UI에는 표시하지 않음) 시세 평균 대조 — 내 구매 이력이 없을 때만 계산해 두고 화면에는 내력 비교만 보여 준다
     try {
       var B2 = window.WooriBarcodeRules;
       if (B2 && B2.matchPriceRefSync) {
@@ -262,9 +265,8 @@
         if (m && m.ref && p > 0) {
           out.ref = { name: m.ref.name, avg: m.ref.avg, lo: m.ref.lo, hi: m.ref.hi };
           var d = p - m.ref.avg;
-          out.ref.line = d > 0 ? ('전국 평균 ' + won(m.ref.avg) + '보다 ' + won(d) + ' 비싸요' + (m.ref.lo && m.ref.lo < p ? ' (최저 ' + won(m.ref.lo) + ')' : '')) : (d < 0 ? ('전국 평균 ' + won(m.ref.avg) + '보다 ' + won(-d) + ' 싸요 🎉') : '전국 평균과 같은 가격');
+          out.ref.line = d > 0 ? ('평균 ' + won(m.ref.avg) + '보다 ' + won(d) + ' 비싸요' + (m.ref.lo && m.ref.lo < p ? ' (최저 ' + won(m.ref.lo) + ')' : '')) : (d < 0 ? ('평균 ' + won(m.ref.avg) + '보다 ' + won(-d) + ' 싸요 🎉' + (m.ref.lo && p <= m.ref.lo ? ' · 최저가 수준' : '')) : ('평균(' + won(m.ref.avg) + ')과 같은 가격이에요'));
           if (!out.found) { out.found = true; out.rose = d > 0; out.source = 'price-ref'; out.line = '🏷️ ' + name + ' ' + out.ref.line; }
-          else out.line += ' · ' + out.ref.line;
         }
       }
     } catch (eRef) {}
@@ -302,7 +304,8 @@
       if (!a || !a.data || !a.data.price) return;
       if (a.kind !== 'fridge_item' && a.kind !== 'pantry_item') return;
       var pr = priceRiseCheck(a.data.name, a.data.price, { today: today });
-      if (pr.found && pr.rose) hints.push({ icon: '📈', kind: 'price', text: pr.line + (pr.coupangUrl ? ' · ' + pr.coupangUrl : '') });
+      // v1.0.217 — UI에는 내 구매 이력 기준 비교(저번(MM/DD)엔 → 오늘)만 1순위로 표시 (시세 평균 문구 배지 없음)
+      if (pr.found && pr.rose && pr.source !== 'price-ref') hints.push({ icon: '📈', kind: 'price', text: pr.line + (pr.coupangUrl ? ' · ' + pr.coupangUrl : '') });
     });
     return hints.slice(0, 4);
   }
@@ -341,8 +344,9 @@
       var price = Number(pm[2].replace(/,/g, '')) || 0;
       if (pname && price > 0) {
         var pr = priceRiseCheck(pname, price, { today: today });
-        var pl = pr.found ? [pr.line] : ['이전 구매 기록이 없어서 비교할 수 없어요.'];
-        if (pr.link) pl.push(pr.link.label + ' → ' + pr.coupangUrl + ' (쿠팡 파트너스 활동의 일환으로 수수료를 받을 수 있습니다)');
+        var hasHistPrice = pr.found && pr.source !== 'price-ref';
+        var pl = hasHistPrice ? [pr.line] : ['이전 구매 기록이 없어서 비교할 수 없어요.'];
+        if (hasHistPrice && pr.link) pl.push(pr.link.label + ' → ' + pr.coupangUrl + ' (쿠팡 파트너스 활동의 일환으로 수수료를 받을 수 있습니다)');
         return { kind: 'plus', op: 'answer', icon: pr.rose ? '📈' : '🏷️', title: (pr.rose ? '📈 ‘' + pname + '’ ' : '🏷️ ‘' + pname + '’ ') + '가격 비교', lines: pl, focus: { tab: 'ledger' } };
       }
     }

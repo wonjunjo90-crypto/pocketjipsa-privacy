@@ -2351,7 +2351,7 @@
       else if (kindS === 'med_item') actS = { kind: 'med_item', tab: 'med', title: name, data: { name: name, owner: (context && context.people && context.people[0]) || '사용자 1', times: '', days: '매일', qty: qtyHint, expiry: date, price: 0, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true };
       else actS = { kind: 'fridge_item', tab: 'fridge', title: name, data: { name: name, zone: zoneS, loc: locS, qty: qtyHint, price: 0, expiry: date, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true };
       r = {
-        ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, summary: '', confidence: 84, confidenceLevel: 'high', lowReason: '', needsAi: false,
+        ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, summary: '', confidence: 58, confidenceLevel: 'low', lowReason: 'unconfirmed', needsAi: true,
         actions: [actS],
         questions: [], rules: [], sources: [], ocrText: String(hint.mergedText || ''), note: String(noteTxt || ''),
         labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', volume: '', catWord: '', memo: nb.join(' · '), tip: '', zone: zoneS, loc: locS, tab: actS.tab },
@@ -2394,8 +2394,22 @@
     r.summary = '📹 실시간 스캔: ' + name + (qtyHint > 1 ? ' × ' + qtyHint : '') + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '') + (voiceCard && voiceCard.voiceUsed ? ' · 🎙️ 음성 1순위' : '');
     // 🤔 v1.0.215 #43252 — 바코드를 찍었는데 미등록/조회 실패면 저신뢰로 표시 (AI 확인 배너)
     if (code && hint.barcodeItem && hint.barcodeItem.ok === false) r.barcodeUnregistered = true;
-    r.confidence = 88; r.confidenceLevel = 'high'; r.needsAi = false; r.lowReason = '';
-    if (r.barcodeUnregistered) { r.confidence = 55; r.confidenceLevel = 'low'; }
+    // 🎯 v1.0.217 #43833 — 가짜 88% 확신 전면 제거 (원천 규칙)
+    //   확정 매칭(pjs_my_barcodes · 내장 바코드팩 · 정답 사전) 또는 사용자가 말로 확정한 경우만 '확정'.
+    //   그 외 실시간 스캔·OCR이 애매하거나 바코드 미확정이면 confidence ≤ 60(low) + AI 확인 배너 강제 노출.
+    var confirmedMatch = false, confirmedWhy = '';
+    if (code && hint.barcodeItem && hint.barcodeItem.ok && bItem) {
+      var biSrc = String(hint.barcodeItem.source || (hint.barcodeItem.item && hint.barcodeItem.item.src) || '');
+      var biConf = String(hint.barcodeItem.confidence || '');
+      if (biConf === 'confirmed' || biSrc === 'my-barcode' || /-pack$/.test(biSrc) || biSrc === 'pinned-answer' || biSrc === 'local-daiso' || biSrc === 'local-store-var' || (hint.barcodeItem.item && hint.barcodeItem.item.my)) { confirmedMatch = true; confirmedWhy = 'barcode:' + (biSrc || 'confirmed'); }
+    }
+    if (voiceCard && voiceCard.name && voiceCard.source && /^voice/.test(String(voiceCard.source.name || ''))) { confirmedMatch = true; confirmedWhy = 'voice'; }
+    if (confirmedMatch) {
+      Object.assign(r, { confidence: 88, confidenceLevel: 'high', needsAi: false, lowReason: '', confirmedBy: confirmedWhy, unconfirmedReason: '' });
+    } else {
+      var lowR = r.barcodeUnregistered ? 'barcode_unregistered' : (!code ? 'barcode_missing' : 'unconfirmed');
+      Object.assign(r, { confidence: 58, confidenceLevel: 'low', needsAi: true, lowReason: lowR, confirmedBy: '', unconfirmedReason: lowR });
+    }
     return r;
   }
 

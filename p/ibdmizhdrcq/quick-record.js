@@ -1413,7 +1413,10 @@
         a.title = v; if (a.data) a.data.name = v;
         // 🏷️ v1.0.215 #43168 — 바코드가 있으면 이름 1회 수정 = 내 바코드 영구 등록(pjs_my_barcodes)
         try {
-          if (a.data && a.data.barcode && window.WooriBarcodeRules && WooriBarcodeRules.registerManual) WooriBarcodeRules.registerManual(a.data.barcode, { name: v });
+          if (a.data && a.data.barcode) {
+            if (window.WooriBarcodeMemory && WooriBarcodeMemory.noteNewBarcode) WooriBarcodeMemory.noteNewBarcode(a.data.barcode, { name: v });
+            else if (window.WooriBarcodeRules && WooriBarcodeRules.registerManual) WooriBarcodeRules.registerManual(a.data.barcode, { name: v });
+          }
         } catch (eBr0) {}
         a._needCheck = false; a._why = '';
         var MBk = MB();
@@ -1845,6 +1848,11 @@
       }
       QR.saved = saved;
       QR.state = 'saved';
+      // 🧠 v1.0.217 #43990 — 바코드 없이 저장한 직후 1초 선택 바코드 유도 카드(3초 자동 닫힘 · 건너뛰기) + 가격 이력 기록
+      try {
+        acts.forEach(function (sa) { try { if (sa && sa.data && sa.data.barcode && Number(sa.data.price) > 0 && window.WooriBarcodeRules && WooriBarcodeRules.recordPrice) WooriBarcodeRules.recordPrice(sa.data.barcode, sa.data.price, { store: '', qty: sa.data.qty || '' }); } catch (eRP) {} });
+        if (window.WooriBarcodeMemory && WooriBarcodeMemory.savedItemsNeedBarcode(acts)) setTimeout(function () { try { WooriBarcodeMemory.showPostSaveGuide(acts); } catch (eG) {} }, 350);
+      } catch (eBG) {}
       try { qrClearDraft(); } catch (eQcd) {}
       QR.tab = (function () { try { var m = (window.WooriGamjaUnhideOffer && WooriGamjaUnhideOffer.kindToTab) || {}; for (var qi = 0; qi < acts.length; qi++) { var tb = m[acts[qi].kind]; if (tb && tb !== 'ledger') return tb; } } catch (eQt) {} return 'ledger'; })();
       QR.actions = [];

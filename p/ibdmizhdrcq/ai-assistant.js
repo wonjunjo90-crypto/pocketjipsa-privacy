@@ -1229,7 +1229,8 @@
     if (!imgs.length && !docs.length) {
       return '<label class="ai-upload" for="aiFileInput"><span style="font-size:26px;">📷</span><strong>카메라 촬영 · 갤러리 사진 · 결제 캡처 · PDF·엑셀·CSV·HTML·TXT·HWPX 문서 선택</strong><span>' + (isPersonal()
         ? '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 전월세 계약서 PDF·한글·엑셀 명세서<br>⚡ 0원 자동 읽기: PDF 최대 20쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄 · ✨ AI 정밀 분석도 무제한'
-        : '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 계약서 PDF·카드/은행 명세서 엑셀·CSV·HTML·TXT·HWPX<br>⚡ 0원 자동 읽기: PDF 최대 20쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄 · ✨ AI 정밀 분석은 사진 10장·PDF 3쪽까지') + '</span></label><input type="file" id="aiFileInput" accept="' + esc(accept) + '" multiple style="display:none;">';
+        : '영수증, 결제 화면, 제품 라벨, 약통, 보험증권, 계약서 PDF·카드/은행 명세서 엑셀·CSV·HTML·TXT·HWPX<br>⚡ 0원 자동 읽기: PDF 최대 20쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄 · ✨ AI 정밀 분석은 사진 10장·PDF 3쪽까지') + '</span></label><input type="file" id="aiFileInput" accept="' + esc(accept) + '" multiple style="display:none;">' +
+        '<div id="aiBarcodeTip" style="font-size:11.5px;font-weight:800;line-height:1.45;background:#EEF7F2;border:1px solid #BCE0CE;border-radius:10px;padding:7px 10px;margin-top:7px;color:#14513A;word-break:keep-all;box-sizing:border-box;">💡 바코드 한 번만 비추면 0.1초에 정확히 알고, 앞면까지 기억해 다음엔 말 안 해도 척척 알아봐요!</div>';
     }
     var imgHtml = imgs.length ? ('<div class="ai-thumb-grid">' + imgs.map(function (im, i) {
       var isPdf = isPdfItem(im);
@@ -3440,6 +3441,14 @@
     s.split(/\s+/).forEach(function (w) { if (w) m[w] = 1; }); return m;
   })();
   function parseFoodMeta(name) {
+    // 🧠 v1.0.217 — 상품 센스(product-sense.js)의 원천규칙 하나만 쓴다 (제조사·용량·식품군·단위 태그)
+    try {
+      var PSf = window.WooriProductSense;
+      if (PSf && typeof PSf.parseProductMeta === 'function') {
+        var pm = PSf.parseProductMeta(name);
+        return { vol: pm.vol || 0, maker: pm.maker || '', group: pm.group || '', container: pm.container || '', kcal: pm.kcal || 0, tags: pm.tags || [], volUnit: pm.volUnit || '' };
+      }
+    } catch (ePM) {}
     var s = String(name || '');
     var vol = 0;
     var mm = /(\d+(?:\.\d+)?)\s*(kg|g|ml|L|l)(?![A-Za-z])/.exec(s);
@@ -3454,9 +3463,14 @@
     else if (/(라면|우동|당면|파스타|스파게티|쫄면)/.test(s)) group = 'noodle';
     else if (/(과자|스낵|칩|쿠키|초콜릿|사탕)/.test(s)) group = 'snack';
     else if (/(커피|음료|주스|콜라|사이다|탄산수|생수)/.test(s)) group = 'drink';
-    return { vol: vol, maker: maker, group: group };
+    return { vol: vol, maker: maker, group: group, container: '', kcal: 0, tags: [], volUnit: '' };
   }
   function isDifferentFoodProduct(a, b) {
+    // 🧠 v1.0.217 — 3중 불일치(제조사 · 용량 ≥30% · 식품군/포장형태) 원천규칙
+    try {
+      var PSd = window.WooriProductSense;
+      if (PSd && typeof PSd.isDifferentProduct === 'function') return PSd.isDifferentProduct(a, b);
+    } catch (ePD) {}
     var ma = parseFoodMeta(a), mb = parseFoodMeta(b);
     if (ma.maker && mb.maker && ma.maker !== mb.maker) return true;
     if (ma.vol && mb.vol) { var mx = Math.max(ma.vol, mb.vol), mn = Math.min(ma.vol, mb.vol); if (mx > 0 && (mx - mn) / mx >= 0.3) return true; }
@@ -5291,6 +5305,19 @@
       S.view = 'success'; S.error = '';
       try { aiClearDraft(); } catch (eCd) {}
       renderModal();
+      // 🧠 v1.0.217 #43990 — 저장 직후 1초 선택 바코드 유도 카드(바코드 없이 저장했을 때만 · 3초 자동 닫힘 · 건너뛰기)
+      //    + 내 구매 이력 가격 기록 + 사진 속 바코드·앞면 지문 3종 세트 기억
+      try {
+        var actsSnap = (S.actions || []).slice();
+        actsSnap.forEach(function (sa) { try { if (sa && sa.data && sa.data.barcode && Number(sa.data.price) > 0 && window.WooriBarcodeRules && WooriBarcodeRules.recordPrice) WooriBarcodeRules.recordPrice(sa.data.barcode, sa.data.price, { store: sa.data.store || '', qty: sa.data.qty || '' }); } catch (eRP) {} });
+        if (window.WooriBarcodeMemory && WooriBarcodeMemory.savedItemsNeedBarcode(actsSnap)) setTimeout(function () { try { WooriBarcodeMemory.showPostSaveGuide(actsSnap); } catch (eG) {} }, 350);
+        if (window.WooriBarcodeMemory && window.WooriBarcodeRules && S.images && S.images[0] && !isPdfItem(S.images[0]) && (S.images[0].dataUrl || S.images[0].thumb)) {
+          WooriBarcodeMemory.fromDataUrl(S.images[0].dataUrl || S.images[0].thumb).then(function (fp) {
+            if (!fp) return;
+            actsSnap.forEach(function (sa) { try { if (sa && sa.data && sa.data.barcode && (sa.kind === 'fridge_item' || sa.kind === 'pantry_item' || sa.kind === 'med_item') && sa.data.name) WooriBarcodeMemory.rememberTriple(sa.data.barcode, { name: sa.data.name, qty: sa.data.qty || '', fp: fp }); } catch (eT) {} });
+          });
+        }
+      } catch (eBG) {}
       // 🧾 냉장고 품목이 방금 일괄 등록되고 유통기한이 비어 있으면 감자가 먼저 말을 건다
       try {
         if (fridgeAsk.length && window.WooriGamjaFab && typeof window.WooriGamjaFab.onFridgeSaved === 'function') {

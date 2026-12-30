@@ -5204,6 +5204,18 @@ body { overscroll-behavior-x: none; }
         <div id="communityDictConsentNote" style="font-size:11px;color:#9A4A12;font-weight:800;margin-top:3px;line-height:1.5;">🔒 <b>동의</b>하지 않으면 내 집 내역·학습은 그대로 작동하고, 공동 추천 사전에는 참여(전송)하지 않아요.</div>
         <div id="communityDictPrivacyNote" style="font-size:11px;color:#1E5B46;font-weight:800;margin-top:4px;line-height:1.5;">🔒 가계부·보험·자산·금액 등 내 개인 기록은 오직 내 폰에만 남고 서버로 절대 전송되지 않아요!</div>
       </div>
+      <div id="learningShareSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;line-height:1.35;">🧠 익명 학습 함께하기 <span id="learningShareState" style="font-size:11px;font-weight:800;color:var(--quiet);">(선택 · 기본 꺼짐)</span></div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;">
+            <input type="checkbox" id="learningShareToggle" style="width:18px;height:18px;"> 동의
+          </label>
+        </div>
+        <div style="font-size:11.5px;color:var(--text);margin-top:5px;line-height:1.55;word-break:keep-all;"><b>확정된 정답만</b> 익명으로 함께 쌓아요 — ① 가게명→카테고리 ② 바코드→상품명·용량·보관위치 ③ 상품 포장 앞면 사진·초경량 지문(복원 불가) ④ 익명 오답 패턴 태그.</div>
+        <div style="font-size:11px;color:#9A4A12;font-weight:800;margin-top:3px;line-height:1.5;word-break:keep-all;">🔒 영수증·얼굴·주소·전화·계좌는 절대 제외해요.</div>
+        <div id="learningShareConsentNote" style="font-size:11px;color:#9A4A12;font-weight:800;margin-top:3px;line-height:1.5;">🔒 동의하지 않으면(기본 꺼짐) 내 기록은 내 폰에만 남고, 아무것도 전송하지 않아요(전송 0건).</div>
+        <div id="learningShareQueueCount" style="font-size:10.5px;color:var(--quiet);margin-top:3px;line-height:1.4;">대기 중 0건</div>
+      </div>
       <div id="backupSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="font-size:12.5px;font-weight:800;">📤 백업 · 엑셀(CSV) 내보내기</div>
         <div style="font-size:11.5px;color:var(--quiet);margin-top:5px;line-height:1.5;">모든 기록은 이 폰에만 있어요. 가끔 백업 파일(JSON)로 안전하게 보관해 두세요. CSV는 엑셀에서 한글이 안 깨져요.</div>
@@ -5224,6 +5236,7 @@ body { overscroll-behavior-x: none; }
           <div style="font-size:11px;color:var(--quiet);margin-top:2px;line-height:1.5;">AI Hub 학습 데이터로 만든 2차 저작물(.tflite 모델)만 앱에 탑재하며, 원본 이미지·메타데이터는 앱에 포함하지 않습니다.</div>
         </div>
         <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.5;">바코드를 찍으면 이 팩을 기기 안에서만 찾고, 없을 때만 무료 공개 DB를 조회해요. (기기 밖으로 기록을 보내지 않아요)</div>
+        <div id="barcodeRewardStatus" style="font-size:10.5px;font-weight:800;color:#1E5B46;margin-top:5px;line-height:1.5;word-break:keep-all;">🎁 신규 미등록 바코드 3건 기여 → AI 정밀 분석 +1회 (일 최대 +1회, 중복 바코드 제외) · 오늘 0/3</div>
       </div>
       <div id="appLockSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -5723,6 +5736,10 @@ body { overscroll-behavior-x: none; }
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:var(--quiet);line-height:1.45;text-align:left;margin:0 4px 8px;cursor:pointer;">
         <input type="checkbox" id="obCommunityDict" style="width:17px;height:17px;flex:0 0 auto;margin-top:1px;">
         <span><b>🤝 익명 가게 사전 함께 쓰기 (선택 · 추천)</b><br><b>함께 켜 두시면 다른 사용자들이 정리한 가게 분류가 내 0원 OCR에도 바로 적용돼서, AI 횟수 걱정 없이 처음부터 훨씬 빠르고 정확하게 자동 기록돼요!</b> <b style="color:#1E5B46;">함께 쓸수록 0원 OCR 빅데이터가 쌓여 AI 횟수·광고 없이 0원 OCR만으로 자동 기록되는 시점이 훨씬 빨라져요!</b><br><span style="color:var(--quiet);">(빅데이터 = 개인정보·금액 제외, 익명 상호 분류만 활용 · 금액·이름·개인정보 수집 0% · 가게명→카테고리 짝만 익명 공유 · 선택 동의이며 나중에 ⚙️ 설정에서 언제든 끌 수 있어요)</span><br><span id="obCommunityDictPrivacyNote" style="color:#1E5B46;font-weight:800;">🔒 가계부·보험·자산·금액 등 내 개인 기록은 오직 내 폰에만 남고 서버로 절대 전송되지 않아요!</span></span>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:var(--quiet);line-height:1.45;text-align:left;margin:0 4px 8px;cursor:pointer;">
+        <input type="checkbox" id="obLearningShare" style="width:17px;height:17px;flex:0 0 auto;margin-top:1px;">
+        <span><b>🧠 익명 학습 함께하기 (선택 · 기본 꺼짐)</b> — <b>확정된 정답만</b> 익명으로 함께 쌓아요: ① 가게명→카테고리 ② 바코드→상품명·용량·보관위치 ③ 상품 포장 앞면 사진·초경량 지문(복원 불가) ④ 익명 오답 패턴 태그. <span style="color:#9A4A12;font-weight:800;">🔒 영수증·얼굴·주소·전화·계좌는 절대 제외 · 기본 꺼짐(동의 OFF면 전송 0건) · ⚙️ 설정에서 언제든 변경</span></span>
       </label>
       <div id="obErrorMsg" class="ob-error" role="alert"></div>
       <button type="button" class="ob-start-btn" id="obStartBtn">포켓집사 시작하기</button>
@@ -28006,6 +28023,7 @@ body { overscroll-behavior-x: none; }
 <script src="app-commands.js"></script>
 <script src="gamja-brain.js"></script>
 <script src="community-dict.js"></script>
+<script src="learning-share.js"></script>
 <script src="supabase-sync.js"></script>
 <script src="tesseract/tesseract.min.js"></script>
 <script src="barcode-rules.js"></script>
@@ -28025,6 +28043,7 @@ body { overscroll-behavior-x: none; }
 <script src="receipt-store.js"></script>
 <script src="widget-sync.js"></script>
 <script src="product-sense.js"></script>
+<script src="barcode-memory.js"></script>
 <script src="multi-basket.js"></script>
 <script src="settlement.js"></script>
 <script src="cross-sense.js"></script>

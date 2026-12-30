@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.0.215';
+  var VERSION = '1.0.217';
   var LS_PRON = 'pjs_pron_dict_v1';
 
   /* ---------------- 한글 자모 퍼지 매칭 ---------------- */
@@ -118,9 +118,123 @@
     var d = jamoDistance(A, B);
     return Math.max(0, 1 - d / Math.max(A.length, B.length, 1));
   }
+  /* ============================================================
+   * v1.0.217 — 단위·식품군 자동 태깅 + 3중 불일치 차단 (#43833/#43870)
+   *   ① 제조사 다름(농심 ↔ 오뚜기 ↔ 삼양 ↔ 장사의신 …)
+   *   ② 용량 30% 이상 차이(92g ↔ 295g, 200ml ↔ 1L)
+   *   ③ 식품군 다름(용기면 ↔ 봉지면 ↔ 파우치/밀키트 ↔ 과자 …)
+   *   중 1개라도 걸리면 fuzzyMatch 후보 풀에서 즉시 제외한다(원천규칙 · 예시 땜질 금지).
+   * ============================================================ */
+  var MAKER_ALIAS = [
+    ['롯데웰푸드', '롯데'], ['롯데제과', '롯데'], ['롯데칠성', '롯데'], ['롯데', '롯데'],
+    ['cj제일제당', 'cj'], ['제일제당', 'cj'], ['cj', 'cj'],
+    ['오뚜기라면', '오뚜기'], ['오뚜기', '오뚜기'], ['농심', '농심'], ['삼양식품', '삼양'], ['삼양', '삼양'],
+    ['해태제과', '해태'], ['해태', '해태'], ['빙그레', '빙그레'], ['팔도', '팔도'], ['오리온', '오리온'], ['크라운', '크라운'],
+    ['서울우유', '서울우유'], ['남양유업', '남양'], ['남양', '남양'], ['매일유업', '매일'], ['매일', '매일'],
+    ['동원', '동원'], ['하림', '하림'], ['풀무원', '풀무원'], ['비비고', '비비고'], ['청정원', '청정원'], ['샘표', '샘표'],
+    ['대상', '대상'], ['종가집', '종가집'], ['양반', '양반'], ['삼립', '삼립'], ['파리바게뜨', 'spc'], ['spc', 'spc'], ['동서', '동서'],
+    ['장사의신', '장사의신'], ['곰곰', '곰곰'], ['피코크', '피코크'], ['노브랜드', '노브랜드'], ['코스트코', '코스트코'], ['커클랜드', '커클랜드'],
+    ['페리에', '페리에'], ['코카콜라', '코카콜라'], ['펩시', '펩시'], ['동아오츠카', '동아오츠카'], ['광동', '광동'], ['웅진', '웅진'],
+    ['일동후디스', '일동후디스'], ['아이배넷', '아이배넷'], ['자연드림', '자연드림'], ['이롬', '이롬'], ['덴마크', '덴마크'], ['비락', '비락'],
+    ['아모레퍼시픽', '아모레'], ['아모레', '아모레'], ['lg생활건강', 'lg생활건강'], ['유한킴벌리', '유한킴벌리'], ['깨끗한나라', '깨끗한나라'],
+    ['모나리자', '모나리자'], ['크리넥스', '크리넥스'], ['애경', '애경'], ['피죤', '피죤'], ['질레트', '질레트'], ['도브', '도브'], ['니베아', '니베아']
+  ];
+  // 식품군(먼저 맞는 것이 이김) — 용기면/봉지면을 일반 '면'보다 먼저 본다
+  var GROUP_RULES = [
+    ['용기면', /(큰사발|사발면|컵라면|컵면|용기면|컵밥|컵떡볶이|컵누들|컵우동|큰컵|사발|컵\s*라면|컵\s*떡볶이)/],
+    ['봉지면', /(봉지면|봉지라면|봉지우동|멀티팩라면|라면\s*멀티)/],
+    ['파우치', /(파우치|밀키트|레토르트|meal\s*kit|키트|포장\s*찌개)/i],
+    ['반찬', /(반찬|나물|무침|조림|볶음|장아찌|깍두기)/],
+    ['잼', /(잼|마멀레이드|스프레드)/],
+    ['아이스크림', /(아이스크림|빙과|아이스\s*바|젤라또|빙수|아이스크림)/],
+    ['과자', /(과자|스낵|칩|쿠키|초콜릿|초코|사탕|캔디|젤리|크래커|웨하스|빼빼로|파이)/],
+    ['음료', /(음료|주스|콜라|사이다|탄산수|탄산음료|생수|커피|라떼|에이드|스무디|두유|우유|요구르트|드링크|이온음료|스프라이트|환타|밀키스|포카리|게토레이|비타민워터|파워에이드|암바사|웰치스|tea|티)/i],
+    ['화장품', /(선크림|썬크림|선스틱|자외선|크림|로션|세럼|토너|에센스|앰플|립밤|립스틱|마스크팩|샴푸|컨디셔너|바디로션|핸드크림|쿠션|파운데이션|향수|미스트|클렌저|폼클렌징|파우더|화장품|pdrn|reedle)/i],
+    ['약', /(영양제|비타민|캡슐|정제|연고|시럽|알약|의약|진통제|감기약|소화제|유산균|오메가|홍삼|[가-힣A-Za-z]{2,}정(?:\s|$)|[가-힣A-Za-z]{2,}산(?:\s|$))/],
+    ['세제', /(세제|세탁|섬유유연제|표백|락스|클리너|주방세제|섬유탈취|다우니|피죤)/],
+    ['밥', /(즉석밥|햇반|도시락|김밥|삼각김밥|오므라이스|볶음밥)/],
+    ['면', /(라면|우동|당면|파스타|스파게티|쫄면|국수|메밀|냉면|칼국수|쌀국수)/],
+    ['빵', /(빵|호떡|베이글|크루아상|도넛|케이크|와플)/],
+    ['육류', /(돼지고기|소고기|닭고기|삼겹살|목살|불고기감|닭가슴살|소시지|햄|베이컨)/],
+    ['수산물', /(새우|오징어|고등어|연어|참치|조개|멸치)/],
+    ['채소', /(당근|양파|대파|배추|상추|오이|토마토|파프리카|브로콜리|버섯|마늘)/],
+    ['과일', /(사과|포도|딸기|바나나|복숭아|수박|참외|귤|오렌지|키위|망고)/]
+  ];
+  // 포장 형태(단위 태그로도 쓰임)
+  var CONTAINER_RULES = [
+    ['캔', /(캔(?!디)|캔음료|캔커피|\bcan\b)/i],
+    ['병', /(병(?!아|원)|페트병|페트|\bpet\b|유리병|보틀)/i],
+    ['봉지', /(파우치|봉지|포장|밀키트|레토르트)/],
+    ['팩', /(팩(?!토리)|\bpack\b)/i],
+    ['박스', /(박스|상자|세트|묶음|기프트)/]
+  ];
+  function normCompact(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^가-힣a-z0-9]/g, ''); }
+  /** 상품명 하나에서 제조사·용량·단위·식품군·포장형태·태그를 규칙으로 뽑는다 */
+  function parseProductMeta(name) {
+    var raw = String(name == null ? '' : name);
+    var low = raw.toLowerCase();
+    var comp = normCompact(raw);
+    var out = { raw: raw, maker: '', vol: 0, volUnit: '', volText: '', kcal: 0, countText: '', group: '', container: '', tags: [] };
+    // 제조사 — 가장 긴 별칭부터
+    for (var mi = 0; mi < MAKER_ALIAS.length; mi++) {
+      var key = MAKER_ALIAS[mi][0], canon = MAKER_ALIAS[mi][1];
+      if (/^[a-z]+$/.test(key)) {
+        var reA = new RegExp('(^|[^a-z])' + key + '([^a-z]|$)');
+        if (reA.test(low)) { out.maker = canon; break; }
+      } else if (comp.indexOf(key) >= 0) { out.maker = canon; break; }
+    }
+    // 괄호/닫는괄호 앞 브랜드 표기 (예: "농심)보글보글…" · "(주)농심 …")
+    if (!out.maker) {
+      var pm = /^\s*(?:\(주\)\s*)?([가-힣A-Za-z]{2,10})\s*\)/.exec(raw);
+      if (pm) { var pk = normCompact(pm[1]); for (var mj = 0; mj < MAKER_ALIAS.length; mj++) { if (normCompact(MAKER_ALIAS[mj][0]) === pk) { out.maker = MAKER_ALIAS[mj][1]; break; } } }
+    }
+    // 용량 — g/ml/kg/L/mg(밀리그램·밀리리터 포함) — g/ml 기준으로 환산
+    var vm = /(\d+(?:\.\d+)?)\s*(kg|mg|g|ml|mL|ML|L|l|밀리그램|밀리리터|그램|킬로그램|리터)(?![A-Za-z])/.exec(raw);
+    if (vm) {
+      var val = Number(vm[1]) || 0; var u0 = String(vm[2]); var u = u0.toLowerCase();
+      if (u === 'kg' || u === '킬로그램') { out.vol = val * 1000; out.volUnit = 'g'; out.volText = val + 'kg'; }
+      else if (u === 'mg' || u === '밀리그램') { out.vol = val / 1000; out.volUnit = 'g'; out.volText = val + 'mg'; }
+      else if (u === 'g' || u === '그램') { out.vol = val; out.volUnit = 'g'; out.volText = val + 'g'; }
+      else if (u === 'l' || u === '리터') { out.vol = val * 1000; out.volUnit = 'ml'; out.volText = val + 'L'; }
+      else { out.vol = val; out.volUnit = 'ml'; out.volText = val + 'ml'; }
+      out.tags.push(out.volText);
+    }
+    var km = /(\d{2,4})\s*(?:kcal|칼로리)/i.exec(raw);
+    if (km) { out.kcal = Number(km[1]) || 0; out.tags.push(out.kcal + 'kcal'); }
+    var cm = /(\d+)\s*(입|개|봉|포|팩|병|캔|박스|모|줄|통)(?![A-Za-z가-힣])/.exec(raw);
+    if (cm) { out.countText = cm[1] + cm[2]; out.tags.push(out.countText); }
+    // 식품군
+    for (var gi = 0; gi < GROUP_RULES.length; gi++) { if (GROUP_RULES[gi][1].test(raw)) { out.group = GROUP_RULES[gi][0]; break; } }
+    if (out.group) out.tags.push(out.group);
+    // 형태 키워드 태그(큰사발·소컵·용기면·봉지면·파우치·밀키트 …)
+    ['큰사발', '소컵', '사발면', '컵라면', '용기면', '봉지면', '파우치', '밀키트', '잼', '캔', '병', '팩', '과자', '아이스크림', '화장품', '약', '세제'].forEach(function (tg) {
+      if (out.tags.indexOf(tg) >= 0) return;
+      if (tg === '캔' && /캔디/.test(raw)) return;
+      if (raw.indexOf(tg) >= 0) out.tags.push(tg);
+    });
+    // 포장 형태
+    for (var ci = 0; ci < CONTAINER_RULES.length; ci++) { if (CONTAINER_RULES[ci][1].test(raw)) { out.container = CONTAINER_RULES[ci][0]; break; } }
+    return out;
+  }
+  /** 3중 불일치 검문 — 걸리는 이유 배열을 돌려준다 (빈 배열 = 같은 제품 후보로 봐도 됨) */
+  function mismatchReasons(a, b) {
+    var A = parseProductMeta(a), B = parseProductMeta(b);
+    var why = [];
+    if (A.maker && B.maker && A.maker !== B.maker) why.push('maker:' + A.maker + '≠' + B.maker);
+    if (A.vol > 0 && B.vol > 0) {
+      var mx = Math.max(A.vol, B.vol), mn = Math.min(A.vol, B.vol);
+      if (mx > 0 && (mx - mn) / mx >= 0.30) why.push('volume:' + A.volText + '≠' + B.volText);
+    }
+    if (A.group && B.group && A.group !== B.group) why.push('group:' + A.group + '≠' + B.group);
+    if (A.container && B.container && A.container !== B.container) why.push('container:' + A.container + '≠' + B.container);
+    return why;
+  }
+  function isDifferentProduct(a, b) { return mismatchReasons(a, b).length > 0; }
+
   /** 후보 목록에서 가장 비슷한 것 찾기 — score ≥ threshold(기본 0.72)
    *  · 후보 전체뿐 아니라 후보의 낱말 토막·같은 길이 앞부분과도 비교한다
-   *    (예: "불딱떡볶이" ↔ "불닭떡볶이 오리지널" → 토막 "불닭떡볶이"와 0.9 일치) */
+   *    (예: "불딱떡볶이" ↔ "불닭떡볶이 오리지널" → 토막 "불닭떡볶이"와 0.9 일치)
+   *  · v1.0.217 #43833 — 3중 불일치(제조사·용량 30%·식품군) 후보는 비교 전에 즉시 제외! */
   function fuzzyMatch(text, candidates, opts) {
     opts = opts || {};
     var th = Number(opts.threshold) || 0.72;
@@ -129,8 +243,13 @@
     if (!q) return null;
     var lt = q.replace(/\s+/g, '').length;
     var best = null;
+    var rejected = [];
     for (var i = 0; i < list.length; i++) {
       var cand = list[i];
+      if (opts.skipMismatch !== false) {
+        var why = mismatchReasons(q, cand);
+        if (why.length) { rejected.push({ match: cand, reasons: why, index: i }); continue; }
+      }
       var variants = [cand.replace(/\s+/g, '')];
       cand.split(/\s+/).forEach(function (tk) { if (tk.length >= 2) variants.push(tk); });
       var cc = cand.replace(/\s+/g, '');
@@ -140,7 +259,7 @@
         if (!best || sc > best.score) best = { match: cand, score: sc, index: i };
       }
     }
-    if (best && best.score >= th) return best;
+    if (best && best.score >= th) { best.rejected = rejected; return best; }
     return null;
   }
 
@@ -421,6 +540,8 @@
       var bestRef = 0, bestRefWord = '';
       for (var r = 0; r < refs.length; r++) {
         var rw = compact(refs[r]); if (rw.length < 2) continue;
+        // v1.0.217 — 제조사·용량(≥30%)·식품군이 다른 사전 후보는 참고하지도 않는다(오매칭 원천 차단)
+        if (isDifferentProduct(cd.name, refs[r])) continue;
         if (rw === cn) { bestRef = Math.max(bestRef, 3.0); bestRefWord = refs[r]; continue; }
         if (rw.indexOf(cn) >= 0 || cn.indexOf(rw) >= 0) { bestRef = Math.max(bestRef, 2.2); bestRefWord = refs[r]; continue; }
         var sim = jamoSim(cn, rw);
@@ -428,6 +549,7 @@
           bestRef = Math.max(bestRef, 1.0 + sim); bestRefWord = refs[r];
           // OCR 오타 수준(같은 길이·거의 같은 소리)이면 사전의 정식 표기로 바로잡는다
           var rwc = compact(refs[r]);
+          if (isDifferentProduct(cd.name, refs[r])) continue;
           if (cd.from === 'single' && sim >= 0.8 && rwc.length >= cn.length - 1 && rwc.indexOf(cn) < 0 && cn.indexOf(rwc) < 0) { cd.name = refs[r]; cd.corrected = true; }
         }
       }
@@ -741,6 +863,9 @@
     KEYBOARD_ADJ: KEYBOARD_ADJ,
     PRON_CONFUSE: PRON_CONFUSE,
     fuzzyMatch: fuzzyMatch,
+    parseProductMeta: parseProductMeta,
+    mismatchReasons: mismatchReasons,
+    isDifferentProduct: isDifferentProduct,
     decompose: decompose,
     normalizeBlocks: normalizeBlocks,
     scoreBlocks: scoreBlocks,
