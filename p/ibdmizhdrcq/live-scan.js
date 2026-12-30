@@ -207,9 +207,50 @@
       if (state.closed) return;
       state.barcodeItem = r;
       refreshBadges();
-      if (r.ok) setPreview('🏷️ ' + (r.info && r.info.code || raw) + ' → ' + r.item.name + (r.item.brand ? ' · ' + r.item.brand : '') + (r.source ? ' (' + r.source + ')' : ''));
-      else setPreview('🏷️ ' + raw + ' · 처음 보는 코드예요 — 저장하면 다음부터 바로 알아봐요');
+      try { renderBarcodeInfo(r, raw); } catch (eBi) {}
+      if (r.ok) setPreview('🏷️ [' + (r.badge || '확실 ✓') + '] ' + (r.info && r.info.code || raw) + ' → ' + r.item.name + (r.item.brand ? ' · ' + r.item.brand : '') + (r.source ? ' (' + r.source + ')' : ''));
+      else setPreview('🏷️ [' + (r.badge || '미등록') + '] ' + raw + ' · ' + (r.summaryLine || '처음 보는 코드예요 — 앞면을 비추거나 직접 등록하면 다음부터 바로 알아봐요'));
     });
+  }
+  /** 🏷️ 바코드 결과 카드 — 3단 배지(확실 ✓·확인 필요·미등록) · 읽힌 단서 · 교차검증 · 가격 비교 · 1탭 검색 버튼 */
+  function renderBarcodeInfo(r, raw) {
+    try {
+      var prev = document.getElementById('liveScanPreview');
+      if (!prev || !prev.parentNode) return;
+      var box = document.getElementById('liveScanBcInfo');
+      if (!box) {
+        box = document.createElement('div'); box.id = 'liveScanBcInfo';
+        box.style.cssText = 'width:100%;max-width:460px;font-size:12px;line-height:1.5;background:#101a2f;border:1px solid #22314d;border-radius:10px;padding:8px 10px;color:#dbeafe;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;';
+        prev.parentNode.insertBefore(box, prev.nextSibling);
+      }
+      box.innerHTML = '';
+      var conf = (r && r.confidence) || 'none';
+      var col = conf === 'confirmed' ? '#86efac' : (conf === 'check' ? '#fcd34d' : '#fca5a5');
+      var head = document.createElement('div');
+      head.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;';
+      var badge = document.createElement('b'); badge.style.color = col; badge.textContent = '🏷️ ' + ((r && r.badge) || '미등록');
+      head.appendChild(badge);
+      var nm = document.createElement('span');
+      nm.textContent = (r && r.ok && r.item && (r.item.name + (r.item.brand ? ' · ' + r.item.brand : '') + (r.item.qty || r.item.spec ? ' · ' + (r.item.qty || r.item.spec) : ''))) || ('아직 모르는 번호예요 · ' + String(raw || ''));
+      head.appendChild(nm); box.appendChild(head);
+      var clues = (r && r.clues) || {};
+      var cl = [clues.qty, clues.kcal ? clues.kcal + 'kcal' : '', clues.maker].filter(Boolean);
+      if (cl.length) { var cEl = document.createElement('div'); cEl.textContent = '📝 읽힌 단서: ' + cl.join(' · '); box.appendChild(cEl); }
+      if (r && r.crossCheck && r.crossCheck.checked) { var xEl = document.createElement('div'); xEl.textContent = '🔀 교차검증: ' + (r.crossCheck.notes.length ? r.crossCheck.notes.join(' · ') : '옆 글씨와 다른 부분이 있어요 — 확인 필요'); box.appendChild(xEl); }
+      if (r && r.priceCompare && r.priceCompare.line) { var pEl = document.createElement('div'); pEl.textContent = '💰 ' + r.priceCompare.line; box.appendChild(pEl); }
+      if (r && !r.ok) {
+        var ask = document.createElement('div');
+        ask.textContent = '📷 ' + (r.reason === 'offline_miss' ? '앞면(상품명·용량)을 비춰 주세요.' : '앞면을 비추거나 아래에서 번호로 찾아 보세요 — 모르면 억지로 추측하지 않아요.');
+        box.appendChild(ask);
+        (r.searchLinks || []).forEach(function (lk) {
+          var a = document.createElement('a');
+          a.href = lk.url; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = lk.label;
+          a.style.cssText = 'display:flex;align-items:center;justify-content:center;height:36px;border-radius:10px;background:#1e3a5f;color:#dbeafe;text-decoration:none;font-weight:800;';
+          box.appendChild(a);
+        });
+      }
+    } catch (e) {}
   }
   function refreshBadges() { var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.lastSt || state.bestSt || {}); }
   function setPreview(txt) { var el = document.getElementById('liveScanPreview'); if (el) el.textContent = '🔎 ' + String(txt || '').slice(0, 120); }

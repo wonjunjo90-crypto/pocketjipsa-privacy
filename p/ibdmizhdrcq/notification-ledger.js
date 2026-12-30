@@ -24,6 +24,7 @@
   var MODE_KEY = 'notif_auto_mode_v1';          // 'auto'(기본 · 바로 자동 기입) | 'confirm'(확인 후 기입 · 대기함)
   var PENDING_KEY = 'notif_pending_review_v1';  // 확인 후 기입 대기함
   var RECENT_KEY = 'notif_recent_auto_v1';      // 바로 자동 기입된 최근 알림 (1탭 차단용)
+  var BILLING_KEY = 'card_billing_upcoming_v1'; // 🧾 카드 결제예정·청구 안내로 본 '다음 달 카드값 예정' (가계부 지출과 분리)
   // 🏠 전용판(personal)에서만 상단 알림 자동 읽기(NotificationListenerService) UI·큐를 쓴다. 스토어판(main)은 [공유]·붙여넣기만.
   function isPersonalEdition() {
     try { var c = window.APP_CONFIG || {}; return c.EDITION === 'personal' || c.AI_UNLIMITED === true; } catch (e) { return false; }
@@ -108,9 +109,12 @@
   var DEFAULT_METHODS = ['신용카드', '체크카드', '지역화폐', '간편결제(페이)', '계좌이체', '현금', '기타'];
   var INCOME_CATEGORIES = ['급여', '부수입·기타수입'];
 
-  var NOISE_WORDS = /^(승인|승인취소|결제|결제취소|취소|출금|입금|이체|충전|사용|잔액|누적|포인트|적립|일시불|할부|체크|카드|페이|금액|승인금액|결제금액|사용금액|출금금액|입금금액|취소금액|잔여|한도|완료|정상|성공|알림|내역|거래|송금|예약|자동이체|매출|승인번호|가맹점|가맹점명|전표|Web발신|국제발신|국외발신|광고|알림톡|은행|계좌|통장|잔고|입출금|이용|이용금액|받은|보낸|정기|CMS|카드승인|카드결제|결제완료|승인완료|입금완료|출금완료|사용완료|취소완료|부분취소|환불|포인트결제|머니|선불|후불|신용|체크카드|신용카드|입금자|보낸사람|받는사람|메시지|문자|가맹점명|승인일시|거래일시|일시|가맹|이용내역|거래내역|입출금내역|결제내역|카드내역)$/;
+  var NOISE_WORDS = /^(승인|승인취소|결제|결제취소|취소|출금|입금|이체|충전|사용|잔액|누적|포인트|적립|일시불|할부|체크|카드|페이|금액|승인금액|결제금액|사용금액|출금금액|입금금액|취소금액|잔여|한도|완료|정상|성공|알림|내역|거래|송금|예약|자동이체|매출|승인번호|가맹점|가맹점명|전표|Web발신|국제발신|국외발신|광고|알림톡|은행|계좌|통장|잔고|입출금|이용|이용금액|받은|보낸|정기|CMS|카드승인|카드결제|결제완료|승인완료|입금완료|출금완료|사용완료|취소완료|부분취소|환불|포인트결제|머니|선불|후불|신용|체크카드|신용카드|입금자|보낸사람|받는사람|메시지|문자|가맹점명|승인일시|거래일시|일시|가맹|이용내역|거래내역|입출금내역|결제내역|카드내역|결제일|결제단위|청구금액|이용대금|명세서|출금예정|납부예정|결제예정|결제예정금액|안내|예정일|청구)$/;
   var BRAND_RE = /^(신한카드|신한체크|삼성카드|현대카드|KB국민카드|국민카드|KB카드|롯데카드|하나카드|우리카드|BC카드|비씨카드|NH농협카드|농협카드|씨티카드|카카오뱅크카드|케이뱅크카드|토스뱅크카드|현대체크|트래블로그|신한|삼성|현대|국민|KB|롯데|하나|우리|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|신한은행|국민은행|하나은행|우리은행|농협은행|기업은행|IBK기업은행|IBK|카카오페이|네이버페이|토스페이|여수페이|섬섬여수페이|서울페이|동백전|부산페이|대전사랑카드|인천e음|인천이음|청주페이|제로페이|온누리상품권|온누리|지역화폐|지역사랑상품권|사랑상품권|지역사랑카드|삼성페이|애플페이|페이코|케이페이|K페이|쿠페이|쿠페이머니|쿠팡페이|스타벅스카드|스타벅스\s*카드|페이)$/i;
   var BALANCE_MARK_RE = /^(잔액|잔여|한도|누적|포인트|적립|캐시백|잔고)$/;
+  // 🧾 카드 결제예정·청구 안내 문자 (실제 결제 아님) — #41973. 승인·출금 완료 같은 실제 결제 신호가 있을 때만 예외
+  var BILLING_NOTICE_RE = /(결제\s*예정|결제예정금액|결제\s*예정\s*금액|결제일|결제\s*단위|청구\s*금액|청구금액|이용\s*대금|이용대금|명세서|출금\s*예정|납부\s*예정|청구\s*예정|결제\s*안내|이용\s*내역\s*안내|카드\s*대금\s*안내)/;
+  var ACTUAL_PAY_RE = /(승인\s*완료|승인되었|결제\s*완료|결제되었|출금\s*되었|출금\s*완료|사용\s*완료|충전\s*완료|입금\s*되었|입금\s*완료)/;
   var CANCEL_RE = /(승인\s*취소|결제\s*취소|매입\s*취소|취소\s*완료|취소\s*됨|승인취소|결제취소|부분\s*취소|부분취소|취소\s*금액|취소|환불\s*(?:완료|처리|되었|예정|요청|신청|됨)|반품\s*(?:완료|접수))/;
   var CANCEL_NOT_RE = /(취소\s*불가|취소\s*수수료|취소\s*안내)/;
   var DEPOSIT_RE = /(입금|입금\s*완료|받은\s*돈|송금\s*받|충전\s*완료)/;
@@ -127,6 +131,12 @@
   function todayStr() {
     var d = new Date();
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function addDaysIso(iso, n) {
+    try {
+      var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + (n || 0));
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    } catch (e) { return iso; }
   }
   function base36() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function esc(v) {
@@ -213,10 +223,17 @@
     if (!m || !d || m < 1 || m > 12 || d < 1 || d > 31) return '';
     var dt = new Date(y, m - 1, d);
     if (dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
-    // 월/일만 있어 올해로 잡았는데 미래 날짜면 작년(12→1월 경계)으로 본다
+    // 월/일만 있어 올해로 잡았는데 먼 미래면 → 오늘과 가장 가까운 연도(작년 또는 내년)로 맞춘다
     if (!/(20\d{2})[.\-\/]/.test(s) && !/\d{4}년/.test(s) && !/^(\d{2})[.]/.test(s)) {
-      var now = new Date();
-      if (dt.getTime() > now.getTime() + 2 * 24 * 3600 * 1000) dt.setFullYear(now.getFullYear() - 1);
+      var now = new Date(); now.setHours(0, 0, 0, 0);
+      var best = null;
+      for (var off = -1; off <= 1; off++) {
+        var c = new Date(now.getFullYear() + off, m - 1, d);
+        if (c.getMonth() !== m - 1 || c.getDate() !== d) continue;
+        var df = Math.abs(c.getTime() - now.getTime());
+        if (!best || df < best.df) best = { df: df, dt: c };
+      }
+      if (best) dt = best.dt;
     }
     return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
   }
@@ -258,6 +275,9 @@
     if (/\*{2,}/.test(t) || /^\d{4}-\d{2,}/.test(t)) return true;
     if (/원$/.test(t) && /\d/.test(t)) return true;
     if (/(\d{1,2}월\s*\d{1,2}일)/.test(t)) return true;
+    // #41973 — 조사 단독·문장 끝 인사말·청구 안내 단어는 가맹점명이 아니다 (예: "에서", "입니다.")
+    if (/^(에서|으로|에게|에서는|으로는|에게는|에|에선|로|을|를|이|가|은|는|과|와|의|도|만|까지|부터|하고|에서도|에게서|한테|께|으로서)$/.test(t)) return true;
+    if (/(입니다|합니다|습니다|됩니다|였습니다|되었습니다|하세요|해요|이에요|예요|돼요|있습니다|없습니다)[.!]?$/.test(t)) return true;
     if (NOISE_WORDS.test(t)) return true;
     if (BRAND_RE.test(t)) return true;
     for (var i = 0; i < (people || []).length; i++) {
@@ -433,9 +453,10 @@
     if (/(우리\s*WON\s*뱅킹|우리WON뱅킹)/.test(s)) return null;   // 기존 우리WON 전용 파서가 먼저 처리
     var balance = extractNotifBalance(s);
     var noBal = s.replace(/(?:잔액|잔고|잔여\s*금액)\s*[:：]?\s*[0-9][0-9,]*\s*원?/g, ' ');
-    // 방향
-    var dirIn = /\[?\s*입금\s*\]?|입금\s*(?:완료|되었|됐)|입금되었|받은\s*돈|송금\s*받|들어왔|입금\s*[0-9]/.test(s);
-    var dirOut = /\[?\s*출금\s*\]?|출금\s*(?:완료|되었|됐)|출금되었|빠져나|나갔|보냈|송금\s*(?:완료|했)|이체\s*완료|이체되었/.test(s);
+    // 방향 — "입금·출금 알림" 같은 알림 머리말은 방향 판정에서 제외 (#41973)
+    var sDir = s.replace(/입금\s*[·\/,\-]\s*출금\s*(?:알림|내역|통지)?/g, ' ').replace(/(?:입출금|거래)\s*(?:알림|내역)/g, ' ');
+    var dirIn = /\[?\s*입금\s*\]?|입금\s*(?:완료|되었|됐)|입금되었|받은\s*돈|송금\s*받|들어왔|입금\s*[0-9]/.test(sDir);
+    var dirOut = /\[?\s*출금\s*\]?|출금\s*(?:완료|되었|됐)|출금되었|빠져나|나갔|보냈|송금\s*(?:완료|했)|이체\s*완료|이체되었/.test(sDir);
     var direction = (dirOut && !dirIn) ? '지출' : (dirIn ? '수입' : '지출');
     // 통장명 — "입출금통장(0424)", "OO적금", "생활비통장"
     var acctM = /((?:[가-힣A-Za-z]{0,6})?(?:통장|계좌)(?:\s*[\(\（][0-9*]{2,}[\)\）])?)/.exec(s);
@@ -477,9 +498,18 @@
         .replace(/(입출금|통장|계좌|잔액|잔고|출금|입금|이체|송금|완료|되었습니다|알림|Web발신|국외발신|국제발신|광고|신한은행|국민은행|하나은행|우리은행|농협은행|기업은행|카카오뱅크|토스뱅크|케이뱅크)/g, ' ')
         .replace(/\([0-9*]+\)/g, ' ').replace(/[0-9]{2,}[\-\*]+[0-9*]+/g, ' ');
       var toks = pre.split(/\s+/).filter(function (x) { return x && x.replace(/[^가-힣A-Za-z]/g, '').length >= 2; });
-      if (toks.length) merchant = toks[toks.length - 1].replace(/^[^\w가-힣]+|[^\w가-힣*]+$/g, '');
+      if (toks.length) {
+        var lastTok = toks[toks.length - 1].replace(/^[^\w가-힣]+|[^\w가-힣*]+$/g, '');
+        // #41973 — 조사 꼬리(에서/으로/에게…) · 통장·계좌 같은 일반 단어는 거래처명이 아니다
+        lastTok = lastTok.replace(/(에서는|에서도|에서|으로는|으로|에게는|에게|한테|께서|께|에|로|을|를|이|가|은|는|의|와|과)$/g, '').trim();
+        if (lastTok && !/^(계좌|통장|잔액|잔고|입금|출금|이체|송금|알림|완료|금액)$/.test(lastTok)) merchant = lastTok;
+        else merchant = '';
+      }
     }
-    if (!merchant) merchant = accountName || bankNameNorm(bm && bm[1]) + ' 계좌';
+    if (!merchant) {
+      var acctClean = String(accountName || '').replace(/[\(\（][0-9*]{2,}[\)\）]/g, '').trim();
+      merchant = (acctClean && !/^(계좌|통장)$/.test(acctClean) ? acctClean : '') || (bankNameNorm(bm && bm[1]) + ' 계좌');
+    }
     var bankName = bankNameNorm(bm && bm[1]);
     var isTransfer = /(이체|송금)/.test(s) && !/(카드대금|자동이체\s*결제)/.test(s) || /(에게|께|한테)\s*[0-9]/.test(s);
     return {
@@ -764,6 +794,34 @@
     if (!text) return result;
     // 🚫 일반 채팅·설명 문장은 금액이 보여도 결제로 오인식하지 않는다
     if (isChatLikeNotification(text)) { result.looksLikeChat = true; result.canAutoAdd = false; return result; }
+    // 🧾 카드 결제예정·청구 안내(실제 결제 아님) → 자동 기입 차단 + '다음 달 카드값 예정' 전용 기록 (#41973)
+    if (BILLING_NOTICE_RE.test(text) && !ACTUAL_PAY_RE.test(text)) {
+      var bAmt0 = 0;
+      var bmAmt = /(?:결제\s*예정\s*금액|청구\s*금액|이용\s*대금|결제\s*금액|사용\s*금액)[^0-9]{0,8}([0-9][0-9,]*)\s*원/.exec(text);
+      if (bmAmt) bAmt0 = parseInt(String(bmAmt[1]).replace(/[^0-9]/g, ''), 10) || 0;
+      if (!bAmt0) { var afB = extractAmountFallback(text); bAmt0 = afB && afB.value ? afB.value : 0; }
+      var bCard = '';
+      var bcm = /(신한카드|삼성카드|현대카드|KB국민카드|국민카드|KB카드|롯데카드|하나카드|우리카드|BC카드|비씨카드|NH농협카드|농협카드|씨티카드|카카오뱅크\s*카드|케이뱅크\s*카드|토스뱅크\s*카드|토스카드|신한|삼성|현대|국민|KB|롯데|하나|우리|농협|NH|BC)/.exec(text);
+      if (bcm) bCard = normText(bcm[1]).replace(/\s+/g, '');
+      var bDate = '';
+      var bdm = /(?:결제일|결제\s*예정일|출금\s*예정일|납부\s*예정일|출금일)[^0-9]{0,8}((?:20\d{2}[.\-\/])?\d{1,2}[.\-\/]\d{1,2})/.exec(text);
+      if (bdm) bDate = extractDateFallback('결제일 ' + bdm[1], today);
+      if (!bDate) bDate = extractDateFallback(text, today);
+      result.billingNotice = true;
+      result.ok = false;
+      result.canAutoAdd = false;
+      result.blockedReason = 'billing_notice';
+      result.blockedLabel = '카드 청구·결제예정 안내 (실제 결제 아님)';
+      result.amount = bAmt0;
+      result.cardName = bCard;
+      result.title = (bCard ? bCard + ' ' : '') + '결제예정';
+      result.merchant = result.title;
+      result.date = bDate || today;
+      result.hasDate = !!bDate;
+      result.type = '지출'; result.direction = '지출';
+      result.billingInfo = { card: bCard, amount: bAmt0, payDate: bDate || '', raw: raw.length > 240 ? raw.slice(0, 240) : raw };
+      return result;
+    }
     // ⚠️ 잔액 부족 / 주문 실패 / 미체결 알림 → 지출·매수 체결로 기록하지 않고 '미체결' 상태만 표시
     if (isOrderFailNotification(text)) {
       result.ok = false; result.canAutoAdd = false; result.orderFail = true; result.blockedReason = 'order_fail';
@@ -830,10 +888,22 @@
 
     var merchant = extractMerchantFallback(text, people);
     if (!merchant && ocr && ocr.merchant) merchant = String(ocr.merchant).trim();
+    // #41973 — 가맹점 앞 카드사·브랜드 토큰 / 뒤 조사·문장끝 토큰 제거 (예: "신한카드(1234 스타벅스" → "스타벅스", "에서" → "")
+    if (merchant) {
+      var mparts = String(merchant).split(/\s+/).filter(Boolean);
+      while (mparts.length > 1 && BRAND_RE.test(mparts[0].replace(/\(.*$/, ''))) mparts.shift();
+      while (mparts.length && isNoiseToken(mparts[mparts.length - 1], people)) mparts.pop();
+      merchant = mparts.join(' ').trim();
+    }
     // 'OO페이/카드 결제' 외에 남는 게 없으면 상호명을 비워 둔다 (임의 생성 금지)
     if (merchant && BRAND_RE.test(merchant)) merchant = '';
 
     var date = (ocr && ocr.date && /^\d{4}-\d{2}-\d{2}$/.test(ocr.date)) ? ocr.date : '';
+    // #41973 — 월/일만 있는 알림 날짜가 오래 전(30일 넘게 지남)으로 잡혔으면 오늘과 가까운 연도로 다시 계산(미래 결제일은 아래에서 차단)
+    if (date && !/20\d{2}/.test(text) && date < addDaysIso(today, -30)) {
+      var fixD = extractDateFallback(text, today);
+      if (fixD) date = fixD;
+    }
     var hasDate = !!date;
     if (!date) date = extractDateFallback(text, today);
     if (date && date !== today) hasDate = true;
@@ -876,6 +946,7 @@
       } else {
         if (structured.amount > 0) { amount = structured.amount; amountScore = 100; }
         if (structured.merchant) merchant = structured.merchant;
+        if (structured.kind === 'bank' && !merchant) merchant = structured.noteBrand || (structured.bankName ? structured.bankName + ' 계좌' : '계좌 거래');
         if (structured.method) method = structured.method;
         if (structured.payName) payName = structured.payName;
         if (structured.cardName) cardName = structured.cardName;
@@ -1040,12 +1111,20 @@
       };
     }
     result.ok = result.amount > 0;
+    // 📅 미래 날짜(오늘+2일 이상) 자동 기입 차단 → 확인 대기 (#41973)
+    var futureBlocked = false;
+    if (result.date && result.date > addDaysIso(today, 2)) {
+      futureBlocked = true;
+      result.blockedReason = 'future_date';
+      result.blockedLabel = '미래 날짜 — 결제일·예정일 확인 필요';
+    }
     // 🔕 학습 규칙 ignore_notif ('모임통장 알림 자동등록 막아줘' · 1탭 차단) — 원문·가맹점에 걸리면 자동 기입 차단
     var ignoreHit = findIgnoreRuleForNotif(text, merchant || result.title || '');
     if (groupSelfBlocked) { result.blockedReason = 'group_account'; result.blockedLabel = '모임통장·세이프박스 자체 입출금'; }
     if (ignoreHit) { result.ignored = true; result.ignoreRule = ignoreHit.keyword; result.blockedReason = 'ignore_notif'; result.blockedLabel = '자동등록 안 함 규칙'; }
     if (result.payTopup) { result.title = result.title || ((payName || '페이') + ' 충전'); result.noteDraft = noteDraft; result.walletApplied = true; }
-    result.canAutoAdd = result.ok && !isCancel && (!!result.title || !!result.payTopup) && !groupSelfBlocked && !ignoreHit;
+    result.futureBlocked = futureBlocked;
+    result.canAutoAdd = result.ok && !isCancel && !futureBlocked && (!!result.title || !!result.payTopup) && !groupSelfBlocked && !ignoreHit;
     result.dedupeKey = result.amount + '|' + normKey(result.merchant) + '|' + normKey(brand) + '|' + direction;
     return result;
   }
@@ -1214,17 +1293,42 @@
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(pruned)); } catch (e) {}
     renderRecentAuto();
   }
-  function pushRecentAuto(parsed, rawText) {
+  function pushRecentAuto(parsed, rawText, tx) {
     var kws = extractAccountKeywords(rawText, parsed);
     var ent = {
       id: 'ra_' + base36(), ts: Date.now(), label: shareConfirmLabel(parsed),
       title: parsed.title || parsed.merchant || '', amount: Math.round(Number(parsed.amount) || 0),
-      type: parsed.type || '지출', date: parsed.date || '', keywords: kws,
+      type: parsed.type || '지출', date: parsed.date || '', keywords: kws, txId: (tx && tx.id) || '',
       blockKw: kws[0] || '', isAccount: !!(kws[0] && isAccountKeyword(kws[0]))
     };
     var arr = readRecentAuto();
     arr.unshift(ent);
     writeRecentAuto(arr);
+  }
+  /* 🧾 다음 달 카드값 예정 — 청구·결제예정 안내에서 뽑은 카드별 예정 금액·결제일 (가계부 지출과 분리 저장) */
+  function readBillingUpcoming() {
+    try { var a = JSON.parse(localStorage.getItem(BILLING_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeBillingUpcoming(arr) {
+    try { localStorage.setItem(BILLING_KEY, JSON.stringify((arr || []).slice(0, 30))); } catch (e) {}
+    try { if (typeof window.__pjsRenderBillingUpcoming === 'function') window.__pjsRenderBillingUpcoming(); } catch (e2) {}
+  }
+  function recordCardBillingUpcoming(parsed) {
+    try {
+      var bi = parsed && parsed.billingInfo; if (!bi) return false;
+      var card = String(bi.card || '').trim(), amount = Math.round(Number(bi.amount) || 0), payDate = String(bi.payDate || '').trim();
+      if (!(amount > 0) && !card) return false;
+      var arr = readBillingUpcoming();
+      var key = card + '|' + amount + '|' + payDate;
+      for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].key === key) { arr[i].at = Date.now(); arr[i].raw = bi.raw || ''; writeBillingUpcoming(arr); return true; } }
+      arr.unshift({ id: 'cb_' + base36(), key: key, card: card, amount: amount, payDate: payDate, raw: bi.raw || '', at: Date.now() });
+      writeBillingUpcoming(arr);
+      return true;
+    } catch (e) { return false; }
+  }
+  function removeBillingUpcoming(id) {
+    var arr = readBillingUpcoming().filter(function (x) { return x && x.id !== id; });
+    writeBillingUpcoming(arr);
   }
   function addNotifIgnoreRule(keyword, opts) {
     var kw = String(keyword || '').trim();
@@ -1306,7 +1410,7 @@
       var lbl = r.isAccount ? '이 통장 자동등록 안 함' : '이 알림 자동등록 안 함';
       return '<div class="notif-recent-item" data-notif-recent="' + esc(r.id) + '">' +
         '<div class="notif-pending-title">' + esc(r.label || r.title || '') + '</div>' +
-        '<button type="button" class="btn-soft danger" data-recent-block="' + esc(r.id) + '" data-block-kw="' + esc(r.blockKw || '') + '">' + lbl + '</button>' +
+        '<button type="button" class="btn-soft danger" data-recent-block="' + esc(r.id) + '" data-block-kw="' + esc(r.blockKw || '') + '" title="결제가 아닌 알림이면 앞으로 자동 기입하지 않고 이 내역도 지워요">🚫 결제 아님</button>' +
       '</div>';
     }).join('');
     if (arr.length > RECENT_SHOW) {
@@ -1333,7 +1437,7 @@
       if (isDuplicate(p)) { showToast('이미 10분 안에 등록한 같은 결제예요'); }
       else {
         var tx = addTxFromParsed(p, { note: p.noteDraft });
-        if (tx) { pushRecentAuto(p, it.text || ''); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p)); }
+        if (tx) { pushRecentAuto(p, it.text || '', tx); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p)); }
         else { showToast('가계부에 등록하지 못했어요'); return; }
       }
       arr.splice(idx, 1);
@@ -1355,11 +1459,15 @@
     var hit = null;
     for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === id) { hit = arr[i]; break; } }
     var kw = String(blockKw || '').trim() || (hit && hit.blockKw) || '';
+    if (kw.length < 2) kw = String((hit && (hit.title || '')) || '').trim();
     if (kw.length < 2) { showToast('차단할 키워드를 찾지 못했어요'); return; }
     addNotifIgnoreRule(kw, { silent: true });
+    // 🚫 결제 아님 — 이 알림으로 잘못 기입된 가계부 내역도 함께 삭제
+    try { if (hit && hit.txId) localStorage.removeItem(hit.txId); } catch (eDt) {}
     arr = arr.filter(function (x) { return x && x.id !== id; });
     writeRecentAuto(arr);
-    showToast('"' + kw + '" 알림은 앞으로 자동등록하지 않아요');
+    try { if (typeof window.__pjsAfterNotifTxRemoved === 'function') window.__pjsAfterNotifTxRemoved(); } catch (eR) {}
+    showToast('🚫 결제 아님으로 처리했어요 — "' + kw + '" 알림은 다시 기입하지 않아요');
   }
   function onIgnoreAddClick() {
     var inp = $('notifIgnoreInput');
@@ -1703,7 +1811,7 @@
       if (wOwner && wOwner !== '공동') rememberPayOwner(it.payName, wOwner);
       var p = it.parsed || {};
       var tx = addTxFromParsed(p, Object.assign({}, it.opts || {}, { forceWalletKey: w._key, who: (wOwner && wOwner !== '공동') ? wOwner : '', noPayPair: true }));
-      if (tx) { if (wOwner && wOwner !== '공동' && tx.who !== wOwner && !tx.payWallet) {} try { localStorage.setItem(tx.id, JSON.stringify(tx)); } catch (eTx) {} pushRecentAuto(p, p.raw || ''); showToast('✅ ' + (wOwner || '공동') + ' ' + w.name + '로 반영했어요: ' + shareConfirmLabel(p)); }
+      if (tx) { if (wOwner && wOwner !== '공동' && tx.who !== wOwner && !tx.payWallet) {} try { localStorage.setItem(tx.id, JSON.stringify(tx)); } catch (eTx) {} pushRecentAuto(p, p.raw || '', tx); showToast('✅ ' + (wOwner || '공동') + ' ' + w.name + '로 반영했어요: ' + shareConfirmLabel(p)); }
       else showToast('반영하지 못했어요');
       renderPayPending();
       return true;
@@ -2117,6 +2225,7 @@
     var text = String((item && item.text) || '');
     var combined = (title ? title + '\n' : '') + text;
     var parsed = parsePaymentMessage(combined, { source: '알림 자동 기입' });
+    if (parsed.billingNotice) { try { recordCardBillingUpcoming(parsed); } catch (eBb) {} }
     if (!parsed.canAutoAdd) return { added: false, skipped: true, parsed: parsed };
     try { applyChakLearningToParsed(parsed); } catch (eCl) {}
     // 🔗 지역화폐(착·섬섬여수페이 등) 알림이 먼저 온 삼성월렛/카드 기록과 15분 안 같은 금액·가맹점이면 → 중복 검사보다 먼저 1건으로 합체
@@ -2134,7 +2243,7 @@
       return { added: false, queued: queued, parsed: parsed };
     }
     var tx = addTxFromParsed(parsed, { note: parsed.noteDraft, postedAt: item && item.postedAt });
-    if (tx) { pushRecentAuto(parsed, combined); try { rememberCardPaymentForPair(parsed, tx); } catch (eRp) {} }
+    if (tx) { pushRecentAuto(parsed, combined, tx); try { rememberCardPaymentForPair(parsed, tx); } catch (eRp) {} }
     return { added: !!tx, parsed: parsed, tx: tx };
   }
 
@@ -2509,6 +2618,7 @@
     }
     var parsed = parsePaymentMessage(txt, { source: '문자 붙여넣기' });
     _lastParsed = parsed;
+    if (parsed.billingNotice) { try { recordCardBillingUpcoming(parsed); } catch (eBb0) {} }
     if (fields) fields.style.display = 'block';
     if (!keepFields) {
       if ($('notifFieldTitle')) $('notifFieldTitle').value = parsed.title || '';
@@ -2521,7 +2631,11 @@
       if ($('notifFieldNote')) $('notifFieldNote').value = '';
     }
     if (box) {
-      if (parsed.cancel) {
+      if (parsed.billingNotice) {
+        var bi = parsed.billingInfo || {};
+        box.innerHTML = '🧾 <b>카드 청구·결제예정 안내</b>로 보여요' + (bi.card ? ' · ' + esc(bi.card) : '') + (bi.amount ? ' · ' + Number(bi.amount).toLocaleString('ko-KR') + '원' : '') + (bi.payDate ? ' · 결제일 ' + esc(bi.payDate) : '') +
+          '<div style="font-weight:500;color:var(--quiet);margin-top:2px;">실제 결제가 아니라 가계부 지출로 자동 기입하지 않아요. ‘다음 달 카드값 예정’에만 기록했어요.</div>';
+      } else if (parsed.cancel) {
         box.innerHTML = '⚠️ <b>취소 알림</b>으로 보여요 · ' + esc(parsed.merchant || '가맹점 미확인') +
           (parsed.amount ? ' · ' + parsed.amount.toLocaleString('ko-KR') + '원' : '') +
           '<div style="font-weight:500;color:var(--quiet);margin-top:2px;">자동 기입은 건너뛰어요. 필요하면 아래에서 고쳐 등록할 수 있어요.</div>';
@@ -2716,6 +2830,9 @@
     version: '1.4.0',
     DEDUPE_WINDOW_MS: DEDUPE_WINDOW_MS,
     parsePaymentMessage: parsePaymentMessage,
+    readBillingUpcoming: readBillingUpcoming,
+    removeBillingUpcoming: removeBillingUpcoming,
+    recordCardBillingUpcoming: recordCardBillingUpcoming,
     isOrderFailNotification: isOrderFailNotification,
     handleOrderFailNotification: handleOrderFailNotification,
     classifyTransferPurpose: classifyTransferPurpose,

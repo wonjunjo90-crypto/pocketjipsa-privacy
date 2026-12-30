@@ -314,28 +314,28 @@
     var code = info.code;
     if (info.kind === 'store_var') {
       var sv = storeVarGet(code, opts.store || '');
-      if (sv) return Promise.resolve({ ok: true, source: 'local-store-var', kind: 'store_var', item: sv, info: info, localOnly: true });
-      return Promise.resolve({ ok: false, kind: 'store_var', info: info, localOnly: true, reason: 'store_var_unseen' });
+      if (sv) return Promise.resolve({ ok: true, source: 'local-store-var', kind: 'store_var', item: sv, info: info, localOnly: true, confidence: 'confirmed', badge: badgeOf('confirmed'), stage: 2 });
+      return Promise.resolve({ ok: false, kind: 'store_var', info: info, localOnly: true, reason: 'store_var_unseen', confidence: 'none', badge: badgeOf('none'), stage: 1, clues: parseLabelClues(opts.labelText || ''), searchLinks: searchLinks(code) });
     }
     if (info.kind === 'daiso') {
       var dg = daisoGet(code);
-      if (dg) return Promise.resolve({ ok: true, source: 'local-daiso', kind: 'daiso', item: dg, info: info });
-      return Promise.resolve({ ok: false, kind: 'daiso', info: info, reason: 'daiso_unknown' });
+      if (dg) return Promise.resolve({ ok: true, source: 'local-daiso', kind: 'daiso', item: dg, info: info, confidence: 'confirmed', badge: badgeOf('confirmed'), stage: 2 });
+      return Promise.resolve({ ok: false, kind: 'daiso', info: info, reason: 'daiso_unknown', confidence: 'none', badge: badgeOf('none'), stage: 2, clues: parseLabelClues(opts.labelText || ''), searchLinks: searchLinks(code) });
     }
     if (info.kind === 'retail' && info.valid === false) {
       var fixed = fixCheckDigit(code);
-      return Promise.resolve({ ok: false, kind: 'retail', info: info, reason: 'bad_checkdigit', candidates: fixed.slice(0, 3) });
+      return Promise.resolve({ ok: false, kind: 'retail', info: info, reason: 'bad_checkdigit', candidates: fixed.slice(0, 3), confidence: 'none', badge: badgeOf('none') });
     }
     var lc = cacheGet(code);
-    if (lc) return Promise.resolve({ ok: true, source: 'local-cache', kind: info.kind, item: lc, info: info });
+    if (lc) return Promise.resolve(enrichBarcodeResult({ ok: true, source: 'local-cache', kind: info.kind, item: lc, info: info, stage: 2 }, code, opts));
     // ① 내장 공공 바코드팩 (코레일유통 편의점 → 심평원 의약품) — 로컬 파일, 0원·오프라인. 조각 1개만 lazy-load
     var packP = packLookup(code).then(function (pit) {
-      if (pit && pit.name) { var savedPack = cachePut(code, pit); return { ok: true, source: pit.src || 'barcode-pack', kind: info.kind, item: savedPack, info: info }; }
+      if (pit && pit.name) { var savedPack = cachePut(code, pit); return { ok: true, source: pit.src || 'barcode-pack', kind: info.kind, item: savedPack, info: info, stage: 1 }; }
       return null;
     });
     return packP.then(function (hit) {
-      if (hit) return hit;
-      if (opts.noNetwork) return { ok: false, kind: info.kind, info: info, reason: 'offline_miss' };
+      if (hit) return enrichBarcodeResult(hit, code, opts);
+      if (opts.noNetwork) return enrichBarcodeResult({ ok: false, kind: info.kind, info: info, reason: 'offline_miss' }, code, opts);
       var isBeauty = !!opts.beauty;
       var order = opts.noFallbackNet ? [] : (isBeauty ? ['beauty', 'food', 'pet'] : ['food', 'beauty', 'pet']);
       var chain = Promise.resolve(null);
@@ -352,13 +352,166 @@
         if (it) return it;
         return opts.noFallbackNet ? null : upcItemDbLookup(code);
       }).then(function (it) {
-        if (it && it.name) { var saved = cachePut(code, it); return { ok: true, source: it.src || 'community', kind: info.kind, item: saved, info: info }; }
+        if (it && it.name) { var saved = cachePut(code, it); return enrichBarcodeResult({ ok: true, source: it.src || 'community', kind: info.kind, item: saved, info: info, stage: 3 }, code, opts); }
         // 모르는 코드 — 대기 목록에 남긴다 (AI 1회 물어보거나 직접 등록하면 영구 캐시)
         var pd = lsGet(K_PENDING, {}); pd[code] = { code: code, at: nowMs() }; lsSet(K_PENDING, pd);
-        return { ok: false, kind: info.kind, info: info, reason: 'unknown' };
+        return enrichBarcodeResult({ ok: false, kind: info.kind, info: info, reason: 'unknown', stage: 3 }, code, opts);
       });
     });
   }
+
+  /* ============================================================
+   * 🏷️ v1.0.211 — 4단계 조회 사다리 · 신뢰도 3단 배지 · 옆 글씨 교차검증 · 가격 비교
+   * ------------------------------------------------------------
+   * ① 확실 ✓   : 내장 공공팩 / 개인 사전(수동·영수증 학습) / 옆 글씨 교차검증 통과
+   * ② 확인 필요: 온라인 단일 출처(Open*Facts 라이브·UPCitemdb 등)만으로 찾음 — 교차검증 안 됨
+   * ③ 미등록   : 어디에도 없음 — 단서(읽힌 글씨)만 보여 주고 앞면·직접등록·1탭 검색으로 안내(억지 추측 금지)
+   * ============================================================ */
+  var K_PRICE = 'bc_price_hist_v1';
+  function badgeOf(conf) { return conf === 'confirmed' ? '확실 ✓' : (conf === 'check' ? '확인 필요' : '미등록'); }
+  function isPackSource(src) { return /-pack$/.test(String(src || '')) || src === 'local-daiso' || src === 'local-store-var'; }
+  /** 바코드 옆 글씨(OCR)에서 단서를 뽑는다 — 용량·열량·제조사 */
+  function parseLabelClues(text) {
+    var t = String(text || '');
+    var out = { qty: '', kcal: 0, maker: '', raw: norm(t).slice(0, 80) };
+    var q = /(\d+(?:\.\d+)?)\s*(kg|g|ml|mL|ML|L|l)(?![A-Za-z])/.exec(t);
+    if (q) out.qty = q[1] + q[2].toLowerCase();
+    var k = /(\d{2,4})\s*(?:kcal|Kcal|KCAL|칼로리)/.exec(t);
+    if (k) out.kcal = Number(k[1]) || 0;
+    var mk = /(?:제조\s*원?|제조사|제조자|유통전문판매원|판매원)\s*[:：]?\s*([^\n]{2,18})/.exec(t);
+    if (mk) out.maker = norm(mk[1]);
+    return out;
+  }
+  /** 바코드+옆 글씨 교차검증 — 항목 이름·브랜드·용량이 글씨와 서로 맞는지 */
+  function crossCheckLabel(item, labelText) {
+    var lt = String(labelText || '');
+    if (!item || !lt.trim()) return { checked: false, matched: false, notes: [] };
+    var ltK = normKey(lt); var notes = [];
+    var nameK = normKey(item.name || ''); var brandK = normKey(item.brand || ''); var qtyK = normKey(item.qty || item.spec || '');
+    var volumeNum = (/(\d+(?:\.\d+)?)\s*(?:kg|g|ml|l)\b/i.exec(lt) || [])[1] || '';
+    var nameHit = false;
+    if (nameK.length >= 2) {
+      for (var i = 0; i + 2 <= nameK.length; i += 2) { var seg = nameK.slice(i, i + 2); if (seg.length >= 2 && ltK.indexOf(seg) >= 0) { nameHit = true; break; } }
+    }
+    var brandHit = !!(brandK && brandK.length >= 2 && ltK.indexOf(brandK) >= 0);
+    var qtyHit = !!(volumeNum && (qtyK.indexOf(volumeNum) >= 0 || ltK.indexOf(volumeNum) >= 0) && qtyK.indexOf(volumeNum) >= 0);
+    if (nameHit) notes.push('이름 일치');
+    if (brandHit) notes.push('제조사·브랜드 일치');
+    if (qtyHit) notes.push('용량 일치');
+    return { checked: true, matched: nameHit || brandHit || qtyHit, notes: notes };
+  }
+  /** 결과에 신뢰도·배지·단서·검색 링크·가격 비교 한 줄을 붙인다 */
+  function enrichBarcodeResult(r, code, opts) {
+    opts = opts || {};
+    var clues = parseLabelClues(opts.labelText || '');
+    r.clues = clues;
+    if (r.ok && r.item) {
+      var src = String(r.source || r.item.src || '');
+      var xc = crossCheckLabel(r.item, opts.labelText || '');
+      r.crossCheck = xc;
+      var conf;
+      if (isPackSource(src) || r.item.src === 'manual' || r.item.src === 'receipt') conf = 'confirmed';
+      else if (r.stage === 1) conf = 'confirmed';
+      else if (xc.checked && xc.matched) conf = 'confirmed';
+      else conf = 'check';
+      // 온라인 라이브 단일 출처는 옆 글씨 교차검증 실패 시 '확인 필요'
+      if ((/open(food|beauty|pet|products)facts$/.test(src) || src === 'upcitemdb') && !(xc.checked && xc.matched)) conf = 'check';
+      r.confidence = conf; r.badge = badgeOf(conf);
+      if (!r.stage) r.stage = isPackSource(src) ? 1 : 2;
+    } else {
+      r.confidence = 'none'; r.badge = badgeOf('none');
+      r.searchLinks = searchLinks(code);
+      if (!r.stage) r.stage = 3;
+    }
+    return r;
+  }
+  /** 미등록 바코드 — 1탭 외부 검색 링크 (네이버·구글) */
+  function searchLinks(code) {
+    var c = String(code || '').replace(/[^0-9A-Za-z]/g, '');
+    if (!c) return [];
+    var q = encodeURIComponent(c + ' 바코드');
+    return [
+      { label: '🔎 네이버에서 이 번호 찾기', engine: 'naver', url: 'https://m.search.naver.com/search.naver?query=' + q },
+      { label: '🔎 구글에서 이 번호 찾기', engine: 'google', url: 'https://www.google.com/search?q=' + q }
+    ];
+  }
+  /** 직접 등록(4단계) — 개인 사전 영구 학습 + 공용 사전 후보 제출 · 가격 이력 기록 */
+  function registerManual(code, item, opts) {
+    opts = opts || {};
+    var c = String(code || '').replace(/[^0-9]/g, '');
+    if (!c || !item || !item.name) return null;
+    var saved = cachePut(c, { name: item.name, brand: item.brand || '', qty: item.qty || '', price: item.price || 0, store: opts.store || '', src: 'manual', category: item.category || '' });
+    try { if (window.WooriBarcodeCommunity && typeof window.WooriBarcodeCommunity.contribute === 'function') window.WooriBarcodeCommunity.contribute(c, { name: saved.name, brand: saved.brand || '' }); } catch (e) {}
+    if (item.price > 0) recordPrice(c, item.price, { store: opts.store || '', qty: saved.qty || '' });
+    return saved;
+  }
+  /* ---------- 💰 같은 바코드 최저가·단위당 단가 기억 ---------- */
+  function readPriceHist() { return lsGet(K_PRICE, {}); }
+  function priceHistOf(code) { var all = readPriceHist(); return Array.isArray(all[String(code || '').replace(/[^0-9]/g, '')]) ? all[String(code || '').replace(/[^0-9]/g, '')] : []; }
+  function recordPrice(code, price, opts) {
+    opts = opts || {};
+    var c = String(code || '').replace(/[^0-9]/g, '');
+    var p = Math.round(Number(price) || 0);
+    if (!c || !(p > 0)) return null;
+    var all = readPriceHist();
+    var arr = Array.isArray(all[c]) ? all[c] : [];
+    if (arr.length && arr[arr.length - 1].price === p && arr[arr.length - 1].store === (opts.store || '')) { arr[arr.length - 1].at = nowMs(); }
+    else arr.push({ price: p, store: norm(opts.store || ''), qty: norm(opts.qty || ''), at: nowMs() });
+    all[c] = arr.slice(-20);
+    lsSet(K_PRICE, all);
+    return all[c];
+  }
+  function unitPrice(qtyText, price) {
+    var t = String(qtyText || '');
+    var p = Math.round(Number(price) || 0);
+    var m = /(\d+(?:\.\d+)?)\s*(kg|g|ml|mL|ML|L|l)(?![A-Za-z])/.exec(t);
+    if (!m || !(p > 0)) return null;
+    var val = Number(m[1]); var u = m[2].toLowerCase();
+    var isMass = (u === 'kg' || u === 'g');
+    var base = u === 'kg' ? val * 1000 : (u === 'g' ? val : (u === 'l' ? val * 1000 : val));
+    if (!(base > 0)) return null;
+    var per100 = Math.round((p / base) * 100);
+    return { per100: per100, unit: '100' + (isMass ? 'g' : 'ml'), line: '100' + (isMass ? 'g' : 'ml') + '당 ' + per100.toLocaleString('ko-KR') + '원' };
+  }
+  /** 이번 가격 vs 저번·최저 비교 — "저번보다 200원 비싸요" / "최저가예요" 1줄 */
+  function priceCompare(code, price, opts) {
+    opts = opts || {};
+    var p = Math.round(Number(price) || 0);
+    var hist = priceHistOf(code);
+    var prev = null, min = null;
+    for (var i = 0; i < hist.length; i++) { var h = hist[i]; if (!h || !(h.price > 0)) continue; if (prev == null) prev = h.price; if (min == null || h.price < min) min = h.price; }
+    var out = { code: code, price: p, prev: prev, min: min, count: hist.length, diffPrev: 0, isLowest: false, line: '', unit: unitPrice(opts.qty || '', p) };
+    if (!(p > 0)) return out;
+    if (prev != null && prev > 0) {
+      out.diffPrev = p - prev;
+      if (p > prev) out.line = '저번보다 ' + (p - prev).toLocaleString('ko-KR') + '원 비싸요' + (min != null && min < p ? ' · 최저 ' + min.toLocaleString('ko-KR') + '원' : '');
+      else if (p < prev) { out.isLowest = (min == null || p <= min); out.line = '저번보다 ' + (prev - p).toLocaleString('ko-KR') + '원 싸요' + (out.isLowest ? ' · 최저가예요 🎉' : ' · 최저 ' + min.toLocaleString('ko-KR') + '원'); }
+      else { out.isLowest = (min == null || p <= min); out.line = '저번과 같은 값이에요' + (out.isLowest ? ' · 최저가예요 🎉' : ' · 최저 ' + min.toLocaleString('ko-KR') + '원'); }
+    } else {
+      out.isLowest = true;
+      out.line = '처음 보는 가격이에요 — 이 바코드의 기준 가격으로 기억할게요';
+    }
+    if (out.unit) out.line += (out.line ? ' · ' : '') + out.unit.line;
+    return out;
+  }
+  /** 4단계 사다리 — resolveCode 결과에 단계·배지·단서·검색 링크·가격 비교를 함께 돌려준다 */
+  function lookupLadder(raw, opts) {
+    opts = opts || {};
+    return resolveCode(raw, opts).then(function (r) {
+      try {
+        r.clues = r.clues || parseLabelClues(opts.labelText || '');
+        if (r.ok && r.item) {
+          var cmp = (opts.price > 0) ? priceCompare((r.info && r.info.code) || raw, opts.price, { qty: (opts.qty || r.item.qty || r.item.spec || '') }) : null;
+          if (cmp) r.priceCompare = cmp;
+          r.summaryLine = (r.badge || badgeOf(r.confidence)) + ' · ' + (r.item.name || '') + (r.item.brand ? ' · ' + r.item.brand : '') + (r.item.qty || r.item.spec ? ' · ' + (r.item.qty || r.item.spec) : '') + (r.crossCheck && r.crossCheck.notes && r.crossCheck.notes.length ? ' · 교차검증: ' + r.crossCheck.notes.join(' ') : '') + (cmp && cmp.line ? ' · ' + cmp.line : '');
+        } else {
+          r.summaryLine = '미등록 — ' + (r.clues && (r.clues.qty || r.clues.kcal || r.clues.maker) ? ('읽힌 단서: ' + [r.clues.qty, r.clues.kcal ? r.clues.kcal + 'kcal' : '', r.clues.maker].filter(Boolean).join(' · ') + ' · ') : '') + '앞면을 비추거나 번호로 직접 찾아 주세요';
+        }
+      } catch (e) {}
+      return r;
+    });
+  }
+
 
   /* ---------- ⑤ 영수증·라벨 텍스트에서 자동 학습 ---------- */
   /** 영수증 OCR 본문에서 "880바코드 … 품명 … 금액" 또는 "품명 … 880바코드" 줄을 찾아 로컬 캐시에 영구 학습 */
@@ -468,6 +621,16 @@
     storeVarKey: storeVarKey, storeVarGet: storeVarGet, storeVarPut: storeVarPut,
     daisoGet: daisoGet, daisoPut: daisoPut,
     resolveCode: resolveCode,
+    lookupLadder: lookupLadder,
+    badgeOf: badgeOf,
+    parseLabelClues: parseLabelClues,
+    crossCheckLabel: crossCheckLabel,
+    searchLinks: searchLinks,
+    registerManual: registerManual,
+    priceCompare: priceCompare,
+    recordPrice: recordPrice,
+    priceHistOf: priceHistOf,
+    unitPrice: unitPrice,
     packLookup: packLookup,
     loadPackChunk: loadPackChunk,
     packChunkKey: packChunkKey,
@@ -479,6 +642,6 @@
     learnItemsWithBarcodes: learnItemsWithBarcodes,
     mergeCosmeticFrames: mergeCosmeticFrames,
     pendingList: pendingList,
-    _keys: { CACHE: K_CACHE, STORE: K_STORE, DAISO: K_DAISO, PENDING: K_PENDING }
+    _keys: { CACHE: K_CACHE, STORE: K_STORE, DAISO: K_DAISO, PENDING: K_PENDING, PRICE: K_PRICE }
   };
 })();

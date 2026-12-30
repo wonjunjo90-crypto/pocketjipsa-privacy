@@ -1257,6 +1257,11 @@
     height: 42px;
     font-size: 13px;
   }
+  /* 🚙 차량 기본 정보 — 라벨 + 2열 그리드 (#41871) */
+  .car-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; }
+  .car-info-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .car-info-lbl { font-size: 11px; font-weight: 800; color: var(--muted); padding-left: 2px; line-height: 1.2; white-space: nowrap; }
+  .car-info-grid .input { height: 40px; font-size: 13px; width: 100%; min-width: 0; box-sizing: border-box; }
 
   .pin-dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--quiet); display:inline-block; transition:all .12s; }
   .pin-dot.filled { background:var(--key); border-color:var(--key); transform:scale(1.08); }
@@ -3166,14 +3171,18 @@ body { overscroll-behavior-x: none; }
 #pjsGoalLine .pjs-sum-sub b { color: #17231D; font-weight: 900; }
 </style>
 <style id="pjsNoSelectStyle">
-/* ✋ 길게 누르기 순서 이동 팝업이 안드로이드 WebView 기본 텍스트 선택(번역·복사 메뉴)과 겹치지 않게 */
+/* ✋ #41947 — 길게 누르기 순서 이동 팝업·안드로이드 번역/복사 팝업 차단: 버튼·배지·카드 헤더·칩 전체에 선택 금지 */
 .hub-view .card, .hub-view .card *, .hub-view .grid-2, .hub-view .grid-2 *, .hub-view .hub-hero, .hub-view .hub-hero *,
+.hub-view .f-card, .hub-view .f-card *, .hub-view .acc-head, .hub-view .acc-head *, .hub-view .ins-group-head, .hub-view .ins-group-head *,
+.hub-view .owner-chip-wrap, .hub-view .owner-chip-wrap *, .hub-view button, .hub-view button *, .hub-view [class*="badge"], .hub-view [class*="badge"] *,
 .hub-tab, .chip, .pill-chip, .btn-soft, .btn-primary, .ghost-btn, .hub-row, .hub-stat, .hub-all-card, .cal-card, .cal-card *,
 #pjsReorderPop, #pjsReorderPop * {
   -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important;
 }
-.hub-view input, .hub-view textarea, .hub-view select, .hub-view [contenteditable="true"],
-.hub-view .q-text, .hub-view .note-text, .hub-view .selectable, #ledgerSearchInput, .ai-note, .ai-input, .ai-textarea,
+/* 입력칸·메모·상세처럼 실제 복사가 필요한 곳만 text 유지 (선택금지 규칙보다 높은 특이도) */
+.hub-view.hub-view input, .hub-view.hub-view textarea, .hub-view.hub-view select, .hub-view.hub-view [contenteditable="true"],
+.hub-view.hub-view .q-text, .hub-view.hub-view .note-text, .hub-view.hub-view .selectable, .hub-view.hub-view .memo, .hub-view.hub-view .hub-row-sub, .hub-view.hub-view .acc-note,
+#ledgerSearchInput, .ai-note, .ai-input, .ai-textarea,
 #pjsReorderPop input, #pjsReorderPop textarea {
   -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important;
 }
@@ -3200,6 +3209,19 @@ body { overscroll-behavior-x: none; }
   });
 })();
 </script>
+<style id="v211Style">
+/* ===== v1.0.211 — FAB/pill 자동 비키기 도지 · 통계 라벨 등 ===== */
+/* 🐱 플로팅 감자·요약 알약이 화면 속 버튼을 가리면 → 알약 숨김 + 감자는 구석으로 작게 도지 */
+#pjsFabWrap.pjs-pill-away .pjs-tabby-name{opacity:0 !important;transform:translateY(-50%) translateX(6px) !important;pointer-events:none !important;}
+#pjsFabWrap.pjs-fab-dodge{transform:translateY(32px) scale(.62) !important;transform-origin:100% 100% !important;opacity:.9;}
+#pjsFabWrap.pjs-fab-dodge .pjs-tabby-name{opacity:0 !important;pointer-events:none !important;}
+#pjsFabWrap.pjs-fab-dodge #pjsFabBtn{box-shadow:0 4px 10px -6px rgba(28,107,73,.45),0 1px 0 #1C6B49,0 0 0 2px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9) !important;}
+/* 🧾 연말정산 헤더 연도 탭 한 줄 수납 (#41863) */
+#taxYearPills{flex-wrap:nowrap !important;}
+#taxYearPills button{white-space:nowrap;}
+#taxYearPills button[data-tyear]{flex:1 1 0;min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px;}
+#taxYearPills .tax-year-nav{flex:0 0 30px;min-width:30px;width:30px;padding:0 !important;}
+</style>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -3315,7 +3337,17 @@ body { overscroll-behavior-x: none; }
       </div>
     </div>
     <div class="hub-list" id="cardTargetList"></div>
-    <div style="font-size:11.5px;color:var(--quiet);line-height:1.45;margin-top:6px;">결제 알림·메모에 카드명이 있는 지출과 결제수단(신용카드·체크카드·여수페이 등)을 자동 합산해요. “롯데카드 실적 40만원”처럼 말하거나 입력해도 0원으로 등록돼요.</div>
+    <div id="cardTargetFootHint" style="display:none;font-size:11.5px;color:var(--quiet);line-height:1.45;margin-top:6px;">결제 알림·메모에 카드명이 있는 지출과 결제수단(신용카드·체크카드·여수페이 등)을 자동 합산해요.</div>
+  </div>
+
+  <!-- 🧾 다음 달 카드값 예정 — 카드 청구·결제예정 안내와 연동 (가계부 지출과 분리) -->
+  <div class="card" id="cardBillingUpcomingCard" style="display:none;">
+    <div class="section-head">
+      <h2 class="section-title">🧾 다음 달 카드값 예정</h2>
+      <span class="section-meta" id="cardBillingUpcomingMeta">결제예정·청구 안내에서 자동 정리</span>
+    </div>
+    <div class="hub-list" id="cardBillingUpcomingList"></div>
+    <div style="font-size:11.5px;color:var(--quiet);line-height:1.45;margin-top:6px;">카드 결제예정·청구 안내 문자·알림은 가계부 지출로 넣지 않고 여기에만 따로 모아 둬요.</div>
   </div>
 
   <!-- 🔁 반복 패턴 자동 제안 — 같은 상호·금액대가 2~3회 이상 반복되면 매달 고정비/재주문 알림으로 원탭 등록 -->
@@ -3795,7 +3827,7 @@ body { overscroll-behavior-x: none; }
         <div style="font-size:11.5px;color:var(--quiet);margin-top:8px;line-height:1.45;" id="efundBreakdown">
           설·추석 등 명절 용돈·선물 지출을 1년 동안 나눠 모아요 (연간 목표는 아래에서 조정)
         </div>
-        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="efundMonthGridLabel">2027년 월별 달성 현황 (성공 · 실패 · 대기)</span></div><div id="efundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="efundMonthGridLabel">2027년 월별 달성 현황</span></div><div id="efundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
         <div class="inline-form" style="margin-top:8px;align-items:center;">
           <input class="input" id="efundMonthlyInput" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="명절 월 적립액 (원)" style="flex:1;min-width:120px;height:38px;">
           <button type="button" class="seg-btn active" id="saveEfundMonthlyBtn" style="width:88px;height:38px;font-size:12px;">월 금액 저장</button>
@@ -3849,7 +3881,7 @@ body { overscroll-behavior-x: none; }
         <div style="font-size:11.5px;color:var(--quiet);margin-top:8px;line-height:1.45;" id="bfundBreakdown">
           가족 생신 선물·용돈 지출을 1년 동안 나눠 모아요 (연간 목표는 아래에서 조정)
         </div>
-        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="bfundMonthGridLabel">2027년 월별 달성 현황 (성공 · 실패 · 대기)</span></div><div id="bfundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--quiet);margin-top:10px;margin-bottom:4px;">📅 <span id="bfundMonthGridLabel">2027년 월별 달성 현황</span></div><div id="bfundMonthGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
         <div class="inline-form" style="margin-top:8px;align-items:center;">
           <input class="input" id="bfundMonthlyInput" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="생신 월 적립액 (원)" style="flex:1;min-width:120px;height:38px;">
           <button type="button" class="seg-btn active" id="saveBfundMonthlyBtn" style="width:88px;height:38px;font-size:12px;">월 금액 저장</button>
@@ -4016,20 +4048,25 @@ body { overscroll-behavior-x: none; }
       </div>
     </div>
 
-    <div class="card" id="carInfoCard">
+    <div class="card" id="carInfoCard" data-vi-mic-group="carInfo">
       <div class="section-head">
         <h3 class="section-title">🚙 내 차 기본 정보 · 주행거리</h3>
-        <span class="section-meta">업데이트하면 소모품 남은 km 자동 계산</span>
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <span class="section-meta" style="text-align:right;">바꾸면 소모품 남은 km 자동 계산</span>
+          <span data-vi-mic-slot style="flex:0 0 auto;display:inline-flex;"></span>
+        </div>
       </div>
-      <div class="inline-form" style="margin-bottom:8px;">
-        <input class="input" id="carModelInput" type="text" placeholder="차종/번호 (예: 아반떼 12가3456)" style="flex:1.4;min-width:140px;">
-        <input class="input" id="carOdoInput" type="number" inputmode="numeric" placeholder="현재 주행거리 (km)" style="flex:1;min-width:120px;">
+      <div class="car-info-grid">
+        <label class="car-info-f"><span class="car-info-lbl">차종 · 번호</span>
+          <input class="input" id="carModelInput" type="text" placeholder="예: 아반떼 12가3456"></label>
+        <label class="car-info-f"><span class="car-info-lbl">누적 주행거리 (km)</span>
+          <input class="input" id="carOdoInput" type="number" inputmode="numeric" placeholder="예: 52000"></label>
+        <label class="car-info-f"><span class="car-info-lbl">보험 만기일</span>
+          <input class="input" id="carInsInput" type="text" placeholder="예: 2027-05-10"></label>
+        <label class="car-info-f"><span class="car-info-lbl">자동차검사일</span>
+          <input class="input" id="carInspInput" type="text" placeholder="예: 2027-08"></label>
       </div>
-      <div class="inline-form">
-        <input class="input" id="carInsInput" type="text" placeholder="보험 만기 (예: 2027-05-10)" style="flex:1;min-width:120px;">
-        <input class="input" id="carInspInput" type="text" placeholder="자동차검사 (예: 2027-08)" style="flex:1;min-width:120px;">
-        <button type="button" class="seg-btn active" id="saveCarInfoBtn" style="width:68px;height:42px;">저장</button>
-      </div>
+      <button type="button" class="seg-btn active" id="saveCarInfoBtn" style="width:100%;height:42px;margin-top:8px;">저장</button>
     </div>
 
     <div class="card">
@@ -4230,7 +4267,7 @@ body { overscroll-behavior-x: none; }
 
     <div class="hub-stat-grid">
       <div class="hub-stat" data-pfilter="all"><div class="num" id="pCntAll">0</div><div class="lbl">전체</div></div>
-      <div class="hub-stat urgent" data-pfilter="low"><div class="num" id="pCntLow">0</div><div class="lbl">부족·0개</div></div>
+      <div class="hub-stat urgent" data-pfilter="low"><div class="num" id="pCntLow">0</div><div class="lbl">부족·재주문</div></div>
       <div class="hub-stat fridge" data-pfilter="kitchen"><div class="num" id="pCntKitchen">0</div><div class="lbl">주방·위생</div></div>
       <div class="hub-stat freezer" data-pfilter="laundry"><div class="num" id="pCntLaundry">0</div><div class="lbl">세탁·청소</div></div>
     </div>
@@ -4277,23 +4314,23 @@ body { overscroll-behavior-x: none; }
   <!-- 🧾 연말정산 — 참고용 모의 계산 (국세청 공식 신고/대행 아님 · 주민등록번호·홈택스 연동 없음) -->
   <div class="hub-view" id="hubTax">
     <div class="hub-hero" style="color:#17231D;padding:18px;border-radius:18px;margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-        <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%;">
+        <div style="min-width:0;flex:1;">
           <div class="hub-hero-title" style="font-size:13px;opacity:.88;font-weight:800;">🧾 연말정산</div>
           <div style="font-size:26px;font-weight:900;letter-spacing:-.5px;margin-top:4px;" id="taxTotalRefund">약 0원</div>
           <div style="font-size:11.5px;opacity:.82;margin-top:3px;" id="taxHeroSub">가계부 + 보험 + 원천징수영수증 → 예상 환급액 (참고용 모의 계산)</div>
         </div>
-        <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="tax" title="연말정산 사용법 다시 보기" aria-label="연말정산 사용법 다시 보기">❓ 사용법</button>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;" id="taxYearPills" role="group" aria-label="연말정산 연도 선택">
-          <button type="button" class="pill-chip tax-year-nav" id="taxYearPrev" data-tyear-nav="-1" aria-label="이전 연도">◀</button>
-          <button type="button" class="pill-chip active" data-tyear="2026">2026년</button>
-          <button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>
-        </div>
+        <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="tax" title="연말정산 사용법 다시 보기" aria-label="연말정산 사용법 다시 보기" style="flex:0 0 auto;">❓ 사용법</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;width:100%;" id="taxYearPills" role="group" aria-label="연말정산 연도 선택">
+        <button type="button" class="pill-chip tax-year-nav" id="taxYearPrev" data-tyear-nav="-1" aria-label="이전 연도">◀</button>
+        <button type="button" class="pill-chip active" data-tyear="2026">2026년</button>
+        <button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>
       </div>
       <div id="taxQuickSalaryBar" style="display:none;flex-direction:column;gap:6px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgb(255 255 255 / .72);border:1px solid #D2E3DB;">
         <div id="taxQuickSalaryWho" style="font-size:12px;font-weight:800;color:#1E5B46;display:flex;align-items:center;gap:5px;">세전 연봉 바로 입력</div>
         <div style="display:flex;gap:6px;align-items:stretch;">
-          <input class="input" id="taxQuickSalaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="만원 단위 또는 원 (예: 5200 또는 52,000,000원)" aria-label="세전 연봉 입력" style="flex:1;min-width:0;height:42px;font-size:13.5px;">
+          <input class="input" id="taxQuickSalaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 5200 또는 52,000,000" title="만원 단위 또는 원 (예: 5200 또는 52,000,000원)" aria-label="세전 연봉 입력 만원 단위 또는 원" style="flex:1;min-width:0;height:42px;font-size:13px;">
           <button type="button" class="btn-primary" id="taxQuickSalaryApply" style="flex:0 0 auto;width:auto;height:42px;padding:0 16px;font-size:13.5px;">계산</button>
         </div>
       </div>
@@ -4501,9 +4538,9 @@ body { overscroll-behavior-x: none; }
     <div class="card" id="interestCard">
       <div class="section-head">
         <h3 class="section-title">💰 파킹통장 · 예적금 이자</h3>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <span class="section-meta" id="interestMeta">세후 15.4% 자동 계산</span>
-          <button type="button" class="ghost-btn" id="addInterestBtn" title="파킹통장·예적금 이자 통장 추가" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 이자 통장 추가</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:4px;">
+          <span class="section-meta" id="interestMeta" style="min-width:0;">세후 15.4% 자동 계산</span>
+          <button type="button" class="ghost-btn" id="addInterestBtn" title="파킹통장·예적금 이자 통장 추가" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;flex:0 0 auto;white-space:nowrap;">+ 이자 통장 추가</button>
         </div>
       </div>
       <div class="hub-list" id="interestList"></div>
@@ -4523,11 +4560,11 @@ body { overscroll-behavior-x: none; }
     <div class="card">
       <div class="section-head">
         <h3 class="section-title">📈 보유 주식 &amp; 배당 현황</h3>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="ghost-btn" id="divCalcBtn" style="font-size:11.5px;font-weight:800;padding:5px 9px;border-radius:9px;background:#EAF4EF;color:#14513A;border-color:#BFDBCF;">🧮 배당 계산</button>
-          <button type="button" class="ghost-btn" id="holdSyncBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;">📷 잔고 재동기화</button>
-          <button type="button" class="ghost-btn" id="addStkGroupBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;">+ 계좌 추가</button>
-          <button type="button" class="ghost-btn" id="addStockBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;">+ 종목 추가</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:4px;">
+          <button type="button" class="ghost-btn" id="divCalcBtn" style="font-size:11.5px;font-weight:800;padding:5px 9px;border-radius:9px;background:#EAF4EF;color:#14513A;border-color:#BFDBCF;flex:0 0 auto;white-space:nowrap;">🧮 배당 계산</button>
+          <button type="button" class="ghost-btn" id="holdSyncBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;flex:0 0 auto;white-space:nowrap;">📷 잔고 재동기화</button>
+          <button type="button" class="ghost-btn" id="addStkGroupBtn" style="font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;flex:0 0 auto;white-space:nowrap;">+ 계좌 추가</button>
+          <button type="button" class="ghost-btn" id="addStockBtn" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;flex:0 0 auto;white-space:nowrap;">+ 종목 추가</button>
         </div>
       </div>
       <div id="assetStockSummary" style="font-size:12px;color:var(--quiet);margin-bottom:8px;">종목을 추가하면 실시간 주가·환율·최근 1년 배당이 자동 반영돼요.</div>
@@ -7198,14 +7235,17 @@ body { overscroll-behavior-x: none; }
     });
     card.addEventListener('pointercancel', () => { active = false; });
     let tsx = 0, tsy = 0, tact = false;
-    card.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) return; tsx = e.touches[0].clientX; tsy = e.touches[0].clientY; tact = true; }, { passive: true });
+    // #41965 — 달력 안 스와이프가 상위 탭 전환으로 버블링되지 않게 stopPropagation (전역 탭 스와이프 가드와 한 쌍)
+    card.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length !== 1) return; tsx = e.touches[0].clientX; tsy = e.touches[0].clientY; tact = true; }, { passive: true });
+    card.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
     card.addEventListener('touchend', (e) => {
+      e.stopPropagation();
       if (!tact) return; tact = false;
       if (Date.now() - _calSwipeLastAt < 600) return;
       const t = e.changedTouches[0];
       fire(t.clientX - tsx, t.clientY - tsy);
     }, { passive: true });
-    card.addEventListener('touchcancel', () => { tact = false; }, { passive: true });
+    card.addEventListener('touchcancel', (e) => { e.stopPropagation(); tact = false; }, { passive: true });
     // 스와이프 직후 날짜 버튼 클릭이 함께 눌리지 않게 차단
     card.addEventListener('click', (e) => { if (Date.now() - _calSwipeLastAt < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
@@ -9310,6 +9350,50 @@ body { overscroll-behavior-x: none; }
     try { renderPayWallets(); } catch (_) {}
   };
 
+  /** 📅 고정비 예정 항목 기간 — startMonth(YYYY-MM) ~ endMonth(YYYY-MM 선택 · 비우면 계속).
+   *  예전에 day 문자열에 "2027.01부터 매월 10일"처럼 저장된 값도 자동 해석(#41931). */
+  function fplanPeriodOf(p) {
+    let sm = String((p && p.startMonth) || '').trim(), em = String((p && p.endMonth) || '').trim();
+    const legacy = String((p && p.day) || '');
+    if (!sm) {
+      const m = /(20\d{2})[.\-\/](\d{1,2})\s*부터/.exec(legacy);
+      if (m) sm = m[1] + '-' + String(m[2]).padStart(2, '0');
+    }
+    const cleanYm = (v) => { const m = /^(20\d{2})[.\-\/]?(\d{1,2})$/.exec(String(v || '').trim()); return m ? (m[1] + '-' + String(m[2]).padStart(2, '0')) : ''; };
+    return { startMonth: cleanYm(sm), endMonth: cleanYm(em) };
+  }
+  /** 「매월 10일」·「말일」 등 납부일 문자열을 「매월 10일」 형태로 정리 */
+  function normalizeFplanDay(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    if (/말일/.test(s)) return '매월 말일';
+    const m = /(\d{1,2})\s*(?:일|일날)?/.exec(s);
+    if (m) {
+      const d = Math.min(31, Math.max(1, Number(m[1])));
+      return '매월 ' + d + '일';
+    }
+    if (/매일/.test(s)) return '매월 1일';
+    return s;
+  }
+  /** 📌 고정비 예정 항목 구조화 필드 — 시작월 ~ 종료월(선택) + 매월 납부일(1탭 선택·한글 입력 가능) #41931 */
+  function fplanPeriodFields(cur) {
+    const per = fplanPeriodOf(cur || {});
+    const now = new Date();
+    const ymN = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const nx = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const ymNx = nx.getFullYear() + '-' + String(nx.getMonth() + 1).padStart(2, '0');
+    const y1 = new Date(now.getFullYear() + 1, now.getMonth(), 1);
+    const ymY1 = y1.getFullYear() + '-' + String(y1.getMonth() + 1).padStart(2, '0');
+    return [
+      { key: 'startMonth', label: '시작월 (YYYY-MM · 비우면 처음부터)', value: per.startMonth, placeholder: '예: 2027-01', suggest: [{ label: '지금 ' + ymN, value: ymN }, { label: '다음 달 ' + ymNx, value: ymNx }, { label: '비우기', value: '' }] },
+      { key: 'endMonth', label: '종료월 (선택 · 비우면 계속)', value: per.endMonth, placeholder: '예: 2027-12', suggest: [{ label: '계속 (비우기)', value: '' }, { label: ymY1 + '까지', value: ymY1 }] },
+      { key: 'day', label: '매월 납부일 (1~31일 · 직접 입력 또는 1탭 선택)', value: normalizeFplanDay(cur && cur.day) || '', placeholder: '예: 10일', suggest: ['1일', '5일', '10일', '15일', '20일', '25일', '말일'] }
+    ];
+  }
+  function normFplanYm(raw) {
+    const m = /^(20\d{2})[.\-\/]?(\d{1,2})$/.exec(String(raw == null ? '' : raw).trim());
+    return m ? (m[1] + '-' + String(m[2]).padStart(2, '0')) : '';
+  }
   function loadFixedPlans(ymOpt) {
     const targetYm = ymOpt || ymStr(currentYear, currentMonth);
     const items = [];
@@ -9323,6 +9407,14 @@ body { overscroll-behavior-x: none; }
             const mo = Number(String(targetYm).split('-')[1] || 0);
             const wm = Array.isArray(obj.seasonalAmounts.winterMonths) ? obj.seasonalAmounts.winterMonths : [11, 12, 1, 2, 3, 4];
             obj = { ...obj, amount: wm.includes(mo) ? Number(obj.seasonalAmounts.winterAmount) : Number(obj.seasonalAmounts.offAmount) };
+          }
+          // 📅 시작월 전 → 대기(preview, 합계 0원) · 종료월 지나면 자동 종료(목록 제외)
+          const per = fplanPeriodOf(obj);
+          if (per.endMonth && targetYm && targetYm > per.endMonth) continue;
+          if (per.startMonth && targetYm && targetYm < per.startMonth) {
+            obj = { ...obj, _period: per, preview2027: true, _waitStart: per.startMonth };
+          } else if (per.startMonth || per.endMonth) {
+            obj = { ...obj, _period: per };
           }
           items.push(obj);
         }
@@ -9355,7 +9447,7 @@ body { overscroll-behavior-x: none; }
       .filter(t => t.date.startsWith(ym) && txType(t) === '지출' && txFixed(t))
       .reduce((s, t) => s + t.amount, 0);
 
-    const plans = loadFixedPlans();
+    const plans = loadFixedPlans().filter(p => !p.preview2027);
     const planSum = plans.reduce((s, p) => s + Number(p.amount || 0), 0);
     $('fplanSumLabel').textContent = `${fmt(planSum)}원`;
     $('fixedFormulaHint').textContent = `이번 달 이미 나간 고정비 ${fmt(monthFixedSpent)}원 + 추가 예정 ${fmt(planSum)}원 = 합계 ${fmt(monthFixedSpent + planSum)}원`;
@@ -11026,6 +11118,11 @@ body { overscroll-behavior-x: none; }
     }
   }
 
+  /** 🛒 쿠팡 파트너스(AF9461572) 제휴 검색 링크 — 임박·다 먹은 재료 1탭 재구매 */
+  function coupangSearchUrl(name) {
+    const q = String(name || '').trim() || '생필품';
+    return 'https://www.coupang.com/np/search?q=' + encodeURIComponent(q) + '&sorter=salePriceAsc&lptag=AF9461572';
+  }
   function renderFridgeHub() {
     autoResetMonthlyConsumedFridge();
     try { autoCleanOldFridgeLogs(false); } catch {}
@@ -11205,6 +11302,7 @@ body { overscroll-behavior-x: none; }
                   <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:var(--red);" data-fdiscard="${it.id}">${qty > 1 ? '-1 버림' : '🗑️ 버림'}</button>
                   ${it.photo ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fphoto-toggle="${it.id}" title="사진 ↔ 아이콘 전환" aria-label="${esc(it.name)} 사진 아이콘 전환">${it.photoShow === 'icon' ? '🔣 아이콘' : '🖼️ 사진'}</button>` : ''}
                   <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fedit="${it.id}">✏️</button>
+                  ${(d && (d.cls === 'urgent' || d.days <= 3) && it.expiry) ? `<a class="btn-soft" href="${coupangSearchUrl(it.name)}" target="_blank" rel="sponsored noopener noreferrer" title="쿠팡 파트너스 제휴 링크 · 일정 수수료를 받을 수 있어요" style="flex:0 0 auto;padding:0 9px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">🛒 쿠팡에서 다시 사기</a>` : ''}
                   ${(lowInfo && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-weight:800;" data-flowest="${esc(it.name)}">🛒 최저가</button>
                   <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-size:11px;color:var(--quiet);" data-fmute="${esc(fridgeStorageKeyOf(it))}">다시 안 삼 · 알림 끄기</button>` : ''}
                 </div>
@@ -11348,6 +11446,7 @@ body { overscroll-behavior-x: none; }
             <div class="hub-row-sub">📍 ${esc(fridgeSlotLabel(fridgeSlotOfItem(it, fzSlots)))}</div>
           </div>
           <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 8px;color:var(--red);" data-fconsumed-del="${it.id}" title="이 다 먹은 기록 삭제">🗑️</button>
+          <a class="btn-soft" href="${coupangSearchUrl(it.name)}" target="_blank" rel="sponsored noopener noreferrer" title="쿠팡 파트너스 제휴 링크" style="flex:0 0 auto;height:32px;padding:0 8px;display:inline-flex;align-items:center;text-decoration:none;font-weight:800;white-space:nowrap;">🛒 다시 사기</a>
           <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;" data-frestore="${it.id}">복구</button>
         </div>
       `).join('');
@@ -12928,13 +13027,15 @@ body { overscroll-behavior-x: none; }
         openHubEditModal('📌 고정비 예정 항목 추가', [
           { key: 'title', label: '항목 이름 (예: 월세, ○○보험, 적립)', value: '' },
           { key: 'amount', label: '예정 금액 (원)', type: 'number', value: '' },
-          { key: 'day', label: '납부일 (직접 입력 또는 📅 선택)', type: 'date', value: '' }
+          ...fplanPeriodFields({})
         ], (v) => {
           const title = (v.title || '').trim();
           const amount = Math.max(0, Number(v.amount || 0));
           if (!title) return focusHubEditField('title', '항목 이름을 입력해 주세요');
+          const sm = normFplanYm(v.startMonth), em = normFplanYm(v.endMonth);
+          if (sm && em && sm > em) return focusHubEditField('endMonth', '종료월은 시작월보다 늦어야 해요');
           const id = 'fplan_' + Date.now().toString(36);
-          localStorage.setItem(id, JSON.stringify({ id, title, amount, day: (v.day || '').trim() }));
+          localStorage.setItem(id, JSON.stringify({ id, title, amount, day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em }));
           renderSubsHub();
           render();
         });
@@ -13013,24 +13114,27 @@ body { overscroll-behavior-x: none; }
     const subPlans = fplans.filter(isSubPlan);
 
     const editFplan = (p) => {
-      const fields = [
-        { key: 'title', label: '항목 이름', value: p.title },
-        { key: 'day', label: '납부일 (직접 입력 또는 📅 선택)', type: 'date', value: p.day || '' }
-      ];
+      const fields = [{ key: 'title', label: '항목 이름', value: p.title }];
       if (p.seasonalAmounts) {
-        fields.splice(1, 0,
+        fields.push(
           { key: 'winterAmount', label: '겨울(11~4월) 예정 금액 (원)', type: 'number', value: p.seasonalAmounts.winterAmount ?? p.amount ?? 0 },
           { key: 'offAmount', label: '나머지(5~10월) 예정 금액 (원)', type: 'number', value: p.seasonalAmounts.offAmount ?? p.amount ?? 0 }
         );
       } else {
-        fields.splice(1, 0, { key: 'amount', label: '예정 금액 (원)', type: 'number', value: p.amount || 0 });
+        fields.push({ key: 'amount', label: '예정 금액 (원)', type: 'number', value: p.amount || 0 });
       }
+      // #41931 — 시작월 ~ 종료월(선택) + 매월 납부일(한글·1탭 선택 가능) 구조화 필드
+      fields.push(...fplanPeriodFields(p));
       openHubEditModal('📌 고정비 예정 항목 수정', fields, (v) => {
+        const sm = normFplanYm(v.startMonth), em = normFplanYm(v.endMonth);
+        if (sm && em && sm > em) return focusHubEditField('endMonth', '종료월은 시작월보다 늦어야 해요');
+        const dayNorm = normalizeFplanDay(v.day);
         const next = p.seasonalAmounts ? {
           id: p.id,
           title: (v.title || '').trim() || p.title,
           amount: Math.max(0, Number(v.winterAmount || 0)),
-          day: (v.day || '').trim(),
+          day: dayNorm,
+          startMonth: sm, endMonth: em,
           seasonalAmounts: {
             winterMonths: p.seasonalAmounts.winterMonths || [11, 12, 1, 2, 3, 4],
             winterAmount: Math.max(0, Number(v.winterAmount || 0)),
@@ -13040,7 +13144,8 @@ body { overscroll-behavior-x: none; }
           id: p.id,
           title: (v.title || '').trim() || p.title,
           amount: Math.max(0, Number(v.amount || 0)),
-          day: (v.day || '').trim()
+          day: dayNorm,
+          startMonth: sm, endMonth: em
         };
         if (p.virtual || String(p.id).startsWith('vplan_')) {
           localStorage.setItem('vplan_override_' + p.id, JSON.stringify(next));
@@ -13068,26 +13173,30 @@ body { overscroll-behavior-x: none; }
       const isOpen = subsOpenGroups.has(fpKey);
       const badgeBg = p.preview2027 ? '#eef2ff' : (isPaid ? '#dcfce7' : 'var(--fill)');
       const badgeColor = p.preview2027 ? '#4f46e5' : (isPaid ? '#15803d' : 'var(--quiet)');
-      const badgeText = p.preview2027 ? '27.01~' : (isPaid ? '납부됨' : '예정');
+      const badgeText = p.preview2027 ? ((p._waitStart ? (p._waitStart.slice(2, 4) + '.' + p._waitStart.slice(5, 7) + '~') : '27.01~')) : (isPaid ? '납부됨' : '예정');
       const subText = p.preview2027
-        ? `2027년 1월부터 고정비 합산 · 월 ${p.amount.toLocaleString('ko-KR')}원`
+        ? `${p._waitStart ? (p._waitStart.slice(2, 4) + '.' + p._waitStart.slice(5, 7) + '~ ') : '27.01~ '}합산 대기`
         : (isPaid
-          ? `가계부 ${matched.length}건 확인됨 · 눌러서 수정/보기`
-          : `${p.day ? esc(p.day) + ' · ' : ''}예정 ${p.amount.toLocaleString('ko-KR')}원`);
+          ? `가계부 ${matched.length}건 확인됨`
+          : `${p.day ? esc(normalizeFplanDay(p.day).replace(/^매월\s*/, '')) + ' ' : ''}예정`);
       return `
         <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);">
-          <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;">
-            <button type="button" data-sgrp="${fpKey}" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:transparent;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left;padding:2px;">
-              <span style="flex:0 0 auto;font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;background:${badgeBg};color:${badgeColor};">${badgeText}</span>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
-                <div style="font-size:11.5px;color:var(--quiet);margin-top:1px;">${subText}</div>
-              </div>
+          <div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;">
+            <button type="button" data-sgrp="${fpKey}" style="width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left;padding:2px;">
+              <span style="flex:1;min-width:0;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
               <strong style="font-size:13.5px;flex:0 0 auto;">${(isPaid ? paidAmt : p.amount).toLocaleString('ko-KR')}원 ${isPaid ? (isOpen ? '▾' : '▸') : ''}</strong>
             </button>
-            ${(!isPaid && !p.preview2027) ? `<button type="button" data-pay-fplan="${esc(p.id)}" class="btn-soft" style="flex:0 0 auto;height:32px;padding:0 9px;font-size:11.5px;font-weight:800;white-space:nowrap;">✅ 이번 달 냈어요</button>` : ''}
-            <button type="button" data-edit-fplan="${esc(p.id)}" title="예정 항목 수정" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--ink);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">✏️</button>
-            <button type="button" data-del-fplan="${esc(p.id)}" title="예정 항목 삭제" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--red);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">🗑️</button>
+            <div style="display:flex;align-items:center;gap:6px;padding-left:2px;">
+              <button type="button" data-sgrp="${fpKey}" style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:transparent;border:0;color:var(--quiet);font:inherit;font-size:11.5px;text-align:left;padding:0;cursor:pointer;overflow:hidden;">
+                <span style="flex:0 0 auto;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:${badgeBg};color:${badgeColor};">${badgeText}</span>
+                <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${subText}</span>
+              </button>
+              <div style="flex:0 0 auto;display:flex;align-items:center;gap:4px;">
+                ${(!isPaid && !p.preview2027) ? `<button type="button" data-pay-fplan="${esc(p.id)}" class="btn-soft" style="flex:0 0 auto;height:30px;padding:0 8px;font-size:11px;font-weight:800;white-space:nowrap;" title="이번 달 납부 완료로 가계부에 기록">✅ 냈어요</button>` : ''}
+                <button type="button" data-edit-fplan="${esc(p.id)}" title="예정 항목 수정" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--ink);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">✏️</button>
+                <button type="button" data-del-fplan="${esc(p.id)}" title="예정 항목 삭제" style="flex:0 0 auto;border:1px solid var(--line);background:var(--fill);color:var(--red);border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer;">🗑️</button>
+              </div>
+            </div>
           </div>
           ${isPaid && isOpen ? `<div style="padding:6px 10px;display:grid;gap:6px;background:var(--fill);border-top:1px solid var(--line);">${matched.map(t => `
             <div class="hub-row" data-open-tx="${t.id}" style="cursor:pointer;padding:8px 10px;background:var(--surface);">
@@ -13158,7 +13267,7 @@ body { overscroll-behavior-x: none; }
         <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;">
           <div style="display:flex;align-items:center;background:var(--fill);">
             <button type="button" data-sgrp="${g.key}" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 8px 11px 12px;background:transparent;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left;">
-              <span style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px;">${g.label} ${isFutureOnly ? '' : `<span style="font-size:11.5px;color:var(--quiet);font-weight:600;">(${paidCnt}/${g.items.length}건)</span>`}</span>
+              <span style="font-size:13.5px;font-weight:700;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0;"><span style="min-width:0;">${g.label}</span>${isFutureOnly ? '' : `<span style="font-size:11.5px;color:var(--quiet);font-weight:600;">(${paidCnt}/${g.items.length}건)</span>`}</span>
               <span style="font-size:13.5px;font-weight:800;flex:0 0 auto;color:${isFutureOnly ? '#4f46e5' : 'var(--ink)'};">${isFutureOnly ? `월 ${futureSum.toLocaleString('ko-KR')}원` : `${gSum.toLocaleString('ko-KR')}원`} ${isOpen ? '▾' : '▸'}</span>
             </button>
             <button type="button" data-rename-sgrp="${g.key}" data-def-label="${esc(g.label)}" title="묶음 이름 수정" style="flex:0 0 auto;border:0;background:transparent;padding:8px 10px 8px 4px;font-size:12px;cursor:pointer;">✏️</button>
@@ -13246,15 +13355,17 @@ body { overscroll-behavior-x: none; }
           openHubEditModal(`${labelMap[gk] || '고정비'} 항목 추가`, [
             { key: 'title', label: `항목 이름 (${hintMap[gk] || ''})`, value: '' },
             { key: 'amount', label: '예정 금액 (원)', type: 'number', value: '' },
-            { key: 'day', label: '납부일 (직접 입력 또는 📅 선택)', type: 'date', value: '' }
+            ...fplanPeriodFields({})
           ], (v) => {
             let title = (v.title || '').trim();
             if (!title) return focusHubEditField('title', '항목 이름을 입력해 주세요');
             if (gk === 'top_insurance' && !/보험|실손|라이프|화재|손해|종합건|종합보|실비/.test(title)) title = `${title} 보험`;
             if (gk === 'top_pet' && !/반려|펫|동물|감자|사료|병원비|예방접종/.test(title)) title = `반려동물 ${title}`;
             if (gk === 'top_housing' && !/월세|관리비|가스|수도|전기|주거/.test(title)) title = `주거 ${title}`;
+            const sm = normFplanYm(v.startMonth), em = normFplanYm(v.endMonth);
+            if (sm && em && sm > em) return focusHubEditField('endMonth', '종료월은 시작월보다 늦어야 해요');
             const id = 'fplan_' + Date.now().toString(36);
-            localStorage.setItem(id, JSON.stringify({ id, title, amount: Math.max(0, Number(v.amount || 0)), day: (v.day || '').trim() }));
+            localStorage.setItem(id, JSON.stringify({ id, title, amount: Math.max(0, Number(v.amount || 0)), day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em }));
             renderSubsHub();
             render();
           });
@@ -13298,7 +13409,8 @@ body { overscroll-behavior-x: none; }
               const amt = Math.max(0, Number(v.amount || 0));
               if (v.kind === 'fplan_sub') {
                 const id = 'fplan_' + Date.now().toString(36);
-                localStorage.setItem(id, JSON.stringify({ id, title, amount: amt, day: dt }));
+                const dn = normalizeFplanDay(Number(dt.slice(8, 10)) + '일');
+                localStorage.setItem(id, JSON.stringify({ id, title, amount: amt, day: dn || dt }));
               } else {
                 const id = 'tx_' + Date.now().toString(36);
                 localStorage.setItem(id, JSON.stringify({
@@ -14645,14 +14757,14 @@ body { overscroll-behavior-x: none; }
 
   function renderParentsAndFund() {
     const targetYear = Math.max(2027, currentYear);
-    if ($('efundMonthGridLabel')) $('efundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황 (성공 · 실패 · 대기)';
-    if ($('bfundMonthGridLabel')) $('bfundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황 (성공 · 실패 · 대기)';
+    if ($('efundMonthGridLabel')) $('efundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황';
+    if ($('bfundMonthGridLabel')) $('bfundMonthGridLabel').textContent = targetYear + '년 월별 달성 현황';
     const hm = getHolidayFundMonthly();
     setCommaVal($('efundMonthlyInput'), hm);
     const hGoal = hm <= 0 ? 0 : (hm === 116667 ? 1400000 : Math.max(1, hm * 12));
     $('efundBreakdown').textContent = hm > 0
       ? `월 ${hm.toLocaleString('ko-KR')}원 · 연 ${hGoal.toLocaleString('ko-KR')}원 목표 (아래에서 금액을 바꿀 수 있어요)`
-      : '월 적립 금액을 입력하면 연간 목표가 자동으로 계산돼요 (사용자가 설정하기 전에는 0원)';
+      : '월 적립액을 넣으면 연간 목표가 자동 계산돼요';
 
     const efunds = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -14712,7 +14824,7 @@ body { overscroll-behavior-x: none; }
     const bGoal = bm <= 0 ? 0 : (bm === 66667 ? 800000 : Math.max(1, bm * 12));
     $('bfundBreakdown').textContent = bm > 0
       ? `월 ${bm.toLocaleString('ko-KR')}원 · 연 ${bGoal.toLocaleString('ko-KR')}원 목표 (아래에서 금액을 바꿀 수 있어요)`
-      : '월 적립 금액을 입력하면 연간 목표가 자동으로 계산돼요 (사용자가 설정하기 전에는 0원)';
+      : '매달 나눠 모아 생신 때 쓰는 통장이에요 — 월 적립액만 넣어 주세요';
 
     const bfunds = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -14956,7 +15068,7 @@ body { overscroll-behavior-x: none; }
       { key: 'policyNo', label: '증권번호', value: cur.policyNo || '' },
       { key: 'coverages', label: '주요 보장', value: cur.coverages || '' },
       { key: 'baseOdo', label: '주행거리 특약 기준 (km · 자동차보험)', type: 'number', value: String(cur.baseOdo || 0) },
-      { key: 'premium', label: '보험료 (원)', type: 'number', value: String(cur.premium || 0) }
+      { key: 'premium', label: '보험료 (원 · 자동차보험은 연 보험료)', type: 'number', value: String(cur.premium || 0) }
     ], (v) => {
       const type = v.kind === 'driver' ? 'driver' : 'auto';
       const title = (v.title || '').trim();
@@ -15008,7 +15120,7 @@ body { overscroll-behavior-x: none; }
           <div class="hub-row acc-item${itemOpen ? ' open' : ''}">
             <button type="button" class="acc-head" data-acc-head="${accKey}" aria-expanded="${itemOpen}">
               <span class="acc-name">🚗 ${esc(a.title)}</span>
-              <span class="acc-val">${Number(a.premium).toLocaleString('ko-KR')}원</span>
+              <span class="acc-val">연 ${Number(a.premium).toLocaleString('ko-KR')}원</span>
               <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
             </button>
             <div class="acc-body">
@@ -15595,6 +15707,31 @@ body { overscroll-behavior-x: none; }
         const inp = $('hubEditFields').querySelector(`[data-hef="${cb.dataset.hefClear}"]`);
         if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); try { inp.focus(); } catch (e) {} }
       };
+    });
+    // 🏷️ 필드별 1탭 추천 칩 (f.suggest) — 예: 납부일 [1일][5일][10일]… 누르면 그 값으로 바로 채워진다 (#41931)
+    fields.forEach(f => {
+      if (!f || !Array.isArray(f.suggest) || !f.suggest.length) return;
+      const inp = $('hubEditFields').querySelector(`[data-hef="${f.key}"]`);
+      if (!inp) return;
+      const rowWrap = inp.closest('div');
+      const outer = (rowWrap && rowWrap.parentElement) || rowWrap;
+      if (!outer || outer.querySelector('[data-hef-suggest-row]')) return;
+      const row = document.createElement('div');
+      row.setAttribute('data-hef-suggest-row', f.key);
+      row.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;';
+      f.suggest.forEach(tok => {
+        const label = (tok && typeof tok === 'object') ? String(tok.label == null ? tok.value : tok.label) : String(tok);
+        const val = (tok && typeof tok === 'object') ? String(tok.value == null ? '' : tok.value) : String(tok);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pill-chip';
+        b.setAttribute('data-hef-suggest', f.key);
+        b.style.cssText = 'padding:3px 8px;font-size:11px;';
+        b.textContent = label;
+        b.onclick = () => { inp.value = val; try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} };
+        row.appendChild(b);
+      });
+      outer.appendChild(row);
     });
     $('hubEditFields').querySelectorAll('[data-hef-chip]').forEach(ch => {
       ch.onclick = () => {
@@ -21123,6 +21260,7 @@ body { overscroll-behavior-x: none; }
       const t = e.target;
       if (!t || !t.closest) return;
       if (t.closest('#hubNav, #editHubNamesBtn, #smartAlertPanel')) return;             // 상단 탭 바 자체 제외
+      if (t.closest('.cal-card, .cal-grid, [data-no-tab-swipe]')) return;               // #41965 — 달력 좌우 스와이프는 달 이동 전용(상위 탭 전환 금지)
       if (t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;   // 입력창 제외
       const view = t.closest('.hub-view');
       if (view) {
@@ -21193,10 +21331,36 @@ body { overscroll-behavior-x: none; }
       if (Array.isArray(raw)) {
         const clean = [];
         raw.forEach(x => { const v = String(x == null ? '' : x).trim(); if (v && clean.indexOf(v) < 0) clean.push(v); });
-        if (clean.length > 0) return clean;
+        if (clean.length > 0) {
+          // #41947 — 예전 기본값(사용자 1/사용자 2)을 쓰고 있으면 가계부 구성원 프로필 이름(원준/은희 …)으로 통일
+          const ppl = (typeof getPeople === 'function' ? getPeople() : DEFAULT_PEOPLE) || DEFAULT_PEOPLE;
+          let changed = false;
+          const renameMap = {};
+          const mapped = [];
+          clean.forEach(v => {
+            let nv = v;
+            if (v === '사용자 1' && ppl[0]) { nv = ppl[0]; changed = true; }
+            else if (v === '사용자 2' && ppl[1]) { nv = ppl[1]; changed = true; }
+            if (nv !== v) renameMap[v] = nv;
+            if (mapped.indexOf(nv) < 0) mapped.push(nv);
+          });
+          if (changed) {
+            try { localStorage.setItem('med_owners', JSON.stringify(mapped)); } catch (_) {}
+            try {
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k || !k.startsWith('med_item_')) continue;
+                const o = JSON.parse(localStorage.getItem(k));
+                if (o && o.owner && renameMap[o.owner]) { o.owner = renameMap[o.owner]; localStorage.setItem(k, JSON.stringify(o)); }
+              }
+            } catch (_) {}
+          }
+          return mapped;
+        }
       }
     } catch {}
-    return DEFAULT_PEOPLE.concat(['공동']);
+    const base = (typeof getPeople === 'function' ? getPeople() : DEFAULT_PEOPLE) || DEFAULT_PEOPLE;
+    return base.concat(['공동']);
   }
 
   function saveMedOwners(list) {
@@ -26015,7 +26179,42 @@ body { overscroll-behavior-x: none; }
     }
   }
 
+  /** 🧾 다음 달 카드값 예정 — 카드 결제예정·청구 안내(가계부 지출 아님)에서 뽑은 카드별 예정 금액·결제일 (#41973) */
+  function renderCardBillingUpcoming() {
+    const card = $('cardBillingUpcomingCard'), list = $('cardBillingUpcomingList');
+    if (!card || !list) return;
+    let arr = [];
+    try { const NL = window.WooriNotificationLedger; arr = (NL && typeof NL.readBillingUpcoming === 'function') ? NL.readBillingUpcoming() : JSON.parse(localStorage.getItem('card_billing_upcoming_v1') || '[]'); } catch (e) { arr = []; }
+    const today = (typeof getTodayIsoLocal === 'function' ? getTodayIsoLocal() : new Date().toISOString().slice(0, 10));
+    arr = (arr || []).filter(x => x && (Number(x.amount) > 0 || x.card));
+    if (!arr.length) { card.style.display = 'none'; list.innerHTML = ''; return; }
+    card.style.display = '';
+    const meta = $('cardBillingUpcomingMeta'); if (meta) meta.textContent = arr.length + '건 · 가계부 지출과 분리';
+    list.innerHTML = arr.map(x => {
+      const d = String(x.payDate || '');
+      let dTxt = d || '결제일 미확인';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        let dd = null; try { dd = Math.round((new Date(d + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000); } catch (e) {}
+        if (dd != null && !isNaN(dd)) dTxt = d + (dd > 0 ? ' (D-' + dd + ')' : (dd === 0 ? ' (오늘)' : ' (' + Math.abs(dd) + '일 지남)'));
+      }
+      return `<div class="hub-row" data-cb-row="${esc(x.id)}">
+        <div class="hub-row-main">
+          <div class="hub-row-title">${esc(x.card || '카드')} <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#EEF2FF;color:#4F46E5;">결제예정</span></div>
+          <div class="hub-row-sub">${esc(dTxt)}</div>
+        </div>
+        <strong style="flex:0 0 auto;">${Number(x.amount || 0).toLocaleString('ko-KR')}원</strong>
+        <button type="button" class="btn-soft" data-cb-del="${esc(x.id)}" title="예정 항목 지우기" style="flex:0 0 auto;height:30px;padding:0 8px;font-size:11px;">🗑️</button>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-cb-del]').forEach(b => {
+      b.onclick = () => { try { window.WooriNotificationLedger.removeBillingUpcoming(b.dataset.cbDel); } catch (e) {} renderCardBillingUpcoming(); };
+    });
+  }
+  window.__pjsRenderBillingUpcoming = renderCardBillingUpcoming;
+  window.__pjsAfterNotifTxRemoved = function () { try { if (typeof render === 'function') render(); } catch (e) {} try { renderCardTargets(); } catch (e2) {} };
+
   function renderCardTargets() {
+    try { renderCardBillingUpcoming(); } catch (eCbU) {}
     const listEl = $('cardTargetList');
     if (!listEl) return;
     const T = window.WooriCardTargets;
@@ -26028,9 +26227,12 @@ body { overscroll-behavior-x: none; }
       meta.textContent = items.length ? (ach + '/' + items.length + '개 달성 · ' + ym) : '목표를 채우면 체크카드로 전환!';
     }
     if (!items.length) {
+      // #41947 — 빈 상태 안내는 여기 1곳만 노출(아래 도움말 줄은 숨김)
+      const _fh0 = $('cardTargetFootHint'); if (_fh0) _fh0.style.display = 'none';
       listEl.innerHTML = '<div class="hub-row"><div class="hub-row-main"><div class="hub-row-title">💳 카드 실적 목표를 등록해 보세요</div><div class="hub-row-sub">예: 롯데카드 40만 원 — "+ 카드 추가" 또는 "롯데카드 실적 40만원"이라고 말해도 0원으로 등록돼요.</div></div></div>';
       return;
     }
+    const _fh1 = $('cardTargetFootHint'); if (_fh1) _fh1.style.display = '';
     const _ctTxs = (typeof loadAllTx === 'function' ? loadAllTx() : []).filter(t => String(t.date || '').indexOf(ym) === 0 && txType(t) === '지출');
     const _ctCardOf = (s) => {
       const list = _ctTxs.filter(t => { try { return T.matches(t, s.card); } catch (e) { return false; } }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -27828,6 +28030,96 @@ body { overscroll-behavior-x: none; }
     var t = e.target && e.target.closest ? e.target.closest('#hubNameBackdrop, [data-settings-open]') : null;
     if (t) setTimeout(fill, 60);
   }, true);
+})();
+</script>
+<script>
+/* 🐱 v1.0.211 — FAB·요약 알약 자동 비키기(#41871·#41939): 화면 속 버튼·칩을 가리면 알약을 숨기고 감자를 구석으로 작게 도지시킨다 */
+(function () {
+  if (window.__pjsFabDodgeInit) return; window.__pjsFabDodgeInit = true;
+  var INTERACTIVE = 'button, a, input, select, textarea, label, [role="button"], [onclick], .pill-chip, .chip, .hub-tab, .today-chip, .fz-loc-chip';
+  var timer = null;
+  function pts(r) {
+    var out = [], iw = window.innerWidth || 360, ih = window.innerHeight || 800;
+    var xs = [r.left + 3, r.left + r.width / 2, r.right - 3];
+    var ys = [r.top + 3, r.top + r.height / 2, r.bottom - 3];
+    for (var i = 0; i < ys.length; i++) for (var j = 0; j < xs.length; j++) {
+      var x = xs[j], y = ys[i];
+      if (x < 0 || y < 0 || x > iw || y > ih) continue;
+      out.push([x, y]);
+    }
+    return out;
+  }
+  function overlapsInteractive(r) {
+    if (!r || r.width < 2 || r.height < 2) return false;
+    var P = pts(r);
+    for (var i = 0; i < P.length; i++) {
+      var stack = null;
+      try { stack = document.elementsFromPoint(P[i][0], P[i][1]); } catch (e) { stack = null; }
+      if (!stack || !stack.length) continue;
+      for (var k = 0; k < stack.length; k++) {
+        var el = stack[k];
+        if (!el || !el.closest) continue;
+        if (el.closest('#pjsFabWrap')) continue;
+        var cs = null; try { cs = window.getComputedStyle(el); } catch (e2) {}
+        if (cs && cs.pointerEvents === 'none') continue;
+        if (cs && (cs.visibility === 'hidden' || cs.display === 'none')) continue;
+        if (el.closest(INTERACTIVE)) return true;
+        break;   // 이 지점의 맨 위 실제 요소가 조작 대상이 아니면 그 아래는 보이지도 않는다
+      }
+    }
+    return false;
+  }
+  function evaluate() {
+    try {
+      var wrap = document.getElementById('pjsFabWrap');
+      if (!wrap) return;
+      // 모달(시트) 열려 있으면 감자·알약 숨김 — 시트 속 칩·버튼을 가리지 않게
+      var anyModal = !!document.querySelector('.sheet-backdrop.open, [id$="Backdrop"].open, dialog[open]');
+      if (anyModal) {
+        wrap.classList.remove('pjs-pill-away', 'pjs-fab-dodge');
+        if (!wrap.classList.contains('pjs-fab-hidden')) { wrap.classList.add('pjs-fab-hidden'); wrap.__pjsDodgeHidden = true; }
+        return;
+      }
+      if (wrap.__pjsDodgeHidden) {
+        wrap.__pjsDodgeHidden = false;
+        var otherHide = document.body.classList.contains('spotlight-tour-open');
+        try { var als = document.getElementById('assetLockScreen'); var appLk = document.getElementById('appLockScreen'); if ((als && als.style.display !== 'none' && als.getClientRects().length > 0) || (appLk && appLk.classList.contains('open'))) otherHide = true; } catch (eLk) {}
+        if (!otherHide) wrap.classList.remove('pjs-fab-hidden');
+      }
+      if (wrap.classList.contains('open') || wrap.classList.contains('pjs-fab-dragging') || document.body.classList.contains('spotlight-tour-fab')) {
+        wrap.classList.remove('pjs-pill-away', 'pjs-fab-dodge'); return;
+      }
+      var fab = document.getElementById('pjsFabBtn');
+      var name = wrap.querySelector('.pjs-tabby-name');
+      // 1) 요약 알약 — 보이는 상태로 측정해 조작 대상을 가리면 숨김
+      wrap.classList.remove('pjs-pill-away');
+      var hidePill = false;
+      if (name && !wrap.classList.contains('pjs-fab-scrolled') && name.offsetParent !== null) {
+        var nr = name.getBoundingClientRect();
+        if (nr.width > 2 && nr.height > 2) hidePill = overlapsInteractive(nr);
+      }
+      wrap.classList.toggle('pjs-pill-away', hidePill);
+      // 2) 감자 버튼 — 도지 전 크기로 측정해 조작 대상을 가리면 구석으로 작게 도지
+      wrap.classList.remove('pjs-fab-dodge');
+      var fr = fab ? fab.getBoundingClientRect() : wrap.getBoundingClientRect();
+      var needDodge = overlapsInteractive(fr);
+      wrap.classList.toggle('pjs-fab-dodge', needDodge);
+    } catch (e) {}
+  }
+  function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; evaluate(); }, 90); }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', function () { setTimeout(evaluate, 300); setTimeout(evaluate, 1100); });
+  document.addEventListener('click', function () { setTimeout(evaluate, 160); }, true);
+  try {
+    if (window.MutationObserver && document.body) {
+      var mo = new MutationObserver(function () { schedule(); });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    }
+  } catch (eM) {}
+  try { setInterval(function () { if (document.visibilityState !== 'hidden') evaluate(); }, 900); } catch (eI) {}
+  window.__pjsFabDodgeEval = evaluate;
+  setTimeout(evaluate, 500);
 })();
 </script>
 </body>

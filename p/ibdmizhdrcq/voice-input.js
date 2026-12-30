@@ -100,9 +100,10 @@
       '#voiceInputBar .vi-wave.vi-paused i{animation-play-state:paused;opacity:.45;}',
       '@keyframes viWave{0%,100%{height:8px;opacity:.75;}50%{height:32px;opacity:1;}}',
       '#voiceInputBar .vi-bar-hint{min-width:0;font-size:10.5px;font-weight:600;line-height:1.35;color:rgb(255 255 255 / .7);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
-      '#voiceInputBar .vi-btn-row{display:flex;gap:8px;align-items:stretch;}',
-      '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;min-height:48px;padding:0 14px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .14);color:#fff;white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;}',
-      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1 1 0;}',
+      /* #41863 — 360px에서 4버튼이 한 줄에 수납되도록 gap·padding 축소 + flex-basis 0 (scrollWidth <= 360) */
+      '#voiceInputBar .vi-btn-row{display:flex;gap:6px;align-items:stretch;min-width:0;width:100%;}',
+      '#voiceInputBar .vi-bar-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;min-height:46px;padding:0 6px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;background:rgb(255 255 255 / .14);color:#fff;white-space:nowrap;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;}',
+      '#voiceInputBar .vi-bar-btn.vi-bar-stop{background:#fff;color:#111214;flex:1.15 1 0;}',
       '#voiceInputBar .vi-bar-btn:active{transform:scale(.97);}',
       '#voiceInputBar .vi-bar-btn.vi-bar-hidden{display:none;}',
       /* 🎤 다중 칸 모달 상단 통합 마이크 · 인라인 선택 바 (2026-12-27) */
@@ -523,6 +524,32 @@
     return null;
   }
 
+  /** 인라인 🎤 버튼의 대상 칸 고정 (#41863/#41939) — data-vi-target(s)가 있으면 그 칸만 대상으로 삼는다.
+   *  · 대상이 하나면 무조건 그 칸(최근 포커스가 다른 칸에 있어도 바꾸지 않는다).
+   *  · 행·카드 통합 마이크(대상 여러 개)면 그 중 최근에 커서를 둔 칸, 없으면 첫 번째 칸.
+   *  lastFocused는 대상이 없는 통합 마이크에만 쓴다. */
+  function resolveTargetForBtn(el, btn) {
+    try {
+      var ids = '';
+      if (btn && btn.getAttribute) ids = btn.getAttribute('data-vi-targets') || btn.getAttribute('data-vi-target') || '';
+      var list = [];
+      String(ids).split(',').forEach(function (id) {
+        id = String(id || '').trim();
+        if (!id) return;
+        var f = document.getElementById(id);
+        if (f && isVoiceableField(f) && list.indexOf(f) < 0) list.push(f);
+      });
+      if (list.length === 1) return list[0];
+      if (list.length > 1) {
+        var lf = lastFocused;
+        if (lf && lf.el && list.indexOf(lf.el) >= 0 && (Date.now() - lf.at) <= FOCUS_FRESH_MS && isVoiceableField(lf.el)) return lf.el;
+        if (el && list.indexOf(el) >= 0) return el;
+        return list[0];
+      }
+    } catch (e) {}
+    return resolveTarget(el);
+  }
+
   /** 이 입력칸의 🎤 버튼(직접 붙은 래퍼 안 또는 같은 행 끝의 🎤) */
   function micFor(el) {
     try {
@@ -533,6 +560,8 @@
       var wrap = el.closest ? el.closest('[data-vi-wrap]') : null;
       var b = wrap ? wrap.querySelector('.vi-btn') : null;
       if (b) return b;
+      var grp = el.closest ? el.closest('[data-vi-mic-group]') : null;
+      if (grp) { var gb = grp.querySelector('.vi-btn[data-vi-group="1"]'); if (gb) return gb; }
       var row = findRowContainer(el);
       if (row) {
         b = row.querySelector('.vi-btn[data-vi-row="1"]');
@@ -577,6 +606,24 @@
   function attachTo(el) {
     if (!isEligible(el)) return null;
     injectStyles();
+
+    // 🗂️ 카드 단위 통합 마이크 (#41871 차량 기본 정보 카드) — [data-vi-mic-group] 카드 안의 여러 입력칸에 🎤를 각각 붙이지 않고
+    //    카드에 1개만 붙여 data-vi-targets 로 모든 칸을 묶는다(최근 커서 칸 우선, 없으면 첫 칸).
+    var grp = el.closest ? el.closest('[data-vi-mic-group]') : null;
+    if (grp) {
+      var gBtn = grp.querySelector('.vi-btn[data-vi-group="1"]');
+      if (!gBtn) {
+        gBtn = makeMicBtn(el, false);
+        gBtn.setAttribute('data-vi-group', '1');
+        var slot = grp.querySelector('[data-vi-mic-slot]');
+        if (slot) slot.appendChild(gBtn); else grp.appendChild(gBtn);
+      }
+      var gts = (gBtn.getAttribute('data-vi-targets') || gBtn.getAttribute('data-vi-target') || '').split(',');
+      if (el.id && gts.indexOf(el.id) < 0) gts.push(el.id);
+      gBtn.setAttribute('data-vi-targets', gts.filter(Boolean).join(','));
+      el.setAttribute('data-vi-ready', '1');
+      return gBtn;
+    }
 
     // 📏 한 줄에 입력칸·선택칸이 여러 개 나란한 행 → 🎤 를 그 행의 맨 오른쪽 끝에 1개만
     var row = findRowContainer(el);
@@ -703,15 +750,15 @@
             '<span class="vi-bar-status" id="viBarStatus">🔴 듣는 중...</span>' +
             '<span class="vi-live vi-live-empty" id="viLiveCaption">말해 주세요…</span>' +
           '</span>' +
-          '<span class="vi-bar-hint" id="viBarSubHint">말이 끝나면 [📤 전송]을 눌러 주세요 — 잠깐 쉬어도 계속 들어요</span>' +
+          '<span class="vi-bar-hint" id="viBarSubHint">말이 끝나면 [전송]을 눌러 주세요 — 잠깐 쉬어도 계속 들어요</span>' +
         '</span>' +
         '<span class="vi-wave" id="viWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
       '</div>' +
       '<div class="vi-btn-row">' +
-        '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn">📤 전송</button>' +
-        '<button type="button" class="vi-bar-btn" id="viBarUndoBtn">↩️ 방금 말 지우기</button>' +
-        '<button type="button" class="vi-bar-btn" id="viBarRetryBtn">🔄 다시 말하기</button>' +
-        '<button type="button" class="vi-bar-btn" id="viBarCancelBtn">✕ 취소</button>' +
+        '<button type="button" class="vi-bar-btn vi-bar-stop" id="viBarStopBtn" aria-label="전송" title="지금까지 들은 말 전송">📤 전송</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarUndoBtn" aria-label="방금 말 지우기" title="방금 말 지우기">↩️ 지우기</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarRetryBtn" aria-label="다시 말하기" title="다시 말하기">🔄 다시</button>' +
+        '<button type="button" class="vi-bar-btn" id="viBarCancelBtn" aria-label="취소" title="취소">✕</button>' +
       '</div>';
     document.body.appendChild(bar);
     ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
@@ -1849,7 +1896,8 @@
     }
     if (active) cancelActive();
     // 지금 커서가 있는(마지막으로 포커스된) 칸이 있으면 그 칸에 받아 적는다 (숫자 칸 포함)
-    var target = forceTarget ? el : resolveTarget(el);
+    // #41863/#41939 — 🎤 버튼에 data-vi-target(s)가 있으면 그 칸을 우선 대상으로 고정한다
+    var target = forceTarget ? el : resolveTargetForBtn(el, btn);
     // 🎤 대상 칸을 먼저 정한 뒤 키보드를 내린다 — 어떤 탭·어떤 모달에서 눌러도 음성 바가 가리지 않는다
     blurActiveForVoice();
     var native = nativeBridge();
