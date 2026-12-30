@@ -2313,6 +2313,8 @@
     var code = String(hint.barcode || '').replace(/\D/g, '');
     var date = /^\d{4}-\d{2}-\d{2}$/.test(String(hint.date || '')) ? String(hint.date) : '';
     var pao = Number(hint.pao) || 0;
+    var qtyHint = Math.max(1, Math.min(999, Number(hint.qty) || 1));
+    var voiceCard = hint.mergedCard || null;
     var who0 = (context.people && context.people[0]) || '사용자 1';
     var name = nameRaw || bName;
     var baseParsed = { amount: 0, merchant: '', date: todayStr || '', hasDate: false, method: '기타', payName: '', cardName: '', wallet: null, who: who0, category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null, keywords: ['실시간스캔'], lowReason: '', installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [] };
@@ -2337,24 +2339,58 @@
       if (pao) nb.push('개봉 후 ' + pao + 'M');
       if (code) nb.push('바코드 ' + code);
       nb.push('📹 실시간 스캔');
+      // 🧺 v1.0.213 — 보관 위치 자동 추론(일반 규칙): 만두→냉동, 우유→냉장, 컵라면→팬트리, 샴푸·치약→욕실, 영양제→약
+      var infS = null; try { if (window.WooriMultiBasket && typeof WooriMultiBasket.inferStorage === 'function') infS = WooriMultiBasket.inferStorage(name, {}); } catch (eInf) { infS = null; }
+      var kindS = (infS && infS.kind) || 'fridge_item';
+      var zoneS = (infS && infS.zone) || 'fridge';
+      var locS = (infS && infS.loc) || 'fridge_shelf_top';
+      var catS = (infS && infS.cat) || 'food';
+      var actS = null;
+      if (kindS === 'pantry_item') actS = { kind: 'pantry_item', tab: 'pantry', title: name, data: { name: name, qty: qtyHint, cat: catS, minQty: 1, loc: locS, expiry: date, price: 0, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true };
+      else if (kindS === 'med_item') actS = { kind: 'med_item', tab: 'med', title: name, data: { name: name, owner: (context && context.people && context.people[0]) || '사용자 1', times: '', days: '매일', qty: qtyHint, expiry: date, price: 0, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true };
+      else actS = { kind: 'fridge_item', tab: 'fridge', title: name, data: { name: name, zone: zoneS, loc: locS, qty: qtyHint, price: 0, expiry: date, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true };
       r = {
         ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, summary: '', confidence: 84, confidenceLevel: 'high', lowReason: '', needsAi: false,
-        actions: [{ kind: 'fridge_item', tab: 'fridge', title: name, data: { name: name, zone: 'fridge', loc: 'fridge_shelf_top', qty: 1, price: 0, expiry: date, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true }],
+        actions: [actS],
         questions: [], rules: [], sources: [], ocrText: String(hint.mergedText || ''), note: String(noteTxt || ''),
-        labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', volume: '', catWord: '', memo: nb.join(' · '), tip: '', zone: 'fridge', loc: 'fridge_shelf_top', tab: 'fridge' },
-        parsed: Object.assign({}, baseParsed, { labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', loc: 'fridge_shelf_top', zone: 'fridge' } })
+        labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', volume: '', catWord: '', memo: nb.join(' · '), tip: '', zone: zoneS, loc: locS, tab: actS.tab },
+        parsed: Object.assign({}, baseParsed, { labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', loc: locS, zone: zoneS } })
       };
     }
+    // 🧺 v1.0.213 — 보관 위치·종류를 원천규칙(inferStorage)으로 통일하고, 기한·수량은 음성 1순위 값을 모든 종류에 반영
+    try {
+      if (window.WooriMultiBasket && typeof WooriMultiBasket.inferStorage === 'function') {
+        var inf2 = WooriMultiBasket.inferStorage(name, {});
+        var oldAct = (r.actions || []).filter(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); })[0] || null;
+        var baseNote0 = (oldAct && oldAct.data && oldAct.data.note) || (r.labelInfo && r.labelInfo.memo) || '';
+        baseNote0 = String(baseNote0).replace(/\s*·\s*📹 실시간 스캔/g, '').replace(/\s*·\s*🎙️ 음성 1순위.*/g, '').trim();
+        var expVal = date || (oldAct && oldAct.data && oldAct.data.expiry) || '';
+        var nAct = null;
+        if (inf2.kind === 'pantry_item') nAct = { kind: 'pantry_item', tab: 'pantry', title: name, data: { name: name, qty: qtyHint, cat: inf2.cat || 'food', minQty: 1, loc: inf2.loc || '', expiry: expVal, price: 0, note: baseNote0 }, _originSource: 'free_ocr', _labelScan: true };
+        else if (inf2.kind === 'med_item') nAct = { kind: 'med_item', tab: 'med', title: name, data: { name: name, owner: who0, times: '', days: '매일', qty: qtyHint, expiry: expVal, price: 0, note: baseNote0 }, _originSource: 'free_ocr', _labelScan: true };
+        else nAct = { kind: 'fridge_item', tab: 'fridge', title: name, data: { name: name, zone: inf2.zone, loc: inf2.loc, qty: qtyHint, price: 0, expiry: expVal, note: baseNote0, tip: (oldAct && oldAct.data && oldAct.data.tip) || '' }, _originSource: 'free_ocr', _labelScan: true };
+        if (oldAct && oldAct.data && oldAct.data.barcode) nAct.data.barcode = oldAct.data.barcode;
+        r.actions = [nAct];
+        r.labelInfo = Object.assign({}, r.labelInfo || {}, { name: name, expiry: expVal, zone: nAct.data.zone || '', loc: nAct.data.loc || '', tab: nAct.tab });
+      }
+    } catch (eN2) {}
     r.ocrText = String(hint.mergedText || r.ocrText || '');
     if (code) { r.barcode = code; (r.actions || []).forEach(function (a) { if (a && a.data) a.data.barcode = code; }); if (r.labelInfo) r.labelInfo.barcode = code; }
     if (date) {
       try {
         var dd0 = new Date(date + 'T12:00:00'), tt0 = new Date((todayStr || '') + 'T12:00:00');
-        if (!isNaN(dd0.getTime()) && !isNaN(tt0.getTime())) { var over = Math.round((tt0 - dd0) / 86400000); if (over > 0) (r.actions || []).forEach(function (a) { if (a && a.data && a.kind === 'fridge_item' && String(a.data.note || '').indexOf('지남') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '⚠️ 소비기한 ' + over + '일 지남'; }); }
+        if (!isNaN(dd0.getTime()) && !isNaN(tt0.getTime())) { var over = Math.round((tt0 - dd0) / 86400000); if (over > 0) (r.actions || []).forEach(function (a) { if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') && String(a.data.note || '').indexOf('지남') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '⚠️ 소비기한 ' + over + '일 지남'; }); }
       } catch (eOv) {}
     }
-    (r.actions || []).forEach(function (a) { if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') && String(a.data.note || '').indexOf('실시간 스캔') < 0) { a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '📹 실시간 스캔'; } });
-    r.summary = '📹 실시간 스캔: ' + name + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '');
+    (r.actions || []).forEach(function (a) {
+      if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
+        if (String(a.data.note || '').indexOf('실시간 스캔') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '📹 실시간 스캔';
+        // 🎙️ v1.0.212 — 말하면서 실시간 스캔 합체: 음성 1순위(수량·날짜·이름), 화면은 빈칸 채우기
+        if (qtyHint > 1 && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) { a.data.qty = qtyHint; if (a.kind === 'fridge_item' && String(a.data.note || '').indexOf('음성 1순위') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '수량 ' + qtyHint + '개 (음성 1순위)'; }
+        if (voiceCard && voiceCard.voiceUsed) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '🎙️ 음성 1순위' + (voiceCard.source && voiceCard.source.name === 'voice+fuzzy-screen' ? ' (발음 보정: ' + (voiceCard.voiceHeardName || '') + '→' + name + ')' : '');
+      }
+    });
+    r.summary = '📹 실시간 스캔: ' + name + (qtyHint > 1 ? ' × ' + qtyHint : '') + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '') + (voiceCard && voiceCard.voiceUsed ? ' · 🎙️ 음성 1순위' : '');
     r.confidence = 88; r.confidenceLevel = 'high'; r.needsAi = false; r.lowReason = '';
     return r;
   }
@@ -4420,8 +4456,21 @@
         try { yLines = groupLinesByY(r && r.data); } catch (eY) { yLines = []; }
         if (yLines && yLines.length) text = yLines.join('\n');
         text = restoreNumericConfusables(text);
+        // 🧠 v1.0.212 — 상품 센스(product-sense.js)용 텍스트 블록 + bbox(0~1 정규화): 글자 높이·위치 가중치에 쓴다
+        var blocks = [];
+        try {
+          var srcL = (r && r.data && Array.isArray(r.data.lines) && r.data.lines.length) ? r.data.lines : ((r && r.data && Array.isArray(r.data.words)) ? r.data.words : []);
+          var maxX1 = 1, maxY1 = 1;
+          srcL.forEach(function (ln) { var bb = ln && ln.bbox; if (bb) { maxX1 = Math.max(maxX1, Number(bb.x1) || 0); maxY1 = Math.max(maxY1, Number(bb.y1) || 0); } });
+          srcL.forEach(function (ln) {
+            var bb = ln && ln.bbox; var tx = String(ln && ln.text || '').replace(/\s+/g, ' ').trim();
+            if (!tx || !bb) return;
+            var x0 = Number(bb.x0) || 0, y0 = Number(bb.y0) || 0, x1 = Number(bb.x1) || 0, y1 = Number(bb.y1) || 0;
+            blocks.push({ text: tx, bbox: { x: x0 / maxX1, y: y0 / maxY1, w: Math.max(0, x1 - x0) / maxX1, h: Math.max(0, y1 - y0) / maxY1 }, rotation: 0 });
+          });
+        } catch (eBl) { blocks = []; }
         terminate();
-        return { text: text, confidence: confidence, lines: splitLines(text), yLines: yLines };
+        return { text: text, confidence: confidence, lines: splitLines(text), yLines: yLines, blocks: blocks };
       }, function (err) {
         terminate();
         throw err;

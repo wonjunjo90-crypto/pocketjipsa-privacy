@@ -102,9 +102,40 @@
       '.qr-chip.on{border-color:var(--key,#2563eb);background:rgb(37 99 235 / .1);color:var(--key,#2563eb);}',
       '.qr-input{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--line,#d7dce3);border-radius:14px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);padding:13px 14px;font:inherit;font-size:15px;line-height:1.45;resize:none;outline:none;}',
       '.qr-input:focus{box-shadow:0 0 0 2px var(--key,#2563eb);}',
-      /* 2번 AI 자동 모드 — 한 줄 입력칸 대신 큰 사진·영수증 카드 버튼 */
+      /* 2번 AI 자동 모드(B) — 사진·영상 첨부 모드에서도 #qrText 는 접지 않는다 (v1.0.213 통합 복합입력) */
       '.qr-ai-photo{display:none;flex-direction:column;gap:10px;}',
-      '.qr-ai-photo.show{display:flex;}',
+      '.qr-ai-photo.show{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
+      '.qr-ai-photo.show .qr-ai-big{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 4px;border-radius:14px;}',
+      '.qr-ai-photo.show .qr-ai-ico{width:34px;height:34px;font-size:19px;border-radius:10px;}',
+      '.qr-ai-photo.show .qr-ai-txt{align-items:center;}',
+      '.qr-ai-photo.show .qr-ai-txt strong{font-size:11.5px;}',
+      '.qr-ai-photo.show .qr-ai-txt small{display:none;}',
+      /* 🧺 v1.0.213 — 다중 사진 썸네일 + 실시간 스캔 결과 칩 + 통합 입력줄 */
+      '.qr-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 0;align-items:center;}',
+      '.qr-thumb{position:relative;flex:0 0 auto;width:62px;height:62px;border-radius:14px;overflow:hidden;border:1px solid var(--line,#d7dce3);background:var(--fill,#f1f3f5);}',
+      '.qr-thumb img{width:100%;height:100%;object-fit:cover;display:block;}',
+      '.qr-thumb-x{position:absolute;top:2px;right:2px;width:22px;height:22px;border:0;border-radius:999px;background:rgb(15 23 42 / .72);color:#fff;font-size:12px;font-weight:800;line-height:1;cursor:pointer;padding:0;}',
+      '.qr-thumb-add{flex:0 0 auto;width:62px;height:62px;border-radius:14px;border:1.5px dashed var(--line,#d7dce3);background:var(--fill,#f1f3f5);color:var(--quiet,#5B6170);font-size:22px;line-height:1;cursor:pointer;}',
+      '.qr-chips-strip{display:flex;gap:6px;flex-wrap:wrap;}',
+      '.qr-scan-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;border-radius:999px;background:rgb(16 185 129 / .14);color:#065f46;border:1px solid rgb(16 185 129 / .3);padding:5px 6px 5px 10px;font-size:11.5px;font-weight:800;}',
+      '.qr-scan-chip.warn{background:rgb(217 56 58 / .12);color:#b91c1c;border-color:rgb(217 56 58 / .35);}',
+      '.qr-chip-txt{appearance:none;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;}',
+      '.qr-chip-x{appearance:none;border:0;width:20px;height:20px;border-radius:999px;background:rgb(15 23 42 / .14);color:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer;padding:0;}',
+      '.qr-chip-edit{font:inherit;font-size:11.5px;font-weight:800;border:1px solid var(--key,#2563eb);border-radius:8px;padding:3px 6px;height:26px;width:120px;background:#fff;color:#14181F;}',
+      '.qr-input-row{display:flex;align-items:flex-end;gap:8px;}',
+      '.qr-input-row .qr-input{flex:1 1 auto;min-width:0;}',
+      '.qr-mic-btn{flex:0 0 auto;width:52px;height:52px;border-radius:14px;border:1.5px solid var(--line,#d7dce3);background:var(--fill,#f1f5f9);font-size:22px;line-height:1;cursor:pointer;}',
+      '.qr-mic-btn.listening{background:#fee2e2;border-color:#ef4444;}',
+      /* 통합 입력줄의 전용 🎤(#qrMicBtn) 하나만 — 앱 공통 인라인 음성 버튼(.vi-btn)이 같은 줄에 겹쳐 2개로 보이지 않게 */
+      '#quickRecordOverlay .vi-btn{display:none!important;}',
+      'html.qr-open #pjsFabWrap{display:none!important;}',
+      '.qr-needcheck-dot{display:inline-block;width:9px;height:9px;border-radius:999px;background:#dc2626;margin-right:5px;flex:0 0 auto;}',
+      '.qr-fix-btn{flex:0 0 auto;appearance:none;border:1px solid rgb(217 56 58 / .4);background:rgb(217 56 58 / .08);color:#b91c1c;border-radius:8px;height:26px;padding:0 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;}',
+      '.qr-overdue-card{border:1px solid rgb(217 119 6 / .35);background:rgb(245 158 11 / .1);border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;}',
+      '.qr-overdue-q{font-size:12.5px;font-weight:800;line-height:1.45;color:#92400e;}',
+      '.qr-overdue-opts{display:flex;gap:6px;}',
+      '.qr-overdue-opt{flex:1 1 0;appearance:none;border:1.5px solid rgb(245 158 11 / .5);background:#fff;color:#92400e;border-radius:999px;height:34px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}',
+      '.qr-overdue-opt.on{background:#f59e0b;color:#fff;}',
       '.qr-ai-big{appearance:none;display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;text-align:left;padding:16px 15px;border-radius:18px;border:1.5px solid var(--line,#d7dce3);background:var(--fill,#f1f3f5);color:var(--text,#14181F);font:inherit;cursor:pointer;}',
       '.qr-ai-big:active{transform:scale(.985);}',
       '.qr-ai-big.qr-ai-receipt{border-color:rgb(37 99 235 / .35);background:rgb(37 99 235 / .08);}',
@@ -173,15 +204,20 @@
           '<button type="button" class="qr-chip on" id="qrChipText">💬 한 줄 입력</button>' +
           '<button type="button" class="qr-chip qr-chip-voice" id="qrChipVoiceAuto" title="말로 자동 기록 — 0원 로컬 파서 → 미이해 시 AI 자동">🎙️✨ 말로 자동 기록</button>' +
         '</div>' +
-        '<input type="file" id="qrReceiptFile" accept="image/*" capture="environment" hidden>' +
-        '<input type="file" id="qrPhotoFile" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>' +
+        '<input type="file" id="qrReceiptFile" accept="image/*" capture="environment" multiple hidden>' +
+        '<input type="file" id="qrPhotoFile" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" multiple hidden>' +
+        '<div id="qrThumbStrip" class="qr-thumbs" style="display:none;" aria-label="첨부한 사진"></div>' +
+        '<div id="qrChipStrip" class="qr-chips-strip" style="display:none;" aria-label="스캔 결과 칩"></div>' +
         '<div id="qrPhotoRow" class="qr-photo-row" style="display:none;">' +
           '<span class="qr-photo-prev" id="qrPhotoPrev">🖼️</span>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.45;color:var(--quiet);" id="qrPhotoNote">사진을 고르면 AI가 영수증·제품·약통을 읽어요.</div>' +
         '</div>' +
-        '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="예: 스타벅스 4,500원 롯데카드 · 이마트 장보기 32,000원 체크카드"></textarea>' +
+        '<div class="qr-input-row">' +
+          '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="사진·스캔과 함께 말/글로 한 번에 — 예: 불닭 2개랑 콜라 1개 냉장고에 넣고 불닭은 내일까지야"></textarea>' +
+          '<button type="button" class="qr-mic-btn" id="qrMicBtn" aria-label="말로 입력" title="말로 입력">🎤</button>' +
+        '</div>' +
         '<div id="qrAiPhotoBox" class="qr-ai-photo" aria-label="AI 자동 사진 입력">' +
-          '<button type="button" class="qr-ai-big qr-ai-receipt" id="qrAiReceiptBtn"><span class="qr-ai-ico">📷</span><span class="qr-ai-txt"><strong>영수증 바로 촬영</strong><small>카메라로 영수증을 찍으면 AI가 항목을 자동으로 읽어요</small></span></button>' +
+          '<button type="button" class="qr-ai-big qr-ai-receipt" id="qrAiReceiptBtn"><span class="qr-ai-ico">📷</span><span class="qr-ai-txt"><strong>영수증 촬영</strong><small>카메라로 영수증을 찍으면 AI가 항목을 자동으로 읽어요</small></span></button>' +
           '<button type="button" class="qr-ai-big" id="qrAiPhotoBtn"><span class="qr-ai-ico">🖼️</span><span class="qr-ai-txt"><strong>사진/캡처 불러오기</strong><small>앨범의 영수증·제품·약통 사진을 고르면 AI가 읽어요</small></span></button>' +
           '<button type="button" class="qr-ai-big" id="qrAiLiveBtn"><span class="qr-ai-ico">📹</span><span class="qr-ai-txt"><strong>실시간 스캔 / 짧은 영상</strong><small>카메라나 짧은 영상으로 영수증·제품 라벨을 0원 로컬 OCR로 읽어요</small></span></button>' +
         '</div>' +
@@ -214,14 +250,24 @@
       try { close(); } catch (e) {}
       setTimeout(function () { try { if (window.WooriLiveScan && typeof WooriLiveScan.open === 'function') WooriLiveScan.open(); } catch (e2) {} }, 90);
     };
-    $('qrReceiptFile').onchange = function () { onPickFile(this.files && this.files[0]); };
-    $('qrPhotoFile').onchange = function () { onPickFile(this.files && this.files[0]); };
+    $('qrReceiptFile').onchange = function () { onPickFiles(this.files); };
+    $('qrPhotoFile').onchange = function () { onPickFiles(this.files); };
     $('qrText').setAttribute('data-vi-force', '1');   // 🎤은 항상 이 칸(#qrText)으로 — 다른 칸의 이전 포커스를 따르지 않는다
     $('qrText').addEventListener('input', function () { onTextInput(); });
     $('qrText').addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (QR && QR.state === 'preview') save(); else analyzeNow(); }
     });
-    $('qrSaveBtn').onclick = function () { if (QR && QR.state === 'preview') save(); };
+    // 🎤 통합 입력줄 옆 마이크 — #qrText 에 말로 받아쓰기 (사진·스캔과 함께 열려 있음 · v1.0.213)
+    if ($('qrMicBtn')) $('qrMicBtn').onclick = function () {
+      var mb = $('qrMicBtn');
+      try {
+        var VI = window.WooriVoiceInput;
+        if (VI && typeof VI.isListening === 'function' && VI.isListening()) { if (typeof VI.cancel === 'function') VI.cancel(); mb.classList.remove('listening'); return; }
+        if (VI && typeof VI.startOn === 'function') { VI.startOn($('qrText')); mb.classList.add('listening'); }
+        else if (VI && typeof VI.startFor === 'function') { VI.startFor($('qrText'), { force: true }); mb.classList.add('listening'); }
+      } catch (eM) {}
+    };
+    $('qrSaveBtn').onclick = function () { if (QR && QR.state === 'preview') save(); else analyzeNow(); };
   }
 
   function setMode(m) {
@@ -232,19 +278,20 @@
     applyModeView();
   }
 
-  /** 2번 AI 자동(photo) 모드: 한 줄 입력칸(#qrText)은 접고 큰 [영수증 촬영]·[사진/캡처] 카드를 보여 준다. */
+  /** v1.0.213 통합 입력: 사진 모드에서도 #qrText·마이크를 접지 않는다. 사진 버튼 3종만 작은 칩으로 펼친다. */
   function applyModeView() {
     try {
       var ta = $('qrText');
       var box = $('qrAiPhotoBox');
       var isPhoto = (mode === 'photo');
-      if (ta) ta.style.display = isPhoto ? 'none' : '';
+      if (ta) ta.style.display = '';        // ⛔ 절대 접지 않음
+      var mic = $('qrMicBtn'); if (mic) mic.style.display = '';
       if (box) box.classList.toggle('show', isPhoto);
     } catch (e) {}
   }
 
   function resetState() {
-    QR = { state: 'idle', text: '', image: null, thumb: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '', answer: null };
+    QR = { state: 'idle', text: '', image: null, thumb: '', photos: [], basket: null, scanBase: null, basketText: '', overdue: null, overdueChoice: '', actions: [], unchecked: {}, _previewActsRef: null, source: '', summary: '', questions: [], answers: [], previous: null, error: '', saved: null, ruleCommands: null, recordText: '', ruleResults: null, pendingActions: null, pendingSummary: '', aiConfirmLead: '', commandCandidates: null, commandResult: null, commandPhrase: '', commandResidual: '', answer: null };
     mode = 'text';
     var t = $('qrText'); if (t) t.value = '';
     var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'none';
@@ -252,22 +299,26 @@
     var pn = $('qrPhotoNote'); if (pn) pn.textContent = '사진을 고르면 AI가 영수증·제품·약통을 읽어요.';
     ['qrChipText', 'qrChipPhoto', 'qrChipReceipt'].forEach(function (id) { var el = $(id); if (el) el.classList.toggle('on', id === 'qrChipText'); });
     applyModeView();
-    render();
+    renderThumbs(); renderChips(); render();
   }
 
   /* ---------------- 열기 · 닫기 ---------------- */
   function open(opts) {
     opts = opts || {};
     ensureDom();
-    if (!QR) resetState();
+    if (!QR || QR.state === 'saved') resetState();
+    syncBasketFromGlobal();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
+    document.documentElement.classList.add('qr-open');
+    try { if ($('qrMicBtn')) $('qrMicBtn').classList.remove('listening'); } catch (eMc) {}
     if (opts.native) nativeSession = true;
     var nat = nativeSession;
     document.documentElement.classList.toggle('qr-native', nat);
     nativeOpening = nat;
     sessionStart = (opts.start === 'ai' || opts.start === 'voice') ? opts.start : 'line';
     setMode(sessionStart === 'ai' ? 'photo' : 'text');
+    renderThumbs(); renderChips();
     render();
     if (sessionStart === 'line') {
       setTimeout(function () { try { if ($('qrText') && mode === 'text') $('qrText').focus(); } catch (e) {} }, 60);
@@ -275,6 +326,142 @@
       // 퀵 바 [음성] — 팝업이 뜨자마자 음성 입력 시작 (대상은 항상 #qrText · 키보드는 올리지 않는다)
       setTimeout(function () { startVoiceFromNative(0); }, 140);
     }
+  }
+
+  /* ---------------- 🧺 v1.0.213 다중 장바구니 연동 ---------------- */
+  function MB() { return window.WooriMultiBasket || null; }
+  function cloneSession(s) {
+    try { return JSON.parse(JSON.stringify(s)); } catch (e) { return s; }
+  }
+  /** 실시간 스캔에서 쌓인 전역 바구니(window.__pjsQuickBasket)를 이 팝업으로 가져온다 */
+  function syncBasketFromGlobal() {
+    try {
+      var MBk = MB(); if (!MBk) return;
+      if (!QR) return;
+      if (!QR.basket) QR.basket = MBk.newSession();
+      var g = window.__pjsQuickBasket;
+      if (g && ((g.items && g.items.length) || g.receipt)) {
+        // 이미 같은 전역 바구니를 가져갔으면 다시 합치지 않는다
+        if (QR._adoptedGlobalId !== g.id) {
+          QR.basket = g; QR._adoptedGlobalId = g.id;
+          QR.scanBase = cloneSession(g);
+        }
+      }
+    } catch (e) {}
+  }
+  function basketHasContent() {
+    try { return !!(QR && QR.basket && ((QR.basket.items && QR.basket.items.length) || QR.basket.receipt)); } catch (e) { return false; }
+  }
+  function chipTextOf(it) {
+    var icon = it.kind === 'fridge_item' ? (it.zone === 'freezer' ? '🧊' : '❄️') : (it.kind === 'pantry_item' ? (it.cat === 'bath' ? '🧻' : '📦') : '💊');
+    var t = icon + ' ' + it.name + (Number(it.qty) > 1 ? ' ×' + it.qty : '') + (it.expiry ? ' · ~' + it.expiry : '');
+    if (it.promo) t += ' · ' + it.promo;
+    return t;
+  }
+  function renderThumbs() {
+    var strip = $('qrThumbStrip'); if (!strip) return;
+    var ph = (QR && QR.photos) || [];
+    if (!ph.length) { strip.style.display = 'none'; strip.innerHTML = ''; return; }
+    strip.style.display = 'flex';
+    strip.innerHTML = ph.map(function (p, i) {
+      return '<div class="qr-thumb" data-thumb-i="' + i + '"><img src="' + esc(p.thumb || p.dataUrl) + '" alt="첨부 사진 ' + (i + 1) + '"><button type="button" class="qr-thumb-x" data-thumb-del="' + i + '" aria-label="사진 빼기">✕</button></div>';
+    }).join('') + '<button type="button" class="qr-thumb-add" data-thumb-add="1" aria-label="사진 더 추가">＋</button>';
+    Array.prototype.forEach.call(strip.querySelectorAll('[data-thumb-del]'), function (b) {
+      b.onclick = function (ev) {
+        try { ev.stopPropagation(); } catch (e) {}
+        var i = Number(b.dataset.thumbDel); if (!QR || !QR.photos) return;
+        QR.photos.splice(i, 1);
+        QR.thumb = (QR.photos[0] && QR.photos[0].thumb) || '';
+        QR.image = (QR.photos[0] && QR.photos[0].dataUrl) || null;
+        if (!QR.photos.length && mode === 'photo') setMode('text');
+        renderThumbs(); renderChips(); render();
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('사진 ' + QR.photos.length + '장 남았어요'); } catch (e2) {}
+      };
+    });
+    var add = strip.querySelector('[data-thumb-add]');
+    if (add) add.onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
+  }
+  function renderChips() {
+    var strip = $('qrChipStrip'); if (!strip) return;
+    var b = QR && QR.basket;
+    var items = (b && b.items) || [];
+    var un = (b && b.unmatched) || [];
+    var r = b && b.receipt;
+    if (!items.length && !un.length && !r) { strip.style.display = 'none'; strip.innerHTML = ''; return; }
+    strip.style.display = 'flex';
+    var html = '';
+    if (r) html += '<span class="qr-scan-chip" data-chip-receipt="1">🧾 ' + esc((r.merchant || '영수증') + ' · ' + Number(r.total || 0).toLocaleString('ko-KR') + '원') + '<button type="button" class="qr-chip-x" data-chip-receipt-del="1" aria-label="영수증 빼기">✕</button></span>';
+    html += items.map(function (it, i) {
+      if (it._discard) return '';
+      var warn = it.needCheck || it.overdue;
+      return '<span class="qr-scan-chip' + (warn ? ' warn' : '') + '" data-chip-i="' + i + '">' +
+        (it.needCheck ? '<span class="qr-needcheck-dot" aria-hidden="true"></span>' : '') +
+        '<button type="button" class="qr-chip-txt" data-chip-edit="' + i + '" title="탭해서 이름 고치기">' + esc(chipTextOf(it)) + '</button>' +
+        '<button type="button" class="qr-chip-x" data-chip-del="' + i + '" aria-label="칩 빼기">✕</button></span>';
+    }).join('');
+    html += un.map(function (u, i) {
+      return '<span class="qr-scan-chip warn" data-chip-un="' + i + '"><span class="qr-needcheck-dot" aria-hidden="true"></span>확인 필요: ' + esc(u.text || '') + '<button type="button" class="qr-chip-x" data-chip-un-del="' + i + '" aria-label="지우기">✕</button></span>';
+    }).join('');
+    strip.innerHTML = html;
+    // 칩 ✕ 빼기
+    Array.prototype.forEach.call(strip.querySelectorAll('[data-chip-del]'), function (btn) {
+      btn.onclick = function () {
+        var i = Number(btn.dataset.chipDel); if (!b || !b.items[i]) return;
+        b.items.splice(i, 1); QR.basketText = ''; renderChips(); render();
+        try { if (b.items.length === 0 && !b.receipt) { window.__pjsQuickBasket = null; } } catch (e) {}
+      };
+    });
+    Array.prototype.forEach.call(strip.querySelectorAll('[data-chip-un-del]'), function (btn) {
+      btn.onclick = function () { var i = Number(btn.dataset.chipUnDel); if (b && b.unmatched) b.unmatched.splice(i, 1); renderChips(); };
+    });
+    var rdel = strip.querySelector('[data-chip-receipt-del]');
+    if (rdel) rdel.onclick = function () { if (b) b.receipt = null; renderChips(); render(); };
+    // 칩 탭 → 이름 인라인 수정 (1탭 수정)
+    Array.prototype.forEach.call(strip.querySelectorAll('[data-chip-edit]'), function (btn) {
+      btn.onclick = function () { beginChipEdit(Number(btn.dataset.chipEdit)); };
+    });
+  }
+  function beginChipEdit(i) {
+    var b = QR && QR.basket; if (!b || !b.items[i]) return;
+    var strip = $('qrChipStrip'); if (!strip) return;
+    var chip = strip.querySelector('[data-chip-i="' + i + '"]'); if (!chip) return;
+    var it = b.items[i];
+    chip.innerHTML = '<input type="text" class="qr-chip-edit" value="' + esc(it.name) + '" aria-label="품목 이름 수정">';
+    var inp = chip.querySelector('input'); if (!inp) return;
+    try { inp.focus(); inp.select(); } catch (e) {}
+    var done = false; var bornAt = Date.now();
+    function commit() {
+      if (done) return;
+      var v = String(inp.value || '').trim();
+      if (v && v !== it.name) {
+        done = true;
+        it.name = v; it.needCheck = false; it.why = '';
+        // 이름이 바뀌면 보관 위치 다시 추론 (명시 위치가 없을 때만)
+        if (!it.explicitLoc) {
+          var MBk = MB(); var st = MBk ? MBk.inferStorage(v, {}) : null;
+          if (st) { it.kind = st.kind; it.zone = st.zone; it.loc = st.loc; it.cat = st.cat || ''; it.via = st.via; }
+        }
+        QR.basketText = ''; QR._basketDoneText = '';
+        if (QR.scanBase) QR.scanBase = cloneSession(QR.basket);
+        if (QR.state === 'preview') { var acts = MB() ? MB().buildActions(QR.basket, { today: todayIso(), owner: qrOwner() }) : null; if (acts) { QR.actions = acts; QR._previewActsRef = null; } }
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('✏️ ' + v + ' 로 고쳤어요'); } catch (e2) {}
+        renderChips(); render();
+      } else { done = true; renderChips(); }
+    }
+    inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); commit(); } else if (ev.key === 'Escape') { done = true; renderChips(); } };
+    // 막 만든 직후의 blur(헤드리스·포커스 튐)는 무시하고 다시 포커스 — 진짜로 다른 곳을 누른 뒤 0.3초 지나면 저장
+    inp.onblur = function () {
+      setTimeout(function () {
+        if (done || !document.body.contains(inp)) return;
+        if (Date.now() - bornAt < 300) { try { inp.focus(); } catch (e) {} return; }
+        commit();
+      }, 60);
+    };
+    inp.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) {} };
+  }
+  function qrOwner() {
+    try { var p = JSON.parse(LS.getItem('people_names') || '[]'); if (Array.isArray(p) && p[0]) return String(p[0]); } catch (e) {}
+    return '원준';
   }
 
   /** 상단 알림 1줄 퀵 바 알약 → openFromNative('line' | 'ai' | 'voice') · 위젯 「🎙️ 말로 시키기」도 여기로(voice) */
@@ -306,6 +493,7 @@
     if (!QR) resetState();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
+    document.documentElement.classList.add('qr-open');
     if (!nativeSession) { document.documentElement.classList.remove('qr-native'); nativeOpening = false; }
     sessionStart = 'line';
     setMode('text');
@@ -330,6 +518,7 @@
     if (!QR || QR.state === 'saved') resetState();
     var ov = $(OVERLAY_ID);
     ov.classList.add('open');
+    document.documentElement.classList.add('qr-open');
     if (!nativeSession) { document.documentElement.classList.remove('qr-native'); nativeOpening = false; }
     sessionStart = 'line';
     setMode('text');
@@ -364,14 +553,19 @@
   function close() {
     var ov = $(OVERLAY_ID);
     if (ov) ov.classList.remove('open');
+    document.documentElement.classList.remove('qr-open');
     debounceTimer && clearTimeout(debounceTimer);
     if (nativeSession || nativeOpening) {
       callNative('closeQuickRecord', {});
     }
+    document.documentElement.classList.remove('qr-open');
     document.documentElement.classList.remove('qr-native');
+    try { if ($('qrMicBtn')) $('qrMicBtn').classList.remove('listening'); } catch (eMc2) {}
     nativeSession = false; nativeOpening = false;
     sessionStart = 'line';
-    try { if (QR) { QR.state = 'idle'; } } catch (e) {}
+    // 닫을 때 저장 안 한 바구니·스캔 기준를 비운다 (다음에 열면 새 세션 · 전역 스캔 바구니는 남아 있으면 다시 불러옴)
+    try { if (QR) { QR.state = 'idle'; QR.basket = null; QR.scanBase = null; QR._adoptedGlobalId = null; QR.basketText = ''; QR._basketDoneText = ''; QR.overdue = null; QR.overdueChoice = ''; QR.photos = []; QR.thumb = ''; QR.image = null; } } catch (e) {}
+    try { renderChips(); renderThumbs(); } catch (e2) {}
   }
   /** 🐱 상단바·위젯 음성(투명 액티비티)에서 감자 말풍선만 닫혔을 때 — 시트가 안 떠 있으면 액티비티도 닫는다 */
   function finishNativeIfIdle() {
@@ -387,10 +581,10 @@
   function onTextInput() {
     if (!QR) resetState();
     QR.text = String($('qrText').value || '');
-    QR.image = null; QR.thumb = '';
     QR.questions = []; QR.answers = []; QR.previous = null;
     QR.ruleCommands = null; QR.recordText = ''; QR.ruleResults = null;
     QR.pendingActions = null; QR.pendingSummary = ''; QR.aiConfirmLead = '';
+    QR.basketText = '';
     if (debounceTimer) clearTimeout(debounceTimer);
     var txt = QR.text.trim();
     if (!txt) { seq++; QR.state = 'idle'; QR.actions = []; QR.source = ''; QR.error = ''; render(); return; }
@@ -434,9 +628,12 @@
 
   function analyzeNow(skipCommand) {
     if (!QR) return;
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    if (QR.state === 'saved') return;
     QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
     var txt = QR.text.trim();
-    if (!QR.image && !txt) { QR.state = 'idle'; render(); return; }
+    var hasPhotos = !!(QR.photos && QR.photos.length);
+    if (!hasPhotos && !basketHasContent() && !txt) { QR.state = 'idle'; render(); return; }
     if (QR.image) { analyzeByAi(false); return; }
     // 🗣️ 0차: 말·글로 학습 규칙 명령(기억해/지워/넣지 마) — 기록 문장과 섞여 있으면 명령만 떼어낸다
     if (!skipCommand) {
@@ -521,8 +718,48 @@
     return true;
   }
 
+  /** 🧺 v1.0.213 — 다중 장바구니 세션 → 1장 통합 확인표 미리보기. 처리했으면 true */
+  function basketTry(txt) {
+    var MBk = MB(); if (!MBk) return false;
+    if (!QR.basket) QR.basket = MBk.newSession();
+    if (QR._basketDoneText && QR._basketDoneText === txt && QR.state === 'preview' && QR.basketText === txt) return true;
+    var scanBase = QR.scanBase || MBk.newSession();
+    var b = cloneSession(scanBase);
+    var baseCount = (b.items || []).length + (b.receipt ? 1 : 0);
+    var today = todayIso();
+    if (txt) {
+      var looksMoney = /\d[\d,]*\s*(?:원|만\s*원|천\s*원)/.test(txt);
+      if (looksMoney && baseCount === 0) return false;      // 가계부 금액 한 줄은 기존 파서로
+      var tmp = MBk.newSession(); MBk.addUtterance(tmp, txt, { today: today });
+      var basketish = (tmp.items && tmp.items.length >= 2) || /(?:넣어|넣고|넣어줘|담아|담고|놓아|두고|샀어|샀다|샀음|샀어요|샀고|샀는데|까지|까지야|증정|\d\s*\+\s*\d)/.test(txt);
+      if (!basketish && baseCount === 0) return false;
+      MBk.addUtterance(b, txt, { today: today });
+    }
+    if (!((b.items && b.items.length) || b.receipt)) return false;
+    QR.basket = b; QR.basketText = txt; QR._basketDoneText = txt; QR._scanAdopted = b.id;
+    pushBasketPreview(b);
+    return true;
+  }
+  function pushBasketPreview(b) {
+    var MBk = MB(); if (!MBk) return;
+    var acts = MBk.buildActions(b, { today: todayIso(), owner: qrOwner() });
+    if (!acts.length) return;
+    acts.forEach(function (a, i) { a._id = 'qract_b' + i + '_' + Date.now().toString(36); a._originSource = 'free'; a._originKind = a.kind; });
+    seq++;
+    QR.state = 'preview'; QR.source = 'free';
+    QR.summary = MBk.summaryLine(b, { today: todayIso() }).line;
+    QR.actions = acts; QR.unchecked = {}; QR._previewActsRef = null;
+    QR.error = ''; QR.questions = []; QR.commandResult = null; QR.answer = null;
+    QR.overdue = MBk.overdueQuestion(b, todayIso());
+    QR.overdueChoice = '';
+    try { renderChips(); } catch (eRc0) {}
+    render();
+  }
+
   /** 🗣️ 말로 앱 기능 명령 + 0원 로컬 파서 → (전용판) 이해 못 하거나 복합 문장이면 자동 AI 전환 */
   function analyzeText(txt, skipCommand) {
+    // 🧺 v1.0.213 다중 장바구니 세션 — 스캔 칩·다품목·보관 발화를 1장 통합 확인표로 먼저
+    if (!skipCommand) { try { if (basketTry(txt)) return; } catch (eBt) {} }
     // 🐱 감자 두뇌 (0원 로컬) — 어느 탭에서 불러도 조회·수정·삭제·이동·복합·되돌리기·사진·유통기한을 먼저 처리
     if (!skipCommand && txt) { try { if (gamjaTry(txt)) return; } catch (eGamja) {} }
     // 🗣️ 말로 앱 기능·설정 제어 (0원 로컬) — 확실하면 바로 실행, 모호하면 후보 버튼 확인 팝업
@@ -700,37 +937,50 @@
     } catch (e) { return null; }
   }
 
-  function onPickFile(file) {
-    if (!QR || !file) return;
+  /** v1.0.213 — 사진 여러 장을 썸네일로 붙이고, #qrText·마이크·전송과 함께 한 번에 보낸다 */
+  function onPickFiles(files) {
+    var arr = Array.prototype.slice.call(files || []).filter(Boolean);
+    if (!QR || !arr.length) return;
     // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX)는 0원 자동 읽기 모달로 넘긴다
-    if (window.WooriDocReader && window.WooriDocReader.isDocFile(file)) {
-      var docFile = file;
+    if (window.WooriDocReader && window.WooriDocReader.isDocFile(arr[0])) {
+      var docFile = arr[0];
       close();
       try { if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') window.WooriAssistant.openWithFile(docFile); } catch (eDoc) {}
       return;
     }
-    if (!/^image\//i.test(file.type || '')) { QR.error = '사진(JPG·PNG)으로 다시 골라 주세요.'; QR.state = 'error'; render(); return; }
+    var imgs = arr.filter(function (f) { return /^image\//i.test(f.type || ''); });
+    if (!imgs.length) { QR.error = '사진(JPG·PNG)으로 다시 골라 주세요.'; QR.state = 'error'; render(); return; }
     setMode('photo');
     QR.error = '';
-    QR.state = 'loading';
-    QR.loadingText = '사진을 준비하는 중…';
-    render();
-    compressPhoto(file).then(function (im) {
-      QR.image = im.dataUrl;
-      QR.mimeType = im.mimeType || 'image/jpeg';
-      return makeThumb(im.dataUrl, 128);
-    }).then(function (th) {
-      QR.thumb = th || '';
-      var pr = $('qrPhotoRow'); if (pr) pr.style.display = 'flex';
-      var pv = $('qrPhotoPrev'); if (pv) pv.innerHTML = QR.image ? ('<img src="' + esc(QR.image) + '" alt="선택한 사진">') : '🖼️';
-      var pn = $('qrPhotoNote'); if (pn) pn.textContent = '사진을 AI가 읽고 있어요… (폰에서만 쓰지 않고 AI 분석을 위해 전송돼요)';
-      analyzeByAi(false);
+    var room = Math.max(0, 6 - ((QR.photos && QR.photos.length) || 0));
+    if (imgs.length > room) { try { toast('사진은 한 번에 6장까지 붙일 수 있어요'); } catch (eT) {} }
+    imgs = imgs.slice(0, room);
+    if (!imgs.length) return;
+    QR.state = 'loading'; QR.loadingText = '사진을 준비하는 중…'; render();
+    var chain = Promise.resolve();
+    imgs.forEach(function (file) {
+      chain = chain.then(function () {
+        return compressPhoto(file).then(function (im) {
+          return makeThumb(im.dataUrl, 128).then(function (th) {
+            if (!QR.photos) QR.photos = [];
+            QR.photos.push({ dataUrl: im.dataUrl, thumb: th || im.dataUrl, mimeType: im.mimeType || 'image/jpeg', name: file.name || '' });
+          });
+        });
+      });
+    });
+    chain.then(function () {
+      QR.thumb = (QR.photos[0] && QR.photos[0].thumb) || '';
+      QR.image = (QR.photos[0] && QR.photos[0].dataUrl) || null;
+      QR.state = 'idle';
+      QR.text = String(($('qrText') && $('qrText').value) || QR.text || '');
+      renderThumbs(); renderChips(); render();
     }).catch(function () {
       QR.state = 'error';
       QR.error = '사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요.';
       render();
     });
   }
+  function onPickFile(file) { onPickFiles([file]); }
 
   function compressPhoto(file) {
     return new Promise(function (resolve, reject) {
@@ -804,7 +1054,7 @@
     var mySeq = ++seq;
     QR.state = 'loading';
     QR.error = '';
-    QR.loadingText = QR.image ? 'AI가 사진을 읽고 있어요…' : 'AI가 문장을 정리하고 있어요…';
+    QR.loadingText = (QR.image || (QR.photos && QR.photos.length)) ? 'AI가 사진을 읽고 있어요…' : 'AI가 문장을 정리하고 있어요…';
     render();
     var c = cfg();
     var key = String(c.SUPABASE_ANON_KEY || '').trim();
@@ -823,7 +1073,8 @@
       personal: isPersonal() || undefined,
       personalKey: isPersonal() ? personalKey() : undefined
     };
-    if (QR.image) payload.images = [{ imageBase64: QR.image, mimeType: QR.mimeType || 'image/jpeg' }];
+    if (QR.photos && QR.photos.length) payload.images = QR.photos.map(function (p) { return { imageBase64: p.dataUrl, mimeType: p.mimeType || 'image/jpeg' }; });
+    else if (QR.image) payload.images = [{ imageBase64: QR.image, mimeType: QR.mimeType || 'image/jpeg' }];
     var ctrl = null, timer = null;
     try {
       if (typeof AbortController === 'function') {
@@ -1004,11 +1255,11 @@
       try { if (window.WooriFridgeZones && typeof window.WooriFridgeZones.label === 'function' && d.loc) loc = window.WooriFridgeZones.label(d.loc); } catch (e) {}
       if (d.qtyMode === 'consume') text = '냉장·식재료 · ' + (d.name || '품목') + ' ' + Math.max(1, Number(d.qty) || 1) + '개 먹음(재고에서 차감)';
       else if (d.qtyMode === 'set') text = '냉장·식재료 · ' + (d.name || '품목') + ' 남은 수량 → ' + Math.max(0, Number(d.qty) || 0) + '개로 맞춤';
-      else text = '냉장·식재료 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '') + (loc ? ' (' + loc + ')' : '');
+      else text = '냉장·식재료 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '') + (loc ? ' (' + loc + ')' : '') + (d.expiry ? ' · ~' + d.expiry : '') + (function () { var mm = /D(-|\+)(\d+)/.exec(String(d.note || '')); return mm ? (' (D' + mm[1] + mm[2] + ')') : ''; })();
     } else if (k === 'pantry_item') {
       if (d.qtyMode === 'consume') text = '팬트리 · ' + (d.name || '품목') + ' ' + Math.max(1, Number(d.qty) || 1) + '개 사용(재고에서 차감)';
       else if (d.qtyMode === 'set') text = '팬트리 · ' + (d.name || '품목') + ' 남은 수량 → ' + Math.max(0, Number(d.qty) || 0) + '개로 맞춤';
-      else text = '팬트리 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '');
+      else text = '팬트리 · ' + (d.name || '품목') + (Number(d.qty) > 1 ? ' × ' + d.qty : '') + (d.expiry ? ' · ~' + d.expiry : '');
     } else if (k === 'med_item') {
       text = '약·영양제 · ' + (d.name || '품목') + (d.owner ? ' (' + d.owner + ')' : '');
     } else if (k === 'wallet_use') {
@@ -1060,7 +1311,47 @@
 
   function saveLabel() {
     var n = qrCheckedActions().length;
+    if (QR && QR.actions && QR.actions.some(function (a) { return a && a._basket; }) && n > 1) return '✅ 싹 다 저장 (' + n + '건)';
+    if (n === 1 && QR && QR.actions && QR.actions.some(function (a) { return a && a._basket; })) return '✅ 기록하기';
     return '✅ ' + n + (n > 1 ? '건 한꺼번에 기록하기' : '건 기록하기');
+  }
+
+  /** 🔴 확인 필요 항목 1탭 인라인 수정 — 이름을 고치면 보관 위치도 다시 추론 */
+  function beginActionEdit(idx) {
+    var a = QR && QR.actions && QR.actions[idx];
+    if (!a) return;
+    var row = document.querySelector('#qrLines .qr-select-line[data-qr-idx="' + idx + '"]');
+    if (!row) return;
+    var txtEl = row.querySelector('.qr-line-text');
+    if (!txtEl) return;
+    var cur = (a.data && a.data.name) || a.title || '';
+    txtEl.innerHTML = '<input type="text" class="qr-chip-edit" style="width:150px;height:30px;font-size:12.5px;" value="' + esc(cur) + '" aria-label="품목 이름 고치기">';
+    var inp = txtEl.querySelector('input'); if (!inp) return;
+    try { inp.focus(); inp.select(); } catch (e) {}
+    function commit() {
+      var v = String(inp.value || '').trim();
+      if (v && v !== cur) {
+        a.title = v; if (a.data) a.data.name = v;
+        a._needCheck = false; a._why = '';
+        var MBk = MB();
+        if (MBk && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
+          var st = MBk.inferStorage(v, {});
+          if (st.kind === a.kind || a._basket) {
+            if (st.kind === 'fridge_item') { a.kind = 'fridge_item'; a.tab = 'fridge'; a.data.zone = st.zone; a.data.loc = st.loc; }
+            else if (st.kind === 'pantry_item') { a.kind = 'pantry_item'; a.tab = 'pantry'; a.data.cat = st.cat || 'food'; a.data.loc = st.loc || ''; if (a.data.zone) delete a.data.zone; }
+            else if (st.kind === 'med_item') { a.kind = 'med_item'; a.tab = 'med'; }
+          }
+        }
+        if (a._itemId && QR.basket) { var bi = (QR.basket.items || []).filter(function (x) { return x.id === a._itemId; })[0]; if (bi) { bi.name = v; bi.needCheck = false; if (a.data && a.data.zone) bi.zone = a.data.zone; if (a.data && a.data.loc) bi.loc = a.data.loc; } }
+        QR.basketText = '';
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('✏️ ' + v + ' 로 고쳤어요'); } catch (e2) {}
+      }
+      render(); renderChips();
+    }
+    inp.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) {} };
+    inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); commit(); } else if (ev.key === 'Escape') { render(); } };
+    var bornA = Date.now();
+    inp.onblur = function () { setTimeout(function () { if (!document.body.contains(inp)) return; if (Date.now() - bornA < 300) { try { inp.focus(); } catch (e) {} return; } commit(); }, 60); };
   }
 
   function render() {
@@ -1085,8 +1376,19 @@
           return '<div class="qr-line qr-rule-line"><span class="qr-ico" aria-hidden="true">🧠</span><span>' + esc(t) + '</span></div>';
         }).join('');
       }
-      html = '<div class="qr-result" id="qrResult">' +
-        '<div class="qr-result-head"><span>함께 저장될 항목 (빼려면 탭)</span>' + badge + '</div>' +
+      var isBasket = !!(QR.actions && QR.actions.some(function (x) { return x && x._basket; }));
+      var overdueHtml = '';
+      if (QR.overdue && !QR.overdueChoice) {
+        overdueHtml = '<div class="qr-overdue-card" id="qrOverdueCard">' +
+          '<div class="qr-overdue-q" id="qrOverdueQ">' + esc(QR.overdue.question || '') + '</div>' +
+          '<div class="qr-overdue-opts">' + (QR.overdue.options || []).map(function (o, oi) {
+            return '<button type="button" class="qr-overdue-opt" data-qr-overdue="' + oi + '">' + esc(o) + '</button>';
+          }).join('') + '</div></div>';
+      } else if (QR.overdue && QR.overdueChoice) {
+        overdueHtml = '<div class="qr-hint" id="qrOverdueDone">' + esc(QR.overdueChoice === 'discard' ? '🗑️ 버렸어요 — 재고에 안 남기고 저장해요.' : '🍽️ 먹었어요 — 재고에 그대로 기록해요.') + '</div>';
+      }
+      html = overdueHtml + '<div class="qr-result" id="qrResult">' +
+        '<div class="qr-result-head"><span>' + (isBasket ? '🧺 통합 확인표 — 다 되면 한 번에 저장 (빼려면 탭)' : '함께 저장될 항목 (빼려면 탭)') + '</span>' + badge + '</div>' +
         '<div class="qr-lines" id="qrLines">' + QR.actions.map(function (a, idx) {
           var ln = actionLine(a);
           var qrFoodTip = '';
@@ -1095,11 +1397,13 @@
           var off = !!un[idx];
           return '<div class="qr-line qr-select-line' + (off ? ' qr-off' : '') + '" data-qr-idx="' + idx + '" role="checkbox" aria-checked="' + (off ? 'false' : 'true') + '" tabindex="0">' +
             '<input type="checkbox" class="qr-check" data-qr-check="' + idx + '"' + (off ? '' : ' checked') + ' aria-label="이 항목 저장">' +
-            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + tipHtml + '</span>' +
+            (a && a._needCheck ? '<span class="qr-needcheck-dot" aria-hidden="true" title="확인 필요"></span>' : '') +
+            '<span class="qr-ico" aria-hidden="true">' + ln.icon + '</span><span class="qr-line-text">' + esc(ln.text) + (a && a._needCheck ? ' · <b style="color:#b91c1c;">확인 필요</b>' : '') + tipHtml + '</span>' +
+            (a && a._needCheck ? ('<button type="button" class="qr-fix-btn" data-qr-fix="' + idx + '">✏️ 고치기</button>') : '') +
             (a && a.kind === 'tx' && a.data ? ('<button type="button" class="qr-method-chip" data-qr-method="' + idx + '" title="탭해서 결제수단 바꾸기" aria-label="결제수단 ' + esc(String(a.data.method || '신용카드')) + ' · 탭해서 바꾸기">💳 ' + esc(String(a.data.method || '신용카드')) + ' ⇄</button>') : '') +
             '</div>';
         }).join('') + rulePendingHtml + '</div>' +
-        '<div class="qr-hint">' + (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.') + '</div>' +
+        '<div class="qr-hint">' + (isBasket ? '🧺 다중 장바구니 통합 확인표예요 — 빼려면 탭, 이름을 고치려면 ✏️, 다 되면 아래 [✅ 싹 다 저장]을 누르세요.' : (QR.source === 'free' ? '단순 가계부 한 줄이라 0원 로컬 파서로 읽었어요.' : '사진·복합 문장은 AI가 읽었어요. 내용이 맞으면 아래 [기록하기]를 눌러 주세요.')) + '</div>' +
       '</div>';
     } else if (QR.state === 'rule_saved') {
       html = '<div class="qr-result" id="qrRuleSaved">' +
@@ -1203,8 +1507,8 @@
       '</div>';
     } else if (QR.state === 'idle') {
       hint.textContent = (sessionStart === 'ai')
-        ? '📷 영수증 촬영 · 🖼️ 사진/캡처를 누르면 감자가 자동으로 읽어요. 한 줄로 적어도 돼요.'
-        : '🐱 감자에게 말하듯 적어 주세요 — “스타벅스 4,500원 롯데카드” · “우유 냉장고 넣어 줘” · “이번 달 식비 얼마야?”';
+        ? '📷 영수증·제품 사진을 붙이고 말이나 글로 덧붙여 [📤 전송] 한 번에 보내요.'
+        : '🐱 감자에게 말하듯 적어 주세요 — 사진·스캔 칩과 말/글을 함께 보내도 돼요.';
     }
     body.innerHTML = html;
     // 버튼 상태
@@ -1215,6 +1519,10 @@
     } else if (QR.state === 'saved') {
       save.disabled = true;
       save.textContent = '기록 완료';
+    } else if (QR.state === 'idle' || QR.state === 'typing') {
+      var hasInput = !!((QR.text && QR.text.trim()) || (QR.photos && QR.photos.length) || basketHasContent());
+      save.disabled = !hasInput;
+      save.textContent = '📤 전송';
     } else {
       save.disabled = true;
       save.textContent = (QR.state === 'loading') ? '인식 중…' : '기록하기';
@@ -1235,6 +1543,26 @@
           try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
           cycleQrMethod(Number(ch.dataset.qrMethod));
         }
+      };
+    });
+    // 🔴 확인 필요 ✕ 고치기 — 1탭 인라인 수정 (v1.0.213)
+    Array.prototype.forEach.call(body.querySelectorAll('[data-qr-fix]'), function (b) {
+      b.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} beginActionEdit(Number(b.dataset.qrFix)); };
+    });
+    // ⚠️ 소비기한 D+2 지남 선제 질문 — 버렸어요 / 먹었어요
+    Array.prototype.forEach.call(body.querySelectorAll('[data-qr-overdue]'), function (b) {
+      b.onclick = function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+        var oi = Number(b.dataset.qrOverdue);
+        if (!QR || !QR.basket) return;
+        if (oi === 0) {
+          (QR.overdue && QR.overdue.items || []).forEach(function (it) { it._discard = true; it.discardReason = '버림'; });
+          QR.overdueChoice = 'discard';
+          var acts = MB() ? MB().buildActions(QR.basket, { today: todayIso(), owner: qrOwner() }) : [];
+          acts.forEach(function (a, i) { a._id = 'qract_b' + i + '_' + Date.now().toString(36); a._originSource = 'free'; });
+          QR.actions = acts; QR._previewActsRef = null; QR.unchecked = {};
+        } else { QR.overdueChoice = 'eat'; }
+        render();
       };
     });
     var aiTry = $('qrAiTryBtn'); if (aiTry) aiTry.onclick = function () {
@@ -1295,6 +1623,8 @@
 
   function save() {
     if (!QR || QR.state !== 'preview' || !QR.actions || !QR.actions.length) return;
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    seq++;
     var bad = QR.unchecked || {};
     var picked = [];
     for (var pi = 0; pi < QR.actions.length; pi++) { if (!bad[pi]) picked.push({ a: QR.actions[pi], i: pi }); }
@@ -1304,26 +1634,38 @@
     var invalid = (typeof internals.validateActions === 'function') ? internals.validateActions(acts) : '';
     if (invalid) { QR.state = 'error'; QR.error = invalid; render(); return; }
     // 사진·AI로 만든 냉장·식재료에는 올린 사진의 썸네일을 붙인다
-    if (QR.thumb) {
-      acts.forEach(function (a) { if (a && a.kind === 'fridge_item' && a.data && !a.data.photo) { a.data.photo = QR.thumb; a.data.photoShow = 'photo'; } });
+    var firstThumb = QR.thumb || (QR.photos && QR.photos[0] && QR.photos[0].thumb) || '';
+    if (firstThumb) {
+      acts.forEach(function (a) { if (a && a.kind === 'fridge_item' && a.data && !a.data.photo) { a.data.photo = firstThumb; a.data.photoShow = 'photo'; } });
     }
+    // 🧾 v1.0.213 — tx 가 있으면 먼저 저장해 txId 를 같은 장바구니 품목에 연결(반품·취소 연쇄 원복용)
+    var txFirst = [];
+    picked.forEach(function (x) { if (x.a && x.a.kind === 'tx') txFirst.push(x); });
+    picked.forEach(function (x) { if (!x.a || x.a.kind !== 'tx') txFirst.push(x); });
+    picked = txFirst;
+    acts = picked.map(function (x) { return x.a; });
     var saved = [];
     var undoSnap = (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.snapshotKeys === 'function') ? window.WooriGamjaBrain.snapshotKeys() : null;
     var approval = [];
+    var batchTxId = '';
     try {
       for (var i = 0; i < picked.length; i++) {
         var a = picked[i].a;
         if (typeof internals.applyOne !== 'function') throw new Error('적용 모듈을 불러오지 못했어요.');
+        if (batchTxId && a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') && !a.data.txId) a.data.txId = batchTxId;
         var r = internals.applyOne(a, 'qr' + picked[i].i);
+        if (a && a.kind === 'tx' && r && typeof r === 'object' && r.id) batchTxId = r.id;
         if (a && a.kind === 'fridge_item' && a.data) approval.push(a.data);
         if (a && a.kind === 'tx' && r && typeof r === 'object') approval.push('__tx__');
         // 🧾 사진으로 읽은 지출에는 올린 영수증·캡처 사진을 지출 ID와 연결
-        if (a && a.kind === 'tx' && r && typeof r === 'object' && window.WooriReceipts && QR.image) {
-          try { var rcKey = window.WooriReceipts.keyOf(r); if (rcKey) window.WooriReceipts.attach(rcKey, QR.image); } catch (eRc) {}
+        if (a && a.kind === 'tx' && r && typeof r === 'object' && window.WooriReceipts && (QR.image || (QR.photos && QR.photos[0]))) {
+          try { var rcKey = window.WooriReceipts.keyOf(r); if (rcKey) window.WooriReceipts.attach(rcKey, QR.image || QR.photos[0].dataUrl); } catch (eRc) {}
         }
         var ln = actionLine(a);
         saved.push(ln.text + (r === 'update' ? ' (기존 항목에 합침)' : ''));
       }
+      // 🧺 저장 끝 — 전역 장바구니를 비워 다음 세션으로
+      try { window.__pjsQuickBasket = null; QR.scanBase = null; QR._adoptedGlobalId = null; QR.basketText = ''; QR._basketDoneText = ''; QR.basket = null; QR.overdue = null; QR.photos = []; QR.thumb = ''; QR.image = null; renderThumbs(); renderChips(); } catch (eSb) {}
       // 🧠 AI가 분류한 가맹점·카드·품목 키워드 → 카테고리·결제수단·탭/구역 학습 규칙 자동 저장
       //    (다음번 0원 무료 OCR·문자/카톡 공유·로컬 파서에서 AI 호출 없이 같은 분류로 배정)
       try {
@@ -1485,6 +1827,12 @@
     setQuickBarEnabled: setQuickBarEnabled,
     _localParse: localParse,
     _actionLine: actionLine,
+    _basketTry: basketTry,
+    _pushBasketPreview: pushBasketPreview,
+    _syncBasket: syncBasketFromGlobal,
+    _renderChips: renderChips,
+    _renderThumbs: renderThumbs,
+    _beginChipEdit: beginChipEdit,
     handlePendingAction: handlePendingAction
   };
 

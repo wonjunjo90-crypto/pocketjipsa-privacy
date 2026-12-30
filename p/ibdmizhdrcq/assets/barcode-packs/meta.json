@@ -1,6 +1,6 @@
 {
  "version": "1.0.210",
- "built": "2026-12-30",
+ "built": "2026-12-31",
  "chunk": "digits[5:7] — needCode 끝 2자리(6·7번째 숫자)로 해당 조각 1개만 불러온다",
  "korail": {
   "rows_source": 54501,
@@ -66,6 +66,13 @@
    "updated": "2025-09-22",
    "url": "https://www.data.go.kr/data/15150292/fileData.do",
    "license": "이용허락범위 제한 없음"
+  },
+  {
+   "name": "한국소비자원 참가격_생필품 가격정보(편의점 취급 162개 상품 요약)",
+   "rows": 162,
+   "updated": "2026-12-18",
+   "url": "https://www.price.go.kr/tprice/portal/dailynecessitypriceinfo/priceiteminfo/getPriceItemInfoList.do",
+   "license": "공공누리 출처표시 (한국소비자원 참가격)"
   }
  ],
  "attribution": "바코드 상품 정보 출처: 코레일유통(주) 역사내 편의점 취급상품 목록·분류체계(공공데이터포털, 이용허락범위 제한 없음) · 건강보험심사평가원 약가마스터 의약품표준코드(공공저작물 제1유형, 출처표시) · 식품안전정보원 회수판매중지 변경내역(공공데이터포털, 이용허락범위 제한 없음) · Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL",
@@ -103,5 +110,11 @@
    }
   },
   "note": "Open Food/Beauty/Pet/Products Facts 벌크 export에서 코드 880 프리픽스 또는 countries_tags south-korea 행만 스트림 필터(전체 파일 미보관)"
+ },
+ "price_ref": {
+  "rows": 162,
+  "inspect": "2026-12-18",
+  "source": "한국소비자원 참가격(price.go.kr) 생필품 가격정보",
+  "url": "https://www.price.go.kr/tprice/portal/dailynecessitypriceinfo/priceiteminfo/getPriceItemInfoList.do"
  }
 }

@@ -473,6 +473,59 @@
     var per100 = Math.round((p / base) * 100);
     return { per100: per100, unit: '100' + (isMass ? 'g' : 'ml'), line: '100' + (isMass ? 'g' : 'ml') + '당 ' + per100.toLocaleString('ko-KR') + '원' };
   }
+  /* ---------- 🇰🇷 참가격(한국소비자원) 전국 평균가 비교 — v1.0.212 ---------- */
+  var _priceRefMem = null, _priceRefPending = null;
+  function loadPriceRef() {
+    if (_priceRefMem) return Promise.resolve(_priceRefMem);
+    if (_priceRefPending) return _priceRefPending;
+    _priceRefPending = fetchJsonTimeout(PACK_BASE + 'price-ref.json', 4000).then(function (j) {
+      var rows = (j && Array.isArray(j.rows)) ? j.rows : [];
+      _priceRefMem = { inspect: (j && j.inspect) || '', source: (j && j.source) || '', rows: rows.map(function (r) { return { name: norm(r[0]), avg: Number(r[1]) || 0, lo: Number(r[2]) || 0, hi: Number(r[3]) || 0, cat: norm(r[4] || '') }; }) };
+      return _priceRefMem;
+    });
+    return _priceRefPending;
+  }
+  function priceRefKey(s) { return String(s || '').replace(/\(.*?\)/g, ' ').replace(/[\s·,.\-()\[\]]/g, '').toLowerCase(); }
+  function priceRefTokens(s) { return String(s || '').replace(/\(.*?\)/g, ' ').split(/[\s·,.\-()\[\]\/]+/).map(function (x) { return x.length >= 2 ? x.toLowerCase() : ''; }).filter(Boolean); }
+  /** 상품명(부분·자모 유사 포함)으로 참가격 요약 찾기 — 동기 버전(캐시된 경우만) */
+  function matchPriceRefSync(name) {
+    if (!_priceRefMem || !_priceRefMem.rows || !_priceRefMem.rows.length) return null;
+    return matchPriceRefIn(_priceRefMem.rows, name);
+  }
+  function matchPriceRefIn(rows, name) {
+    var key = priceRefKey(name); if (key.length < 2) return null;
+    var toks = priceRefTokens(name);
+    var best = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; var rk = priceRefKey(r.name); if (rk.length < 2) continue;
+      var sc = 0;
+      if (rk === key) sc = 1;
+      else if (rk.indexOf(key) >= 0 || key.indexOf(rk) >= 0) sc = 0.85 + 0.1 * Math.min(key.length, rk.length) / Math.max(key.length, rk.length);
+      else {
+        var rt = priceRefTokens(r.name), hit = 0;
+        for (var t = 0; t < toks.length; t++) { for (var u = 0; u < rt.length; u++) { if (rt[u] === toks[t]) { hit++; break; } } }
+        if (toks.length && hit) sc = 0.5 * hit / toks.length;
+        try { var PS = window.WooriProductSense; if (PS && PS.jamoSim) { var js = PS.jamoSim(key, rk); if (js > 0.72 && js > sc) sc = js * 0.95; } } catch (eJ) {}
+      }
+      if (sc >= 0.72 && (!best || sc > best.score)) best = { ref: r, score: sc };
+    }
+    return best;
+  }
+  /** 참가격 전국 평균가와 비교 1줄 — 예: "전국 평균 1,474원보다 226원 비싸요 (최저 1,290원)" / "전국 평균보다 400원 싸요 🎉" */
+  function priceRefCompareAsync(name, price) {
+    return loadPriceRef().then(function (mem) {
+      var m = matchPriceRefIn(mem.rows, name);
+      if (!m) return { found: false, line: '' };
+      var r = m.ref, p = Math.round(Number(price) || 0), line = '';
+      if (p > 0 && r.avg > 0) {
+        var d = p - r.avg;
+        if (d > 0) line = '전국 평균 ' + r.avg.toLocaleString('ko-KR') + '원보다 ' + d.toLocaleString('ko-KR') + '원 비싸요' + (r.lo && r.lo < p ? ' (최저 ' + r.lo.toLocaleString('ko-KR') + '원)' : '');
+        else if (d < 0) line = '전국 평균 ' + r.avg.toLocaleString('ko-KR') + '원보다 ' + (-d).toLocaleString('ko-KR') + '원 싸요 🎉' + (r.lo && p <= r.lo ? ' · 최저가 수준' : '');
+        else line = '전국 평균(' + r.avg.toLocaleString('ko-KR') + '원)과 같은 가격이에요';
+      } else line = '전국 평균 ' + r.avg.toLocaleString('ko-KR') + '원' + (r.lo ? ' (최저 ' + r.lo.toLocaleString('ko-KR') + '원)' : '');
+      return { found: true, name: r.name, avg: r.avg, lo: r.lo, hi: r.hi, cat: r.cat, inspect: mem.inspect, score: m.score, line: line + ' · 참가격 ' + (mem.inspect || '') };
+    }).catch(function () { return { found: false, line: '' }; });
+  }
   /** 이번 가격 vs 저번·최저 비교 — "저번보다 200원 비싸요" / "최저가예요" 1줄 */
   function priceCompare(code, price, opts) {
     opts = opts || {};
@@ -629,6 +682,9 @@
     registerManual: registerManual,
     priceCompare: priceCompare,
     recordPrice: recordPrice,
+    loadPriceRef: loadPriceRef,
+    matchPriceRefSync: matchPriceRefSync,
+    priceRefCompareAsync: priceRefCompareAsync,
     priceHistOf: priceHistOf,
     unitPrice: unitPrice,
     packLookup: packLookup,

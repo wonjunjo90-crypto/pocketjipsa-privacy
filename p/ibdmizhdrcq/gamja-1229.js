@@ -348,13 +348,15 @@
     var t = String(text || ''); if (!t) return t;
     var V = typoVocabTokens().list;
     var exact = {}; V.forEach(function (v) { exact[v.word] = 1; });
+    // 🛡️ v1.0.212 — 뜻이 달라지면 안 되는 흔한 말(아니·많이·열어 …)은 오타 교정 대상에서 뺀다
+    var TYPO_STOP = { '뭐에': 1, '무엇에': 1, '어디에': 1, '어디서': 1, '뭐가': 1, '뭐를': 1, '뭐로': 1, '뭐야': 1, '뭐지': 1, '아니': 1, '아냐': 1, '아니야': 1, '아니고': 1, '아니라': 1, '아니에요': 1, '많이': 1, '적게': 1, '열어': 1, '열어줘': 1, '보여': 1, '보여줘': 1, '켜줘': 1, '꺼줘': 1, '지워': 1, '바꿔': 1, '고쳐': 1, '찾아': 1, '담아': 1, '넣어': 1, '알려': 1, '해줘': 1, '줘': 1, '줘요': 1, '이거': 1, '그거': 1, '저거': 1, '그냥': 1, '진짜': 1, '빨리': 1, '같이': 1, '다시': 1, '조금': 1, '방금': 1, '지금': 1, '오늘': 1, '어제': 1, '내일': 1, '모두': 1, '전부': 1, '먹어': 1, '샀어': 1, '썼어': 1, '냈어': 1, '줬어': 1, '탔어': 1, '이랑': 1, '하고': 1, '부터': 1, '까지': 1, '에서': 1, '으로': 1, '에는': 1 };
     var parts = t.split(' ');
     var out = [];
     for (var pi = 0; pi < parts.length; pi++) {
       var tok = parts[pi];
       var clean = tok.replace(/[^가-힣]/g, '');
       if (clean.length < 2 || /[a-zA-Z0-9]/.test(tok)) { out.push(tok); continue; }
-      if (exact[clean]) { out.push(tok); continue; }
+      if (exact[clean] || TYPO_STOP[clean]) { out.push(tok); continue; }
       // 조사 분리: '냉정고에' → '냉정고' + '에'
       var stem = clean, part = '';
       var pm = _PARTICLE_RE.exec(clean);
@@ -394,6 +396,10 @@
     var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
     if (!t) return '';
     try { t = fixJamoSplit(t); } catch (eJ) {}
+    // 🗣️ v1.0.212 — 말 더듬기·자기 수정: "어 삼천, 아니 삼천오백 원 커피" → 앞 금액(삼천) 삭제하고 뒤 금액만 남김
+    try {
+      t = t.replace(/(?:^|\s)(?:[0-9][\d,]*|[영공일이삼사오육칠팔구십백천만]+)\s*(?:원)?\s*,?\s*(?:아니(?:라|고|야|에요|예요)?|아니야|아니고|말고|뭐지\s*아니)\s+(?=(?:[0-9][\d,]*|[영공일이삼사오육칠팔구십백천만]+)\s*(?:원|만|천|백)?\s*\S)/g, ' ');
+    } catch (eSC) {}
     for (var i = 0; i < TYPO_RULES.length; i++) { try { t = t.replace(TYPO_RULES[i][0], TYPO_RULES[i][1]); } catch (e) {} }
     try { for (var ix = 0; ix < EXTRA_TYPO_RULES.length; ix++) t = t.replace(EXTRA_TYPO_RULES[ix][0], EXTRA_TYPO_RULES[ix][1]); } catch (eX) {}
     try { t = fixHangulKeyMistake(t); } catch (eK) {}
@@ -603,6 +609,136 @@
     }
     return { kind: 'plus', op: 'remind', at: at, label: label, text: t, title: '⏰ ' + label + '에 다시 알려 드릴게요', lines: ['“' + t.replace(/\s+/g, ' ').slice(0, 40) + '” — 그때 다시 챙겨서 말 걸어요.'] };
   }
+  /* ============================================================
+   * 4-0) 🧠 0원 로컬 추론 엔진 (v1.0.212) — 서버 AI 호출 0원으로 살림 질문에 답한다
+   *    · "왜 이번 달 오버됐지?" / "어디서 많이 썼어?"
+   *        → 전월 대비 상승 TOP 3 카테고리 + 가장 큰 지출 3건 + 남은 일수 하루 허용치
+   *    · "이거 사도 돼?" / "○○ 사도 될까?"
+   *        → 이번 달 남은 예산 + 카드 실적 잔여액 + 냉장/팬트리 중복 재고 종합 판정
+   * ============================================================ */
+  function reasonBudgetNow() {
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var curFrom = isoOf(new Date(y, m, 1)), curTo = isoOf(new Date(y, m + 1, 0));
+    var prevFrom = isoOf(new Date(y, m - 1, 1)), prevTo = isoOf(new Date(y, m, 0));
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+    var txAll = loadTx();
+    var plans = [];
+    try { plans = loadFixedPlans() || []; } catch (eFp0) { plans = []; }
+    var planTitles = plans.map(function (p2x) { return String(p2x.title || '').replace(/\s+/g, ''); }).filter(function (x2) { return x2.length >= 2; });
+    function isSettlement(x) {
+      var n = classifyNature(x); if (n === '카드대금정산' || n === '저축·이체') return true;
+      var hay = String(x.category || '') + ' ' + String(x.title || '');
+      return /카드\s*대금|대금\s*정산|카드값|결제\s*대금|저축|적금|예금|청약/.test(hay);
+    }
+    function isFixedTx(x) {
+      if (x.fixed === true || x.fixed === 'true' || x.fixed === 1) return true;
+      if (String(x.category || '') === '고정비') return true;
+      var tk = String(x.title || '').replace(/\s+/g, '');
+      for (var pi = 0; pi < planTitles.length; pi++) { if (tk.indexOf(planTitles[pi]) >= 0 || planTitles[pi].indexOf(tk) >= 0) return true; }
+      return false;
+    }
+    var real = txAll.filter(function (x) { return x.type === '지출' && !isSettlement(x); });
+    var cur = real.filter(function (x) { return String(x.date || '') >= curFrom && String(x.date || '') <= curTo; });
+    var prev = real.filter(function (x) { return String(x.date || '') >= prevFrom && String(x.date || '') <= prevTo; });
+    var sum = function (a) { return a.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0); };
+    var total = Number(localStorage.getItem('plan_total') || '0');
+    var fixedCur = cur.filter(isFixedTx);
+    var varCur = cur.filter(function (x) { return !isFixedTx(x); });
+    var planned = 0;
+    try { planned = plans.reduce(function (s2, p2x) { return s2 + (Number(p2x.amount) || 0); }, 0); } catch (eFp) {}
+    var fixedBase = Math.max(planned, sum(fixedCur));
+    var varBudget = total > 0 ? Math.max(0, total - fixedBase) : 0;
+    var varSpent = sum(varCur);
+    var remain = total > 0 ? (varBudget - varSpent) : null;
+    var daily = (remain != null && remain > 0) ? Math.floor(remain / daysLeft) : 0;
+    return { now: now, y: y, m: m, curFrom: curFrom, curTo: curTo, prevFrom: prevFrom, prevTo: prevTo, daysInMonth: daysInMonth, daysLeft: daysLeft, cur: cur, prev: prev, curSum: sum(cur), prevSum: sum(prev), fixedCur: fixedCur, varCur: varCur, varSpent: varSpent, varBudget: varBudget, total: total, remain: remain, daily: daily, planned: planned, fixedBase: fixedBase };
+  }
+  function reasonOverspendIntent(t) {
+    var s = String(t || '');
+    var askOver = /(왜|왜요|이유|원인|어째서).*(오버|초과|많이|많았|많아|늘었|늘어|샜|새는|과소비|터졌|깨졌|펑펑|넘었)/.test(s) ||
+      /(오버|초과|과소비|펑펑).*(됐|했|이유|왜|많|터|깨|넘)/.test(s) ||
+      /(?:어디(?:에|서)|뭐에|무엇에|어느\s*것에)\s*(?:많이|제일|가장|주로)|(?:제일|가장)\s*많이\s*(?:쓴|나간|썼)|많이\s*쓴\s*(?:거|카테고리|항목)|어디\s*썼|돈\s*새|새는\s*돈|낭비(?:야|인|했|가|되는|를)|지출\s*많이\s*한|과소비\s*(?:했|야|인|가)/.test(s);
+    if (!askOver) return null;
+    if (/사도|사야|살까|질러|구매|내역\s*보여|내역\s*알려|목록/.test(s)) return null;
+    var B = reasonBudgetNow();
+    if (!B.cur.length && !B.prev.length) return { kind: 'plus', op: 'answer', icon: '🧠', title: '🧠 지출 분석', lines: ['아직 이번 달 지출 기록이 없어요. 가계부에 기록이 쌓이면 어디서 많이 썼는지 짚어 드릴게요.'] };
+    var byCat = function (list) { var m2 = {}; list.forEach(function (x) { var k = String(x.category || '기타'); m2[k] = (m2[k] || 0) + (Number(x.amount) || 0); }); return m2; };
+    var curC = byCat(B.cur), prevC = byCat(B.prev);
+    var keys = {}; Object.keys(curC).forEach(function (k) { keys[k] = 1; }); Object.keys(prevC).forEach(function (k) { keys[k] = 1; });
+    var ups = Object.keys(keys).map(function (k) { return { k: k, cur: curC[k] || 0, prev: prevC[k] || 0, d: (curC[k] || 0) - (prevC[k] || 0) }; })
+      .filter(function (x) { return x.cur > 0; }).sort(function (a, b) { return b.d - a.d; });
+    var top3 = ups.filter(function (x) { return x.d > 0; }).slice(0, 3);
+    var diff = B.curSum - B.prevSum;
+    var lines = [];
+    lines.push('이번 달 ' + (B.m + 1) + '월 ' + won(B.curSum) + ' · 지난달 ' + won(B.prevSum) + (diff > 0 ? (' · ' + won(diff) + ' 더 썼어요') : (diff < 0 ? (' · ' + won(-diff) + ' 덜 썼어요') : ' · 같아요')));
+    if (top3.length) {
+      lines.push('📈 전월 대비 상승 TOP ' + top3.length + ': ' + top3.map(function (x, i) { return (i + 1) + ') ' + x.k + ' +' + won(x.d) + ' (' + won(x.prev) + '→' + won(x.cur) + ')'; }).join(' · '));
+    } else lines.push('📈 지난달보다 늘어난 카테고리는 없어요');
+    var big = B.cur.slice().sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); }).slice(0, 3);
+    if (big.length) lines.push('💸 가장 큰 지출 3건: ' + big.map(function (x, i) { return (i + 1) + ') ' + String(x.title || '지출').slice(0, 14) + ' ' + won(x.amount) + ' (' + String(x.date || '').slice(5) + ')'; }).join(' · '));
+    if (B.total > 0) {
+      if (B.remain >= 0) lines.push('💰 남은 변동 예산 ' + won(B.remain) + ' · 남은 ' + B.daysLeft + '일 하루 ' + won(B.daily) + '까지 쓸 수 있어요 (변동 소비 ' + won(B.varSpent) + ' / 변동 예산 ' + won(B.varBudget) + ')');
+      else lines.push('⚠️ 변동 예산 ' + won(B.varBudget) + '을 ' + won(Math.abs(B.remain)) + ' 초과했어요 · 남은 ' + B.daysLeft + '일은 쓸 수 있는 변동 예산이 없어요 — 하루 기준은 ' + won(Math.floor(B.varBudget / B.daysInMonth)) + ' (' + B.daysInMonth + '일 기준)');} else lines.push('💰 월 예산(plan_total)이 아직 없어서 하루 허용치는 예산을 정하면 계산해 드려요');
+    var title = diff > 0 ? ('🧠 왜 이번 달 ' + won(diff) + ' 더 썼을까요?') : ('🧠 어디서 많이 썼는지 정리했어요');
+    return { kind: 'plus', op: 'answer', icon: '🧠', title: title, lines: lines, focus: { tab: 'ledger' } };
+  }
+  function reasonCanIBuyIntent(t) {
+    var m = /^(.*?)\s*(?:이거|그거|이것|저것|요거)?\s*(?:사도|사야|질러도|살까|구매해도|구매할까|사면|지르면)\s*(?:돼|되|될까|될까요|되나|돼요|괜찮|괜찮아|괜찮을까|어때|어떨까|좋을까|무리|무리일까|괜찮겠)\??\s*$/i.exec(String(t || '').trim());
+    if (!m) {
+      if (!/(사도\s*(?:돼|되|될까|괜찮)|사야\s*(?:돼|되|할까)|살까\s*(?:말까|요)?\s*\?*$|지러도\s*(?:돼|되)|구매해도\s*(?:돼|되)|사도\s*무리)/.test(String(t || ''))) return null;
+      m = [String(t || ''), String(t || '')];
+    }
+    var rawItem = String(m[1] || '').replace(/^(?:이거|그거|이것|저것|요거|지금|오늘|내가|좀)\s*/g, ' ').trim();
+    var amount = parseWonLoose(rawItem) || 0;
+    if (!amount) { var am2 = /(\d[\d,]*)\s*(만|천)?\s*원/.exec(String(t || '')); if (am2) amount = parseWonLoose(am2[0]) || 0; }
+    var itemName = rawItem.replace(/\d[\d,]*\s*(?:만|천)?\s*원(?:짜리)?/g, ' ').replace(/[?.,!~]+/g, ' ').replace(/\s+/g, ' ').trim();
+    itemName = itemName.replace(/^(?:이거|그거|이것|저것|요거)\s*/g, '').replace(/\s*(?:사도|사야|살까|질러도|구매해도).*$/g, '').trim();
+    var B = reasonBudgetNow();
+    var lines = [];
+    var verdict = ''; var verdictIcon = '✅';
+    // 1) 이번 달 남은 예산
+    if (B.total > 0) {
+      if (B.remain >= 0) {
+        lines.push('💰 이번 달 남은 변동 예산 ' + won(B.remain) + ' · 하루 ' + won(B.daily) + ' (' + B.daysLeft + '일 남음)');
+        if (amount > 0) {
+          if (amount <= B.remain) { verdict = '사도 돼요 — 남은 예산 안이에요'; lines.push('🧾 이 금액 ' + won(amount) + '을 쓰면 ' + won(B.remain - amount) + ' 남아요'); }
+          else { verdict = '참는 게 좋아요 — 남은 예산을 ' + won(amount - B.remain) + ' 넘어요'; verdictIcon = '⛔'; }
+        }
+      } else {
+        lines.push('💰 이번 달 변동 예산을 ' + won(Math.abs(B.remain)) + ' 초과했어요 (변동 소비 ' + won(B.varSpent) + ' / 변동 예산 ' + won(B.varBudget) + ')');
+        verdict = '이번 달 예산은 다 썼어요 — 다음 달로 미뤄요'; verdictIcon = '⚠️';
+      }
+    } else lines.push('💰 월 예산(plan_total)이 아직 없어서 남은 예산은 계산하지 못했어요');
+    // 2) 카드 실적 잔여액
+    try {
+      var cards = (window.WooriCardTargets && WooriCardTargets.summary) ? WooriCardTargets.summary(loadTx(), todayIso().slice(0, 7)) : [];
+      var todo = cards.filter(function (c) { return !c.achieved && c.remain > 0; });
+      if (todo.length) {
+        lines.push('💳 카드 실적: ' + todo.map(function (c) { return c.name + ' ' + won(c.remain) + ' 남음' + (c.daysToEnd <= 7 ? ' (D-' + c.daysToEnd + ')' : '') + (c.deadlineNear ? ' ⏰' : ''); }).join(' · '));
+        if (!verdict && todo.some(function (c) { return c.deadlineNear; })) { verdict = '실적 마감이 ' + Math.min.apply(null, todo.map(function (c) { return c.daysToEnd; })) + '일 남았어요 — 필요하면 이번 달에 쓰는 게 이득'; verdictIcon = '🟡'; }
+      } else if (cards.length) lines.push('💳 카드 실적: 이번 달 목표를 모두 채웠어요 🎉');
+    } catch (eCard) {}
+    // 3) 냉장/팬트리 중복 재고
+    try {
+      var nk = normKey(itemName || '');
+      var dups = [];
+      if (nk.length >= 2) {
+        loadFridge().filter(function (x) { return !/waste|consumed|discarded/.test(String(x.kind || '') + String(x.status || '')); }).forEach(function (x) { var xk = normKey(x.name || ''); if (xk.length >= 2 && (xk.indexOf(nk) >= 0 || nk.indexOf(xk) >= 0)) dups.push('냉장고 ' + x.name + (Number(x.qty) > 1 ? ' ' + x.qty + '개' : '')); });
+        loadPantry().forEach(function (x) { var xk = normKey(x.name || ''); if (xk.length >= 2 && (xk.indexOf(nk) >= 0 || nk.indexOf(xk) >= 0)) dups.push('팬트리 ' + x.name + (Number(x.qty) > 0 ? ' ' + x.qty + '개' : '')); });
+      }
+      if (dups.length) {
+        lines.push('🧊 이미 있는 재고: ' + dups.slice(0, 3).join(' · '));
+        if (!verdict || verdictIcon === '✅') { verdict = '이미 재고가 있어요 — 다 먹고 나서 사도 돼요'; verdictIcon = '🟡'; }
+      } else if (nk.length >= 2) lines.push('🧊 냉장고·팬트리에 중복 재고는 없어요');
+    } catch (eFr) {}
+    if (!verdict) { verdict = '예산 안이면 사도 돼요'; verdictIcon = '✅'; }
+    lines.push((verdictIcon === '✅' ? '✅ ' : (verdictIcon === '🟡' ? '🟡 ' : '⛔ ')) + '판정: ' + verdict);
+    var title = '🛒 ' + (itemName ? ('‘' + itemName + '’ ') : '이거 ') + '사도 될까요? — ' + verdict;
+    return { kind: 'plus', op: 'answer', icon: '🛒', title: title, lines: lines, focus: { tab: 'ledger' } };
+  }
+
   function whyIntent(t) {
     if (!/^(?:왜(?:\s*그래|\s*이래)?\??|왜\s*이렇게|어떻게\s*계산|무슨\s*근거|근거\s*(?:가|를)?\s*(?:뭐|알려|보여))/.test(t)) return null;
     var ex = lastExplain();
@@ -1046,19 +1182,24 @@
   }
   function recordTextIntent(t) {
     if (!t || /[?？]/.test(t)) return null;
+    // 🔁 "고정비 관리비 15만원 추가해줘" 는 기록이 아니라 고정비 등록(tryFixedAdd)으로 보낸다
+    if (/^(?:고정비|구독|정기|매달\s*나가는)/.test(String(t)) && /(추가|등록|넣어|시작)/.test(String(t)) && /(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(String(t))) return null;
+    // 🗣️ v1.0.212 — "오천원짜리 김밥"·"만오천원 치킨"처럼 동사 없이 금액+품목만 말해도 지출로 기록
+    t = String(t).replace(/(\d[\d,]*\s*(?:만|천|백)?\s*원)\s*짜리/g, '$1');
     if (/(얼마|몇\s*|뭐\s|뭔|어디|언제|누구|알려|보여|찾아|검색|추천|왜|리포트|합계|총액|평균)/.test(t)) return null;
     if (/(냉장고|냉동|팬트리|약\s*추가|영양제\s*추가|유통기한|소비기한)/.test(t)) return null;
     if (/(할인|깎|에누리|N빵|엔빵|나눠|내\s*몫|몫만|더치페이|터치페이)/.test(t)) return null;
     var hasAmt = /(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(t);
     if (!hasAmt) return null;
-    var tailVerb = /(썼어|썼다|썼어요|샀어|샀다|샀어요|냈어|냈다|냈어요|결제했어|결제했어요|결제|출금|이체|이체했어|송금했어|보냈어|나갔어|나왔어|나왔어요|빠졌어|상환|상환했어|납부했어|납부|기록해\s*줘|기록|질렀어|먹었어|먹었어요|마셨어|마셨어요|복합결제했어|시켰어|시켰어요|주문했어|주문했어요|넣었어|넣었어요|썼음|샀음|결제함|냄|시킴|먹음)\s*$/.test(t) || /(할부|무이자)\s*\d{0,2}\s*(?:개월|개월\s*할부)?\s*$/.test(t) || /(카드\s*대금|결제\s*출금|카드값)\s*$/.test(t);
+    var amountTail = /\d[\d,]*\s*(?:만|천|백)?\s*원\s*(?:짜리)?(?:\s+[가-힣A-Za-z0-9]{1,12})*\s*$/.test(t) && t.replace(/\s+/g, '').length > 4;
+    var tailVerb = /(썼어|썼다|썼어요|샀어|샀다|샀어요|냈어|냈다|냈어요|결제했어|결제했어요|결제|출금|이체|이체했어|송금했어|보냈어|나갔어|나왔어|나왔어요|빠졌어|상환|먹었어|먹었다|먹었어요|마셨어|마셨다|마셨어요|상환했어|납부했어|납부|기록해\s*줘|기록|질렀어|먹었어|먹었어요|마셨어|마셨어요|복합결제했어|시켰어|시켰어요|주문했어|주문했어요|넣었어|넣었어요|썼음|샀음|결제함|냄|시킴|먹음)\s*$/.test(t) || /(할부|무이자)\s*\d{0,2}\s*(?:개월|개월\s*할부)?\s*$/.test(t) || /(카드\s*대금|결제\s*출금|카드값)\s*$/.test(t);
     var tailNoun = /(회비|월세|관리비|통신비|보험료|적금|청약|세금|공과금|학원비|주유비|교통비|주차비|병원비|약값|식비|경조사비|수리비|요금|사용료)\s*(?:은|는|이|가|을|를|도)?\s*\d[\d,]*\s*(?:만|천|백)?\s*원\s*$/.test(t);
     var tailMethod = /(현금|체크카드|신용카드|계좌이체|페이머니|여수페이|간편결제|[가-힣A-Za-z]{1,8}\s*카드|\d{4}\s*카드)\s*$/.test(t);
     var biz = /(사업\s*경비|사업경비|업무용|영업용|법인\s*카드)/.test(t);
     var deliv = /(배달의민족|배민|쿠팡이츠|요기요|땡겨요|B마트|이츠마트|요마트|배민마트)/.test(t);
     var foodHint = /(?:^|\s)(김밥|국밥|커피|라떼|아메리카노|빵|버스|지하철|택시|편의점|스타벅스)(?:\s|$)/.test(t);
     if (foodHint && !/\d\s*원\s*$/.test(t)) foodHint = false;
-    if (!tailVerb && !tailMethod && !biz && !deliv && !foodHint && !tailNoun) return null;
+    if (!tailVerb && !tailMethod && !biz && !deliv && !foodHint && !tailNoun && !amountTail) return null;
     // 기프티콘 복합결제
     var fields = null;
     var comp = /기프티콘\s*(\d[\d,]*)\s*원?\s*\+\s*(?:카드|현금|페이)\s*(\d[\d,]*)\s*원?/.exec(t);
@@ -1073,7 +1214,7 @@
     var _dateHint = /(어제|오늘|그저께|그제|그끄저께|그끄제|\d+\s*일\s*전|\d{1,2}\s*월\s*\d{1,2}\s*일|방금|아까)/.test(t);
     var _title0 = cleanTitleOf(t);
     var _generic = /^(?:지출|원|편의점|마트|카페|택시|버스|지하철|약국|병원|커피|외식|주유|배달|쇼핑|통신비|보험|월세|관리비|카드값|카드)$/.test(_title0) || /(카드값|카드\s*대금|할부|무이자|통장|계좌|마트|하나로|시네마|백화점|아울렛|편의점|약국|주유|카페|베이커리|문고|병원|카카오|네이버|롯데|현대|삼성|우체국|GS|SK|문구점|서점|세탁소|미용실|학원|수영장|영화관|꽃집|빵집|제과점|정육점|청과|수산|철물점|세차장|독서실|헬스|미용|의원|한의원)/.test(t) || !!twinCategoryOf(t);
-    if (tailVerb && !_dateHint && !tailMethod && !biz && !deliv && !/[가-힣]\s*카드|현금|페이|이체|체크|통장|계좌/.test(t) && !_generic && _title0.length >= 2 && !foodHint && !tailNoun && !/(나왔어|나왔어요|넣었어|넣었어요|시켰어|시켰어요)/.test(t)) return null;
+    if (tailVerb && !_dateHint && !tailMethod && !biz && !deliv && !/[가-힣]\s*카드|현금|페이|이체|체크|통장|계좌/.test(t) && !_generic && _title0.length >= 2 && !foodHint && !tailNoun && !/(나왔어|나왔어요|넣었어|넣었어요|시켰어|시켰어요|먹었어|먹었어요|먹었다|마셨어|마셨어요|마셨다)/.test(t)) return null;
     // 날짜
     var date = todayIso();
     if (/어제/.test(t)) date = addIso(todayIso(), -1);
@@ -1160,11 +1301,18 @@
   }
   function addItemIntent(t) {
     var m = /^(.+?)\s*(?:냉장고에\s*)?(?:추가해\s*줘|추가|넣어\s*줘|넣어|담아\s*줘|담아|등록해\s*줘|등록해?)\s*$/.exec(String(t || ''));
+    var bought = false;
+    if (!m) {
+      // 🛒 v1.0.212 — "불닭떡볶이 2개 샀어"·"우유 1개 샀어" (금액 없이 산 품목) → 냉장/팬트리 입고
+      var bm = /^(.+?)\s*(?:을|를)?\s*(\d{1,2}|한|두|세|네|다섯)\s*(?:개|팩|봉지|봉|병|캔|입|모|포|줄|통)\s*(?:샀어|샀다|샀어요|샀음|구매했어|구매했어요|사왔어|사왔어요)\s*$/.exec(String(t || ''));
+      if (bm) { m = [t, bm[1] + ' ' + bm[2] + (bm[3] || '')]; bought = true; }
+    }
     if (!m) return null;
     var name = String(m[1] || '').trim();
     if (!name || /(고정비|구독|정기|카드|통장|계좌|기프티콘|태그|할부|예산|목표|약속|일정|메모)/.test(name)) return null;
     if (/(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(name)) return null;
     var km = /^(구운란|계란|달걀|우유|두부|대파|김치|사과|요거트|치즈|버터|라면|쌀|참치캔|화장지|휴지|구운난)$/.test(name.replace(/\s+/g, ''));
+    if (!km && bought) km = /(떡볶이|라면|우유|계란|두부|김치|사과|배|요거트|치즈|버터|쌀|참치|화장지|휴지|빵|과자|음료|콜라|사이다|생수|커피|우유|닭|돼지|소고기|고기|과일|채소|시리얼|소스|장)/.test(name);
     if (!km) {
       var inFridge = loadFridge().some(function (x) { return firstWordNorm(x.name) === firstWordNorm(name); });
       var inPantry = loadPantry().some(function (x) { return firstWordNorm(x.name) === firstWordNorm(name); });
@@ -1561,7 +1709,7 @@
   /* ============================================================
    * 13) 기록 + 탭 열기 + 위치/순서 변경 복합 명령
    * ============================================================ */
-  var TAB_WORD_MAP = [['가계부','ledger'],['냉장고','fridge'],['냉동','fridge'],['팬트리','pantry'],['약','med'],['영양제','med'],['자산','asset'],['주식','asset'],['연말정산','tax'],['세무','tax'],['보험','ins'],['차량','car'],['경조사','event']];
+  var TAB_WORD_MAP = [['가계부','ledger'],['냉장고','fridge'],['냉동','fridge'],['팬트리','pantry'],['약','med'],['영양제','med'],['자산','asset'],['주식','asset'],['연말정산','tax'],['세무','tax'],['보험','ins'],['차량','car'],['경조사','event'],['고정비','subs'],['구독','subs'],['반려동물','gamja'],['애완동물','gamja'],['기프티콘','ledger'],['계약','home'],['우리집','home']];
   function tabKeyOf(word) { for (var i = 0; i < TAB_WORD_MAP.length; i++) { if (word.indexOf(TAB_WORD_MAP[i][0]) >= 0) return TAB_WORD_MAP[i][1]; } return ''; }
   function pinTopList() { var a = gj('pjs_pin_top_v1', []); return Array.isArray(a) ? a : []; }
   function applyPinnedOrder() {
@@ -1997,15 +2145,33 @@
       '전체 메뉴 맨 위 [🔎 통합 검색]으로 모든 탭을 한 번에 찾을 수 있어요.'
     ], choices: [{ label: '☰ 전체 메뉴 열기', key: 'allmenu', primary: true }] },
   ];
+  function fixedListQuick(t) {
+    var s = String(t || '');
+    if (!/(목록|리스트|뭐\s*있|뭐야|뭐지|보여|알려|모여)/.test(s)) return null;
+    if (!/(고정비|구독|정기\s*결제|매달\s*나가는)/.test(s)) return null;
+    if (/(지출|내역|썼|소비|통계|비교|추가|등록|해지|지워|삭제|얼마야|얼마|납부|냈)/.test(s)) return null;
+    var plans = []; try { plans = loadFixedPlans() || []; } catch (e) { plans = []; }
+    if (!plans.length) return { kind: 'plus', op: 'answer', icon: '🔁', title: '🔁 고정비·구독 목록', lines: ['아직 등록된 고정비·구독이 없어요. 구독·고정비 탭에서 추가해 주세요.'], focus: { tab: 'subs' } };
+    var tot = plans.reduce(function (a, p2x) { return a + (Number(p2x.amount) || 0); }, 0);
+    return { kind: 'plus', op: 'answer', icon: '🔁', title: '🔁 고정비·구독 ' + plans.length + '개 · ' + won(tot), lines: plans.slice(0, 8).map(function (p2x) { return '· ' + (p2x.title || '고정비') + ' ' + won(p2x.amount) + (p2x.day ? ' (' + p2x.day + '일)' : ''); }), focus: { tab: 'subs' } };
+  }
   function usageHelpIntent(t) {
     if (!t) return null;
     var s = String(t);
+    // ✏️ v1.0.212 — "유통기한 1월 5일까지로 바꿔"·"수량 3개로 고쳐" 같은 수정 명령은 안내가 아니라 수정으로 보낸다
+    if (/(유통\s*기한|소비\s*기한|수량|개수|복용\s*시간|시간|주행거리|금액|메모)\s*(?:을|를|은|는)?\s*.{0,16}?(?:바꿔|고쳐|수정|변경|옮겨|옮기)/.test(s) && !/(어떻게|어떤|방법|사용법|어디)/.test(s)) return null;
+    // 📂 v1.0.212 — "냉장고 탭 열어"·"연말정산 탭 열어" 같은 탭 이동 명령은 안내가 아니라 이동으로 보낸다
+    if (/탭\s*(?:을|를|은|는)?\s*(?:열어|보여|가|이동)|(?:으로|로)\s*가\s*줘?|탭\s*열어/.test(s) && !/(어떻게|방법|사용법)/.test(s)) return null;
     // 세액공제·주택공제 계산 질문은 사용법 안내가 아니라 기존 세법 계산 엔진이 답한다
     if (/(세액\s*공제|공제\s*(?:되|가능|돼|얼마)|원리금|청약\s*저축|주택\s*공제|월세\s*세액)/.test(s) && !/(어디|어떻게|사용법|방법)/.test(s)) return null;
     // 실제 조회·계산 질문(냉장고에 뭐 상하는지, ISA·연금저축 특징/세금)은 사용법 안내가 아니라 기존 엔진이 답한다
     if (/(곧\s*상하|상하는\s*거|임박한\s*거|뭐야\s*\?|남았|며칠\s*남)/.test(s) && !/(어떻게|설정|등록|관리|방법|사용법)/.test(s)) return null;
     if (/(특징|세금|과세|수익률|이자율|혜택|한도)/.test(s) && !/(어디|등록|추가|관리|사용법|방법|화면|어떻게\s*(등록|추가|관리|써))/.test(s)) return null;
     var low = s.replace(/\s+/g, ' ');
+    // 📖 v1.0.212 — "앱 사용법 알려줘"·"사용법"처럼 주제 없는 사용법 질문 → 전체 안내
+    if (/^(?:앱\s*)?(?:사용법|쓰는\s*법|사용\s*방법)\s*(?:알려\s*줘|알려줘|알려|보여\s*줘|보여줘)?\??$/.test(low.replace(/\s+/g, ' ').trim())) {
+      return { kind: 'plus', op: 'answer', icon: '❓', title: '❓ 포켓집사 이렇게 써요', lines: ['· 가계부: “스타벅스 4,500원 썼어” · “이번 달 식비 얼마 썼어”', '· 냉장고·팬트리: “우유 1개 샀어” · “임박한 거 뭐 있어?” · 사진·실시간 스캔', '· 구독·고정비: “넷플릭스 얼마야” · “고정비 관리비 15만원 추가해줘”', '· 살림 질문: “왜 이번 달 오버됐지?” · “이거 사도 돼?” — 0원으로 바로 답해요'], focus: { tab: 'ledger' } };
+    }
     var strongCue = /(어떻게|어떡|어케|어디|뭐|뭔|무슨|왜|가능|되나|되요|돼\s*\?|돼요|할까|려면|[가-힣]+는\s*법|하는법|사용법|방법|설명|알려|볼\s*수|있어|있나|어느|위해|해제|찾기|검색|보기|보고\s*싶|확인|언제|몇\s*번|차이|제한(?:돼|되어|이|적|은|을|\\s|\\?|$)|받아|화면|버튼|궁금|뭐야|뭔가요|있나요|되나요|할\s*수\s*있|어떤\s*거|봐\s*\?|봐$|없애|지워|지우|바꾸|바꿔|공유|초대|켜\s*\?|꺼\s*\?|켜요|꺼요|찍기|찍어|올리기|만들기|넣기|내보내기|돼\s*\?|할\s*까|안\s*보여|안\s*보이|숨었)/;
     var weakCue = /(설정|관리|등록|충전|기록|알림|비교|복구|정리|숨기기|숨기는|보이게|켜는|끄는|뽑는|옮기기|수정|탭|켜기|끄기|맞추는|쓰는\s*법|저장|메모|권한|통장|순서|정렬|이동|추가)/;
     if (!strongCue.test(s) && !weakCue.test(s)) return null;
@@ -2197,9 +2363,16 @@
   function preInterpret(t, opts) {
     if (!t || (opts && opts._plusPre)) return null;
     var x;
+    // 🧠 v1.0.212 — 0원 로컬 추론 엔진 (오버 원인·사도 돼?) — 다른 조회보다 먼저
+    if ((x = reasonOverspendIntent(t))) return x;
+    if ((x = reasonCanIBuyIntent(t))) return x;
     if ((x = followupIntent(t))) return x;
     if ((x = reminderIntent(t))) return x;
     if ((x = mixedUiIntent(t))) return x;
+    // 🧊 v1.0.212 — “냉장고에 김치 있어?” 같은 재고 확인은 사용법 안내보다 먼저
+    if ((x = inventoryQuickQuery(t))) return x;
+    // 🔁 v1.0.212 — “고정비·구독 목록 보여줘/뭐 있어?” 는 사용법 안내보다 먼저 목록으로 답한다
+    if ((x = fixedListQuick(t))) return x;
     if ((x = usageHelpIntent(t))) return x;
     if ((x = coinUsdIntent(t))) return x;
     if ((x = houseFlagIntent(t))) return x;
@@ -2386,8 +2559,16 @@
     var tr = loadTrash(); tr.push({ key: t.id, value: LS.getItem(t.id), at: Date.now(), label: t.title || '지출', reason: 'cancel' }); saveTrash(tr.slice(-100));
     if (t.instGroup) { readPrefix('tx_').forEach(function (e) { if (e.obj && e.obj.instGroup === t.instGroup) { LS.removeItem(e.key); } }); }
     else LS.removeItem(t.id);
-    finishUndo(before, '취소·환불', { byGamja: true, kind: 'delete' }); reloadApp();
+    finishUndo(before, '취소·환불', { byGamja: true, kind: 'delete' });
     var lines = ['‘' + t.title + '’ ' + won(t.amount) + ' (' + t.date + ' · ' + (t.method || '') + ') 기록과 카드 실적에서 함께 뺐어요.'];
+    // 🧺 v1.0.213 — 반품·취소 연쇄 원복: 이 결제로 등록된 냉장·팬트리·약 재고도 함께 되돌린다
+    try {
+      if (window.WooriMultiBasket && typeof WooriMultiBasket.rollbackStockForTx === 'function') {
+        var rh = WooriMultiBasket.rollbackStockForTx(t, {});
+        if (rh && rh.length) lines.push('🧊 재고 연쇄 원복: ' + rh.map(function (x) { return x.name; }).join(', '));
+      }
+    } catch (eRh) {}
+    reloadApp();
     if (t.giftApplied) lines.push('기프티콘 ' + won(t.giftApplied) + ' 사용분은 지갑에 다시 돌려놨어요.');
     if (t.payWallet) { var w = gj(t.payWallet, null); if (w) { w.balance = (Number(w.balance) || 0) + (Number(t.amount) || 0); sj(t.payWallet, w); lines.push('‘' + w.name + '’ 잔액에 ' + won(t.amount) + '을(를) 되돌렸어요.'); } }
     var out = ans('↩️ 취소·환불 원복 — ‘' + t.title + '’ ' + won(t.amount), lines, { undo: true });
@@ -3457,6 +3638,9 @@
     classifyNature: classifyNature,
     greeting: greeting,
     greetingItems: greetingItems,
+    reasonBudgetNow: reasonBudgetNow,
+    reasonOverspendIntent: reasonOverspendIntent,
+    reasonCanIBuyIntent: reasonCanIBuyIntent,
     isQuietNow: isQuietNow,
     canNudge: canNudge,
     missNudge: missNudge,

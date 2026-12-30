@@ -1410,7 +1410,7 @@
       var daily = remain > 0 ? Math.floor(remain / rd) : 0;
       var cycTxt = cr.sd > 1 ? (' (' + cr.from.slice(5).replace('-', '/') + '~' + cr.to.slice(5).replace('-', '/') + ')') : '';
       return {
-        kind: 'answer', icon: '💰', title: '💰 ' + now.getMonth() + 1 + '월 남은 변동 예산' + cycTxt,
+        kind: 'answer', icon: '💰', title: '💰 ' + (now.getMonth() + 1) + '월 남은 변동 예산' + cycTxt,
         lines: [
           (remain >= 0 ? '남은 변동 예산 ' + won(remain) : '변동 예산 ' + won(Math.abs(remain)) + ' 초과!'),
           '변동 소비 ' + won(varSpent) + ' / 변동 예산 ' + won(varBudget) + ' · 지금까지 ' + monthTx.length + '건',
@@ -1832,10 +1832,24 @@
    * ============================================================ */
   function fixedPlanQuery(text) {
     var t = String(text || '');
+    var listAsk = /(목록|리스트|뭐\s*있|뭐야|뭐지|보여|알려)/.test(t) && /(고정비|구독|정기\s*결제|매달\s*나가는)/.test(t) && !/(지출|내역|썼|소비|통계|비교)/.test(t);
+    if (listAsk) {
+      var pl = loadFixedPlans();
+      if (!pl.length) return { kind: 'answer', icon: '🔁', title: '🔁 고정비·구독 목록', lines: ['아직 등록된 고정비·구독이 없어요. 구독·고정비 탭에서 추가해 주세요.'], focus: { tab: 'subs' } };
+      var tot = pl.reduce(function (a2, p2x) { return a2 + (Number(p2x.amount) || 0); }, 0);
+      return { kind: 'answer', icon: '🔁', title: '🔁 고정비·구독 ' + pl.length + '개 · ' + won(tot), lines: pl.slice(0, 8).map(function (p2x) { return '· ' + (p2x.title || '고정비') + ' ' + won(p2x.amount) + (p2x.day ? ' (' + p2x.day + '일)' : ''); }), focus: { tab: 'subs' } };
+    }
     if (!/(얼마|금액|언제|며칠|납부|나가|나와|냈|있어|뭐야|뭐지)/.test(t)) return null;
     if (/(지출|내역|썼|소비|통계|비교|중에|어느|어디서)/.test(t)) return null;
     var plans = loadFixedPlans();
-    var hit = plans.filter(function (p) { var k = normKey(p.title || ''); return k.length >= 2 && (normKey(t).indexOf(k) >= 0 || (k.length >= 4 && normKey(t).indexOf(k.slice(0, 2) + k.slice(-2)) >= 0)); });
+    var nt = normKey(t);
+    var hit = plans.filter(function (p) {
+      var k = normKey(p.title || '');
+      if (k.length >= 2 && (nt.indexOf(k) >= 0 || (k.length >= 4 && nt.indexOf(k.slice(0, 2) + k.slice(-2)) >= 0))) return true;
+      // 낱말 하나만 말해도 찾는다 — "넷플릭스 얼마야" ↔ "넷플릭스·멜론"
+      var toks = String(p.title || '').split(/[^가-힣A-Za-z0-9]+/).map(normKey).filter(function (w) { return w.length >= 2; });
+      return toks.some(function (w) { return nt.indexOf(w) >= 0; });
+    });
     if (!hit.length) return null;
     if (hit.length > 1) return null;
     var p = hit[0];
@@ -2133,10 +2147,13 @@
       if (target && fdate) return { kind: 'edit', target: 'fridge', item: target, field: 'expiry', value: fdate, label: '유통기한' };
       if (target && !fdate) return null;
     }
-    // 2) 약 복용시간·메모 수정 — "비타민D 시간 8시로 바꿔 줘"
+    // 2) 약 복용시간·메모 수정 — "비타민D 시간 8시로 바꿔 줘" · "비타민D 저녁 7시로 바꿔"
     var medTime = /(?:복용\s*)?시간\s*(?:을|를|은|는)?\s*(.{1,20}?)\s*(?:으로|로)?\s*(?:바꿔|고쳐|수정|변경|옮겨|옮기|미뤄|미루|당겨)/.exec(t);
+    if (!medTime && loadMed().length && /(\d{1,2})\s*시/.test(t) && /(바꿔|고쳐|수정|변경|옮겨|옮기)/.test(t) && loadMed().some(function (m) { var nk = normKey(m.name); return nk.length >= 2 && normKey(t).indexOf(nk) >= 0; })) {
+      medTime = [t, t];
+    }
     if (medTime && loadMed().length) {
-      var medKw = /^(.{1,10}?)\s*(?:복용\s*)?시간/.exec(t);
+      var medKw = /^(.{1,10}?)\s*(?:복용\s*)?시간/.exec(t) || /^(.{1,10}?)\s*(?:아침|점심|저녁|밤|낮|새벽)?\s*\d{1,2}\s*시/.exec(t);
       var mkwKey = medKw ? normKey(medKw[1]) : '';
       var mtarget = loadMed().filter(function (m) { return normKey(t).indexOf(normKey(m.name)) >= 0; })[0];
       if (!mtarget && mkwKey) mtarget = loadMed().filter(function (m) { return normKey(m.name).indexOf(mkwKey) >= 0 || mkwKey.indexOf(normKey(m.name)) >= 0 || normKey(m.name).slice(0, 2) === mkwKey.slice(0, 2); })[0];
@@ -2590,9 +2607,10 @@
   }
   function tryStockAdjust(text) {
     var t = String(text || '');
-    if (!/(먹었어|먹었다|먹음|소진|다\s*먹|다\s*썼|남았어|남았다|남음|뿐이야|뿐이다|만\s*남)/.test(t)) return null;
+    var qtySet = /(?:수량|개수)\s*(?:을|를|은|는)?\s*(\d{1,3})\s*(?:개|모|판|봉지|봉|병|캔|통|잔|장|알|줄|단|팩|입|구)?\s*(?:으로|로)?\s*(?:바꿔|고쳐|수정|변경)/.exec(t) || /^(.+?)\s*(\d{1,3})\s*(?:개|모|판|봉지|봉|병|캔|통|잔|장|알|줄|단|팩|입|구)\s*(?:으로|로)?\s*(?:바꿔|고쳐|수정|변경)/.exec(t);
+    if (!/(먹었어|먹었다|먹음|소진|다\s*먹|다\s*썼|남았어|남았다|남음|뿐이야|뿐이다|만\s*남)/.test(t) && !qtySet) return null;
     if (/(\d[\d,]*\s*(?:만|천|백)?\s*원)/.test(t)) return null;   // 금액이 있으면 가계부 기록
-    var setMode = /(남았어|남았다|남음|뿐이야|뿐이다)/.test(t) && !/먹었어|먹었다|먹음|소진|다\s*먹/.test(t);
+    var setMode = (/(남았어|남았다|남음|뿐이야|뿐이다)/.test(t) && !/먹었어|먹었다|먹음|소진|다\s*먹/.test(t)) || !!qtySet;
     var consume = !setMode;
     var tt = t; try { if (window.WooriVoiceInput && typeof WooriVoiceInput.convertKoreanQuantities === 'function') tt = WooriVoiceInput.convertKoreanQuantities(t) || t; } catch (eK) {}
     var nt = normKey(tt);
@@ -2612,6 +2630,7 @@
     if (!hit) return null;
     var qm = /(?:^|\s)(\d{1,3})\s*(?:개|모|판|봉지|봉|병|캔|통|잔|장|알|줄|단|팩|입|구)?(?=\s|$|[남먹뿐다썼소])/.exec(tt + ' ');
     var n = qm ? Number(qm[1]) : 1;
+    if (qtySet) n = Number(qtySet[1] || qtySet[2]) || n;
     if (!(n >= 0)) n = 1;
     if (consume && n < 1) n = 1;
     var it = hit.it;

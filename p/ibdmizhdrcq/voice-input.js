@@ -1191,8 +1191,74 @@
     [/토스\s*페이/g, '토스페이'],
     [/삼성\s*페이/g, '삼성페이'],
     [/애플\s*페이/g, '애플페이'],
-    [/이마트\s*24/g, '이마트24']
+    [/이마트\s*24/g, '이마트24'],
+    // 🎙️ v1.0.212 — STT 발음 뭉개짐 기본 사전 (개인 발음 사전·화면 후보 퍼지 매칭이 우선 보완)
+    [/불\s*(?:딱|닥)\s*(?:떡\s*(?:보끼|볶기|복이|복기|볶이)?)/g, '불닭떡볶이'],
+    [/불닭\s*(?:떡보끼|떡볶기|떡복이|떡복기)/g, '불닭떡볶이'],
+    [/떡\s*(?:보끼|볶기|복이|복기|볶이)/g, '떡볶이'],
+    [/짜장\s*치즈\s*(?:보끼|볶기|복이|복기|보기)/g, '짜장치즈볶이'],
+    [/짜장치즈보끼|짬뽕치즈볶이/g, '짜장치즈볶이'],
+    [/비\s*빔\s*면|비빔면/g, '비빔면'],
+    [/진\s*비빔면|진비빔/g, '진비빔면'],
+    [/감자탕\s*큰\s*사발(?:면)?|감자탕큰사발/g, '감자탕 큰사발면'],
+    [/여수\s*패이|여수\s*페이|여수폐이|여수페이/g, '여수페이'],
+    [/삼선\s*페이|삼성\s*패이|삼성페이|삼성폐이/g, '삼성페이'],
+    [/네이버\s*패이|네이버폐이/g, '네이버페이'],
+    [/카카오\s*패이|카카오폐이/g, '카카오페이'],
+    [/토스\s*패이|토스폐이/g, '토스페이'],
+    [/섬섬\s*여수\s*페이|섬섬여수패이/g, '섬섬여수페이'],
+    [/홈\s*플러스|홈플러스/g, '홈플러스'],
+    [/우유\s*투\s*개|우유투개/g, '우유 2개'],
+    [/(^|[^가-힣])(두|세|네|한)(개|팩|병|봉지|봉|캔|모)(?=$|[^가-힣])/g, function (m, pre, w, u) { var n = { '한': 1, '두': 2, '세': 3, '네': 4 }[w]; return pre + (n || '') + u; }]
   ];
+  /** 화면 후보(실시간 스캔·바코드·최근 영수증·단골 사전)와 자모 퍼지 매칭 — 뭉개진 발음만 실제 이름으로 보정 */
+  function fuzzyScreenFix(text, candidates, opts) {
+    opts = opts || {};
+    var t = String(text == null ? '' : text);
+    var PS = window.WooriProductSense;
+    if (!t || !PS || typeof PS.fuzzyMatch !== 'function') return { text: t, fixes: [] };
+    var list = (candidates || []).map(function (c) { return String(c == null ? '' : c).trim(); }).filter(function (c) { return c.length >= 2; });
+    if (!list.length) return { text: t, fixes: [] };
+    var fixes = [];
+    var toks = t.split(' ');
+    for (var i = 0; i < toks.length; i++) {
+      var raw = toks[i], clean = raw.replace(/[^가-힣]/g, ''), part = raw.replace(clean, '');
+      if (clean.length < 2 || /[0-9A-Za-z]/.test(raw)) continue;
+      var exact = list.some(function (c) { return c.replace(/\s+/g, '') === clean; });
+      if (exact) continue;
+      var fm = PS.fuzzyMatch(clean, list, { threshold: opts.threshold || 0.72 });
+      if (fm && fm.match && fm.match.replace(/\s+/g, '') !== clean) {
+        // 2음절 단어는 초성까지 바뀌는 보정을 피한다 (우유↔주유 방지)
+        if (clean.length <= 2 && fm.score < 0.85) continue;
+        toks[i] = raw.replace(clean, fm.match);
+        fixes.push({ from: clean, to: fm.match, score: fm.score });
+      }
+    }
+    if (fixes.length && opts.learn !== false) {
+      try { PS.learnPronunciation(fixes[0].from, fixes[0].to, { src: 'fuzzy-screen' }); } catch (eL) {}
+    }
+    return { text: toks.join(' '), fixes: fixes };
+  }
+  var STT_FUZZY_VOCAB = ['불닭떡볶이', '짜장치즈볶이', '감자탕 큰사발면', '진비빔면', '짜파게티', '안성탕면', '신라면', '진라면', '삼양라면', '오징어짬뽕', '컵라면', '비빔면', '제로콜라', '코카콜라', '칠성사이다', '우유', '두유', '요거트', '계란', '두부', '김치', '참치캔', '화장지', '샴푸', '치약', '주방세제', '섬유유연제', '물티슈', '생수', '삼다수', '아메리카노', '스타벅스', '이마트', '여수마트', '여수페이', '삼성페이', '네이버페이', '카카오페이', '토스페이', '쿠팡'];
+  /** 사전에 없는 뭉개진 발음(3음절 이상)을 도메인 어휘로 자모 퍼지 보정 */
+  function fuzzyVocabFix(text) {
+    var PS = window.WooriProductSense; if (!PS || typeof PS.jamoSim !== 'function') return text;
+    var toks = String(text == null ? '' : text).split(' ');
+    for (var i = 0; i < toks.length; i++) {
+      var raw = toks[i], clean = raw.replace(/[^가-힣]/g, '');
+      if (clean.length < 3 || /[0-9A-Za-z]/.test(raw)) continue;
+      if (STT_FUZZY_VOCAB.indexOf(clean) >= 0) continue;
+      var best = null, second = 0;
+      for (var v = 0; v < STT_FUZZY_VOCAB.length; v++) {
+        var w = STT_FUZZY_VOCAB[v]; if (Math.abs(w.length - clean.length) > 2) continue;
+        var sc = PS.jamoSim(clean, w.replace(/\s+/g, ''));
+        if (!best || sc > best.score) { second = best ? best.score : 0; best = { w: w, score: sc }; }
+        else if (sc > second) second = sc;
+      }
+      if (best && best.score >= 0.8 && (best.score - second) >= 0.05) toks[i] = raw.replace(clean, best.w);
+    }
+    return toks.join(' ');
+  }
 
   var QTY_UNITS = [
     '킬로그램', '키로그램', '밀리리터', '숟가락', '개월', '봉지', '다발', '켤레', '자루', '조각', '묶음',
@@ -1527,6 +1593,8 @@
     // 문장 중간의 “어... 저기...” 같은 머뭇거림 제거
     x = x.replace(/(?:^| )([어아으음]{2,}|저기|뭐지|뭐냐|있잖아)[.…,~]* (?=(?:저기|그|뭐지|뭐냐|있잖아|어|음|아)[.…,~ ])/g, ' ');
     x = x.replace(/(?:^| )(?:그|어|음|아|저기)[.…,~]+(?= )/g, ' ');
+    // 🗣️ v1.0.212 — 문장 가운데 끼어든 한 글자 머뭇거림(“불닭 음 두 개”) 제거
+    x = x.replace(/ (?=음 |어 |아 |으 )(음|어|아|으)(?= )/g, ' ');
     return x.replace(/\s+/g, ' ').trim();
   }
   function postProcessSpeech(raw) {
@@ -1544,7 +1612,9 @@
     try {
       // 🧠 우리집 말·글자 바꿈 학습 규칙 → 🎤 생활 단어 표기 보정 → 수량·단위 변환 (한 모 → 1모)
       t = applyVoiceReplaceRules(t);
+      try { t = (window.WooriProductSense && WooriProductSense.applyPronDict) ? WooriProductSense.applyPronDict(t) : t; } catch (ePdr) {}
       t = applyVoiceWordFixes(t);
+      try { t = fuzzyVocabFix(t); } catch (eFv) {}
       t = convertKoreanQuantities(t);
       for (var i = 0; i < MERCHANT_FIXES.length; i++) { try { t = t.replace(MERCHANT_FIXES[i][0], MERCHANT_FIXES[i][1]); } catch (e0) {} }
       // 🕐 한글 시각 → 숫자 (“여덟시 반” → “8시 30분”)
@@ -1556,6 +1626,8 @@
       t = t.replace(/([0-9영공일이삼사오육칠팔구십백천만억조][0-9영공일이삼사오육칠팔구십백천만억조,\s]{0,18}?)\s*원/g, function (m, body) {
         var b = String(body).trim();
         if (/^[0-9,]+$/.test(b)) return m;
+        // 🚫 "여수페이로 5000원"·"삼성페이 8천원"처럼 앞 단어 끝 글자('이')가 끌려 들어온 경우: 한글로 시작하고 뒤에 숫자가 섞인 몸통은 건드리지 않는다
+        if (/^[가-힣]/.test(b) && /[0-9]/.test(b)) return m;
         var n = parseSpokenNumber(b, false);
         if (!n) return m;
         var v = Number(n);
@@ -3463,6 +3535,8 @@
     fieldNameOf: fieldNameOf,
     parseSpokenNumber: parseSpokenNumber,
     postProcessSpeech: postProcessSpeech,
+    fuzzyScreenFix: fuzzyScreenFix,
+    fuzzyVocabFix: fuzzyVocabFix,
     stripVoiceFillers: stripVoiceFillers,
     pickBestSpeechCandidate: pickBestSpeechCandidate,
     collectHouseVocab: collectHouseVocab,
