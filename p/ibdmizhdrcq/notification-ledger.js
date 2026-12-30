@@ -1519,24 +1519,105 @@
     if (e) h.push(e);
     return h;
   }
-  /** 알림 잔액이 이 지갑의 마지막 알림보다 최신일 때만 반영 (옛 알림 역전 덮어쓰기 금지) + 사용 내역 기록 */
+  /* ============================================================
+   * 🚨 v1.0.210 — 페이 잔액 이상치 점프 차단 + 변경 전/후 내역 (#41537 · #41546)
+   *   · 알림 잔액이 기존 잔액±금액 대비 100만원 이상 또는 2배 이상(+30만원) 튀면 자동 덮어쓰기 금지 → 1탭 확인 카드(notif_pay_pending_v1)
+   *   · 모든 내역에 beforeBalance · afterBalance · rawSnippet(알림 원문 1줄) · at 저장 → 🕘 사용 내역에서 [↩️ 이전으로 복구]
+   * ============================================================ */
+  function balanceJumpAnomaly(oldBal, newBal, amount, dirIn) {
+    oldBal = Math.max(0, Number(oldBal) || 0); newBal = Number(newBal); amount = Math.abs(Number(amount) || 0);
+    if (!isFinite(newBal) || newBal < 0) return true;
+    var expected = dirIn ? (oldBal + amount) : Math.max(0, oldBal - amount);
+    var diff = Math.abs(newBal - expected);
+    if (diff >= 1000000) return true;                                                  // 100만 원 이상 튀면 무조건 차단
+    if (oldBal >= 100 && newBal >= oldBal * 2 && diff >= 300000) return true;           // 기존 잔액 2배 이상 + 30만 원 이상 차이
+    if (oldBal === 0 && newBal >= 1000000) return true;
+    return false;
+  }
+  function rawSnippetOf(opts, parsed) {
+    var raw = String((opts && opts.rawSnippet) || (parsed && parsed.raw) || (parsed && parsed.rawText) || (opts && opts.raw) || '').replace(/\s+/g, ' ').trim();
+    return raw.slice(0, 90);
+  }
+  function walletDateLabel(ts, opts) {
+    opts = opts || {};
+    if (typeof opts.dateLabel === 'string' && opts.dateLabel) return opts.dateLabel;
+    var d = new Date(ts);
+    return ((typeof opts.date === 'string' && opts.date ? opts.date.slice(5) : '') + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())).trim();
+  }
+  function queueBalanceJumpConfirm(w, opts, oldBal, newBal, kind) {
+    if (!w) return null;
+    var arr = readPayPending();
+    var item = {
+      id: 'pj_' + base36(), kind: 'pay-balance-jump', ts: Date.now(),
+      walletKey: w._key || '', walletName: w.name || '', owner: w.owner || '',
+      oldBalance: Math.round(oldBal), newBalance: Math.round(newBal),
+      amount: Math.abs(Number(opts.amount) || 0), dir: opts.direction === 'in' || opts.direction === 'topup' ? 'in' : 'out',
+      rawSnippet: rawSnippetOf(opts), label: String(opts.histLabel || opts.lastChange || '알림 반영').slice(0, 60),
+      postedAt: Number(opts.postedAt) || Date.now(), date: opts.date || '', seq: opts.histKind || kind || 'adjust'
+    };
+    var dup = arr.some(function (x) { return x && x.kind === 'pay-balance-jump' && x.walletKey === item.walletKey && Number(x.newBalance) === Number(item.newBalance); });
+    if (!dup) { arr.push(item); writePayPending(arr); }
+    try { renderPayPending(); } catch (e) {}
+    try { if (window.WooriPayUI && WooriPayUI.renderPayWallets && document.visibilityState === 'visible') WooriPayUI.renderPayWallets(); } catch (e2) {}
+    return item;
+  }
+  /** 1탭 확인 결과 반영: accept 새 잔액으로 / reject 기존 잔액 유지 */
+  function applyBalanceJumpChoice(id, choice) {
+    var arr = readPayPending();
+    var idx = -1; for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) { idx = i; break; }
+    if (idx < 0) return false;
+    var it = arr[idx]; if (!it || it.kind !== 'pay-balance-jump') return false;
+    arr.splice(idx, 1); writePayPending(arr);
+    var w = ledgerPayWalletList().filter(function (x) { return x._key === it.walletKey; })[0] || null;
+    if (w) {
+      var curBal = Math.round(Number(w.balance) || 0);
+      var ts = Number(it.postedAt) || Date.now();
+      var dlbl = walletDateLabel(ts, { date: it.date });
+      if (choice === 'accept') {
+        var nb = Math.round(Number(it.newBalance) || 0);
+        var hist = walletHistEntry(w, { at: ts, date: dlbl, label: String(it.label || '알림 반영').slice(0, 60), delta: nb - curBal, balance: nb, src: 'notif', kind: it.seq || 'adjust', beforeBalance: curBal, afterBalance: nb, rawSnippet: it.rawSnippet || '' });
+        savePayWallet(w, { balance: nb, auto: true, lastNotifTs: ts, lastChange: dlbl + ' ' + String(it.label || '알림 반영').slice(0, 40), history: hist });
+        showToast('✅ ' + (w.name || '페이') + ' 잔액을 ' + nb.toLocaleString('ko-KR') + '원으로 반영했어요');
+      } else {
+        showToast('기존 잔액 ' + curBal.toLocaleString('ko-KR') + '원을 유지했어요');
+      }
+    }
+    renderPayPending();
+    try { if (window.WooriPayUI && WooriPayUI.renderPayWallets) WooriPayUI.renderPayWallets(); } catch (e1) {}
+    try { reloadApp(); } catch (e0) {}
+    return true;
+  }
+  /** 알림 잔액이 이 지갑의 마지막 알림보다 최신일 때만 반영 (옛 알림 역전 덮어쓰기 금지) + 사용 내역 기록 + 이상치 점프 차단 (v1.0.210) */
   function syncWalletFromNotif(payName, opts, walletObj) {
     opts = opts || {};
-    var w = walletObj || findPayWallet(payName, { amount: opts.amount, notifBalance: opts.balance, owner: opts.owner, direction: opts.direction });
+    var w = (walletObj && walletObj._key) ? walletObj : findPayWallet(payName, { amount: opts.amount, notifBalance: opts.balance, owner: opts.owner, direction: opts.direction });
     if (!w) return null;
     var ts = Number(opts.postedAt) || Date.now();
     var prevTs = Number(w.lastNotifTs) || 0;
     if (ts < prevTs - 1000) return w;         // 더 오래된 알림 — 무시
+    var oldBal = Math.round(Number(w.balance) || 0);
+    var dirIn = opts.direction === 'in' || opts.direction === 'topup' || opts.histKind === 'topup' || opts.histKind === 'cashback';
+    var amtAbs = Math.abs(Number(opts.amount != null ? opts.amount : (opts.histDelta != null ? opts.histDelta : (opts.delta || 0)))) || 0;
     var patch = { auto: true, lastNotifTs: ts };
     if (opts.balance != null && opts.balance >= 0) patch.balance = Math.round(opts.balance);
     if (opts.lastChange) patch.lastChange = opts.lastChange;
-    if (opts.delta) patch.balance = Math.max(0, Math.round((Number(patch.balance != null ? patch.balance : w.balance) || 0) + opts.delta));
+    if (opts.delta) patch.balance = Math.max(0, Math.round((Number(patch.balance != null ? patch.balance : oldBal) || 0) + opts.delta));
     if (patch.balance == null) delete patch.balance;
+    var newBal = (patch.balance != null) ? Math.round(Number(patch.balance)) : null;
+    // 🚨 이상치 점프 — 자동 덮어쓰기 대신 1탭 확인 카드로 보류하고 과거 내역에 기록만 남긴다
+    if (newBal != null && !opts.forceBalance && balanceJumpAnomaly(oldBal, newBal, amtAbs, dirIn)) {
+      var q = queueBalanceJumpConfirm(w, Object.assign({}, opts, { amount: amtAbs, direction: dirIn ? 'in' : 'out' }), oldBal, newBal, opts.histKind || '');
+      try {
+        var histHold = walletHistEntry(w, { at: ts, date: walletDateLabel(ts, opts), label: '⏸ 잔액 확인 대기 · ' + String(opts.histLabel || opts.lastChange || '알림').slice(0, 36), delta: Math.round(Number(opts.delta) || 0), balance: oldBal, src: 'notif', kind: 'hold', beforeBalance: oldBal, afterBalance: newBal, rawSnippet: rawSnippetOf(opts), pendingId: q && q.id });
+        savePayWallet(w, { history: histHold });
+      } catch (eH0) {}
+      return w;
+    }
     try {
-      var d = new Date(ts);
-      var dateLbl = (opts.dateLabel || ((typeof opts.date === 'string' && opts.date ? opts.date.slice(5) : '') + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()))).trim();
+      var dateLbl = walletDateLabel(ts, opts);
       var delta = (opts.delta != null && opts.delta !== 0) ? Math.round(opts.delta) : ((opts.histDelta != null) ? Math.round(opts.histDelta) : 0);
-      var hist = walletHistEntry(w, { at: ts, date: dateLbl, label: String(opts.histLabel || opts.lastChange || '알림 반영').slice(0, 60), delta: delta, balance: (patch.balance != null ? patch.balance : w.balance), src: 'notif', kind: (opts.histKind || (delta > 0 ? 'topup' : (delta < 0 ? 'use' : 'adjust'))) });
+      var afterB = (newBal != null) ? newBal : oldBal;
+      var hist = walletHistEntry(w, { at: ts, date: dateLbl, label: String(opts.histLabel || opts.lastChange || '알림 반영').slice(0, 60), delta: delta, balance: afterB, src: 'notif', kind: (opts.histKind || (delta > 0 ? 'topup' : (delta < 0 ? 'use' : 'adjust'))), beforeBalance: oldBal, afterBalance: afterB, rawSnippet: rawSnippetOf(opts) });
       patch.history = hist;
     } catch (eH) {}
     return savePayWallet(w, patch);
@@ -1551,9 +1632,20 @@
     var ts = Number(opts && opts.postedAt) || Date.now();
     var need = Number(parsed.amount) || 0;
     var newBal = (parsed.notifBalance != null && parsed.notifBalance >= 0) ? parsed.notifBalance : ((Number(w.balance) || 0) + need);
+    var oldB = Math.round(Number(w.balance) || 0);
     var dstr = (opts && opts.date ? String(opts.date).slice(5) : new Date().toISOString().slice(5, 10));
+    // 🚨 v1.0.210 — 충전인데 잔액이 이상하게 튀면(예: 10,000원 충전 후 5,421,460원) 자동 덮어쓰기 차단 → 1탭 확인 카드 (#41537)
+    if (!(opts && opts.forceBalance) && balanceJumpAnomaly(oldB, Math.round(newBal), need, true)) {
+      var qj = queueBalanceJumpConfirm(w, { amount: need, direction: 'in', histLabel: (w.name || '페이') + ' 충전', rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || parsed.rawText || '' }), postedAt: ts, date: opts && opts.date }, oldB, Math.round(newBal), 'topup');
+      try {
+        var holdH = walletHistEntry(w, { at: ts, date: dstr + ' ' + pad2(new Date(ts).getHours()) + ':' + pad2(new Date(ts).getMinutes()), label: '⏸ 충전 잔액 확인 대기 +' + need.toLocaleString('ko-KR'), delta: need, balance: oldB, src: 'notif', kind: 'hold', beforeBalance: oldB, afterBalance: Math.round(newBal), rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || parsed.rawText || '' }), pendingId: qj && qj.id });
+        savePayWallet(w, { history: holdH });
+      } catch (eHold) {}
+      try { reloadApp(); } catch (eRld0) {}
+      return null;
+    }
     var txt = dstr + ' 충전 +' + need.toLocaleString('ko-KR') + (parsed.topupDiscount > 0 ? ' (보너스 ' + Number(parsed.topupDiscount).toLocaleString('ko-KR') + ')' : '');
-    var hist = walletHistEntry(w, { at: ts, date: dstr + ' ' + pad2(new Date(ts).getHours()) + ':' + pad2(new Date(ts).getMinutes()), label: (w.name || '페이') + ' 충전', delta: need, balance: Math.round(newBal), src: 'notif', kind: 'topup' });
+    var hist = walletHistEntry(w, { at: ts, date: dstr + ' ' + pad2(new Date(ts).getHours()) + ':' + pad2(new Date(ts).getMinutes()), label: (w.name || '페이') + ' 충전', delta: need, balance: Math.round(newBal), src: 'notif', kind: 'topup', beforeBalance: oldB, afterBalance: Math.round(newBal), rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || parsed.rawText || '' }) });
     var updated = savePayWallet(w, { balance: Math.round(newBal), auto: true, lastNotifTs: ts, lastChange: txt, history: hist });
     try { if (window.WooriPayUI && WooriPayUI.renderPayWallets && document.visibilityState === 'visible') WooriPayUI.renderPayWallets(); } catch (e) {}
     return updated;
@@ -1589,6 +1681,13 @@
       renderPayPending();
       showToast(choice === 'no' ? '다른 카드로 기억할게요' : '✅ ' + it.cardLabel + ' → ' + it.walletName + '로 기억했어요');
       return true;
+    }
+    if (it.kind === 'pay-balance-jump') {
+      return '<div class="notif-pending-item" data-pp="' + esc(it.id) + '" style="display:flex;flex-direction:column;gap:6px;">' +
+        '<div class="notif-pending-title">⚠️ ' + esc(it.walletName || '페이') + ' 잔액이 ' + Number(it.oldBalance || 0).toLocaleString('ko-KR') + '원 → ' + Number(it.newBalance || 0).toLocaleString('ko-KR') + '원 으로 크게 튀어요. 자동으로 바꾸지 않았어요.</div>' +
+        (it.rawSnippet ? '<div style="font-size:11px;color:var(--quiet);font-weight:700;line-height:1.4;">알림: ' + esc(it.rawSnippet) + '</div>' : '') +
+        '<div style="display:flex;gap:6px;"><button type="button" class="btn-soft accent" style="flex:1 1 0;min-height:38px;font-size:12px;" data-pp-jump="accept" data-pp-id="' + esc(it.id) + '">이 금액으로 반영</button>' +
+        '<button type="button" class="btn-soft" style="flex:1 1 0;min-height:38px;font-size:12px;" data-pp-jump="reject" data-pp-id="' + esc(it.id) + '">기존 잔액 유지</button></div></div>';
     }
     if (it.kind === 'pay-owner') {
       var w = null;
@@ -1649,6 +1748,7 @@
     list.querySelectorAll('[data-pp-yes]').forEach(function (b) { b.onclick = function () { applyPendingPayChoice(b.getAttribute('data-pp-yes'), 'yes'); }; });
     list.querySelectorAll('[data-pp-no]').forEach(function (b) { b.onclick = function () { applyPendingPayChoice(b.getAttribute('data-pp-no'), 'no'); }; });
     list.querySelectorAll('[data-pp-who]').forEach(function (b) { b.onclick = function () { applyPendingPayChoice(b.getAttribute('data-pp-id'), b.getAttribute('data-pp-who')); }; });
+    list.querySelectorAll('[data-pp-jump]').forEach(function (b) { b.onclick = function () { applyBalanceJumpChoice(b.getAttribute('data-pp-id'), b.getAttribute('data-pp-jump')); }; });
   }
   /* ----- 🔗 지역화폐(착·섬섬여수페이) ↔ 삼성월렛/카드 페어링 ----- */
   function readChakMap() { try { var o = JSON.parse(localStorage.getItem(K_CHAK_MAP) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
@@ -1735,7 +1835,7 @@
       if (txObj.who === '공동' || !txObj.who) { if (wallet && wallet.owner && wallet.owner !== '공동') txObj.who = wallet.owner; }
       try { localStorage.setItem(txObj.id || pe.txId, JSON.stringify(txObj)); } catch (e1) {}
       if (wallet && parsed.notifBalance != null) {
-        syncWalletFromNotif(parsed.payName, { notifBalance: parsed.notifBalance, balance: parsed.notifBalance, postedAt: opts.postedAt, histLabel: (txObj.title || '결제'), histDelta: -amount, histKind: 'use', lastChange: String(opts.date || txObj.date || todayStr()).slice(5) + ' ' + (txObj.title || '결제') + ' -' + amount.toLocaleString('ko-KR') }, wallet);
+        syncWalletFromNotif(parsed.payName, { notifBalance: parsed.notifBalance, balance: parsed.notifBalance, amount: amount, postedAt: opts.postedAt, histLabel: (txObj.title || '결제'), histDelta: -amount, histKind: 'use', rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || (txObj.title || '결제') }), lastChange: String(opts.date || txObj.date || todayStr()).slice(5) + ' ' + (txObj.title || '결제') + ' -' + amount.toLocaleString('ko-KR') }, wallet);
       }
       var e2 = Object.assign({}, pe, { merged: true, mergedTxId: pe.txId, mergedAt: now });
       pend[hitIdx] = e2; writeChakPend(pend);
@@ -1968,9 +2068,9 @@
       var syncW = (payPlan && payPlan.wallet) ? payPlan.wallet : findPayWallet(parsed.payName, { amount: amount, notifBalance: parsed.notifBalance, direction: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out' });
       if (syncW) {
         if (type === '수입' && parsed.notifKind === 'pay_cashback') {
-          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, postedAt: opts.postedAt, delta: (parsed.notifBalance == null) ? amount : 0, histDelta: amount, histKind: 'cashback', histLabel: title || '캐시백', lastChange: date.slice(5) + ' 캐시백 +' + amount.toLocaleString('ko-KR') }, syncW);
+          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, amount: amount, postedAt: opts.postedAt, delta: (parsed.notifBalance == null) ? amount : 0, histDelta: amount, histKind: 'cashback', histLabel: title || '캐시백', rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || ((title || '') + ' ' + (note || '')) }), lastChange: date.slice(5) + ' 캐시백 +' + amount.toLocaleString('ko-KR') }, syncW);
         } else if (parsed.notifBalance != null) {
-          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, postedAt: opts.postedAt, histDelta: -amount, histKind: 'use', histLabel: title || '결제', lastChange: date.slice(5) + ' ' + (title || '결제') + ' -' + amount.toLocaleString('ko-KR') }, syncW);
+          syncWalletFromNotif(parsed.payName, { balance: parsed.notifBalance, amount: amount, postedAt: opts.postedAt, histDelta: -amount, histKind: 'use', histLabel: title || '결제', rawSnippet: rawSnippetOf({ rawSnippet: parsed.raw || ((title || '') + ' ' + (note || '')) }), lastChange: date.slice(5) + ' ' + (title || '결제') + ' -' + amount.toLocaleString('ko-KR') }, syncW);
         } else if (type === '지출') {
           deductWallet(syncW, amount, { label: title || '결제' });
         }
@@ -2651,6 +2751,8 @@
     payOwnerFor: payOwnerFor,
     readPayPending: readPayPending,
     applyPendingPayChoice: applyPendingPayChoice,
+    applyBalanceJumpChoice: applyBalanceJumpChoice,
+    balanceJumpAnomaly: balanceJumpAnomaly,
     renderPayPending: renderPayPending,
     applyChakLearningToParsed: applyChakLearningToParsed,
     extractCardLast4: extractCardLast4,

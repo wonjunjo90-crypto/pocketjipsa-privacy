@@ -3,8 +3,14 @@
  * ------------------------------------------------------------
  * OCR·실시간 스캔·영수증 품목·제품 조회가 모두 이 모듈 하나만 쓴다.
  *   ① EAN-13 / EAN-8 / UPC-A 체크디지트 수학 검증
- *   ② 880… 소매 바코드: 13자리 그대로 키 → 로컬 캐시 → Open Food Facts / Open Beauty Facts(무료·키 없음)
- *      → 커뮤니티 사전 훅 → 식약처 훅(키 등록되면 자동 사용) → 모르면 unknown (AI 1회 또는 직접 등록 → 영구 학습)
+ *   ② 880… 소매 바코드: 13자리 그대로 키 → 로컬 캐시 → 내장 공공 바코드팩(코레일유통 편의점 → 심평원 의약품)
+ *      → Open Food / Beauty / Pet Food Facts(무료·키 없음) → 커뮤니티 사전 훅 → 식약처 훅 → UPCitemdb 무료 훅 → 모르면 unknown
+ *   ⑧ 내장 공공 팩(v1.0.210 · www/assets/barcode-packs/, 필요할 때 조각 1개만 lazy-load):
+ *      - korail : 코레일유통(주) 역사내 편의점 취급상품 목록(공공데이터포털, 이용허락범위 제한 없음)
+ *      - hira   : 건강보험심사평가원 약가마스터 의약품표준코드(공공저작물 제1유형 · 출처표시)
+ *      - off    : Open Food/Beauty/Pet/Products Facts 한국 슬라이스(880 또는 south-korea · ODbL)
+ *      - recall : 식품안전정보원 회수판매중지 변경내역 → checkRecall(code) 경고
+ *      출처 표기: 공공저작물 제1유형 / 코레일유통 / 식품안전정보원 / Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL
  *   ③ 20~29 점내 가변 바코드: 1~2 접두 / 3~7 PLU / 8~12 가격(원) 또는 중량(g)
  *      → 전역 community-dict 절대 오염 금지 · (매장 + 앞 7자리) 로컬 키로만 저장 · OCR 라벨 이름 있으면 병합
  *   ④ 쿠팡 내부 ‘S…’ 바코드는 무시
@@ -156,8 +162,9 @@
       } catch (e) { if (!done) { done = true; clearTimeout(to); resolve(null); } }
     });
   }
+  var OFF_HOSTS = { food: 'https://world.openfoodfacts.org', beauty: 'https://world.openbeautyfacts.org', pet: 'https://world.openpetfoodfacts.org' };
   function fetchOff(kind, code) {
-    var host = kind === 'beauty' ? 'https://world.openbeautyfacts.org' : 'https://world.openfoodfacts.org';
+    var host = OFF_HOSTS[kind] || OFF_HOSTS.food;
     var url = host + '/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_ko,brands,quantity,categories_tags,generic_name';
     return fetchJsonTimeout(url, 4500).then(function (j) {
       if (!j || Number(j.status) !== 1 || !j.product) return null;
@@ -165,8 +172,128 @@
       var name = norm(p.product_name_ko || p.product_name || p.generic_name || '');
       if (!name) return null;
       var cats = Array.isArray(p.categories_tags) ? p.categories_tags.join(' ') : '';
-      return { code: code, name: name, brand: norm(p.brands || ''), qty: norm(p.quantity || ''), category: /beverage|drink|water|coffee/i.test(cats) ? '음료' : (/snack|chips|candy|biscuit/i.test(cats) ? '과자' : ''), src: kind === 'beauty' ? 'openbeautyfacts' : 'openfoodfacts' };
+      return { code: code, name: name, brand: norm(p.brands || ''), qty: norm(p.quantity || ''), category: /beverage|drink|water|coffee/i.test(cats) ? '음료' : (/snack|chips|candy|biscuit/i.test(cats) ? '과자' : ''), src: kind === 'beauty' ? 'openbeautyfacts' : (kind === 'pet' ? 'openpetfoodfacts' : 'openfoodfacts') };
     });
+  }
+  /** UPCitemdb 무료(Explorer/trial) 훅 — 키 없이 하루 소량 조회. 수입품·공산품 최후 보조 */
+  function upcItemDbLookup(code) {
+    var url = 'https://api.upcitemdb.com/prod/trial/lookup?upc=' + encodeURIComponent(code);
+    return fetchJsonTimeout(url, 4500).then(function (j) {
+      if (!j || !Array.isArray(j.items) || !j.items.length) return null;
+      var it = j.items[0] || {};
+      var name = norm(it.title || it.description || '');
+      if (!name) return null;
+      return { code: code, name: name, brand: norm(it.brand || ''), qty: norm(it.size || ''), category: '', src: 'upcitemdb' };
+    });
+  }
+
+  /* ---------- ⑧ 내장 공공 바코드팩 (v1.0.210 · 조각 lazy-load) ---------- */
+  var PACK_BASE = 'assets/barcode-packs/';
+  var K_PACK_META = 'bc_pack_meta_v1';
+  var _packChunk = { korail: {}, hira: {}, off: {} };      // pack -> chunkKey -> {code: item} | false(miss)
+  var _packPending = { korail: {}, hira: {}, off: {} };    // pack -> chunkKey -> Promise
+  var _recallMem = null, _recallPending = null, _packMetaMem = null;
+  function fetchTextTimeout(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var to = setTimeout(function () { if (!done) { done = true; resolve(''); } }, ms || 5000);
+      try {
+        fetch(url).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!done) { done = true; clearTimeout(to); resolve(String(t || '')); } }).catch(function () { if (!done) { done = true; clearTimeout(to); resolve(''); } });
+      } catch (e) { if (!done) { done = true; clearTimeout(to); resolve(''); } }
+    });
+  }
+  function packChunkKey(code) { return String(code || '').slice(5, 7) || 'xx'; }
+  function parsePackLine(pack, code, line) {
+    var cols = line.split('|');
+    if (pack === 'hira') return { code: code, name: norm(cols[1]), brand: norm(cols[2]), spec: norm(cols[3]), qty: norm(cols[3]), medType: norm(cols[4] || ''), category: '', src: 'hira-pack' };
+    if (pack === 'off') {
+      var srcMap = { food: 'openfoodfacts-pack', beauty: 'openbeautyfacts-pack', pet: 'openpetfoodfacts-pack', products: 'openproductsfacts-pack' };
+      var srcTag = cols[5] || 'food';
+      return { code: code, name: norm(cols[1]), brand: norm(cols[2]), qty: norm(cols[3]), spec: norm(cols[3]), category: norm(cols[4] || ''), src: srcMap[srcTag] || 'openfoodfacts-pack' };
+    }
+    return { code: code, name: norm(cols[1]), brand: '', spec: norm(cols[2]), qty: norm(cols[2]), category: norm(cols[3] || ''), src: 'korail-pack' };
+  }
+  function loadPackChunk(pack, key) {
+    if (!pack || !_packChunk[pack]) return Promise.resolve(null);
+    if (_packChunk[pack][key] !== undefined) return Promise.resolve(_packChunk[pack][key] || null);
+    if (_packPending[pack][key]) return _packPending[pack][key];
+    var url = PACK_BASE + pack + '/' + encodeURIComponent(key) + '.txt';
+    _packPending[pack][key] = fetchTextTimeout(url, 6000).then(function (txt) {
+      var map = {};
+      if (txt) {
+        var lines = txt.split(/\n+/);
+        for (var i = 0; i < lines.length; i++) {
+          var ln = lines[i]; if (!ln) continue;
+          var bar = ln.indexOf('|'); if (bar < 1) continue;
+          var code = ln.slice(0, bar).replace(/[^0-9]/g, '');
+          if (!code) continue;
+          map[code] = parsePackLine(pack, code, ln);
+        }
+      }
+      _packChunk[pack][key] = (Object.keys(map).length ? map : false);
+      return _packChunk[pack][key] || null;
+    });
+    return _packPending[pack][key];
+  }
+  /** 내장 팩 조회 — 로컬 캐시 미스 뒤 korail → hira → off(Open*Facts 한국 슬라이스) 순서. 해당 조각 1개만 불러온다 (0원·오프라인) */
+  function packLookup(code) {
+    var digits = String(code || '').replace(/[^0-9]/g, '');
+    if (digits.length < 7) return Promise.resolve(null);
+    var key = packChunkKey(digits);
+    return loadPackChunk('korail', key).then(function (m) {
+      if (m && m[digits]) return m[digits];
+      return loadPackChunk('hira', key).then(function (h) {
+        if (h && h[digits]) return h[digits];
+        return loadPackChunk('off', key).then(function (o) { return (o && o[digits]) || null; });
+      });
+    });
+  }
+  /** 회수·판매중지 변경내역(식품안전정보원) — 바코드로 조회. active=true 는 현재 회수 유효 */
+  function loadRecall() {
+    if (_recallMem) return Promise.resolve(_recallMem);
+    if (_recallPending) return _recallPending;
+    _recallPending = fetchJsonTimeout(PACK_BASE + 'recall.json', 5000).then(function (arr) {
+      var byCode = {};
+      var list = Array.isArray(arr) ? arr : [];
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i] || {}; var c = String(r.c || '').replace(/[^0-9]/g, '');
+        if (!c) continue;
+        (byCode[c] || (byCode[c] = [])).push(r);
+        var p = String(r.p || '').replace(/[^0-9]/g, '');
+        if (p && p !== c) (byCode[p] || (byCode[p] = [])).push(r);
+      }
+      _recallMem = { rows: list.length, byCode: byCode };
+      return _recallMem;
+    });
+    return _recallPending;
+  }
+  /** 회수 경고 확인 — found / active(현재 회수중) / items[{reason,expiry,date,active}] */
+  function checkRecall(code) {
+    var digits = String(code || '').replace(/[^0-9]/g, '');
+    if (digits.length < 6) return Promise.resolve({ found: false, active: false, items: [] });
+    return loadRecall().then(function (rc) {
+      var hits = (rc && rc.byCode && rc.byCode[digits]) || [];
+      var items = hits.map(function (r) { return { reason: norm(r.r), expiry: norm(r.e), mfg: norm(r.m), date: norm(r.d), active: String(r.a || 'N') === 'Y', note: norm(r.n) }; });
+      // 현재 회수중(active) 항목을 앞으로
+      items.sort(function (a, b) { return (b.active ? 1 : 0) - (a.active ? 1 : 0); });
+      return { found: items.length > 0, active: items.some(function (x) { return x.active; }), items: items };
+    });
+  }
+  /** 버전·출처(attribution) 표기용 메타 — 설정/정보 화면에서 사용 */
+  function packMeta() {
+    var POSON = '바코드 상품 정보 출처: 코레일유통(주) 역사내 편의점 취급상품 목록·분류체계(공공데이터포털, 이용허락범위 제한 없음) · 건강보험심사평가원 약가마스터 의약품표준코드(공공저작물 제1유형, 출처표시) · 식품안전정보원 회수판매중지 변경내역(공공데이터포털) · Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL';
+    if (_packMetaMem) return Promise.resolve(_packMetaMem);
+    return fetchJsonTimeout(PACK_BASE + 'meta.json', 4000).then(function (m) {
+      _packMetaMem = m || { attribution: POSON, version: '1.0.210' };
+      if (!_packMetaMem.attribution) _packMetaMem.attribution = POSON;
+      try { localStorage.setItem(K_PACK_META, JSON.stringify({ version: _packMetaMem.version, attribution: _packMetaMem.attribution, at: nowMs() })); } catch (e) {}
+      return _packMetaMem;
+    });
+  }
+  function packMetaSync() {
+    if (_packMetaMem && _packMetaMem.attribution) return _packMetaMem.attribution;
+    try { var c = JSON.parse(localStorage.getItem(K_PACK_META) || 'null'); if (c && c.attribution) return c.attribution; } catch (e) {}
+    return '바코드 상품 정보 출처: 코레일유통(주)·건강보험심사평가원(공공저작물 제1유형, 출처표시)·식품안전정보원·Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL';
   }
   /** 커뮤니티 사전 훅 (선택) — window.WooriBarcodeCommunity.lookup(code) → Promise<item|null> */
   function communityLookup(code) {
@@ -201,24 +328,36 @@
     }
     var lc = cacheGet(code);
     if (lc) return Promise.resolve({ ok: true, source: 'local-cache', kind: info.kind, item: lc, info: info });
-    if (opts.noNetwork) return Promise.resolve({ ok: false, kind: info.kind, info: info, reason: 'offline_miss' });
-    var isBeauty = !!opts.beauty;
-    var chain = fetchOff(isBeauty ? 'beauty' : 'food', code).then(function (it) {
-      if (it) return it;
-      return fetchOff(isBeauty ? 'food' : 'beauty', code);
-    }).then(function (it) {
-      if (it) return it;
-      return communityLookup(code);
-    }).then(function (it) {
-      if (it) return it;
-      return safetyLookup(code);
-    }).then(function (it) {
-      if (it && it.name) { var saved = cachePut(code, it); return { ok: true, source: it.src || 'community', kind: info.kind, item: saved, info: info }; }
-      // 모르는 코드 — 대기 목록에 남긴다 (AI 1회 물어보거나 직접 등록하면 영구 캐시)
-      var pd = lsGet(K_PENDING, {}); pd[code] = { code: code, at: nowMs() }; lsSet(K_PENDING, pd);
-      return { ok: false, kind: info.kind, info: info, reason: 'unknown' };
+    // ① 내장 공공 바코드팩 (코레일유통 편의점 → 심평원 의약품) — 로컬 파일, 0원·오프라인. 조각 1개만 lazy-load
+    var packP = packLookup(code).then(function (pit) {
+      if (pit && pit.name) { var savedPack = cachePut(code, pit); return { ok: true, source: pit.src || 'barcode-pack', kind: info.kind, item: savedPack, info: info }; }
+      return null;
     });
-    return chain;
+    return packP.then(function (hit) {
+      if (hit) return hit;
+      if (opts.noNetwork) return { ok: false, kind: info.kind, info: info, reason: 'offline_miss' };
+      var isBeauty = !!opts.beauty;
+      var order = opts.noFallbackNet ? [] : (isBeauty ? ['beauty', 'food', 'pet'] : ['food', 'beauty', 'pet']);
+      var chain = Promise.resolve(null);
+      order.forEach(function (kind) {
+        chain = chain.then(function (it) { return it || fetchOff(kind, code); });
+      });
+      return chain.then(function (it) {
+        if (it) return it;
+        return communityLookup(code);
+      }).then(function (it) {
+        if (it) return it;
+        return safetyLookup(code);
+      }).then(function (it) {
+        if (it) return it;
+        return opts.noFallbackNet ? null : upcItemDbLookup(code);
+      }).then(function (it) {
+        if (it && it.name) { var saved = cachePut(code, it); return { ok: true, source: it.src || 'community', kind: info.kind, item: saved, info: info }; }
+        // 모르는 코드 — 대기 목록에 남긴다 (AI 1회 물어보거나 직접 등록하면 영구 캐시)
+        var pd = lsGet(K_PENDING, {}); pd[code] = { code: code, at: nowMs() }; lsSet(K_PENDING, pd);
+        return { ok: false, kind: info.kind, info: info, reason: 'unknown' };
+      });
+    });
   }
 
   /* ---------- ⑤ 영수증·라벨 텍스트에서 자동 학습 ---------- */
@@ -329,6 +468,13 @@
     storeVarKey: storeVarKey, storeVarGet: storeVarGet, storeVarPut: storeVarPut,
     daisoGet: daisoGet, daisoPut: daisoPut,
     resolveCode: resolveCode,
+    packLookup: packLookup,
+    loadPackChunk: loadPackChunk,
+    packChunkKey: packChunkKey,
+    checkRecall: checkRecall,
+    packMeta: packMeta,
+    packMetaSync: packMetaSync,
+    upcItemDbLookup: upcItemDbLookup,
     learnFromReceiptText: learnFromReceiptText,
     learnItemsWithBarcodes: learnItemsWithBarcodes,
     mergeCosmeticFrames: mergeCosmeticFrames,

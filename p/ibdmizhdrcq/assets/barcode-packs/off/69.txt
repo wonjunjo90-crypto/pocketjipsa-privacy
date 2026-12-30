@@ -1,0 +1,171 @@
+0850069667139|Cheesy Ramen|Otoki|111g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:pastas-and-dumplings,en:pastas|food
+0880969622655|Tropical Vibe|Celcius|||food
+3848069400020|Namyang Lookas 9 Latte Instant Coffee (Double Shot Latte)|Namyang|10*14.9g|en:Caffeinated|food
+6944269303073|도삭면|Sautao|||food
+8800069442030|Dinkel Sesam Brot|Alnatura|||food
+8800269690002|韓國ACE蜜糖米香餅|PANG PANG|||food
+8800269690019|Crunchy Wheat Rolls|PANG PANG|||food
+8800269700022|hana ramyeon dried pollock ramen|||en:plant-based-foods-and-beverages,en:plant-based-foods,en:pastas-and-dumplings,en:pastas|food
+8800269700046|Red Lobster Ramen|Ramyeon|||food
+8800269700053|Ramyeon red snow crab ramen||||food
+8800269700084|Jeju's Black Pork Ramen|Hana Ramyeon Korea Finest|118 g||food
+8801069019475|Soda chupa chups raison|Chupa Chups|||food
+8801069170466|Einstein Baby Milk|Namyang|||food
+8801069170619|French cafe||||food
+8801069171067|초코에몽|남양유업|190mL|en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:dairy-drinks|food
+8801069173702|Milk|남양|900mL|en:dairies,en:milks-liquid-and-powder,en:milks|food
+8801069173788|맛있는 우유 GT 딸기|남양|||food
+8801069173795|맛있는 우유 GT (Great Taste 초코)|낭양|||food
+8801069174013|EO Organic Yogurt|Namyang|||food
+8801069174020|남양 몸이 가벼워지는 시간 17차||||food
+8801069175621|French cafe||||food
+8801069176741|우유|GT|||food
+8801069177373|불가리스 떠불 딸기|불가리스|||food
+8801069177380|Blueberry Yogurt|Bulgaris|||food
+8801069178653|Soy drink blackbeans||||food
+8801069179278|플레인 요구르트|불가리수|||food
+8801069180977|딸기에몽|남양|||food
+8801069181400|Black soy milk||||food
+8801069183565|1000+ Probiotic Apple Flavor|Namyang|||food
+8801069185286|Dolce Le Leche Latte|French Cafe Roastery|||food
+8801069185866|Chocolate milk|Namyang|175ml|en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:dairy-drinks|food
+8801069186559|กาแฟเอสเปรสโซ่|เฟรนช์ คาเฟ่,French cafe|17.1 g per sachet|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods|food
+8801069186757|First Milk Plus|Einstein|||food
+8801069222462|French cafe|Namyangi|290g||food
+8801069227894|френч кофе||||food
+8801069227924|French Cafe Mix|Namyang|||food
+8801069227993|French cafe||||food
+8801069302041|Lookas 9 Latte||||food
+8801069401690|Roastery|French Cafe Roastery|||food
+8801069402451|Strawberry & Cream|Chupa Chups|11.66 FL OZ (345ml)|en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:snacks|food
+8801069402468|Soda gout orange|chupa chups||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801069402475|Chupa Chups Sparkling Grape|Chupa Chups|345ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks,en:sweetened-beverages|food
+8801069402772|Korean|남양|||food
+8801069403724|Lactose Free Milk|남양|||food
+8801069406503|Latte milktea||175 g||food
+8801069407265|Plain Yoghurt|Real|||food
+8801069407296|Real Slow Yogurt Strawberry|Real|||food
+8801069407746|Lookas9 Coffee (Mini Dark)|Namyang|||food
+8801069409146|콰트로치즈|de vinch||en:dairies,en:fermented-foods,en:fermented-milk-products,en:cheeses|food
+8801069410623|Black sugar latte||360 g||food
+8801069410906|Delicious Soy Milk Gt (Sweet)||||food
+8801069411255|Sparkling Melon & Cream|Chupa Chups|11.66 FL OZ (345ml)|en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:fermented-foods|food
+8801069412818|Tea Origin|||en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8801069412931|오렌지|남양|||food
+8801069412979|Sparkling|Chupa Chups|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069412986|Chupa Chups - Sparkling Strawberry & Cream|Chupa Chups|25cl|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069413082|Sparkling Mango|Chupa Chups|25cl|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069413099|Chupa chups raspberry & cream flavour|Chupa Chups|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069413136|Sparkling Grape|Chupa Chups|25cl|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069413310|Sparkling chupa chups mango flavour|CHUPA CHUPS||en:beverages-and-beverages-preparations,en:beverages,en:frozen-foods,en:non-alcoholic-beverages|food
+8801069413327|Чупа чупс||||food
+8801069413358|피자치즈 슈레드 모짜렐라 & 체다 치즈|de Vinch|||food
+8801069414690|Sparkling - strawberry Zero sugar|Chupa Chups|||food
+8801069414706|Chupa Chups Lemon & Lime - Zero sugar|Chupa Chups||en:snacks,en:sweet-snacks,en:confectioneries,en:candies|food
+8801069415116|EO Probiotic Drink|Lamyang|||food
+8801069415376|Sparkling watermelon flavour|CHUPA CHUPS|345 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069415383|Chupa Chups Bubble gum (cherry bubble gum flavour)|||en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069415499|저지방 소화가 잘되는 배안아픈 우유|GT 남양|||food
+8801069415550|Espresso Latte|french café|320mL|en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:evaporated-milks|food
+8801069415567|NAVYANG FRENCH CAFE ROASTERY VANILLA LATTE|FRENCH CAFÉ ROASTERY|||food
+8801069415833|Max Protein Drink|TakeFit|||food
+8801069416007|Energy Max|Korean Drink|||food
+8801069416212|1A등급 우유|1974|||food
+8801069416540|1등급 아침에 우유|남양|||food
+8801069416748|Stevia|French Cafe|103 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:coffees|food
+8801069417165|춘식이 초코우유|유어스|||food
+8801069417387|Mentos lemon & mint|Mentos|240 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:snacks|food
+8801069417394|Mentos fruity mix|||en:beverages-and-beverages-preparations,en:beverages|food
+8801069417400|Mentos apple soda|Mentos|240 ml||food
+8801069417554|Max|Take Fit|||food
+8801069417905|Sparkling Chupa Chups Sour|Ltd, Namyang Dairy Co|33 cl|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069417950|Green Apple Sour Sparkling|Chupa Chups||en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801069419619|Sweet Potato Drink|테이크핏|||food
+8801069419701|맛있는두유GT 고단백 두유|GT|||food
+8801069420035|Sparkling Sour|Chupa Chups|||food
+8801069420172|ចំនួន3||||food
+8801069420257|Take Fit Booster|Take Fit|||food
+8801069421100|Berry Mix|Mentos|||food
+8801069421117|Mentos Salty Lychee|Mentos|||food
+8801069421124|Weird Fanta 1|Fanta|||food
+8801069421285|френч кофе|남양|||food
+8801069421315|Greek yogurt 락토프리|Real price|||food
+8801069421476|Delicious Soymilk GT|남양유업|1|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801069421773|Low Fat Milk|남양유업|900mL|en:dairies,en:milks-liquid-and-powder,en:milks|food
+8801069422084|Sparkling Chupa Chups Cola Flavour|Chupa Chups, Namyang|345ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801069422091|Protein Shake|Take Fit|||food
+8801069422145|리얼프라이스 그릭요거트 딸기|REALprice|||food
+8801069422411|말차에몽|남양|||food
+8801069422589|Chocolate Protein Drink|7-Select|||food
+8801069422596|Protein Shake Vanilla|7 Select|||food
+8801069422701|몬스터|레이크핏|||food
+8801069422800|7-Select Caramel Latte|7-Select|||food
+8801069423234|Напій безалкогольний газований Chupa Chups зі смаком Тропічних фруктів|Chupa Chups|||food
+8801069423432|설탕무첨가 플레인|불가리스|||food
+8801069423517|불가리스 그릭 프로틴|불가리스|||food
+8801069423708|TakeFit Extreme Protein Drink|Namyang|||food
+8801069424071|Namyang||||food
+8801069424095|테이크핏 몬스터|남양|||food
+8801169072929|Sauce Chicken Breast|Eat now|||food
+8801169073049|단백질 마스밥|Mars Meal|||food
+8804669500329|Busan Fish Cake||||food
+8804669690037|Twenty's mini|Your Goal|25g||food
+8807469010029|Roasted a. seasoned seaweed||||food
+8809069300708|Tropical Gold Pineapple|Dole|1|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods,en:fruits-based-foods|food
+8809069304010|Pineapple|Dole|||food
+8809069304836|Fruits Bowls 복숭아|Dole|||food
+8809069306489|Mango Pop|Dole|||food
+8809069306601|망고|Dole|||food
+8809069308469|Dried Mango|Dole|||food
+8809069309183|Fruit and tea blending|||en:beverages-and-beverages-preparations,en:beverage-preparations,en:tea-leaves,en:tea-bags|food
+8809069309305|Water Jelly (apple)|Dole|||food
+8809069960483|Gâteau de riz|Mom's choice|25g|en:snacks,en:sweet-snacks,en:confectioneries,fr:Gâteau bio|food
+8809069961435|Yogurt Plain Ball||||food
+8809069961565|Organic Quick Oatmeal|Superior Natural Standard|||food
+8809069966089|Wang globalnet, seasoned vegetable powder|Wang Globalnet||en:condiments,en:groceries|food
+8809069966126|Seasoned Vegetable Powder|Koha Oriental Foods||en:condiments,en:groceries|food
+8809069966485|Seasoned Vegetable Powder|Koha Oriental Foods||en:condiments,en:groceries|food
+8809069966492|Seasoned Vegetable Powder||||food
+8809169250200|Korean Traditional Noodle Oriental Style|Soo Brand|1.36kg||food
+8809169710872|Harugwiri|Pulmuone|500ml|en:beverages-and-beverages-preparations,en:beverages|food
+8809169982071|MRP Plant-based Protein|Progainer|||food
+8809269300072|Banana Chips|Hephizibah|||food
+8809269310026|Dried Grapes Chips|Hephzibah|||food
+8809269509154|Blackpink Square Up||||food
+8809269554871|Honey Butter Protein Snack|LaBalance|||food
+8809269670670|Jajangmyeon Noodles in Blackbean Sauce|Lee Yeon Bok|||food
+8809369150027|Aloe||||food
+8809369150034|Premium aloe vera gel mango||||food
+8809369150058|Premium Aloe||||food
+8809369150089|aloe||||food
+8809369150096|Aloe Vera Drink with Aloe Vera Gel||||food
+8809369150102|Coconut||||food
+8809369150140|Premium Aloe Bebida de Savila Sabor a Pina|L&L|||food
+8809369150263|Korean Barley Pops|Global Trading Corp|||food
+8809369150430|Aloe vera drink|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809369150720|Aloe Vera Drink|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809369150898|Plum Extract Tea||700 ml||food
+8809369540026|миндаль||||food
+8809369540125|грецкий орех||||food
+8809369540361|тыквенный семечки||||food
+8809369540378|семечки||||food
+8809369540446|орешки||||food
+8809369540583|грецкий орех||||food
+8809369540590|орахис||||food
+8809369540620|бананы суш||||food
+8809369540637|изюм||||food
+8809369540644|манго суш||||food
+8809469910330|Sour Chewing Candy||16g||food
+8809569650006|Korean red ginseng spherical granule dietary supplement||||food
+8809569650044|Red ginseng spherical granule||||food
+8809669504728|DEEP DAMAGE REPAIR SHAMPOO Rosy Aura Experience refreshing scalp comfort and sur|unove|500 g Net Wt. 17.63 |en:hair,en:shampoos|food
+8809669507187|Folligen Thickening Shampoo||500 ml|en:hair,en:shampoos|beauty
+8809869160007|야채김밥|바바김밥|||food
+8809869160014|KIMBAP Tuna-mayo|baba|||food
+8809869160076|Spicy Dried Squid Kimbap|KFood|||food
+8809869160304|Kimbap Fried tofu&burdock|baba|||food
+8809869160311|Mushroom and Japchae Kimbap|Allgot|230 g||food
+8809869160403|Vegetable Kimbap|Baba|||food
+8809869160410|Japchae Kimbap|KC Korean Food Baba|||food
+8809869160519|Chicken Kimbap|Vons|||food
+8809869160731|Spicy Mushroom & Apache Kimbap|baba|||food

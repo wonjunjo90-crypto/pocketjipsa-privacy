@@ -1,0 +1,86 @@
+0197644533107|Pre-workout|Flow|||food
+0880044006073|EnerC||||food
+8800244141475|YOUUS FRUIT ADE TRIPLE BERRY|YOUUS|||food
+8800244141499|YOUUS FRUIT ADE HONEY & PEAR|YOUUS|||food
+8800244142236|Hazelnut Flavour Coffee Drink|emart24|||food
+8800244143585|Double Peach Blend|Seongsu|||food
+8800244143660|ICED TEA MINT|Youus|||food
+8800244143707|Dubai Chocolate|Costco|||food
+8800244143936|Blue Lemon Ade||||food
+8800244143950|Blueberry Ade||||food
+8800244143967|Green Grape Ade||||food
+8800244144032|돼지껍데기 튀김|tastas|||food
+8800344740004|Mountain Veggie Soybean Paste Soup||||food
+8800344910032|두바이식 초코모찌팬케이크|Dubai style|||food
+8800344910049|양파쿵야의 모찌 팬케이크|(주)엄지푸드|||food
+8800344910070|초코몬찌팬케이크|Monchhichi|||food
+8801244316856|Jeju tangerine Signature cookie & Chocolate|Jeju Do Lovers||en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:biscuits-and-crackers|food
+8801544040048|Biscuit de riz soufflé||||food
+8801544040079|Rice sweets||||food
+8801844109254|Original Plain Yoghurt|Good Today||en:dairies,en:fermented-foods,en:desserts,en:fermented-milk-products|food
+8803144100368|Garu Nokcha|Hankooktea|||food
+8803144500168|Persimmon Loose Leaf Tea|Hankook Tea|||food
+8803144801067|Green Tea Matcha Mix Stick||||food
+8808244201045|Eau minérale naturelle de Jeju||||food
+8808244208013|7||samdasoo 500ml||food
+8808244208044|11||Jrleju samdasoo 2L||food
+8808244522201|Samdasoo||||food
+8809044943777|육포스틱 더블치즈|살균제품|||food
+8809144500009|Kräutermischung für koreanische Hühnersuppe (SAMGYETANG)|수빈당|70g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:condiments,en:culinary-plants|food
+8809144500016|Herbe chinoise  sechee||70 g||food
+8809144516109|ENFOOD Rice Seasoning Bonito|ENFOOD|||food
+8809144660109|Organic Mini King Oyster Mushroom|HK Produce|||food
+8809144660123|King Oyster Mushroom|Better Fresh|||food
+8809144781118|Roasted Seaweed (Kimchi flavor)||||food
+8809144781453|Roasted Seaweed|Samwon Food|||food
+8809144783631|Seaweed Snacks|Geo Sang Co|||food
+8809144783648|Seaweed Snacks|Takumi|||food
+8809144784102|Premium Seaweed Snacks|WOW|||food
+8809144788841|Roasted Green Sea Vegetable||||food
+8809244892646|Konjac Rice Yellow Lentil Curry|Better Than Rice|||food
+8809244892943|Cooked Konjac & Brown Rice|빼고비움|||food
+8809244940316|Mocha Cafe Mild Coffee Mix||||food
+8809344661234|VTalk Blue lemon|||en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8809344665607|Ice tea 0 sucre||||food
+8809344667007|Pink Peachade|Vtalk|||food
+8809344668790|Waterlemon Ade|ICETALK||en:beverages-and-beverages-preparations,en:beverages|food
+8809344668806|Blueberry ade||||food
+8809344668813|Americano sweet|ICE TALK|230ml||food
+8809344668844|Kiwi Ade Limonade|Ice Talk|||food
+8809344668875|Blue Lemonade|Icetalk|230 ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks,en:sodas|food
+8809344668899|Americano Black|Ice Talk|||food
+8809444281103|Seasoned seaweed Korean original flavour||||food
+8809544090377|Pineapple Vinegar|Nongbu Plus|||food
+8809644552072|유기농 쌀과자 퍼프 organic rice snack puff purple||||food
+8809744061429|Шампунь для волос с аминокислотами||50мл||beauty
+8809744230092|Collagen Pop! Honey Flavoured||||food
+8809844240007|Sokcho style cold noodles with pollock & broth||||food
+8809844240045|Octopus Dumpling|Sinply Food|||food
+8809844240052|Myungran Mandy Potstickers|Simply Food|||food
+8809844240069|Shrimp Mandu|Simply Food|||food
+8809844240076|Spicy Jukumi Mandu|Simply Food|||food
+8809844240083|Kimchi Mandu|Simply Food|||food
+8809844240120|Grilled dried squid|Gangwon Export|||food
+8809844240175|Sweet Potato Stick|Gangwon Export|||food
+8809844300541|데르뜨 얼그레이 퐁당 케이크|매일유럽|||food
+8809844301913|Chocolate Cake|Maeil Milk|||food
+8809844301951|Chocolate Roll Low Sugar|Maeil|||food
+8809844302293|우유로 만든 쌀식빵|Meal|||food
+8809844302323|Soy Milk Roll|Maeil|||food
+8809844302330|Banana Roll|Maeil|||food
+8809844302347|Maeil Salted Milk Roll|Maeil|||food
+8809844302354|Maeli Salted Peanut Roll|Maeli|||food
+8809844302361|Oat Milk Roll|Maeil|||food
+8809844302378|Salted Caramel Roll|Maeil|||food
+8809844302385|Mael Tiramisu Roll|Maeil|||food
+8809844304204|Peach Cream Doughnut|Plave|||food
+8809844304266|모카번 피스타치오|매일우유|||food
+8809844304327|딸기쿠키 크루아상|복슬이|||food
+8809844304600|NEW 딥초콜릿 케이크|Maeil|||food
+8809844304723|Injeolmi Cream Cake|Maeil|||food
+8809844304785|HOME빵 애플 크림|Box Next Door|||food
+8809844304877|Milk Cream Salt Bread|SEOGYO 310|||food
+8809844305003|까망베르 치즈 70g|민음사|||food
+8809844305010|배방골커스터드|나쁜소년이있다|||food
+8809844997604|Skin Barrier Moisturizing Milky Lotion|||en:face,en:face-lotions|beauty
+9345544004970|Crispy Broccoli Florets|DJ&A|||food

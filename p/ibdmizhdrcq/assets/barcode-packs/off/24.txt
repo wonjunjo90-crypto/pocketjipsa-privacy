@@ -1,0 +1,191 @@
+0825924917582|Peanut Cluster|Sweetory|||food
+1471624383418|Lotte orange drink|Sac sac|||food
+6930424699808|Camembert Cheese 金文奶酪|德宝|||food
+6970324117927|Kale Celery Mixed Juice|Urban Eaters (Aldi)|||food
+6971424472657|Coconut Water|Hema|||food
+8712224005434|Hot Smoked Salmon|Foppen|||food
+8801024053018|Tofu (Handmade Soyrich Tofu)|Chongga|||food
+8801024053995|Radis jaune|KMart||en:plant-based-foods-and-beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods,en:vegetable-based-foods-an|food
+8801024054008|daesang jongga pickled radish|daesang|220g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:pickles,en:pickled-radish|food
+8801024054015|O'food||||food
+8801024054053|Chongga sliced wrapping wasabi radis|Jongga|||food
+8801024057054|Kimchi|Jongga|100g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods,en:vegetable-based-foods-an|food
+8801024057191|Seasoned Burdock|Jongga|||food
+8801024057207|Pickled Radish And Hard Boiled Burdock|Kona|250 g||food
+8801024057443|Jongga Cucumber pickled||||food
+8801024110100|Jongga Whole Cabbage|Daesang|||food
+8801024110155|Aged fermented kimchi||||food
+8801024110209|Kimchi||500 g||food
+8801024110247|Sliced Napa Cabbage Kimchi|Jongga|||food
+8801024110308|Dried Radish Kimchi|Daesang|||food
+8801024110407|Jongga Ponytail Radish||||food
+8801024111206|Young Radish Leaves Kimchi|Jongga|500 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fermented-foods,en:fruits-and-vegetables-based-foods|food
+8801024111428|Jongga ponytail radish 500g||||food
+8801024120246|Jongga whole cabbage 500g||||food
+8801024130269|Korean nappa cabbage kimchi, Jongkajip brand|Chongga|380g||food
+8801024140107|ポギキムチ(白菜)|宗家キムチ|||food
+8801024140183|Ripened Whole Napa Cabbage Kimchi|Jongga|||food
+8801024140244|kimchi|Jongga|||food
+8801024161607|stir fried kimchi cabbage|Jongga|||food
+8801024180103|Mat Kimchi (Cut Cabbage Kimchi)|Jongga|400g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fermented-foods,en:fruits-and-vegetables-based-foods|food
+8801024180288|Kimchi|Jongga|||food
+8801024190102|Mat kimchi|Jongga|75gr||food
+8801024190225|Napa Cabbage Mat Kimchi|Jongga|200g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fermented-foods,en:fruits-and-vegetables-based-foods|food
+8801024193417|Sesame Leaves Kimchi|Jongga|||food
+8801024193431|Seasoned Dried Radish|JONGGA|||food
+8801024193448|Godulbaegi Kimchi||||food
+8801024211005|Chongga Spicy Red pepper powder|Chongga|||food
+8801024300518|Roasted Hot Pepper Paste||||food
+8801024741304|Chopped Garlic|Jongga|||food
+8801024801008|Sesame Oil Roasted Seaweed Snack|O'Food|1||food
+8801024801213|Grilled seaweed||||food
+8801024801305|Seasoned laver||||food
+8801024802104|ROASTED SEAWEED SNACK|O'Food|||food
+8801024802500|Olive Oil Roasted Seaweed Snack|O'Food|||food
+8801024811304|Crispy Seaweed||||food
+8801024821105|Sesame Oil Roasted Green Seaweed Snack|O’Food|||food
+8801024830305|Roasted laver||||food
+8801024942008|SOY RICH TOFU EXTRA SOFT|O'food|||food
+8801024942268|Snack algues grillées|Chongga|15 g|en:snacks,en:salty-snacks|food
+8801024942367|Sauce Tteokbokki|Daesang FNF|100 g||food
+8801024943296|Grilled Seaweed Snack 3 x||||food
+8801024943715|Sea Weed PARAE||12 g||food
+8801024943739|Traditional Seaweed|Chongga|10||food
+8801024944453|ricecakes||||food
+8801024944545|Rice Cake (Sliced Type)|JONGGA||en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8801024944552|Rice cake|Jongga||en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8801024944569|Rice cake tubular type|Daesang|500 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods,en:meals|food
+8801024944576|Rice Cake (Tubular Type)|Jongga||en:Aliments d'origine végétale,en:Aliments et boissons à base de végétaux,en:Céréales et dérivés,en:Céréales et pommes d|food
+8801024944583|Tteokbokki rond||||food
+8801024944996|Green Onion Kimchi|Jongga|||food
+8801024946266|Kimchi Whole|Jongga|35 oz||food
+8801024946471|Rice topokki|Chongga|||food
+8801024946990|Tofu frit|Jonga|1pcs||food
+8801024947003|Seasoned Tofu Pouch|Daesang|||food
+8801024948871|찹기름김||||food
+8801024949533|Jongga Kimchi Sliced Napa Cabbage|Jongga|||food
+8801024949946|Kimuchi|Jonnga|||food
+8801024951444|Chongga jajangmyeon||680 g||food
+8801024952762|Cut cabbage kimchi|DAESANG CORP.|||food
+8801024955510|Rice cake||||food
+8801024957491|Tofu|Chongga|300 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:legumes-and-their-products,en:meat-alternatives|food
+8801024957507|SOY RICH TOFU|O'food|300 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:legumes-and-their-products,en:meat-alternatives|food
+8801024957521|Chongga Soyrich Tufu Firm For Fire||200 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:legumes-and-their-products,en:meat-alternatives|food
+88027241|Piña ananás||||food
+8804624070911|Glutinous Rice Puff Balls|Hojeongga Traditional Korean Confectione|||food
+8804624070935|미니약과|호정과|||food
+8804624070966|Korean Honey Cookie (Yakgwa)|Ho Jeong Ga|||food
+8804624071062|Biscuit au miel frit / Yagwa miel||||food
+8804624073127|Black Sesame Donut|Ho Jeong Ga|||food
+8804624073158|Traditional Black Sesame Donut|Hojeong Ga|||food
+8804624073240|하루 영양바|호정가|||food
+8804624073929|Mini Yakgwa|Homeplus|300g|en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:biscuits-and-crackers|food
+8805724293156|Roasted Korean Seaweed Snacks, Solar Sea Salt||2 g|en:snacks|food
+8805724293224|Crunch seaweed snack with crushed almonds|||en:snacks|food
+8805724294146|Roasted Korean Seaweed Crunch Snacks||2 g|en:snacks|food
+8806124200447|Whole soy milk||||food
+8806124203622|Soy milk||||food
+8806124205633|Soy Milk Banana|Hanmi|||food
+8808024012694|Green Tea Latte|||en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8808024014711|JARDIN coffee|Jardin|100g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:coffees|food
+8808024014759|Blue Mountain Blend|Roastique|||food
+8808024022204|Green tea latte|||en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8808024023423|Cafe latte||||food
+8808024024901|Americano sweet|Signature|||food
+8808024025021|Peach Iced Tea|Cafe Real|||food
+8808024025045|Blue lemon ade||230 ml||food
+8808024029296|Our tea milk|||en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8808024029319|Our tea milk|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages|food
+8808024029333|Our tea||||food
+8808024029869|Coffee||||food
+8808024030711|Sweet Grape|Cafe Réal|||food
+8808024030803|Jeju Island Green Barley Tea|Jardin|||food
+8808024030827|Shine Muscat Ade|Cafe Real|230 ml||food
+8808024030872|BIG Americano Black|GS Retail YOUUS|340ml|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods,en:coffees|food
+8808024030971|Americano|Delaffe|||food
+8808024031077|Cafe Real Americano Black Coffee||||food
+8808024031459|Samyang||||food
+8808024031558|Colombia Americano Black|No Brand|||food
+8808024031909|Sweet Hazelnut Coffee|Signature|||food
+8808024032708|Hazelnut Americano|Emart|||food
+8808024033019|Berry Hibiscus Tea|Our Tea|||food
+8808024033552|Wassermelone|Café real||en:beverages-and-beverages-preparations,en:beverages|food
+8808024034290|Matcha Latte Powder|Jardin|||food
+8808024034313|Matcha Strawberry Latte|Cafe Mori|||food
+8808024034405|Matcha Latte Cream Vanilla|Roastique|||food
+8808024050245|Americano Black|Camel|||food
+8808024050382|Vanilla Latte|Delaffe|||food
+8808024050801|Caramel Latte|delaffe|||food
+8809024389267|Gombos tranchés congelés||||food
+8809024451667|ролл конфеты||||food
+8809024458956|Zero Sugar Green Grape Calories|Simplistic|||food
+8809024603561|Tuna and Vegetable Porridge||||food
+8809024603752|Vegetable porridge|Bonjur|||food
+8809024603813|Abalone mushroom juk|Bonjuk|||food
+8809024603837|Joy & Bonjuk sweet pumpkin juk||||food
+8809024603851|Spicy Seafood And Vegetable juk|Bonjuk|||food
+8809024603868|Seafood Juk|Joy And Bonjuk|||food
+8809024603875|Octopus & Kimchi Juk|Bonjuk|||food
+8809024605169|Seafood Juk|Bon|||food
+8809024605176|Sweet Red Bean Juk|Bon|||food
+8809024605213|Vegetable Juk|Bonjuk|270g||food
+8809024605619|스팸 덮밥 데리마요|(주)동방푸드마스타|||food
+8809024605985|Witch Soup|Pepper Lab|||food
+8809024606012|Goma Shabu Sauce|PepperLab|||food
+8809024606029|KBBQ Brisket Dipping Sauce|Pepper Lab|||food
+8809024606036|Pon Shabu Sauce|Pepper Lab|||food
+8809024606067|Spicy Witch Soup|Pepper Lab|||food
+8809024606159|Japchae Sauce|Pepper Lab|||food
+8809124081122|Royal Tonga Noni|MS Global Bio|||food
+8809124631099|Korean Ginseng Root Drink||||food
+8809124838863|Protein Chips Consomme Flavor|Fromeat|||food
+8809224170283|Bokbunja wine||375ml||food
+8809324622149|Luxory chocolate, cube bites, white chocolate|Luxory Chocolate||en:snacks,en:sweet-snacks,en:cocoa-and-its-products,en:confectioneries|food
+8809324622156|Gooda gooda, chocolate cube bites, chocolate|Gooda Gooda||en:snacks,en:sweet-snacks,en:cocoa-and-its-products,en:confectioneries|food
+8809324626956|Seaweed||190 g||food
+8809324628301|7 Treasures Seaweed Salad|Sushiking|1 kg||food
+8809324629445|ultra choco pop popcorn|idk|||food
+8809324629827|Five Holes Tteokbokki|Korean Gibberish|||food
+8809324921808|Care Plus + Acne Cover Patch||102 pcs||beauty
+8809324922959|Care Plus Scar Cover Spot Patch||||beauty
+8809324923093|💖Care-plus Scar Cover Spot Patch 상처 커버 스팟 패치||||beauty
+8809424531259|Brødkase Pure Whole Wheat Sourdough|Brødkase|||food
+8809424533758|Bread|Bread|||food
+8809424535509|72시간 발효 저당 컨트리 통밀 슬랩|브로드카세|||food
+8809424535530|72시간 발효 저당 호밀통밀 사워도우 깜빠뉴|본비반트|||food
+8809424536728|72시간 저당 호밀100 사워도우|브로드카세|||food
+8809424537039|발효종 고소한 호밀통밀 빵 360|브로드카세|||food
+8809424550137|Garlic Butter Bagel Chip|Delight Project|||food
+8809424550144|Honey Butter Bagel Chip|Delight Project|||food
+8809424550229|Bagel chip garlic butter||||food
+8809424550540|Real Pizza Bagel Chip|Olive Young|||food
+8809424550755|Choco Cinnamon Bagel Chips|Delight Project|||food
+8809424550830|Delight Project Cream Soup Bagel Chip|Olive Young|||food
+8809424550847|Corn Soup Bagel Chip|Delight Project|55g||food
+8809424551134|GARLIC BUTTER BAGEL CHIPS|DELIGHT PROJECT|||food
+8809424551141|Honey Butter Bagel Chip|Delight Project|125g||food
+8809424551332|Garlic Butter Bagel Chips|Delight Project|||food
+8809424551417|Choco Cinnamon Bagel Chips With Mango Dipping Sauce|Delight Project|||food
+8809424551448|Garlic Butter Bagel Chips|Delight Project|||food
+8809424551455|Honey Butter Bagel Chips|Delight Project|60.g||food
+8809424551462|Cream Soup Bagel Chips|Delight Project|55 g.||food
+8809424551479|Choco Cinnamon Bagel Chips|Servin|50 g.||food
+8809424551615|허니 머스타드 베이글칩|Delight Project|||food
+8809424551653|Pizza Bagel Chips|Delight Project|||food
+8809424551684|Delight Project|Corn Soup Bagel Chips|||food
+8809424551714|Double Cheese Bagel Chips|Delight Project|||food
+8809424551738|DELIGHT PROJECT 트러플베이글칩|DELIGHT PROJECT|||food
+8809524630111|모짜렐라 피자치즈|이스트밸리|50g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:cheeses|food
+8809524903888|Cauliflower Rice|배민이지|||food
+8809524906179|달콤한 초콜릿을 듬뿍 입혀 진한 초코링은 역 배민이지|배달의 민족|||food
+8809524906186|버터 갈릭 시즈닝을 솔솔 바삭한 새우칩은 역시 배민이지|배민이지|||food
+8809624507009|Mirabelle sheet mask||25ml||beauty
+8809624620791|Real Lemon Highball|Korean|||food
+8809624725731|💖Abib Mild acidic pH Sheet Mask (Heartleaf fit)||||beauty
+8809724580155|Rapokki Stir Fried Rice Cake With Noodles|Litpoki|||food
+8809824270161|Bol bulgogi boeuf||||food
+8809824270376|Kimchi|Ms. Corea|||food
+8809824270581|Milk Flavoured Crispy Rice|Ms. Corea|240 g||food
+8809824270598|Milk Flavoured Soft Rice Snack|Yorisa|||food
+8809824270604|Milk Flavoured Rice Crispy|Kelily|||food
+8809924020019|FAMILY FOOD СКУМБРИЯ||||food

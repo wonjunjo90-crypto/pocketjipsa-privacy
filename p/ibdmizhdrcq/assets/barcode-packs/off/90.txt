@@ -1,0 +1,115 @@
+0031290850556|Godiva|Sea Salt Dark Chocolate|||food
+3375190011059|Organic extra virgin olive oil cold press|Brochenin|||food
+6253490211058|r-TG Omega-3 Max 1400|The Real|84g|en:dietary-supplements,en:bodybuilding-supplements|food
+8445290541840|Pralinés Suisses|Cailler Ambassador,Cailler||en:snacks,en:sweet-snacks,en:cocoa-and-its-products,en:confectioneries|food
+8800190005005|Fromage a pate mole|||en:dairies,en:fermented-foods,en:fermented-milk-products,en:cheeses|food
+8800290362572|Goodal Vita-C Dark Spot Care Serum||20ml|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean serum|beauty
+8800290365924|Goodal Dark Spot Tone Up SPF50 Zonnecrème|||nl:Gezicht zonnebrand,nl:Verzorging,nl:Zonbescherming,nl:Zonnebrand|beauty
+8800290550009|МД ПРАЖСКАЯ||||food
+8800290550016|МД ШПИГАЧКИ||||food
+8800290550023|МД МОЛОЧНЫЕ СОСИСКИ||||food
+8800290550030|МД ЧЕСНОЧНАЯ||||food
+8800290550047|МД СЕРВЕЛАТ||||food
+8800290550054|МД ГОВЯЖЬЯ||||food
+8800290550078|МД ЛЮБИТЕЛЬСКАЯ||||food
+8800290550085|МД ФИНСКИЙ||||food
+8800290550092|МД ДОКТОРСКАЯ 500Г||||food
+8800290550108|МД САРДЕЛЬКИ||||food
+8800290550115|МД ДОКТОРСКАЯ 1КГ||||food
+8800290550122|МД КРАКОВСКАЯ||||food
+8800290550139|МД ОДЕССКАЯ||||food
+8800290550146|МД 50 НА 50|Мясные деликатесы|||food
+8800290550153|МД ВЕТЧИНА||||food
+8800290550160|МД куриная||||food
+8800290550177|ВЕТЧИНА МД||1кг||food
+8800290550184|МД НЕЖНЫЙ||||food
+8801390195022|Pate de poivron rouge||||food
+88031904|Pindakaaas peanut butter|Calvé|||food
+8803290303705|Scorched Rice|Delicious Memories|||food
+8804690710025|Sabor tropical||||food
+8806090000973|Type C to C Cable, EP-DA705||1 N|en:electronics,en:usb-cables|products
+8806090322600|Chilli biltong||||food
+8806090336874|tv samsung|||en:electronics,en:video,en:televisions|products
+8806090545900|870 EVO||1|de:festplatte,de:ssd|products
+8806090798894|Samsung||1|en:chards,en:fruits-and-vegetables-based-foods,en:plant-based-foods,en:plant-based-foods-and-beverages|products
+8806090886911|S21 Ultra 5G|||en:electronics,en:communications,en:telephony,en:mobile-phones|products
+8806190718730|Namaste Kitten Clarifying Cannabis Sativa Hemp Seed Oil Cleanser||||beauty
+8806190730442|Apple Black Tea Lip Oil||||beauty
+8806190735119|Applewine Lip Oil||||beauty
+8806390500456|Jeju camelia flower tea|||en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8808790002295|Greenhouse Grown California Blend Vegitable|Parder Frm|||food
+8809090183028|Getrocknete Kelp||50 g||food
+8809090184292|Dried Fish Snack Butter Flavor|Deli Hwang|||food
+8809090184308|DeliHwang|바다소리|20g|en:Dried fish|food
+8809090184568|Dried Pollack Original Flavour|Sunhae Deli Hwang|||food
+8809190130335|Korean Soybean Tofu Noodles|seaplib|180g||food
+8809290340894|Vegan Chocolate Protein Powder|Vege X|||food
+8809290780270|The Story of Pomegranate||||food
+8809290787019|Soju|||en:beverages,en:alcoholic-beverages|food
+8809390461000|Nougat Biscuit|Yuki&Love|||food
+8809390593077|Pure ginger syrup||||food
+8809390593091|Pure ginger||||food
+8809390597013|Korean Red Ginseng Hard Candies||||food
+8809390597020|Pure Tamarind Hard Candies, Pure Tamarind||2 pieces|en:snacks,en:sweet-snacks,en:confectioneries|food
+8809390597044|Lemon Ginger|Songwha||en:snacks,en:sweet-snacks,en:confectioneries,en:candies|food
+8809390598010|Songwha||||food
+8809390630291|킹본||||food
+8809390650626|Prebiotics drink peach pink||||food
+8809490180108|허쉬 초코바 Chico bar|Hershey’s 허쉬|||food
+8809490520713|Vegan Tteokpokki Hot Spicy|Majjoeum|||food
+8809490520751|Majjoeum Vegan Tteokpokki Buldak||||food
+8809490590563|OMG|Organica|||food
+8809690230573|프로틴 Blueberry Smoothie|Jamba|||food
+8809690233420|Fresh Bread|Paris Baguette|||food
+8809690570075|우주인피자 허니갈릭페퍼로니|우주인피자|||food
+8809790141359|Kimbab|Imone Orange House|||food
+8809790141366|Plant-based Fried Tofu and Burdock Kimbab|Imone Orange House|||food
+8809790210079|TURMERIC POWDER KURKUMA||||food
+8809790210451|пак тести маш||||food
+8809790210512|лазер||||food
+8809790210550|semolina манка||||food
+8809790210673|перловая крупа||||food
+8809790210680|пшено||||food
+8809790210703|гречка пак тести||||food
+8809790210734|грецкий орех||||food
+8809790210741|фисташки жаренные||||food
+8809790210765|кешью жаренный||||food
+8809790210772|чернослив||||food
+8809790210789|суш клюква||||food
+8809790210932|гречневая мука||||food
+8809890838319|디 웨 잇|베지웰 식이섬유|||food
+8809990028917|We:meal cereal||||food
+8809990031672|Gnocchi affettati di riso||||food
+8809990031689|Rice cake stick Bastoncini di riso||||food
+8809990144204|Jangdan Bean-Paste Bread|DMZ|||food
+8809990144860|Crunchy Coconut Granola|Knola|||food
+8809990164134|Kimchi seasoning mix (vegan)|Seoul Sisters||en:plant-based-foods-and-beverages,en:plant-based-foods,en:condiments,en:spices|food
+8809990173396|Fresh Udon|Family Bear|||food
+8809990188970|Konjac Jelly Green Grape||||food
+8809990191604|Eau petillante raisin blanc||||food
+8809990191628|피지클링 - Sweet peach||||food
+8809990356232|Korea Brown Shimeji Mushroom|HK Produce Group Inc|||food
+8809990356249|Korea White Shimeji Mushroom|HK Produce Group Inc|||food
+8809990356287|Enoki Mushroom|HK Produce Group Inc|||food
+8809990367924|Yackwa Doughnut|A one Food|||food
+8809990427475|рисовая лапша||||food
+8809990460007|뻥튀기 팡튀|번영푸드|||food
+8809990460021|Puffed grain Sweet Pumpkin Flavor|Bunyoung|||food
+8809990460038|Rice snack sweet potato flavour|Bunyoung food co. ltd.|||food
+8809990650200|Ice cream||||food
+8809990671809|Rabokki|Kinikora|9 oz||food
+8809990671816|Cheese Rabokki|Kinikora|||food
+8809990692224|Coffee balles craker||||food
+8809990761951|Pressed Croissant|Pig In The Garden|||food
+8809990810253|호박앙금 카스테라 인절미|단미정|||food
+8809990816231|Crispy Tteokbokki (Tomato Flavor)|Pinus Aye|||food
+8809990830305|Gourmet Protein Cookie|Kindabite|||food
+8809990830374|PROTEIN GRANOLA (cacao)|KINDA|||food
+8809990869602|꿀호떡|호떡당|||food
+8809990935307|Seaweed And Fish Bite Bites|Emma|||food
+8809990935321|Spicy Seaweed Snack|Emma|||food
+8809990940103|A2 Greek Style Yogurt|Ecklin South|||food
+8809990942121|purple rice PDRN bubble mask|Over The Moon Global Co. Ltd., tokki on |50g|en:face,en:face-masks,en:Bubble mask|food
+8809990956609|35cm Tortilla|Lavash|||food
+8809990960200|SOOTHAL Baby Moisturizing Cream||180 ml|en:body,en:body-creams,en:Baby creams,en:Baby moisturizer|beauty
+8809990984909|Changpo Root Ritual Scalp Serum||100 ml|en:Hair serums|beauty

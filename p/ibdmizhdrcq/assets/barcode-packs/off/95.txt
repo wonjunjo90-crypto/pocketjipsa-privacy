@@ -1,0 +1,214 @@
+0690095007017|Whole Cabbage Kimchi|Hansung|||food
+0690095007079|Cucumber Kimchi|SEOHAN FOOD|||food
+18096958|Beef ramyeon|Yorihada|||food
+5903895641516|TUŃCZYK KAWAŁKI|MARINERO|130g|en:seafood,en:fishes-and-their-products,en:canned-foods,en:fishes|food
+6902395853534|Instant Age Rewind Eraser Multi-Use Concealer||||beauty
+6902395979012|3CE Velvet Lip Tint||4 g|en:makeup,en:Beauty,en:Korean Cosmetics,en:Lip Tint|beauty
+6902395979098|3CE Velvet Lip Tint||4 g|en:makeup,en:Beauty,en:Korean Cosmetics,en:Lip Tint|beauty
+8800295610005|Cream Of Tomato & Basil|Souper|||food
+8804695173016|+PROTEIN STICKS MANI|Tribu|45g|en:snacks|food
+8804995821372|Kimchi tranché 500g||||food
+8805495000366|Pop corn corean||170 g|en:snacks|food
+8806095039824|Galaxy SmartTag2||1 Stück|en:electronics|products
+8806095052908|Aspirateur VS20C85G2TN Jet 85 Pet 550 W|||en:home-garden,en:household-appliances,en:vacuums|products
+8806095221762|Galaxy Buds FE||||products
+8806095269061|Galaxy Tab A9||64 GB, 4 GB RAM|en:electronics,en:computers,en:tablet-computers|products
+8806095419893|Evo Sélect 512GB||1|fr:carte-microsd|products
+8806095524658|Samsung ViewFinity S6 S60UD||1|en:electronics,en:video,en:computer-monitors|products
+8806095646800|Galaxy Buds 3 Pro|Samsung|1|en:Earbud,en:Earbuds,en:Wireless earbuds|food
+8806095654843|Samsung Watch 7 44mm Kaki Bt|||en:android-smartwatches,en:smartwatches,en:wearos-smartwatches|products
+8806095661537|Speed stick||||beauty
+8806095684345|Galaxy Watch Ultra||||products
+8806095763675|Samsung ViewFinity S6 S60UD Business Monitor S27D604UAU||1|en:electronics,en:video,en:computer-monitors|products
+8806095822365|Smartphone Samsung Galaxy A16 128 Go Bleu Nuit|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8806095851143|Samsung Galaxy S25 6,2&quot; Bleu Clair 5g||||products
+8806095982595|Samsung A56 Gris clair 256 Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982601|Samsung A56 Gris clair 128 Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982632|Samsung A56 Gris clair 128 Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982694|Samsung A56 Gris clair 256 Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982700|Samsung A56 Rose 256Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982724|Samsung A56 Rose 256Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982731|Samsung A56 Rose 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982762|Samsung A56 Rose 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982823|Samsung A56 Graphite 256Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982847|A56 Noir 5g||1|en:electronics,en:communications,en:telephony,en:smartphones|products
+8806095982878|Samsung A56 Graphite 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982892|Samsung A56 Graphite 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982953|Samsung A56 Olive 256Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095982984|Samsung A56 Vert 5G|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8806095983004|Samsung A56 Olive 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095983011|Samsung A56 Olive 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095983028|Samsung A56 Vert sauge 128 Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806095984124|Samsung A36 Noir 5g|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8808495082141|제주 감귤과즐|Dorly|||food
+8809095690064|Cioccolata spalmabile||||food
+8809195343471|한우 사골농축액|당신의 부엌|||food
+8809195456515|닥터넛츠 오리지널뉴|Dr. Nuts|||food
+8809195910390|Macaroni Snack|Unknown||en:snacks|food
+8809195913025|Puffed brown rice snack||||food
+8809295013748|Skin Republic Foot Peel each||each||beauty
+8809295013755|Skin Republic Collagen Hydro Under Eye Patch each|Skin Republic|each||food
+8809295218839|Ovaco rose water cleansing milk||520ml||beauty
+8809295257746|김볶음면 오리지널|ARIH|||food
+8809395391418|압구정쭈꾸미볶음|컬리|||food
+8809395500483|버섯 나물밥||||food
+8809395750017|17000059 KCK Kimnori Original Flavor Seasoned Seaweed|Kimnori|||food
+8809395750024|Kimnori (Korean Crispy Seaweed Snack)||4g||food
+8809395750031|kimnori|Kimnori|||food
+8809395750086|Green Tea seaweed||||food
+8809395750284|Seasoned seaweed||||food
+8809395750383|Green Tea Seaweed||||food
+8809395750390|Green tea seaweed flakes||||food
+8809395750642|Seetang|Pinkfong|1pcs||food
+8809395750895|Roasted Cranberry coconut chips||||food
+8809395751427|Nori||255 g||food
+8809395752042|Instant Rice Noodle with Pho Flavor||||food
+8809395752219|Crispy Seaweed|||en:plant-based-foods-and-beverages,en:plant-based-foods,en:seafood,en:seaweeds-and-their-products|food
+8809395752226|Crispy seaweed|Kwang cheon kim|16 x 4 g||food
+8809395752264|Seaweed flakes|Asia food|||food
+8809395752271|Seaweed Flakes|Kakao Friends|||food
+8809395752288|Crispy seaweed||||food
+8809395752295|Kakao Friends Crispy seaweed||||food
+8809395752530|Muzi&Con Crispy seaweed|Kwang Cheon Kim|||food
+8809395753438|Kimmori Buldak Flavor Seaweed||||food
+8809395753698|Seasoned Seaweed|Kwang Cheon Kim|||food
+8809395753704|Seasoned Seaweed|Kwang Cheon|||food
+8809395755067|Avocado Oil Seasoned Seaweed|Kwang Cheon Kim|4|en:plant-based-foods-and-beverages,en:plant-based-foods,en:seafood,en:seaweeds-and-their-products|food
+8809395755210|Korean Crispy Seaweed Snack Curry|Kimnori|||food
+8809395757115|Seasoned Seaweed||5 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:seafood,en:dried-products|food
+8809395757122|Eco Green Seasoned Seaweed||||food
+8809395757986|Avocado oil seasoned seaweed||||food
+8809395758020|Green tea season seaweed||||food
+8809395759072|Green Tea Seaweed|광천|||food
+8809395759256|Premium Green Tea Seasoned||||food
+8809395759546|Seasoned Seaweed Snacks|Klang Cheon Kim|||food
+8809395759553|Sweet And Spicy Crispy Seaweed Chips|Kwang Cheon Kim|||food
+8809395759560|Seasoned Seaweed Snack|Kwang Cheon Kim|||food
+8809395759577|Seasoned Seaweed Snack|Kwang Cheon Kim|||food
+8809395759584|Cheddar Cheese Seasoned Seaweed Snack|Kwang Cheon Kim|||food
+8809495036578|Meiomi pinot noir|Constellation Brands|||food
+8809495072224|One Meal Chicken Breast Garlic Flavor|Kuzrak||en:meats-and-their-products,en:meats,en:chicken-and-its-products,en:poultries|food
+8809495073511|핵불닭맛 닭가슴살|한끼통살|||food
+8809495073542|Green Tea Cookie|Labnosh|||food
+8809495073894|랩노쉬 단백쿠키바 블랙쿠키|랩노쉬|||food
+8809495074426|랩노쉬 단백쿠키 peanut butter|LABNOSH|40 g||food
+8809495074488|Honey Soy Chicken Breast|Hankki Chicken|||food
+8809495074495|핫양념치킨맛 닭가슴살|한끼통살|||food
+8809495074921|(Orange Bits) 그릴드 닭가슴살 오리지널|한끼통살|||food
+8809495074938|(Light Green Bits) 그릴드 닭가슴살 블랙페퍼|한끼통살|||food
+8809495074945|한끼통살 그릴드 닭가슴살 소이갈릭|한끼통살|||food
+8809495074952|(Purple Bits) 그릴드 닭가슴살 저크바베큐|한끼통살|||food
+8809495074969|(Dark Red Bits) 그릴드 닭가슴살 볼케이노|한끼통살|||food
+8809495075195|랩노쉬 단백쿠키 white choco orange|LABNOSH|||food
+8809495075478|Zero Soda Grape|Relock Technology|500 ml||food
+8809495075485|Zero soda peach|Kloop|||food
+8809495075546|Labnosh Coffee|Labnosh|||food
+8809495075553|Labnosh protein milk cacao|Labnosh|||food
+8809495075560|Banana protein drink|7-1|||food
+8809495076185|Protein cookie bar|Labnosh|||food
+8809495076192|랩노쉬 단백쿠키바 밀크티|랩노쉬|||food
+8809495076703|Strawberry Protein Shake|Labnosh|||food
+8809495076710|Real Granola Crunch|Labnosh|||food
+8809495077267|Double Chocolate Slim Shake|Labnosh|||food
+8809495077274|슬림쉐이크 인절미|Labnosh|||food
+8809495077281|Black Sesame Slim Shake|Labnosh|||food
+8809495077298|Slim Shake Jeju Malcha|Labnosh|||food
+8809495077526|Onigiri Sesame Oil And Kimchi Flavor|Hanki Tongdak|||food
+8809495077588|(Desert Tan Bits) 그릴드 닭가슴살 사천짜장맛|한끼통살|||food
+8809495077755|버터치킨카래맛 닭가슴살|한끼통닭|||food
+8809495077809|Flat Peach & Oolong Tea|Delphic|||food
+8809495077847|한끼통살 그릴드 닭가슴살 함박스테이크맛|한끼통살|||food
+8809495078165|Напиток безалкогольный газированный виноград|Zero Soda|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks,en:carbonated-soft-drinks-without-fruit-juice|food
+8809495078172|Напиток безалкогольный газированный вкус лимон||250 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8809495078219|Boneless Chicken Thigh Andong Jjimdalk Flavor|Hankki Chicken|||food
+8809495078233|Chicken Thighs|Hankki Tongsal|||food
+8809495078325|Melon Protein Drink|Labnosh|||food
+8809495078332|Cookies And Cream Protein|Labnosh|||food
+8809495078462|Pepper Mayo Chicken Breast|Hannki Chicken|||food
+8809495078707|Chicken Breast Steak Original Flavor|Hanki Tongsal|||food
+8809495078721|한끼통살 닭가슴살 스테이크 떡볶이맛|와이앤비푸드|||food
+8809495078738|한끼통살 닭가슴살 스테이크 버터치즈커리맛|와이앤비푸드|||food
+8809495078929|(Light Tan Bits) 그릴드 닭가슴살 간장찜닭맛|한끼통살|||food
+8809495078936|(Deeper Orange Bits) 그릴드 닭가슴살 양념치킨맛|한끼통살|||food
+8809495078950|(Poop Orange Bit) 그릴드 닭가슴살 매콤갈비맛|한끼통살|||food
+8809495078998|슬림쉐이크 초당옥수수|Labnosh|||food
+8809495079032|갈릭맛 볶음밥|한끼통살|||food
+8809495079148|netflix 500ml||||food
+8809495079346|Напиток безалкогольный газированный вкус персик|Zero Soda|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks,en:carbonated-soft-drinks-without-fruit-juice|food
+8809495079360|한끼통살 닭가슴살볼 떡볶이맛|와이앤비푸드|||food
+8809495079377|한끼통살 닭가슴살볼 버터치킨커리맛|와이앤비푸드|||food
+8809495079384|한끼통살 닭가슴살볼 왕갈비맛|와이앤비푸드|||food
+8809495079391|한끼통살 닭가슴살볼 핫양념치킨맛|와이앤비푸드|||food
+8809495079407|한끼통살 닭가슴살볼 트러플스노우맛|와이앤비푸드|||food
+8809495079650|한끼 통살 닭가슴살 소시지 꼬치 오리지널 맛|다인 푸드|||food
+8809495079865|Mushroom Soup Chicken Breast|Hankki Chicken|||food
+8809495681730|Relief Moisture pH 5.5 cleansing milk||3 ml|en:Moisturizer|beauty
+8809495685080|Pore Clay Cleansing Milk||||beauty
+8809595052898|I'm from Honey Serum||30 ML|nl:beauty,nl:serum,nl:skincare|food
+8809695240508|Retinal 2%||30ml||food
+8809695240553|k secret seoul face cleanser||150 ml||food
+8809695240584|Retinal 1%||50ml||food
+8809695250392|삼선짜장|Paldo|||food
+8809695250408|Samseon jjajang||||food
+8809695251252|Toowoomba ramyeon||||food
+8809695251993|Ogeunnae Spicy Stir-Fried Chicken Ramyeon|Yorihada|||food
+8809695252020|Jinguk Seolleongtang|paldo|||food
+8809695252617|라면|you us|||food
+8809695252785|Beef Ramyeon|Yorihada|||food
+8809695252853|Mala Ramen|Paldo|||food
+8809695252877|Mala Bibimmen|Paldo|||food
+8809695253713|Spicy Fried Noodles|Youus|||food
+8809695253898|라면깡 오리지널|팔도|||food
+8809695254291|Birak Sikhye, Rice Drink|Paldo|||food
+8809695255786|ARIH Inspired by BTS|Paldo|||food
+8809695256370|Bibim Sauce|Paldo|||food
+8809695256387|&quot;PAIDO&quot; bibim sous||||food
+8809695256813|Paldo Bibimjang|Paldo|||food
+8809695257414|Korean Ssamjang Sauce|Holik|||food
+8809695257568|MODERN NOODLE|ARIH|||food
+8809695257629|MODERN NOODLE|ARIH|||food
+8809695257728|ARIH Restaurant Vibes at Home|Paldo|||food
+8809695257773|Korean Extra Spicy Stir-fried Noodles|Arih|||food
+8809695257803|ARIH|Paldo|||food
+8809695257858|Korean Red Chili Paste With Butter|Arih|||food
+8809695257919|왕뚜껑 구물 라볶이|paldo|||food
+8809695257995|Paldo Bibimmen|Paldo|||food
+8809695258008|Gonghwachun Jjanbbong Instant Noodles|You Us GS Retail|||food
+8809695258176|Spicy Ramyun|yellow|||food
+8809695312908|Hotteok with red bean||400 g||food
+8809695312922|Mushroom Japchae|Rengi Streetfoods|300 g||food
+8809695678363|VT Cosmetics Reedle Shot 100 Yüz Kremi 50 ml|VT Cosmetics|50 ml||food
+8809795331137|Red Celvet Cream Chesse Am Cookie|Nuldam|||food
+8809795332172|고단백 배꼽 베이글 플레인|널담|||food
+8809795332189|High Protein Black Sesame Bagel|Nuldam|||food
+8809795332837|Protein Basil Bagle|Nuldam|||food
+8809795333018|Nutrition Whole Wheat Bread|Nuldam|||food
+8809795333094|고단백 저당 배꼽 베이글|Nuldam|||food
+8809795333117|저당 배꼽 베이글 체다치즈|널덤|||food
+8809795333698|Cheese Olive Focaccia Bread|Nuldam|||food
+8809795334008|ベーグル|Nuldam|||food
+8809795334022|おへそベーグル|Milan|||food
+8809795334220|Basil Bagel|Nuldam|||food
+8809795334275|고단백 저당 네모바게트 플레인|Nuldam|||food
+8809795334282|고단백 저당 네모바게트|Nuldam|||food
+8809795334312|고단백 저당 아메리칸쿠키|Nuldam|||food
+8809795334657|고단백 저당 포카치아 토마토바질치즈|널담|||food
+8809795334671|고단백 배꼽 베이글|Nuldam|||food
+8809795334688|Choco-Ball Crumble Cookie|Nuldam|||food
+8809795334770|고반백 쫀득빵 초코|Nuldam|||food
+8809795335005|WHAT'S THE BETTER?|Nuldam|||food
+8809795335012|Dark chocolate donut cake|Nuidam|||food
+8809795335029|널담 고단백 저당 고식이섬유 카스테라 플레인|Nuldam|||food
+8809795335067|고단백 고식이섬유 쿠키|nuldam|||food
+8809895440135|닭가슴살 닭갈비 볶음밥|흙닭|||food
+8809895440388|The Big Chicken Breast Garlic Egg Butter Fried Rice|흑닥|||food
+8809895702319|Milk Cream Bun|Swelly|||food
+8809895792289|Pistachio Cream Bun|Swelly|||food
+8809895792296|Swellly||||food
+8809895794481|Matcha Cream Bun|Swelky|||food
+8809895794498|Cream Bun|Swelly|||food
+8809895794856|Sweet Red Bean Cream Nun|Swelly|||food
+8809895797062|Matcha Cream Bread|Swelly|||food
+8809895797192|Cream Bun|Swelly|||food
+8809895797208|Choc Cream Bun|Swelly|||food
+8809895798366|피넛크림 소보로빵|BAKEHOUSE|||food

@@ -1,0 +1,145 @@
+0077782682076|Original Smoked Sausage|Johnsonville|14 oz||food
+0089782014771|Mini Cream Wafers Peanut Flavoured|Gardenia|||food
+3292482380047|Pamplemousse rose|Mathilda|750 ml|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:carbonated-drinks|food
+8800082014702|Bio Weizenbrötchen|Alnatura|79g||food
+88000824|Vegemil B||||food
+8801382123446|Morning Rice - Rice Drink 1.5L|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods|food
+8801382124504|Woongjin Morning rice||||food
+8801382124528|아침햇살|Woongjin|500 mL|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods|food
+8801382124849|Haneulbori||||food
+8801382126232|Honey & red ginseng||180ml||food
+8801382126515|New Green Plum|Woongjin||en:beverages-and-beverages-preparations,en:beverages|food
+8801382126539|Woongjin Plum Drink||180 мл|en:beverages-and-beverages-preparations,en:beverages,en:plum-drink|food
+8801382126560|Woongjin plum drink (Boisson non-alcoolisée green plum saveur)||||food
+8801382127130|Honey and red ginseng 280ml||||food
+8801382127727|woongjin||4.5mg||food
+8801382127758|Boisson Aloe|Woongjin|180 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801382127789|WOONGJIN ALOE VERA DRINK|Dr Aloe|500 ml|en:beverages|food
+8801382127796|Dr. Aloe 1.5L|Woongjin||en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801382127956|Jus de Clémentine de Jéju|||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8801382127963|Jeju|Woogjin|1.5L|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8801382127970|맛있는 즐거움 포도 100||180 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801382127987|WOONGJIN NATURES GRAPE||||food
+8801382128007|Nature is Carrot|Woongjin|1|en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801382128014|유자차|내사랑|||food
+8801382128045|Wongjin citron tea||||food
+8801382128502|Woongjin Morning Rice||180ml||food
+8801382128557|Green Plum Juice|Wong Jin|||food
+8801382130314|90 Days Tomato|자연은|||food
+8801382130543|Woongjin Red Ginseng Honey||||food
+8801382130987|Aloe Rejuva - Aloe vera drink with stevia|WOONGJIN||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801382131014|Pomegranate Juice|Nature Is|||food
+8801382131021|Jayeoneun Pomegranate|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:Pomegranate-flavoured beverag|food
+8801382131038|Barley Tea|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages|food
+8801382131397|Aloe|Woongjin, re juva|500 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801382132240|Tasty grape||500 ml||food
+8801382132394|Woongjin Corn Tea Drink||500 ml|en:beverages-and-beverages-preparations,en:beverages|food
+8801382132486|Woongjin Corn Tea Drink 1.5L||1.5 litres|en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages,en:plant-based-beverages|food
+8801382134794|Woogjin Boisson||||food
+8801382134909|170 days apple||||food
+8801382135036|Five grain tea|Woongjin|500 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:hot-beverages|food
+8801382135166|Natural Apple||||food
+8801382136217|자연은 튼튼 (Jayeon-eun Teunteun)|Jayeon-eun, 자연은|200ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801382137900|Mango||||food
+8801382137917|Tangerine Drink 500ml||||food
+8801382139478|Nature Blueberry||||food
+8801382140450|70 Days Mango||||food
+8801382141235|Thé soft red ginseng raisin||||food
+8801382142737|Green plum extract||||food
+8801382142980|Cocomong apple||||food
+8801382142997|Cocomong Strawberry||||food
+8801382143000|Cocomong Grape|Woongjin|||food
+8801382144236|170 Days Pear 1.5L|Nature Is|||food
+8801382144434|Dr Aloe|Woongjin||en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801382144731|Woongjin, peach juice with peach pieces, peach|Woongjin|238ml|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8801382144748|Woongjin, Orange Juice With Orange Pieces, Orange|Woongjin Foods Co.  Ltd||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801382144755|Woongjin, Juice With Peeled Grapes, White Grape|Woongjin Foods Co.  Ltd.||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801382145769|결명자차||500ml|ko:음료수|food
+8801382145936|Cassia tora tea|Woongjin|1.5 l||food
+8801382146155|Woongjin Green Plum & Honey||||food
+8801382146179|Woong jin raisin and honey||||food
+8801382146698|Yogurt Peach||1.5L||food
+8801382146704|Zaiyeonun yogurt apple||1.5L||food
+8801382146742|Mandarin|youus|||food
+8801382146797|Hola Tequila Flavor||||food
+8801382146834|Zaiyeonun water jelly mango||100ml||food
+8801382146841|Zaiyeonun water jelly strawberry||100ml||food
+8801382146919|WoogJin Yahourt à la pèche||340 ml||food
+8801382146926|Zaiyeonun yogur apple 340ml||340 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:dairies|food
+8801382147299|Zaiyeonun yogurt jello peach||100ml||food
+8801382147305|Zaiyeonun yogurt jello apple||100ml||food
+8801382147503|Americano|BABA|||food
+8801382147527|BABA Hazelnut Flavor|BABA Traditional Italian Roast|||food
+8801382147541|Baba Caramel Macchiato 190ml|BABA|||food
+8801382147565|Aloe Drink|Woongjin|500 ml||food
+8801382147572|Dr. Aloe||||food
+8801382147596|Yogur Strawberry||||food
+8801382147619|Yogur Peach||||food
+8801382147756|Peach Iced Tea|BABA|||food
+8801382147770|BABA Blue Lemon Ade|BABA|||food
+8801382147794|Baba Watermelon Ade 190ml|BABA|190 mL|en:Watermelon Juice|food
+8801382148449|옥수수수염차|웅진|500ml||food
+8801382148500|TEAZLE ZERO Peach & Oolong Tea|Woongjin|500 ml|en:beverages-and-beverages-preparations,en:beverages,en:tea-based-beverages,en:iced-teas|food
+8801382148524|Teazle Yuja & Green tea|Woongjin|500 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801382148548|Almond & Peanut milk|Morning Rice|||food
+8801382148937|fresh mandarin|no brand|1 l||food
+8801382149026|Apple 100 Juice|No Brand|||food
+8801382149262|140 days Shine muscat|Woongjin|340 ml||food
+8801382149286|140 Days Shine Muscat|Woongjin|||food
+8801382149590|Aloe water fresh drink|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801382149606|Coco Water||||food
+8801382149743|TEAZLE ZERO Grapefruit & Black Tea|Woongjin|500 ml||food
+8801382150244|Apple Mango Juice|Marlin|||food
+8801382150282|Teazle Zero Peach and Earl Grey|WoongJin|||food
+8801382150428|Morning Rice Black|Woongjin Foods|||food
+8801382150466|Shine Muscat Ade|Baba|||food
+8801382150725|Morning Rice Black|Woongjin|||food
+8801382151210|TEAZLE ZERO Strawberry & Rooibos Tea|woongjin|500mL|en:beverages-and-beverages-preparations,en:beverages,en:artificially-sweetened-beverages|food
+8801382151333|Morning Rice Drink Sweet Potato Flavour|Woongjin|||food
+8801382151524|170 Days Pear|Nature Is|||food
+8801382151654|BABA Pineapple Ade|BABA|||food
+8801382152149|프로타민 초코맛|솔브앤고|||food
+8801382152538|70 Days Mango|Woongjin|||food
+8801382153078|Morning Rice Matcha|Winging|||food
+8801382702139|No Sleep Gum||108 g||food
+8801382702917|Bonbon jelly prune verte||||food
+8801382702931|Almond chocoball||||food
+88015828|Organic Edamame|Imperial Gardem|||food
+8804582024667|Kale Acela|Fresh up|||food
+8805182001041|Korean Traditional Biscuit (Cactus)|HACCP|||food
+8805182001096|Korean Cookie|2000 food|6 oz||food
+8806182509728|THE FACESHOP|||en:cosmetic-products|beauty
+8806182582998|Body pelling gel||300 ml|en:cosmetic-products|beauty
+8806182587290|cherry blossom hand cream|||en:hand-cream|beauty
+8806182588662|faceshop smart peel||||food
+8806182591532|Smooth Foot Peel||||beauty
+8806182593796|Emulsion||150 ml||food
+8809082392292|Pure cleansing oil|nyo||en:Cleansing oil|food
+8809382510099|Half dried sweet potato|HAENAM-GUN|||food
+8809382883735|Heartleaf Acpair Spit Patch|Curesys|15|en:Acne patches|food
+8809482250710|Seasoned Roasted Laver|Gwangchen|||food
+8809482365940|R||Jj||beauty
+8809482451506|Seasoned seaweed||||food
+8809482500440|Jirisan Soo||||food
+8809482830073|Raspberry juice||||food
+8809482855014|Alghe tostate||||food
+8809482945159|Seasoned Seaweed Snack|PaC|||food
+8809482978652|Gwangchen Laver|Gwangchen|||food
+8809582542036|Oat Flour|Wooriga|||food
+8809582980333|Konjac jelly|Dr liv|||food
+8809582988353|Spicy Cheese Chicken Breast|Barudak|||food
+8809682320050|Prebiotics Beauty 2,000 G Gos Collagen||2.25 g|en:dietary-supplements|food
+8809682610024|100% Korean Soybean Soft Tofu|Nonghyup|||food
+8809682610116|100% Korean Soybean Tofu for Frying|Nonghyup|||food
+8809682780963|파인 쿵당|Yili Group|||food
+8809782551814|Birch moisturizing sunscreen|Round Lab|50ml|en:face,en:suncare,en:facial-creams,en:in-sun-protections|food
+8809782554426|d'Alba White Truffle Double Serum and Cream||70 G|nl:beauty,nl:gezichtsserum,nl:serum,nl:skincare|food
+8809782556574|d'Alba Air Fit Sun Stick SPF50+||19 G|nl:verzorging,nl:zonbescherming,nl:zonnebrand|food
+8809782556970|d'Alba Waterfull Vegan Sleeping Pack||48 ML|nl:beauty,nl:crememaskers,nl:gezichtsmaskers,nl:skincare|food
+8809882610220|Krazy Tiger Chili Crisp Sauce Korean Spice|Samyang|||food
+8809882610329|Crazy Tiger seaweed chips (taco)||||food
+8809882910139|Potato Rice Croquette|H Mart|||food
+8809982769828|Medicube Zero Pore One Day Serum||30 ML|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean serum|beauty
+8809982983057|Moisture Balancing Conditioner|L’ador|530ml|en:hair,en:hair-conditioners|food
+8809982983187|Perfect Hair Fill-Up|L’ador|150ml|en:Hair ampoules|food
+8859082306720|Snail White Body Booster SPF30||||beauty

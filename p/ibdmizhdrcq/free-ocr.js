@@ -2278,6 +2278,87 @@
     return out;
   }
 
+  /* ============================================================
+   * 📹 v1.0.210 — 실시간 스캔 슬롯(상품명·바코드·소비기한) → 0원 제품 결과
+   *   · 소비기한만 읽힌 경우(상품명·바코드 없음)는 저장할 항목을 만들지 않고 date_only 안내
+   *   · 이름이 있으면 기존 라벨 파서(parseProductLabel)를 그대로 빌려 보관칸·팁·분류를 맞춘다
+   * ============================================================ */
+  function isNoiseLabelText(s) {
+    var l = String(s || '').replace(/\s+/g, ' ').trim();
+    if (!l || l.length < 2) return true;
+    if (/^(?:\d{1,2}\s*(?:분|초)|끓\s*는\s*물|조리\s*예|조리법|오뚜기|농심|삼양|삼양식품|팔도|빙그레|롯데|해태|CJ|동원|하림|풀무원|소비기한|유통기한|사용기한|EXP|MFG|맛있다|영양정보)$/.test(l)) return true;
+    if (/^[\d\s.,:()\-~+*/%]+$/.test(l)) return true;
+    return false;
+  }
+  /** 날짜(과 라벨 단어)만 있고 상품명·금액·영수증 신호가 없는 글자인지 */
+  function isDateOnlyLabelText(text) {
+    try {
+      var s = String(text || '').trim(); if (!s) return false;
+      if (/(\d{1,3}(?:,\d{3})+|\d{4,})\s*원/.test(s)) return false;
+      if (/(합계|총액|결제금액|가맹점|승인번호|매출|사업자|포인트|영수증|신용카드|체크카드|과세|부가세|받을금액)/.test(s)) return false;
+      var hasDate = /(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.test(s);
+      if (!hasDate) return false;
+      var rest = s.replace(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/g, ' ')
+        .replace(/(소비\s*기한|유통\s*기한|사용\s*기한|제조\s*일자|제조\s*일|제조|까지|부터|EXP(?:iry)?|MFG|Best\s*Before|Use\s*By|LOT|제조번호|번호)/gi, ' ');
+      var words = rest.split(/[\s.,:\-_\/*()+~]+/).filter(function (w) { return w.replace(/[^가-힣A-Za-z]/g, '').length >= 2; });
+      return words.length === 0;
+    } catch (e) { return false; }
+  }
+  function buildLiveScanProductResult(hint, noteTxt, context, todayStr) {
+    hint = hint || {}; context = context || {};
+    var nameRaw = String(hint.name || '').replace(/\s+/g, ' ').trim();
+    if (nameRaw && (isNoiseLabelText(nameRaw) || nameRaw.length > 40)) nameRaw = '';
+    var bItem = (hint.barcodeItem && hint.barcodeItem.ok && hint.barcodeItem.item) ? hint.barcodeItem.item : null;
+    var bName = bItem && bItem.name ? String(bItem.name).trim() : '';
+    var code = String(hint.barcode || '').replace(/\D/g, '');
+    var date = /^\d{4}-\d{2}-\d{2}$/.test(String(hint.date || '')) ? String(hint.date) : '';
+    var pao = Number(hint.pao) || 0;
+    var who0 = (context.people && context.people[0]) || '사용자 1';
+    var name = nameRaw || bName;
+    var baseParsed = { amount: 0, merchant: '', date: todayStr || '', hasDate: false, method: '기타', payName: '', cardName: '', wallet: null, who: who0, category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null, keywords: ['실시간스캔'], lowReason: '', installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [] };
+    if (!name) {
+      baseParsed.lowReason = 'date_only';
+      if (!date) return null;
+      return {
+        ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+        summary: '📅 소비기한 ' + date + '은 읽었는데 상품명·바코드가 아직 안 보여요. 앞면(상품명)이나 바코드를 비춰 주세요.',
+        confidence: 35, confidenceLevel: 'low', lowReason: 'date_only', needsAi: false,
+        actions: [], questions: [], rules: [], sources: [], ocrText: String(hint.mergedText || ''), note: String(noteTxt || ''),
+        parsed: baseParsed
+      };
+    }
+    var synth = '제품명: ' + name + '\n' + (date ? ('소비기한: ' + date + '\n') : '') + (pao ? ('개봉 후 ' + pao + '개월\n') : '');
+    if (!date && !pao) synth += '식품유형: \n';
+    var r = null;
+    try { r = parseProductLabel(synth, noteTxt || '', todayStr, context); } catch (ePl) { r = null; }
+    if (!r || !r.actions || !r.actions.length) {
+      var nb = [];
+      nb.push(date ? '소비기한 ' + date : '소비기한 미확인');
+      if (pao) nb.push('개봉 후 ' + pao + 'M');
+      if (code) nb.push('바코드 ' + code);
+      nb.push('📹 실시간 스캔');
+      r = {
+        ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, summary: '', confidence: 84, confidenceLevel: 'high', lowReason: '', needsAi: false,
+        actions: [{ kind: 'fridge_item', tab: 'fridge', title: name, data: { name: name, zone: 'fridge', loc: 'fridge_shelf_top', qty: 1, price: 0, expiry: date, note: nb.join(' · ') }, _originSource: 'free_ocr', _labelScan: true }],
+        questions: [], rules: [], sources: [], ocrText: String(hint.mergedText || ''), note: String(noteTxt || ''),
+        labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', volume: '', catWord: '', memo: nb.join(' · '), tip: '', zone: 'fridge', loc: 'fridge_shelf_top', tab: 'fridge' },
+        parsed: Object.assign({}, baseParsed, { labelInfo: { name: name, foodType: '', expiry: date, mfgDate: '', loc: 'fridge_shelf_top', zone: 'fridge' } })
+      };
+    }
+    r.ocrText = String(hint.mergedText || r.ocrText || '');
+    if (code) { r.barcode = code; (r.actions || []).forEach(function (a) { if (a && a.data) a.data.barcode = code; }); if (r.labelInfo) r.labelInfo.barcode = code; }
+    if (date) {
+      try {
+        var dd0 = new Date(date + 'T12:00:00'), tt0 = new Date((todayStr || '') + 'T12:00:00');
+        if (!isNaN(dd0.getTime()) && !isNaN(tt0.getTime())) { var over = Math.round((tt0 - dd0) / 86400000); if (over > 0) (r.actions || []).forEach(function (a) { if (a && a.data && a.kind === 'fridge_item' && String(a.data.note || '').indexOf('지남') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '⚠️ 소비기한 ' + over + '일 지남'; }); }
+      } catch (eOv) {}
+    }
+    (r.actions || []).forEach(function (a) { if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') && String(a.data.note || '').indexOf('실시간 스캔') < 0) { a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '📹 실시간 스캔'; } });
+    r.summary = '📹 실시간 스캔: ' + name + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '');
+    r.confidence = 88; r.confidenceLevel = 'high'; r.needsAi = false; r.lowReason = '';
+    return r;
+  }
+
   function buildResult(text, note, context, opts) {
     context = context || {};
     opts = opts || {};
@@ -2494,6 +2575,27 @@
       }
     } catch (eAcctList) {}
 
+    // 📹 v1.0.210 — 실시간 스캔 제품 모드: 슬롯(상품명·바코드·소비기한)으로 0원 결과를 만든다 (소비기한 단독은 date_only 안내)
+    try {
+      if (opts.liveScanHint && opts.liveScanHint.productOnly) {
+        var lvRes = buildLiveScanProductResult(opts.liveScanHint, noteTxt, { people: people, categories: validCategories, methods: validMethods, today: todayStr }, todayStr);
+        if (lvRes) return lvRes;
+      }
+    } catch (eLv) {}
+    // 📅 v1.0.210 — 날짜만 읽은 사진(라벨·실시간 스캔)은 유료 AI로 넘기지 않고 0원 안내로 끝낸다 (#41609)
+    try {
+      if (isDateOnlyLabelText(combined)) {
+        var dm1 = /(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.exec(combined);
+        var dIso = dm1 ? (dm1[1] + '-' + pad2(Number(dm1[2])) + '-' + pad2(Number(dm1[3]))) : '';
+        return {
+          ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0,
+          summary: '📅 ' + (dIso ? '날짜 ' + dIso + '만' : '날짜만') + ' 읽었어요 — 상품명이나 바코드가 같이 보이게 다시 비춰 주세요. (0원 로컬 처리 · AI 호출 안 함)',
+          confidence: 30, confidenceLevel: 'low', lowReason: 'date_only', needsAi: false,
+          actions: [], questions: [], rules: [], sources: [], ocrText: rawText, note: noteTxt,
+          parsed: { amount: 0, merchant: '', date: todayStr || '', hasDate: false, method: '기타', payName: '', cardName: '', wallet: null, who: people[0] || '사용자 1', category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null, keywords: ['날짜만'], lowReason: 'date_only', installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [], scanDate: dIso }
+        };
+      }
+    } catch (eDo) {}
     // 🏷️ 실물 제품 라벨(제품명·식품유형·소비기한·제조..부터·소비..까지) 0원 파서 — 읽히면 바로 라벨 결과, 못 읽으면 아래·AI 로
     try {
       var labelRes = parseProductLabel(rawText, noteTxt, todayStr, { people: people, categories: validCategories, methods: validMethods, today: todayStr });
@@ -4264,7 +4366,21 @@
                 invertAdaptUrl = buildAdaptiveBinaryUrl(invVals, W, H);
               }
             } catch (eInv) { invertUrl = null; invertAdaptUrl = null; }
-            resolve({ gray: grayUrl, bin: binUrl, adapt: adaptUrl, invert: invertUrl, invertAdapt: invertAdaptUrl, isPhoto: isPhoto, threshold: thr, meanLum: Math.round(meanLum), deskewAng: Math.round(deskewAng * 10) / 10, flatField: isPhoto });
+            var basePrep = { gray: grayUrl, bin: binUrl, adapt: adaptUrl, invert: invertUrl, invertAdapt: invertAdaptUrl, invertBoost: null, isPhoto: isPhoto, threshold: thr, meanLum: Math.round(meanLum), deskewAng: Math.round(deskewAng * 10) / 10, flatField: isPhoto };
+            // 🌑 v1.0.210 — 어둡고 유광(검정·양각·비닐) 라벨용 반전+샤프닝 변형: 반전 후 언샤프 + Sauvola 이진화
+            var ibFinal = null;
+            if (isPhoto && meanLum < 150 && n <= 2500000) {
+              try {
+                var ibLum = new Float32Array(n);
+                for (q = 0; q < n; q++) ibLum[q] = 255 - vals[q];
+                var ibSoft = gaussBlurF32(ibLum, W, H, 3, 1);
+                var ibArr = new Uint8Array(n);
+                for (q = 0; q < n; q++) { var ibv = ibLum[q] + 1.25 * (ibLum[q] - ibSoft[q]); ibArr[q] = ibv < 0 ? 0 : (ibv > 255 ? 255 : ibv | 0); }
+                ibFinal = buildAdaptiveBinaryUrl(ibArr, W, H);
+                basePrep.invertBoost = ibFinal;
+              } catch (eIb) {}
+            }
+            resolve(basePrep);
           } catch (e1) { resolve(fallback); }
         };
         img.src = dataUrl;
@@ -4303,6 +4419,7 @@
         var yLines = [];
         try { yLines = groupLinesByY(r && r.data); } catch (eY) { yLines = []; }
         if (yLines && yLines.length) text = yLines.join('\n');
+        text = restoreNumericConfusables(text);
         terminate();
         return { text: text, confidence: confidence, lines: splitLines(text), yLines: yLines };
       }, function (err) {
@@ -4463,11 +4580,34 @@
     }
     if (nativeOcrPlugin()) {
       return mlkitRecognize(dataUrl, 4500).then(function (mk) {
+        if (mk && mk.text) { mk.text = restoreNumericConfusables(mk.text); if (Array.isArray(mk.lines)) mk.lines = splitLines(mk.text); }
         if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) return mk;
         return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
       }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
     }
     return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+  }
+  /* 🧠 v1.0.210 — 숫자·날짜 자리만 시각 오인 문자 복원 (O↔0 · l/I↔1 · S↔5 · B↔8 · |↔1)
+     · 숫자가 섞이고 글자 수가 숫자 수 이하인 토큰만, 날짜·금액 모양이 될 때만 바꿔 단어를 망가뜨리지 않는다. */
+  function restoreNumericConfusables(text) {
+    var t = String(text == null ? '' : text);
+    if (!t) return t;
+    try {
+      var OUT = { O: '0', o: '0', I: '1', l: '1', S: '5', s: '5', B: '8', '|': '1' };
+      return t.replace(/[0-9OoIlSsB|][0-9OoIlSsB|.,\-\/:~]*/g, function (m) {
+        if (!/[0-9]/.test(m)) return m;
+        if (!/[OoIlSsB|]/.test(m)) return m;
+        if (/[A-Za-z|]{2,}/.test(m)) return m;                // ISO9001·BIOS 같은 영문 단어는 건드리지 않음
+        var out = m.replace(/[OoIlSsB|]/g, function (c) { return OUT[c] || c; });
+        // 결과가 날짜·금액·전화번호 모양일 때만 채택 (주문번호 A1B7D2·로트번호 오염 금지)
+        if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(out)) return out;                  // 10,000 · 9,300 · 44,830
+        if (/^\d{4,}$/.test(out)) return out;                                          // 9300 · 8801043047678
+        if (/^20\d{2}[-.\/]\d{1,2}[-.\/]\d{1,2}[-.\/]?$/.test(out)) return out;        // 2026.12.28 · 2026-12-30
+        if (/^20\d{2}[-.\/]\d{1,2}[-.\/]\d{1,2}[\sT]+\d{1,2}:\d{2}(?::\d{2})?$/.test(out)) return out;  // 2026-12-30 20:58:18
+        if (/^\d{2,4}[-.\/]\d{2,4}[-.\/]\d{2,4}[-.\/]?$/.test(out) && out.replace(/\D/g, '').length >= 8) return out;
+        return m;
+      });
+    } catch (e) { return t; }
   }
   function attachBarcodeToResult(res, codes) {
     try {
@@ -4500,6 +4640,19 @@
       });
       if (acts.length && res.summary && res.summary.indexOf('바코드') < 0) res.summary += ' · 바코드 ' + raw;
       if (res.labelInfo && !res.labelInfo.barcode) res.labelInfo.barcode = raw;
+      // ⚠️ 회수·판매중지 변경내역(식품안전정보원) — 바코드가 걸리면 결과에 경고를 붙인다 (v1.0.210)
+      try {
+        var rcode = (cinfo && (cinfo.code || raw)) || raw;
+        res.recallCheckedCode = rcode;
+        Promise.resolve(BR.checkRecall(rcode)).then(function (rc) {
+          if (!rc || !rc.found) return;
+          res.recall = rc;
+          var top = (rc.items && rc.items[0]) || {};
+          var line = rc.active ? ('⚠️ 회수·판매중지 확인 상품 — 사유: ' + (top.reason || '확인 필요') + (top.expiry ? ' · 유통기한 ' + top.expiry : '')) : ('ℹ️ 과거 회수·판매중지 이력이 있는 바코드예요 (현재 회수중 아님) — ' + (top.reason || '이력 참고'));
+          if (String(res.summary || '').indexOf('회수') < 0) res.summary = line + ' · ' + (res.summary || '');
+          (res.actions || []).forEach(function (a) { if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) { a.data.recallWarn = rc.active ? (top.reason || '회수·판매중지') : ''; a.data.recallNote = line; if (String(a.data.note || '').indexOf('회수') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + line; } });
+        }).catch(function () {});
+      } catch (eRc) {}
     } catch (e) {}
     return res;
   }
@@ -4719,9 +4872,98 @@
       try { return inkBlocks(); } catch (eIb) { return []; }
     }).catch(function () { return []; });
   }
+  /* ============================================================
+   * 🧩 v1.0.210 — 긴 영수증·화면 캡처 타일 분할 OCR (축소하지 않고 원본 해상도로 읽는다)
+   *   · 세로가 가로의 2배 이상이고 높이 1200px 이상인 그림은 위→아래 타일(12% 겹침)으로 나눠 읽고 Y순으로 이어 붙인다
+   *   · 안드로이드 ML Kit 가 있으면 그대로 한 번에 읽는다(기기 내 무료·고정확)
+   * ============================================================ */
+  /** 글자판 풍부도 점수 — 금액(1,234)·날짜·한글 줄이 많을수록 실제로 잘 읽힌 것 */
+  function textRichScore(text) {
+    var t = String(text || '');
+    if (!t.trim()) return -1;
+    var amts = (t.match(/\d{1,3}(?:,\d{3})+|\d{4,}/g) || []).length;
+    var lines = t.split(/\n+/).filter(function (x) { return /[가-힣]/.test(x); }).length;
+    var h = (t.match(/[가-힣]/g) || []).length;
+    return amts * 2 + lines * 1.2 + Math.min(200, h) * 0.05;
+  }
+  function recognizeSmart(dataUrl, onProgress) {
+    if (nativeOcrPlugin()) return recognize(dataUrl, onProgress, 'gray');
+    return recognizeTallTiled(dataUrl, onProgress).then(function (o) {
+      if (!o || !o.text) return recognize(dataUrl, onProgress, 'gray');
+      // 타일 결과와 전체 결과 중 글자판이 더 풍부한 쪽을 채택 (타일은 긴 영수증·작은 글씨에서 유리, 화면 캡처는 전체가 나을 수 있음)
+      return recognize(dataUrl, onProgress, 'gray').then(function (full) {
+        if (!full || !full.text) return o;
+        return textRichScore(o.text) > textRichScore(full.text) + 8 ? o : full;
+      });
+    });
+  }
+  function recognizeTallTiled(dataUrl, onProgress) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof document === 'undefined' || typeof Image === 'undefined') { resolve(null); return; }
+        var img = new Image();
+        img.onerror = function () { resolve(null); };
+        img.onload = function () {
+          try {
+            var W = img.naturalWidth || img.width || 0, H = img.naturalHeight || img.height || 0;
+            if (!W || !H || H / W < 2.6 || H < 1500) { resolve(null); return; }
+            var scale = Math.min(1.5, 1500 / W);
+            var cw = Math.max(1, Math.round(W * scale)), ch = Math.max(1, Math.round(H * scale));
+            var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+            var cx = c.getContext('2d'); if (!cx) { resolve(null); return; }
+            cx.imageSmoothingEnabled = true; try { cx.imageSmoothingQuality = 'high'; } catch (eSm) {}
+            cx.drawImage(img, 0, 0, cw, ch);
+            var tileH = Math.min(ch, Math.max(Math.round(cw * 1.1), 1100));
+            var overlap = Math.round(tileH * 0.12);
+            var tiles = [];
+            for (var y = 0; y < ch; y += Math.max(50, tileH - overlap)) {
+              var th = Math.min(tileH, ch - y); if (th < 80) break;
+              tiles.push([y, th]); if (y + th >= ch) break; if (tiles.length >= 8) break;
+            }
+            if (tiles.length < 2) { resolve(null); return; }
+            var chain = Promise.resolve(), texts = [], confs = [], prevTail = '';
+            tiles.forEach(function (t) {
+              chain = chain.then(function () {
+                var tc = document.createElement('canvas'); tc.width = cw; tc.height = t[1];
+                var tx = tc.getContext('2d'); if (!tx) return;
+                tx.drawImage(c, 0, t[0], cw, t[1], 0, 0, cw, t[1]);
+                var url = tc.toDataURL('image/jpeg', 0.95);
+                // 타일도 같은 전처리(콘트라스트 스트레치·그라데이션 평탄화)를 거쳐 읽는다
+                return preprocessForOcr(url).then(function (prep) {
+                  var ocrUrl = (prep && prep.gray) || url;
+                  return recognizePrepared(ocrUrl, onProgress);
+                }).then(function (o) {
+                  var lines = splitLines(o.text || '');
+                  var start = 0;
+                  if (prevTail) {
+                    var pk = normKey(prevTail);
+                    for (var k = 0; k < Math.min(lines.length, 3); k++) {
+                      var kn = normKey(lines[k]);
+                      if (kn && pk && (kn === pk || (kn.length >= 4 && pk.indexOf(kn) >= 0))) start = k + 1;
+                    }
+                  }
+                  texts.push(lines.slice(start).join('\n'));
+                  confs.push(Number(o.confidence) || 0);
+                  prevTail = lines.length ? lines[lines.length - 1] : prevTail;
+                }, function () {});
+              });
+            });
+            chain.then(function () {
+              var txt = texts.filter(function (x) { return x; }).join('\n');
+              if (!txt.trim()) { resolve(null); return; }
+              var avg = Math.round(confs.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, confs.length));
+              var fixed = restoreNumericConfusables(txt);
+              resolve({ text: fixed, confidence: avg, engine: 'tesseract-tiled', lines: splitLines(fixed), tiles: tiles.length, quality: ocrOrientationScore(fixed) });
+            });
+          } catch (e1) { resolve(null); }
+        };
+        img.src = dataUrl;
+      } catch (e2) { resolve(null); }
+    });
+  }
   /** 한 조각(또는 단일 영수증) 읽기: 기본 gray → 부족하면 회전(90/180/270) 시도까지 */
   function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
-    var core = recognize(dataUrl, onProgress, 'gray').then(function (ocr1) {
+    var core = recognizeSmart(dataUrl, onProgress).then(function (ocr1) {
       var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules });
       if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
         return { result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit' };
@@ -4735,6 +4977,7 @@
         if (prep.bin) variants.push(['bin', prep.bin]);
         if (!prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
         if (prep.invert) variants.push(['invert', prep.invert]);
+        if (prep.invertBoost) variants.push(['invertBoost', prep.invertBoost]);
         if (!variants.length) return { result: res1, confidence: ocr1.confidence, pass: 1 };
         var best = { result: res1, confidence: ocr1.confidence, pass: 1 };
         var bestQ = qualityScore(res1);
@@ -4744,11 +4987,13 @@
           if (prep.gray) mkPasses.push(['mlkit-gray', prep.gray]);
           if (prep.adapt) mkPasses.push(['mlkit-adapt', prep.adapt]);
           if (prep.invert && !(res1.labelInfo && res1.confidenceLevel === 'high')) mkPasses.push(['mlkit-invert', prep.invert]);
+          if (prep.invertBoost && !(res1.labelInfo && res1.confidenceLevel === 'high')) mkPasses.push(['mlkit-invertBoost', prep.invertBoost]);
           mkPasses.forEach(function (mp) {
             chain = chain.then(function () {
               if (best.result && best.result.confidenceLevel === 'high' && bestQ >= 14) return;
               return mlkitRecognize(mp[1], 3500).then(function (mk) {
                 if (!mk || !mk.text) return;
+                mk.text = restoreNumericConfusables(mk.text);
                 var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules });
                 var qMk = qualityScore(resMk);
                 if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: mp[0] }; bestQ = qMk; }
@@ -4900,11 +5145,12 @@
         });
       }
       if (blocks.length >= 2) {
-        var chain = Promise.resolve(), parts = [];
+        var chain = Promise.resolve(), parts = [], allOuts = [];
         blocks.forEach(function (bUrl, bi) {
           chain = chain.then(function () {
             return recOriented(bUrl, seg.rot || 0).then(function (o) {
               if (o && o.result) {
+                allOuts.push(o);
                 var r0 = o.result, amt0 = r0.parsed ? Number(r0.parsed.amount || 0) : 0;
                 if (amt0 > 0 || (r0.actions && r0.actions.length)) parts.push({ idx: bi, out: o });
               }
@@ -4913,7 +5159,21 @@
         });
         return chain.then(function () {
           if (parts.length >= 2) return combineMultiReceipts(parts, context);
-          if (parts.length === 1) return parts[0].out;
+          if (parts.length === 1) {
+            // 🧩 v1.0.210 — 금액이 있는 블록이 1개뿐이면 나머지 블록(상단 헤더: SSG.COM·주문번호·발급일시·공급받는자 등)의 글자도 합쳐 전체 글자판으로 다시 파싱한다
+            try {
+              var allTxt = allOuts.map(function (o) { return String((o.result && o.result.ocrText) || ''); }).filter(function (x) { return x && x.trim(); }).join('\n');
+              var oneTxt = String((parts[0].out.result && parts[0].out.result.ocrText) || '');
+              if (allTxt && allTxt.length > oneTxt.length + 20) {
+                var combRes = buildResult(allTxt, note, context, { ocrConfidence: parts[0].out.confidence, rules: opts.rules });
+                if (combRes && (((combRes.parsed && Number(combRes.parsed.amount || 0) > 0)) || (combRes.actions && combRes.actions.length))) {
+                  combRes.ocrText = allTxt; combRes.mergedBlocks = allOuts.length;
+                  return { result: combRes, confidence: parts[0].out.confidence, pass: 'blocks-mergedtext' };
+                }
+              }
+            } catch (eBm) {}
+            return parts[0].out;
+          }
           return recOriented(seg.url, 0);
         });
       }
@@ -5037,6 +5297,11 @@
     nativeOcrPlugin: nativeOcrPlugin,
     mlkitNeedsForeignPass: mlkitNeedsForeignPass,
     attachBarcodeToResult: attachBarcodeToResult,
+    mlkitBarcode: mlkitBarcode,
+    restoreNumericConfusables: restoreNumericConfusables,
+    isDateOnlyLabelText: isDateOnlyLabelText,
+    buildLiveScanProductResult: buildLiveScanProductResult,
+    recognizeSmart: recognizeSmart,
     labelNormText: labelNormText,
     labelDatesOf: labelDatesOf,
     labelFieldOf: labelFieldOf,
@@ -5084,4 +5349,5 @@
       DEFAULT_METHODS: DEFAULT_METHODS
     }
   };
+  try { window.WooriMlkitBarcode = mlkitBarcode; } catch (eMb) {}
 })();

@@ -1,0 +1,97 @@
+0634240292446|Barista Fresh Milk|Carmen's Best|||food
+0661440000205|Zulka|Zucamex|500 g|en:sweeteners,en:sugars,en:brown-sugars,en:cane-sugars|food
+0880740019353|Crêpes Leclerc|||en:crepes-and-pancakes,en:crepes|food
+4806540325117|Mini Loose Setting & Finishing Powder Ultra Blur||||beauty
+8420640613064|Garlic and Herb Cream Cheese|Cheeson|||food
+8420640613088|Light Cream Cheese|Queserias|||food
+8800040498902|Bio weizenbrötchen|BM|||food
+8800240716707|Meshil Honey Tea||500 g||food
+8800240820565|Tea Pomegranate Jam|Dooraeone|||food
+8800240820824|Pomegranate Coconut Honey Tea||500 g||food
+8800240820831|Honey Citron Tea|Dooraeone|||food
+8800240821463|Ginger Tea||280 g||food
+8800240821470|Korea Lemon Tea Yuzu||280 g||food
+8800240821487|Aloe Honey Tea||280 g||food
+8800240821494|Jelly Infusion Gift Set||280 g||food
+8802340112151|Chum Chu Rum Citron Soju||||food
+8802340112168|Chum Churum - Peach|Soonhari||en:beverages-and-beverages-preparations,en:beverages|food
+8802340112175|Chum Churum - Apple &quot;Soju&quot;|Soonhari|||food
+8802340112588|Soju saero||||food
+8808140610002|red pepper powder||1kg||food
+8809240180044|양조 생명물 간장|신앙촌|||food
+8809240245545|Complement|BOTO|4x30g|fr:Complement|food
+8809240246245|Kombucha||||food
+8809340382379|collagen mask pack||||beauty
+8809340382409|Yadah Brightening Mask Pack||||beauty
+8809340384236|Yadah Pore Care Mask Pack||||beauty
+8809440338221|Day6 - Youth Part 1||||products
+8809440480340|Corn fried|YJ Food|||food
+8809440684403|Pure Korean Akne Sivilce Şeffaf Bakım Bandı|||en:Acne treatments,en:Cosmetics,en:Face care,en:Pimple patches|beauty
+8809440684410|Pure Korean Burun Maskesi|||en:face,en:cleansers,en:face-masks,en:nose-strips|beauty
+8809440684434|Pure Korean Kolajen Göz Altı Maskesi|||en:Anti-aging eye care,en:Cosmetics,en:Eye care,en:Eye masks|beauty
+8809440686490|Pure Korean Melting Hydrogel Maske||30 gr|en:face,en:face-masks,en:Anti-aging face masks,en:Cosmetics|beauty
+8809440902316|冷麺スープ|フードコアジャパン|||food
+8809540092825|Natural Chocolate Whey Protein|Myprotein|||food
+8809540092955|My Protein Drink|My Protein|||food
+8809540516796|JKosmec Hydrating Snail Kore Yüz Maskesi 25 ml||25 ml||beauty
+8809540516802|JKosmec Hydrating Vitamin Kore Yüz Maskesi 25 ml|JKosmec|25 ml||food
+8809540516826|JKosmec Hydrating Nar Kore Yüz Maskesi 25 ml||25 ml||beauty
+8809640030192|Chuga soju ~ muscato grape 360ml||||food
+8809640030574|Soju|||en:beverages,en:alcoholic-beverages|food
+8809640620577|Babinola|Marocell|||food
+8809640721564|Dried Chicken Breast Ranch (korean)|Jayeon Gongyu (Korean)|||food
+8809640732799|anua lotion|Anua|200ml||food
+8809640732829|Anua Heartleaf Pore Control Cleansing Oil||||food
+8809640734342|Peach 77 niacin conditioning milk|Anua|150ml|en:Toner|food
+8809640734359|Anua Peach 77 Niacin Essence Toner||250 ML|nl:Beauty,nl:Gezichtsreiniging,nl:Skincare,nl:Toner|food
+8809640734373|Anua Peach 77 Niacin Enriched Cream||50 ML|nl:beauty,nl:dagcreme,nl:skincare|food
+8809640734526|anua serum||30ml||food
+8809640734670|Anua Heartleaf 70% Intense Calming Cream||50 ML|nl:beauty,nl:dagcreme,nl:skincare|food
+8809640734717|Anua Heartleaf 80 + Panthenol Moisture Soothing Ampoule||30mk|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean serum|beauty
+8809640734724|Anua Heartleaf 70 Daily Lotion||200 ML|nl:beauty,nl:dagcreme,nl:skincare|food
+8809640734731|Heartleaf 77% Clear Pad||160 ml|en:non-open-products-facts,en:cosmetics,en:skin-care,en:facial-cleansing-kits|beauty
+8809640735622|Anua Heartleaf Quercetinol Cleansing Foam||150ml|nl:beauty,nl:gezichtsreiniging,nl:reinigingsmousse,nl:skincare|beauty
+8809640735790|Anua Heartleaf Pore Control Cleansing Oil||200ml|nl:Beauty,nl:Gezichtsreiniging,nl:Reinigingsolie,nl:Skincare|beauty
+8809640735820|Anua Niacinamide 10 TXA 4 Serum||30ml|nl:Beauty,nl:Gezichtsserum,nl:Serum,nl:Skincare|food
+8809640736025|Anua Heartleaf 77 Soothing Toner||250ml|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean gezichtsreiniging|beauty
+8809640736117|Anua 8 Hyaluronic Acid Foaming Cleanser||||food
+8809640736124|Anua Rice 70 Glow Milky Toner|Anua|||food
+8809640736148|Anua Rice Enzyme Brightening Cleansing Powder|Anua|40g|nl:Beauty,nl:Gezichtsreiniging,nl:Reinigingsgel,nl:Skincare|food
+8809640736667|Anua PDRN + HYALURON||||food
+8809640737190|Azelaic Acid 10+ Hyaluron|Anua|30 ml|en:Treatment|food
+8809640737275|Anua Heartleaf Silky Moisture Sun Cream 50ml||50 ML|nl:verzorging,nl:zonbescherming,nl:zonnebrand|food
+8809640737848|PDRN hyaluronic acid capsule 100 serum|Anua|30ml|en:Anua,en:Serum|food
+8809640738456|Anua Pdrn + Hyaluron Glow Pads||60 pcs|en:body,en:body-scrubs,en:Skincare|beauty
+8809640738616|Anua PDRN Hyaluronic Acid Capsule 100 Serum|Anua|30ml|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean serum|food
+8809640739019|Anua Azelaic Acid Hyaluron Redness Soothing Serum||30ml|nl:Beauty,nl:Gezichtsserum,nl:Serum,nl:Skincare|beauty
+8809840602038|odiD Onarıcı Saç Bakım Kürü||300 ml|en:hair,en:hair-conditioners,en:hair-care|beauty
+8809840850132|ЕВРОФУД ТУШЕНКА ГОВЯДИНА||||food
+8809840850217|JL FOOD ТУШЕНКА КОНИНА||||food
+8809840940055|Tvorog|Royal Dairy|||food
+8809840940062|творог зернистый|royal food|400гр||food
+8809840940086|КУРТ|роял фуд|90гр||food
+8809840940109|сметана рф|роял фуд|250гр||food
+8809840940130|РФ СЫРОК||||food
+8809840940192|РФ СУЗМА||250гр||food
+8809840940222|КУРТ КОПЧЁНЫЙ|роял фуд|90гр||food
+8809840940246|РОЯЛ ФУД РЯЖЕНКА||||food
+8809840940260|РФ кефир 950||||food
+8809840940291|био|royal food|1л||food
+8809840940314|ROYAL FOOD Творожный десерт голубика||250||food
+8809840940321|ROYAL FOOD творожный десерт клубника||26х||food
+8809840940345|ROYAL FOOD Творожный десерт Вишня||250||food
+8809840940352|РФ фреш айран||500мл||food
+8809840940369|каймак|роял фуд|||food
+8809840940376|РФ сметана||||food
+8809840940420|RF РЯЖЕНКА КЛУБНИКА||||food
+8809840940437|RF РЯЖЕНКА ГОЛУБИКА||||food
+8809840940444|РЯЖЕНКА МАНГО||||food
+8809840940451|про милк кефир||||food
+8809840940468|про милк||||food
+8809840940475|про милк творог||300г||food
+8809840940482|про милк айран||||food
+8809840940499|про милк сметана||200г||food
+8997240600102|Oat Drink Barista Blend||||food
+8997240600119|Chocolate Oat Milk|Oatside|||food
+90496400|Apple Edition|Red Bull|||food
+9555540002164|Milk & White|Alfredo|||food

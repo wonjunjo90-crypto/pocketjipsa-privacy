@@ -1,0 +1,107 @@
+{
+ "version": "1.0.210",
+ "built": "2026-12-30",
+ "chunk": "digits[5:7] — needCode 끝 2자리(6·7번째 숫자)로 해당 조각 1개만 불러온다",
+ "korail": {
+  "rows_source": 54501,
+  "rows_used": 50172,
+  "chunks": 100,
+  "stats": {
+   "used": 50172,
+   "no_barcode": 4050,
+   "dup_code": 195,
+   "invalid_or_other_14": 2,
+   "invalid_or_other_13": 31,
+   "invalid_or_other_11": 3,
+   "invalid_or_other_10": 1,
+   "invalid_or_other_3": 1,
+   "invalid_or_other_12": 3,
+   "invalid_or_other_8": 9,
+   "invalid_or_other_7": 6,
+   "invalid_or_other_16": 3,
+   "invalid_or_other_5": 24,
+   "invalid_or_other_6": 1
+  }
+ },
+ "hira": {
+  "rows_source": 312086,
+  "rows_used": 312086,
+  "chunks": 100,
+  "stats": {
+   "used": 312086
+  }
+ },
+ "recall": {
+  "rows_source": 954,
+  "rows_saved": 954,
+  "with_barcode": 292,
+  "active_with_barcode": 57
+ },
+ "category_rows": 502,
+ "sources": [
+  {
+   "name": "코레일유통(주)_역사내 편의점 취급상품 목록",
+   "rows": 54501,
+   "updated": "2026-09-28",
+   "url": "https://www.data.go.kr/data/15168114/fileData.do",
+   "license": "이용허락범위 제한 없음"
+  },
+  {
+   "name": "코레일유통(주)_편의점 상품 분류체계",
+   "rows": 502,
+   "updated": "2026-09-28",
+   "url": "https://www.data.go.kr/data/15168116/fileData.do",
+   "license": "이용허락범위 제한 없음"
+  },
+  {
+   "name": "건강보험심사평가원_약가마스터_의약품표준코드",
+   "rows": 312086,
+   "updated": "2026-11-30",
+   "url": "https://www.data.go.kr/data/15067462/fileData.do",
+   "license": "공공저작물 제1유형(출처표시)"
+  },
+  {
+   "name": "식품안전정보원_회수판매중지 변경내역",
+   "rows": 954,
+   "updated": "2025-09-22",
+   "url": "https://www.data.go.kr/data/15150292/fileData.do",
+   "license": "이용허락범위 제한 없음"
+  }
+ ],
+ "attribution": "바코드 상품 정보 출처: 코레일유통(주) 역사내 편의점 취급상품 목록·분류체계(공공데이터포털, 이용허락범위 제한 없음) · 건강보험심사평가원 약가마스터 의약품표준코드(공공저작물 제1유형, 출처표시) · 식품안전정보원 회수판매중지 변경내역(공공데이터포털, 이용허락범위 제한 없음) · Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL",
+ "off": {
+  "rows_unique": 14709,
+  "chunks": 100,
+  "sources": {
+   "food": {
+    "rows_read": 4988346,
+    "rows_kr": 14089,
+    "rows_880": 13578,
+    "added_unique": 14089,
+    "dup_skipped": 0
+   },
+   "beauty": {
+    "rows_read": 86117,
+    "rows_kr": 675,
+    "rows_880": 608,
+    "added_unique": 504,
+    "dup_skipped": 171
+   },
+   "pet": {
+    "rows_read": 16539,
+    "rows_kr": 1,
+    "rows_880": 1,
+    "added_unique": 1,
+    "dup_skipped": 0
+   },
+   "products": {
+    "rows_read": 52798,
+    "rows_kr": 134,
+    "rows_880": 131,
+    "added_unique": 115,
+    "dup_skipped": 19
+   }
+  },
+  "note": "Open Food/Beauty/Pet/Products Facts 벌크 export에서 코드 880 프리픽스 또는 countries_tags south-korea 행만 스트림 필터(전체 파일 미보관)"
+ }
+}

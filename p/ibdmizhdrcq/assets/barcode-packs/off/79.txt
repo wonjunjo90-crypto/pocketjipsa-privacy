@@ -1,0 +1,74 @@
+0071279780023|Organic spinach||||food
+7891079012208|Nissin Ramen Sabor a Pollo|Nissin|85 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:meals,en:dried-products|food
+8719979204129|Crunchy Caramel Bar|Accelerate|65g|en:snacks,en:sweet-snacks,en:confectioneries,en:dietary-supplements|food
+8800279050018|Seawed snack||||food
+8800279050032|Seaweed Snack Kimchi|KStreet Food|||food
+8800279050056|seaweed snack||||food
+8800279050070|Fresh Soba Noodle|A&J Korea|180g||food
+8800279450153|Dark chocolate Almond Crunch|Hbaf|||food
+8800279450283|Milk Caramel Popcorn|HBAF|||food
+8800279450573|Baked Corn Popcorn|HBAF|||food
+8800279450610|Tteokbokki Popcorn|HBAF|||food
+8800279450627|Honey Butter Almond & Peanuts|HBAF|||food
+8800279450719|Roasted Jumbo Almond|Fresh Delicious|||food
+8800279451310|Onion Popcorn|HBAF|||food
+8800279451532|All In One - Honey Butter Almond|HBAF|||food
+8800279451631|Honey Butter Almonds|HBAF|||food
+8800279451754|マヌルパン味アーモンド|HBAF|||food
+8800279452065|Honey Butter Almond|HBAF|||food
+8800279452584|MATCHA POPCORN|BAF|||food
+8800279452874|와사비맛 아몬드&땅콩|HBAF|||food
+8800279453086|Wasabi Almond||||food
+8800279453321|Low Sugar Candied Walnuts|HBAF|||food
+8800279453437|Butter Salt Popcorn|Pbick|||food
+88002798|Banana Flavored Milk Drink|binggrae, 빙그레|240ml|ko:가공유|food
+8801279000065|Soft Tofu|Bong Chef|||food
+8801779853307|Bière|Hite|330 ml|en:beverages-and-beverages-preparations,en:beverages,en:alcoholic-beverages,en:beers|food
+8805479000252|Crispy cheese corn dog|Chefs story|||food
+8806179484687|Blush||||beauty
+8807779080637|DAENG GI MEO RI Scalp Serum||||food
+8807779087889|shampoo YEllow||||beauty
+8807779092760|Planist real vita C blending mask||||food
+8807779100762|Black Garlic & Curcumin Shampoo + Premium||||beauty
+8809079820036|Roasted Laver (Kim, Nori), 현대수산맛김 구운 파래김||||food
+8809179020398|Obsidian balance water||||beauty
+8809179020800|Obsidian silk treatment||||beauty
+8809179020831|Obsidian silk hair lotion||||beauty
+8809179102834|Pure Propolis Mask|||en:non-food-products,en:open-beauty-facts|food
+8809179363686|팥양갱|무지|||food
+8809279620634|Foodaholic pomegranate sheetmask||||food
+8809279621358|Foodaholic snail mask||||food
+8809279980011|Kimchi||||food
+8809279980721|Korean Native Radish Kimchi|MORE|||food
+8809379511856|Seafood Ramen|Garak|||food
+8809379511870|Chicken Soup Ramen|Garak|||food
+8809379511887|핫닭볶음면||||food
+8809479040737|Sausage|아임닭|||food
+8809479042342|Chicken Breast Chips|I’m Dak|||food
+8809479044919|숯불갈비맛|아임닭|||food
+8809479045084|닭가슴살 큐브|아임닭|||food
+8809479045091|Chicken Breast Cubes Charcoal Galbi|I’m Dalk|||food
+8809479045664|한입가득 스팀 닭가슴살|아임닭|||food
+8809479045831|Crispy Chicken Breasts|Im Dak|||food
+8809479045916|Dried Chicken Breast Crunch Chip Crispy (korean)|I’m Dak (korean Brand)|||food
+8809479047644|맛있는 닭가슴살 매콤훈제||||food
+8809479047965|소스스틱 닭다슴살|아임닭|||food
+8809479048108|소스퐁닭|아임갉|||food
+8809479048115|소스퐁닭|아임닭|||food
+8809479161999|Deep cleansing sheet mask|||en:non-food-products,en:open-beauty-facts|beauty
+8809479166444|Rose sheet mask|||en:non-food-products,en:open-beauty-facts|beauty
+8809479166499|Snail essence mask|||en:non-food-products,en:open-beauty-facts|beauty
+8809479191576|Y||||products
+8809479620328|감자탕|김가네식탁|||food
+8809579273134|Mizon Hyaluronic Acid Eye Gel Patch||84 G|nl:beauty,nl:gezichtsmaskers,nl:oogmaskers,nl:skincare|food
+8809679094202|lebelage foot cream||100ml||food
+8809679097760|Vanilla PDRN Hyaluronic Acid Volufroshot Lip Glowy Balm||||beauty
+8809679628858|Carrot Rape & Honey Ricotta Salad|Sweet Balance|||food
+8809679690015|TIRTIR Ceramic Cream||50 ML|nl:beauty,nl:nachtcreme,nl:skincare|food
+8809679690039|TIRTIR SOS Serum||50 ML|nl:beauty,nl:serum,nl:skincare|food
+8809679691098|TIRTIR My Glow Honey Lip Oil||6 ML|nl:beauty,nl:lipgloss,nl:lipmake-up,nl:make-up|food
+8809679691104|TIRTIR My Glow Rosy Lip Oil||6 ML|nl:beauty,nl:lipgloss,nl:lipmake-up,nl:make-up|food
+8809779601263|Milk Cream Donut|Knotted|||food
+8809779601270|Vanilla Cream Donut|Knotted|||food
+8809779601706|Earl Grey Donut|Knotted||en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:cakes|food
+8809779601713|Jeju Matcha Donut|Knotted|||food

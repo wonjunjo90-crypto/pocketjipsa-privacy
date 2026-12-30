@@ -1,0 +1,151 @@
+0201725703331|Choice Stir Fry Beef|Osan AB Commissary|||food
+0825625700162|Crunchy Rollers|Friendly Grains|||food
+45158254|로얄커스타드 푸딩|TORAKU|||food
+4806525284132|Shampoo||||beauty
+8800025240694|Vollkornbrot mit Sonnenblumenkernen|Alnatura|||food
+8800025309582|Knackfrisches Brötchen|Alnatura|||food
+8801725000397|Butter Waffle|Douce Romance|||food
+8801725000410|hershey's chocolaté waffle||||food
+8801725000427|Chocolate waffle|Hershey's|||food
+8801725000557|Mint Creme Wafers Mini||100 g||food
+8801725000632|Gelee de mangue|||en:plant-based-foods-and-beverages,en:plant-based-foods,en:breakfasts,en:spreads|food
+8801725000748|Lychee Gummies|Seoju|||food
+8801725000809|톡! 한입 베어|서주|160g||food
+8801725000847|Gelly Jelly - Shine Muscat|Seoju|||food
+8801725000953|왕청포도알젤리||||food
+8801725000960|왕청포도알 젤리||||food
+8801725000991|Gelée de miel||156 g||food
+8801725001196|Hershey's Mandarin Waffle|Hershey's Korea|||food
+8801725001219|Hazelnut Waffle|Hersheys|||food
+8801725001301|Gelee mit Erdbeergeschmack|Hallo Kitty|||food
+8801725001387|Gelly Jelly|Seoju|||food
+8801725001394|탱글탱글 백도||||food
+8801725001448|Diy kuromi choc|Kuromi|24g||food
+8801725001721|SALTY CARAMEL WAFFLE|HERSHEY'S|||food
+8801725002148|Gelly Jelly - Grape|Seoju|||food
+8801725002155|탱글탱글 포도||||food
+8801725002193|Hershey's Chocolate Waffle|Hershey's|||food
+8801725002483|Gelly Jelly|seoJU|||food
+8802025927036|Force shila||||food
+8803625057112|Tropicana Twister Juicy pulp||2||food
+8805425000381|Roasted Sea Weed|YEMAT 1004|||food
+8805425002040|Roasted Seasoned Seaweed|Kimnara|||food
+8805425002101|Roasted Seaweed|Kwon’s Gim|||food
+8805425002293|김|Yemat|||food
+8805425002507|Seasoned Seaweed|C-weed|||food
+8805425002729|Seaweed Salad|C Weeds|500 g||food
+8805425503219|Roasted Korean Seaweed Flakes||||food
+8805425505091|Sushi|Korean|||food
+8809025960939|Biofilon® PLA Mesh filter|Biofilon|||food
+8809125060089|Aloe vera drink|Pure Plus|||food
+8809125060140|my Aloe|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125060300|Aloe vera drink|onit||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125060355|Aloe vera pineapple|Pure Plus|||food
+8809125062427|Aloe Vera||||food
+8809125062922|COCO|Pure Plus|500 ml|en:beverages-and-beverages-preparations,en:beverages,en:waters,en:flavored-waters|food
+8809125063004|Áloe Pineapple||||food
+8809125063011|Aloe Vera Drink|Pure Plus||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8809125063035|My Aloe Original Napój Z Aloesu 1,5L|Pure Plus|1,5 l|en:beverages-and-beverages-preparations,en:beverages|food
+8809125063059|Bebida de aloe vera, Sabor mango|Pure Plus||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125063073|Aloe Vera Drink|Pure Plus||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125063097|My Aloe|My aloe||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8809125063110|Aloe Vera Pineapple|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125063165|Agua de coco|Pure Plus|500 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods|food
+8809125063202|Pure Plus Coco||||food
+8809125063547|Aloe Vera Drink, Blueberry|Golden Natural||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8809125063882|Aloe Vera Drink, Pineapple Flavor|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125063905|my aloe Mango||||food
+8809125063929|Aloe||||food
+8809125063967|My Coco|||en:plant-based-foods-and-beverages,en:dairy-substitutes|food
+8809125064490|Pure Plus Napój Aloesowy|||en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8809125064537|Aloe Vera Drink Pomegranate Flavour|Pure Plus|||food
+8809125064551|Premium aloe vera drink|Pure Plus|1.5 l|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125064711|Aloe Vera Drink|Golden Natural||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8809125065305|Mojito|pureplis|500ml|en:beverages|food
+8809125065329|Pina Colada||500ml||food
+8809125065565|Aloe Vera|O'Garden|||food
+8809125066104|Korean premium red ginseng drink||||food
+8809125066272|Aloe vera drink||||food
+8809125066678|Napój aloes mango PurePlus||||food
+8809125066821|Coconut drink|Pure plus|1.5l|fr:jus-de-coco|food
+8809125067057|My Aloe|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8809125067453|Aloe vera||||food
+8809125067897|Aleo Water||||food
+8809125067903|Aloe water||||food
+8809125067941|Bebida de coco|||en:beverages|food
+8809125067958|ONIT||||food
+8809125068092|Aloe Vera||||food
+8809125068108|Aloe Vera||||food
+8809125068139|Aloe Vera||||food
+8809125068207|aloe vera grape||||food
+8809125068290|Aloe vera drink|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125068337|Aloe vera||||food
+8809125068344|Aloe detox water|||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809125068351|AloeDetoxWater||||food
+8809125068528|Wnhanced and flavored water||||food
+8809125068542|Strawberry Aloe Vera Drink|Pure Plus|||food
+8809125068795|Cool Mojito|Aloe Vera|1,5 l||food
+8809125068801|Pina Colada Áloe Vera||||food
+8809125069105|my Aloe Bebida de Sabila Lemon||||food
+8809125069259|My aloe vera drink||||food
+8809125069266|My aloe vera drink||||food
+8809325214534|Blended Mango|Peacock|||food
+8809325241394|멸치다시육수||||food
+8809425102021|Tangerine gummy||||food
+8809425106999|Hallabong gummy||||food
+8809425310747|소불고기 덮밥소스|한품|||food
+8809525242764|SOME BY MI AHA-BHA-PHA 30 Days Miracle Serum||50 ML|nl:beauty,nl:serum,nl:skincare|food
+8809525246014|Centella Asiatica Calming Mask Beauty of Joseon|||en:incorrect-product-type,en:non-food-products,en:open-beauty-facts,en:Cosmetic products|food
+8809525930135|I'm from Fig Cleansing Balm||100 ML|nl:beauty,nl:gezichtsreiniging,nl:reinigingsbalsem,nl:skincare|food
+8809525930531|I'm from Rice Serum||30 ML|nl:beauty,nl:serum,nl:skincare|food
+8809525930913|I'm from Rice Mask||110 G|nl:Beauty,nl:Crèmemaskers,nl:Gezichtsmaskers,nl:Skincare|food
+8809525936298|I’m From Mugwort Essence|I’m From, Lab & Company Inc.|150ml|en:Mugwort essence|food
+8809625242718|Rom&nd Juicy Lasting Tint||||food
+8809625242732|rom&nd Juicy Lasting Tint Renkli Dudak Parlatıcısı 20 Dark Coconut|||en:makeup,en:lip-makeup,en:Cosmetics,en:Lip glosses|beauty
+8809625243135|rom&nd Han All Fix Maskara L01 Long Black|||en:makeup,en:eyes,en:eyes-makeup,en:mascara|beauty
+8809625243708|Rom&nd Juicy Lasting Tint||||beauty
+8809625243746|Rom&nd Zero Velvet Tint||||beauty
+8809625244002|rom&nd Zero Sun Clean SPF50+ PA++++ Güneş Kremi 01 Fresh||50 ml|en:suncare,en:in-sun-protections,en:sunscreen|beauty
+8809625244392|romand eyelash serum||8ml||food
+8809625244514|Rom&nd Blur Fudge Tint||||beauty
+8809625246082|rom&nd Glasting Melting Balm - 01 Coco Nude||3.5 g|en:makeup,en:face,en:lip-balms,en:Beauty|beauty
+8809625246099|rom&nd Glasting Melting Balm - 02 Lovey Pink||3.5 g|en:makeup,en:face,en:lip-balms,en:Beauty|beauty
+8809625246105|rom&nd Glasting Melting Balm - 03 Sorbet Balm||3.5 g|en:makeup,en:face,en:lip-balms,en:Beauty|beauty
+8809625246129|rom&nd Glasting Melting Balm - 05 Nougat Sand||3.5 g|en:makeup,en:face,en:lip-balms,en:Beauty|beauty
+8809625246136|rom&nd Glasting Melting Balm||||beauty
+8809625246143|rom&nd Glasting Melting Balm - 07 Mauve Whip||3.5 g|en:makeup,en:face,en:lip-balms,en:Beauty|beauty
+8809625247997|rom&nd Glasting Water Tint Renkli Dudak Parlatıcısı 17 Woody Sunset|||en:Cosmetics,en:Lip glosses,en:Lip make-up,en:Lip tints|beauty
+8809625248826|rom&nd Glasting Color Gloss Dudak Parlatıcısı 04 Grapy Way|||en:makeup,en:face,en:lip-makeup,en:lip-balms|beauty
+8809625248833|Rom&nd Glasting Colour Gloss||||beauty
+8809625680329|다밀|Calobye|||food
+8809625680381|powershake|Perfect Powershake|||food
+8809625680732|Calobye Whey Protein Pink Grapefruit|Calobye|||food
+8809625680756|Sparkling Protein Drink|Calobye|||food
+8809625681180|퍼펙트 파워쉐이크 20G 초코바나나|칼로바이|||food
+8809625681333|Perfect Power Shake 20g High Protein|Calobye|||food
+8809625681418|Calobye Perfect Power Shake|Calobye|||food
+8809625681487|프로틴 (딸기)|Calobye|||food
+8809625870096|Rice Bran Oil for Face||30ml|en:face,en:facial-creams,en:anti-aging-face-care-products|beauty
+8809725051579|Potato Bread|HACCP|||food
+8809725110030|Original Spicy Tteokbokki Soup|Mimine|||food
+8809725110153|Original Soup Tteokbokki|Mimine|||food
+8809725110160|Tteokbokki Soup|MIMINE|||food
+8809725110177|어묵많이 국물떡볶이|미미네|||food
+8809725760549|Grilled Korean Beef Short Rib Patties|Gyeongbokgung Black Label|||food
+8809725761324|Korean Beef Bone Meat Soup|Gueongbokgung Black Label|||food
+8809725761768|Perilla Ginseng Chicken Soup|Gyeongbokgung Black Label|||food
+8809925127258|Kombu cha Apple Pine|OSULLOC|||food
+8809925131354|Laneige Cream Skin Cerapeptide Toner & Moisturizer||||food
+8809925134126|Lip Glowy Balm Mango||||beauty
+8809925134478|Laneige Bouncy & Firm Sleeping Mask 3ml||||food
+8809925134911|Ceramide ato concentrate cream|Illiyoon||en:Moisturizer|food
+8809925136649|Water Bank Hyaluronique Bleu||20 mL|en:body,en:body-creams,fr:cremes-hydratantes|beauty
+8809925137523|Hair Dye|Mise en scene|500g||food
+8809925146044|Sweet honey black tea||||food
+8809925165236|Matcha Pretzel|Osulloc|70g||food
+8809925170896|Laneige Glaze Craze Tinted Lip Serum||||beauty
+8809925174719|오설록 제주 말차 밀크티|오설록|||food
+8809925175303|Concentrated Ginseng Rejuvenating Cream||1 mL||beauty
+8809925175372|Concentrated Ginseng Rejuvenating Cream Rich||5 mL|en:cream|beauty
+8809925193406|Ceramide Ato Gentle Skin Toner|Illiyoon|250ml|en:Skin toner,en:Toner|food
+8809925194946|Lip Sleeping Mask Sweet Candy||||beauty

@@ -1,0 +1,108 @@
+00022994|알||||food
+5600699792313|Pastel de Nata|Nata Pura|240 g|en:snacks,en:desserts,en:sweet-snacks,en:biscuits-and-cakes|food
+6921199175727|Aloe Vera soothing creme|Roushun|||food
+8801099202045|Coffee sticks||||food
+8801199011011|САХАР ВЕСОВОЙ|FOODREAM|||food
+8801299300077|삼부자 돌자반|삼부자|70 g|en:snacks,en:Algas|food
+8801299880777|Aromatic & Tasty Low Sodium GIM||4 g||food
+8805999129143|무농약 무화과로 만든 잼(Fig Jam)|복음자리|||food
+8805999216034|Jujube||||food
+8805999500485|Peanut butter (띵콩버터)|복음자리|462g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:spreads,en:nuts-and-their-products|food
+8805999501482|Milk Spread Earl Grey|Bokumjari||en:spreads|food
+8805999600277|The citron asiatique||||food
+8805999600284|Gelée pour thé au citron||||food
+8805999601014|45도 딸기잼|대상|||food
+8805999601502|Apple Butter Jam|Daesang|||food
+8805999602080|GARLIC BUTTER SPREAD|Daesang|||food
+8805999602097|Sweet potato butter spread|daesang|||food
+8805999602721|Citron Tea||620g||food
+8805999602738|복음자리 유자차 (Citron Tea)||||food
+8805999603957|Red Bean Butter|Daesang Dives|||food
+8805999603964|Daesang Walnut Vanilla Spread|Daesang|||food
+8805999603971|Corn Butter Spread|Daesang|||food
+8805999604534|Jeju matcha powder|||en:beverages-and-beverages-preparations,en:beverages|food
+8805999609126|JamDown Jam|Daesang|||food
+8806099186630|Galaxy Z Fold8 Ultra|Samsung|1 Stück|en:electronics,en:communications,en:telephony,en:smart-devices|food
+8806199486197|Eyeshadow|Etude house|6g||food
+8807999022523|Mini Custard Castella|Daily Manju|||food
+8807999031013|Mochi Sweet Rice Cake|HWAKWABANG, 화과방|300 g|en:snacks,en:desserts,en:sweet-snacks,en:biscuits-and-cakes|food
+8807999035035|Milk Mochi|Hwakwabang||en:snacks,en:desserts,en:sweet-snacks,en:biscuits-and-cakes|food
+8807999035110|Strawberry Milk Mochi|Hwakwabang|||food
+8807999035127|Choco Mochi|Hwakwabang|||food
+8807999035134|Milk Mochi|Hwakwabang|||food
+8807999035141|Cookies and Cream Mochi|Hwakwabang|||food
+8807999035424|한입카다이프찰떡|CU|||food
+8807999037046|Traditional Korean Rice Cake Songpyeon|Daedu Food|||food
+8807999064394|Mini Cheese Cake|Daedoo Foods America|||food
+8807999077172|Premium sweet potato bread|Deadpool Foods|||food
+8807999077189|Premium Potato Bread|Daedoo Foods Co.- LTD|||food
+8807999077349|Premium Chestnut Bread|Daedoo|||food
+8807999077363|Premium Pumpkin Bread|Daedoo Foods Co.- LTD.|||food
+8807999077417|Real Seeet Potato Bread|Daedoo Foods|||food
+8807999077516|Premium Corn Bread|Daedoo Foods Co.- LTD.|||food
+8807999077592|Sweet Potato Bread|Daedoo Foods Co., LTD|960 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:frozen-foods,en:cereals-and-potatoes|food
+8807999079275|Tot||||food
+8808199870044|Thé noir||||food
+8809099004003|Mountain zevia||||food
+8809099007448|Cracker||||food
+8809199650155|Spicy Soft Tofu Stew|Haeng Soban|||food
+8809199650278|Japchae - Korean Food Expert - Korean Food Expert|Haengsoban|||food
+8809199650285|Japchae Glass Noodles With Sautéed Vegetables|Korean Food Expert Haengsoban|||food
+8809199650322|Japchae Ready Meal|Haengsoban|||food
+8809199650476|BIBIMBAP|Haeng soban|||food
+8809199650490|Shrimp Fried Rice|Haeng Soban GoAsia|||food
+8809199650506|Kimchi Fried Rice Lunch Box|Haeng Soban|||food
+8809299310065|Honey sliced Korean red Ginseng|Sambok Food|200 g||food
+8809299409516|Boisson rafraîchissante de baies d'Omija||||food
+8809299409561|Omi Premium||||food
+8809299409578|OMI||||food
+8809299409585|OMI piña y omija||||food
+8809399240583|Tteokbokki|Tadam Food|||food
+8809399240897|Délicieux rice cake|Todam food|||food
+8809399240903|Rice cake|Tadam Tood|500 g||food
+8809399241061|Korean Rice Cakes|Today Foods|||food
+8809399241146|쌀떡볶이|Todam food|500 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:pastas-and-dumplings,en:pastas|food
+8809399241153|Rice Cake|Tadam Food|||food
+8809399375179|coffee srim||15×12|en:plant-based-foods-and-beverages,en:plant-based-foods,en:coffees|food
+8809399460165|Peanut choco sticks|Sunyoung|54g|en:snacks,en:sweet-snacks,en:cocoa-and-its-products,en:confectioneries|food
+8809399460189|Crunky Choco sticks||54 g||food
+8809399460332|Almond Choco Sticks|Sunyoung|54g||food
+8809399460912|Popping candy Choco sticks|Sunyoung|54g|en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:biscuits-and-crackers|food
+8809399461100|와자작!톡톡 초코스틱||18g|en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:biscuits|food
+8809399461315|Sweet Monster Choco Stick SS|Sweet Monster|3x18g||food
+8809399461339|Pororo Chostik||||food
+8809399461346|pororo choco stick||||food
+8809399462831|sene||||food
+8809399462848|sene||||food
+8809399463722|Cookies & Cream Popping Candy Choco Sticks||||food
+8809399463739|Strawberry popping candy||||food
+8809399700063|Kimchi Flavor Laver||||food
+8809399700155|Algues assaisonnées au Kimchi||||food
+8809399700773|Algensnack Wasabi||1pcs||food
+8809399700780|Algensnack Bulgogi||1pcs||food
+8809399700797|Algensnack Olive||1pcs||food
+8809599360104|Chocolate Ice Cream|LaLa Sweet|||food
+8809599360111|lala sweet|lala|||food
+8809599360517|치즈케이크 아이스크림|Lalasweet|||food
+8809599360524|Milk Ice Cream|Lalasweet|||food
+8809599360593|MATCHA CHOCOBAR|lalasweet|||food
+8809599360746|Low Sugar Melon Bar|Lalasweet|||food
+8809599360883|Ice cream|Lala sweet|||food
+8809599360890|Milk Monaka|Lalasweet|||food
+8809599361064|딸기 생요거트바|라라스윗|||food
+8809599361088|Strawberry Chocolate Ice Cream|Lalasweet|||food
+8809599361217|저당 복숭아 생요거트바|라라스윗|||food
+8809599361224|저당 복숭아 생요거트바|라라스윗|||food
+8809599361279|Caramel Popcorn|Lalasweet|||food
+8809599361286|Low Sugar Blueberry Yogurt Bar|Lala Sweet|||food
+8809599361293|Low Sugar Blueberry Yogurt Bar|Lala Sweet|||food
+8809599361309|Low Sugar Peanut Vanilla Ice Cream|Lalasweet|||food
+8809599361521|Spicy K-Chicken Popcorn|alasweet|||food
+8809599361606|저당 애플망고 생요거트바|라라스윗|||food
+8809599361613|저당 애플망고 생요거트바|라라스윗|||food
+8809599361705|Real Mango Chewy Bar|Lalasweet|||food
+8809599361736|Lala Sweet Melon Bar|Lala Sweet|||food
+8809599361859|Lala Sweet Green Peach Mochi|Lala Sweet|||food
+8809799400587|Essential Pure Grain Chips|Absolli|||food
+8809899590027|딸기러버베이글|hophoop|||food
+8809899880265|딥트 3일 피치맛 번||||products

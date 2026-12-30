@@ -1,0 +1,80 @@
+5028197971526|White Musk L'Eau Eau de Toilette||||beauty
+6924097913903|Peanut Butter Chocolate Filled Crispy Cone|Hikinco|||food
+8800297740014|delaffeヘーゼルナッツフレーバー|delaffe|||food
+8800297740090|Kiwi Ade|CU|||food
+8800297740175|Cantabile IJsthee Perziksmaak 230ml|Cantabile|||food
+8800297740199|Watermelon Flavoured Ade||||food
+8800297740212|Cantabile blueberry||||food
+8800297740250|cantabile Double Mango Flavoured Ade|Cantabile|230ml|en:beverages-and-beverages-preparations,en:beverages|food
+8800297740397|Grape Flavored Honey Black Iced Tea|delaffe|||food
+8800297740410|Pear Drink|Delaffe|||food
+8800297740496|Decaf Americano|Cantabile|||food
+8800297740694|Iced Tea With Shot||||food
+8800297740717|Mango iced Tea|delaffe|||food
+8801097115088|Donga olate aple||240ml||food
+8801097122017|Olatte milky and fruit|Original||en:beverages-and-beverages-preparations,en:beverages,en:dairies,en:dairy-drinks|food
+8801097122079|Ollate Pear Can 240ml||1||food
+8801097128019|OLATTE PACHICAN SHINE||||food
+8801097128071|Olatte peach||240ml||food
+8801097130111|Donga olate strawbery|Dong-A|||food
+8801097134218|Pineapple juice||||food
+8801097134812|Oran c kiwi||||food
+8801097136519|Narangd Green Apple Cider 나랑드사이다 제로|Narangd 나랑드사이다 제로|||food
+8801097150010|Sweat Drink|Pocari|245ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:artificially-sweetened-beverages|food
+8801097150034|Pocari sweat|||en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:artificially-sweetened-beverages|food
+8801097150096|Pocari Sweat||340 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:artificially-sweetened-beverages|food
+8801097160064|Demi Soda Apple||||food
+8801097160071|Lemon|DemiSoda, 데미 소다|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801097168404|DemiSoda||||food
+8801097168800|청포도|Demisoda|||food
+8801097171015|Mango||||food
+8801097234215|Graines d'Oran||||food
+8801097250031|Sports Drink|Pocari||en:beverages,en:artificially-sweetened-beverages,en:diet-beverages,en:dietary-drink-for-sport|food
+8801097250048|Ion supply drink 500ml bottle|Pocari sweat|500 ml||food
+8801097250079|Pocari Sweat - Ion Supply Drink|Pocari Sweat|||food
+8801097250123|Pocari Sweat|||en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:artificially-sweetened-beverages|food
+8801097250796|Pocari Sweat|Otsuka|||food
+8801097250888|Pocari Sweat powder|pocari|||food
+8801097250895|POCARI|Pocari Sweat|||food
+8801097371019|Confidence|동아 오츠카|||food
+8801097459212|D&cafe Original|D&cafe|||food
+8801097481015|로얄 밀크티|액상차|||food
+8801397001852|Balloon|original|10|en:dairies,en:fermented-foods,en:fermented-milk-products,en:cheeses|food
+8802297128687|Can Kimchi||6 oz||food
+8806097025894|Smart||||food
+8806097293323|Samsung A56 Graphite 128Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806097394563|Samsung A56 Graphite 256Go|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806097415480|Galaxy Watch 8 Classic Bt Noir|||en:apparel-accessories,en:jewelry,en:watches|products
+8806097415657|Samsung Gw8 44mm Bt Graphite|||en:smartwatches,en:wearos-smartwatches|products
+8806097415732|Samsung Gw8 40mm Bt Argent|||en:smartwatches,en:wearos-smartwatches|products
+8806097425120|Samsung Galaxy Z Fold 7 Noir||1|en:electronics,en:communications,en:telephony,en:smartphones|products
+8806097427117|Samsung Z Flip 7 Bleu Nuit|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8806097430629|Samsung Galaxy Z Flip 7 Fe Noir|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8806097621188|Galaxy buds 3fe|Samsung||uk:Навушники|food
+8806097642671|A17 Noir||1|en:electronics,en:communications,en:telephony,en:smartphones|products
+8806097651000|Samsung Galaxy A17|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8806097651192|Samsung A17 Noir|||en:electronics,en:communications,en:telephony,en:smartphones|products
+8806097711438|Samsung Galaxy Tab S11 Ultra 256go Gris||||products
+8806097712237|Galaxy Tab S11 128 Go Gris|||en:electronics,en:computers,en:tablet-computers|products
+8806097742555|Samsung M07|||en:electronics,en:communications,en:telephony,en:smart-devices|products
+8808397003046|Konjac|Fresh Konjac|||food
+8808397006054|고약묵||||food
+8808397021026|Konyac Coodles|& You Konnyaku|||food
+8808397124017|Seaweed Konyaku (Haecho)|Konnyaku|||food
+8808397300015|Konjac Rice|Hamchorom|||food
+8808397300114|찰흑미 비트 곤약밥|대신곤약|||food
+8809097850701|뼈엔 엠비피||||food
+8809197383901|날치알 골드|아라찬|||food
+8809197640516|Korean Rice Cake|||en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8809397160333|Peach Oolong Ade|Kayfood|||food
+8809597415837|Instant Hand Sanitizer||||beauty
+8809697381568|Dried Ice Persimmon|vegeQueen|||food
+8809697890503|Chu Luv Topokki|Miga|||food
+8809697890763|honey yuzu||||food
+8809697900318|마일드 가슴살|홀리닭|||food
+8809697900325|Retorted Chicken Breast (Smoke)|The Won Foods|||food
+8809697900349|Teriyaki Chicken Breast|Horidak|||food
+8809697900394|Chicken Breast|The Won Foods|||food
+8809797821841|Mama Coin Broth||||food
+8809897981889|Milky Protein Condensed Cream|yu|||food
+8809897982053|Peanut Condensed Cream|yu|||food

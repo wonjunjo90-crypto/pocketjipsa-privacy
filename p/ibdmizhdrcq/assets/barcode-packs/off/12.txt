@@ -1,0 +1,49 @@
+4809012216272|Polvoron Crisp Rice with Stevia|House of Polvoron|||food
+8710912611394|Gouda Cheese Wedge Mild|Frico|265g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:cheeses|food
+8800312062824|Knock Melt-in Body Toner Pistachio|Knock|100ml|en:Body toner|food
+8800312062855|Melt in body toner Unscented|Knock|100 ml|en:Body toners|food
+8800312062862|Melt in body toner pistachio||300 ml|en:Body toners|beauty
+8800312063319|Fwee glow Smoothie Tintel Lip Balm GN03 Peanut Butter Carmel|Fwee|9.5g|en:Tinted Lip Balm|food
+8800312066945|Mellow Body wash Pistachio|BENOW Inc., Knock|300ml|en:Body wash|food
+8800312067065|Knock Naked Body Sun Toner SPF 50*|Benow Inc., Knock|145 ml|en:Sun toner|food
+8800312067140|Knock Melt-In Body Toner Sea Salt|Benow Inc., Knock|100ml|en:Body toner|food
+8800312067713|Numbuzin zero blemish oil-free micellar Cleansing Jelly|Benow Inc., Numbuzin|200ml|en:Face cleansing jelly|food
+8800312103596|chicken breast fillet skinless|Bounty Fresh|||food
+88011127|سكائر بن انكليزي||٢٥ غرام|en:cigarettes|products
+8802812906011|Tranche de riz gluant||||food
+8802812906028|Rice Cake Stick Shape|Nonghyup America|||food
+8802812906059|Gâteau de riz||||food
+8802812906929|Teokkbokki|NongHyup|900 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8802812908213|Rive cake||||food
+8802812910100|Korean Rice Cake||||food
+8803612001227|Potato Starch Powder|Jeon Won|||food
+8803612001395|Corn Starch Taste|Jeon Won Food|||food
+8803712125502|gomgom triple Shredded Cheese|gomgom|||food
+8803712127483|Noguchi Dduksum cheese 芝士午餐肉|Nonghyup Moguchin|1||food
+8803712331583|춘천식 순살닭갈비|목우촌|||food
+8803712331590|안동식 순살찜닭|목우촌|||food
+8804312001098|Black Sesame Hardtack||||food
+8804612667161|Snack coréen Patate||||food
+8806012820313|허니&유자 비타민C|고려은단|||food
+8808512003302|Sesame Oil|오일장||en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8808512004828|Original Sesame Oil|Jinsunmi|||food
+8809012614852|Dried Fish Filet|Ba-da-won From Label|||food
+8809012618034|Roasted and Seasoned Laver Original Flavor||||food
+8809112541515|CP-1 Ceramide Treatment||25 g||food
+8809112984053|Korean Red Ginseng||||food
+8809212550479|barley tea||||food
+8809212551384|DAILY KOMBUCHA|DANDONGWON|||food
+8809212555146|Honey Grain Powder|Danongwon|||food
+8809212555740|Mint Chocolate|Danongwon|||food
+8809212555917|Daily Kombucha Sevenberry|Danongwon|||food
+8809212556419|Honey Injeolmi Powder|Sulbing|||food
+8809212810320|Ongaae Gwangcheon (Algues séchées)||||food
+8809412380005|CaeCham Chal Sundae||||food
+8809412650009|King Oyster Mushroom|K-Mush|||food
+8809412862617|Metal brightening mask||10 grams||beauty
+8809612858816|Perfect 9 repair lotion ex||160 ml||beauty
+8809612858977|Forest for Men Fresh Lotion||140 mL||beauty
+8809612864350|Super volcanic pore clay mask 2X|Innisfree|100 mL||food
+8809612867450|Glad2Glow Centella Salicylic Acid Day Acne Patch||||food
+8809812840864|Strawberry Yogurt Chocolate|Peacock|||food
+8935212810869|Classic Deluxe Shampoo||||beauty

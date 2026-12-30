@@ -1,0 +1,101 @@
+0201818605498|Choice Mock Tender Steak|Osan AB Commissary|||food
+8801118005381|Frozen Bimbim Bap|Chefood|||food
+8801118005411|Kkakdugi Mushroom Rice|Chefood|||food
+8801118005435|Octopus Bokkeumbap|Lotte Foods|||food
+8801118005725|Grilled Veggie Rice Ball|Lotte|||food
+8801118012075|spicy tuna kimbap|Lotte|||food
+8801118012082|Gochujang Bibimbap Samgak Kimbap|Lotte|||food
+8801118015120|Chicken Cutlet Bites|Theory Of Sicsa|||food
+8801118025686|Egg Fried Rice Samgak Kimbap|Lotte|||food
+8801118025785|Kimbap|Lotte|||food
+8801118025792|Kimchi Tuna Samgak Kimbap|Lotte|||food
+8801118250095|Crunch Bar|Lotte|||food
+8801118250606|Goo Goo Ice Cream Cone|Lotte||en:desserts,en:frozen-foods,en:frozen-desserts|food
+8801118250613|돼지바|Little|||food
+8801118250842|Big melon ice bar|Lotte||en:desserts,en:frozen-foods,en:frozen-desserts|food
+8801118250859|Melon Big Ice Bar|Lotte|||food
+8801118250910|Rich Choco Fudge Ice Cream|Lotte|||food
+8801118251016|Frozen Red Bean Cake With Mochi|Lotte Food Co  Ltd.||en:desserts,en:frozen-foods,en:frozen-desserts|food
+8801118251047|Frozen Red Bean Cake With Mochi|Lotte|||food
+8801118251085|Amatna|Lotte|||food
+8801118251313|빵빠레 초코|Lotte|||food
+8801118252570|Greek Yogurt|Lotte|85ml|en:desserts,en:frozen-foods,en:frozen-desserts,en:frozen-yogurts|food
+8801118252853|Greek yogurt bar|Lotte||en:desserts,en:frozen-foods,en:frozen-desserts|food
+8801118253683|Barre de Yogurt Glace Fraise|Lotte||en:desserts,en:frozen-foods,en:frozen-desserts,en:ice-creams-and-sorbets|food
+8801118253690|Greek yogurt||||food
+8801118254048|돼지콘|||en:desserts,en:frozen-foods,en:frozen-desserts,en:ice-creams-and-sorbets|food
+8801118255045|CRISPY CRUNCH ICE CONE|LOTTE|||food
+8801118255076|Chocolate And Marshmallow Flavor Ice Cream|구구99|||food
+8801118256080|Vanilla Ice Cream Sandwich|Lotte||en:desserts,en:frozen-foods,en:frozen-desserts|food
+8801118256097|Helado De Cacao|Lotte|||food
+8801118256783|Crunchy Bar||70mL|en:snacks,en:desserts,en:sweet-snacks,en:frozen-foods|food
+8801118256912|Ice Cream|노브랜드|||food
+8802018204102|Mantequilla los Alerces|Los Alerces|125 gramos|en:dairies,en:spreads,en:fats,en:spreadable-fats|food
+8803318010356|Rice Cookies With Green Laver|ShimHwaDong|||food
+8803318020317|인절미스낵 rice snack|KoRecipe|||food
+8803718102798|Chocolate Chip Cookie|You Us|||food
+8803718103054|Good Today Butter Cookies|Good Today|||food
+8804318095657|The||||food
+8807218000301|달보드레 카스테라|신라명과|||food
+8807218000332|Sesame Hamburger Roll|신라명과|||food
+8807218000417|Castella|Lami Bakery & Cafe|||food
+8807218000455|프랫 오리지널 몽블랑|Bakehouse 405|||food
+8807218000707|Sweet Red Bean Bread|Hmart|||food
+8807218001131|신라화이트브레드|신라||en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+8807218100148|Milk Sandwich Sliced Bread|Bakery|||food
+8807218409913|Hamburger Bun|신라명가|||food
+8807218410636|Origin Sweet Red Bean Bread|Shilla|||food
+8807218411121|인생식빵|신라명과|||food
+8807218411862|Rye Bread|Shin Ra Myung Gua|||food
+8807218412203|탕종식빵|신라명과|||food
+8807218412227|Rey bread|Korian|||food
+8809018211536|Enrique||||food
+8809018211765|Grape|HANJAN|||food
+8809018212120|Lychee Soju||||food
+8809018212328|โซจูเดะ นันดา ไอศครีม||360มล.||food
+8809118594065|Korean Red Ginseng Extract Stick|Nature Garden Co|||food
+8809118595208|Korean Red Ginseng Extract|365 Stick|||food
+8809118816402|핫살사|Peacock|||food
+8809218391427|Body wet wipes||1|en:Body Wet wipes|beauty
+8809318929360|aloe vera soothing gel||300 ml||beauty
+8809418080008|Tteokbokki @ HomeKit - Hot & Sweet|Cook-tok|||food
+8809418080565|Tokboki||163 g||food
+8809418080640|Rice cake||||food
+8809418080657|Wheat flour cake cheese||||food
+8809418080695|Cook-tok rice cup||||food
+8809418080749|Cook-Tok Rice Cup||||food
+8809418080756|Rice Cup Soup||||food
+8809418080763|‘88 Topokki|‘88 Topokki|||food
+8809418080831|Cook-Teok Teokboki Rice cake original||135 g||food
+8809418080923|Carbo Tteokboki|Cook-tok PanBokki|||food
+8809418081050|Tteokbokki@Home Kit Spicy Whole Black Pepper|COOK-TOK|||food
+8809418081142|Tteokbokki@Home kit Spicy whole Black Pepper||||food
+8809418081265|Cooktok Cupbokki|Korean Soul Food|1||food
+8809418081470|Mild Spicy Carbonara Cup Tteokbokki|Cook-Tok|||food
+8809418081487|Cup Treokbokki Hot & Sweet|Cook Tok|||food
+8809418081500|Korean Cheese Rice Cake|Cook Tok|||food
+8809418081586|Spicy Carbonara Tteokbokki|Cook-Tok|||food
+8809418081616|Korean Sweet Potato Rice Cake|Cook Tok|||food
+8809418081852|RABOKKI SSAMJANG|cook·TOK|||food
+8809418081920|국떡|Cook Too|||food
+8809418430018|Seasoned Seaweed (Kimjaban)||||food
+8809418480136|Yummy Yummy Five Grain Latte|Natural Dream|||food
+8809418750161|elizavecca hand cream||80ml||food
+8809418750604|elizavecca Hayluronic acid|elizavecca milky piggy Hayluronic acid|||food
+8809418750666|elizavacca witch piggy||50ml||beauty
+8809518210282|Kimchi fried rice|M meal|||food
+8809518270767|Caffe bene AMERICANO||||food
+8809518270781|Korean drink||||food
+8809518270804|헤이즐넛향 HAZELNUT FLAVOR|CAFFE BENE|||food
+8809518270811|caffe bene|Caramel Macchiato|||food
+8809518270965|Black Cafe||||food
+8809518270989|Watermelonade Pouch Drink|Woongjin|190ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809518271009|Bluelemon Ade||||food
+8809518271023|Peach ice tea|Caffe Bene|190ml|en:beverages-and-beverages-preparations,en:beverages|food
+8809518271276|PINEAPELE|Caffe Bene|||food
+8809518271450|Caffe bene||||food
+8809518271702|Green Grape Ade||||food
+8809518271771|Vanilla Flavor Americano|CAFFE BENE|||food
+8809618376543|G2G Facial Wash Blueberry Ceramide||||beauty
+8809618910709|Espresso Escape|Everydaze Definition|||food
+8809718480850|That Nourishing Conditioner Biotin Milk Protein||||beauty

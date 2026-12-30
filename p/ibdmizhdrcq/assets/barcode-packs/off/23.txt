@@ -1,0 +1,103 @@
+0858723003866|Chocolate Cherry Caffeinated Energy Bar|Frujava|||food
+5413123010811|Milk caramel sea salt|Bouchard|||food
+5413123010859|Mint Chocolate Napolitains|Bouchard|||food
+6937623410876|훈제메추리알 조림맛||||food
+6937623410883|훈제메추리알 구운소금맛||||food
+8800323060956|Melatonin Gummies Tart Cherry Flavour|ALL THE BETTER|||food
+8800323080138|Trouble Biome Care Mist Toner||||beauty
+8800323420088|이탈리안 살시챠 미트|Klassik Sausages|||food
+8801123001149|Daily vienna|롯데햄|500g|en:meats-and-their-products,en:prepared-meats,en:sausages|food
+8801123002511|의성마늘 통살구이 간장닭갈비|롯데웰푸드|||food
+8801123307210|에센뽀득|LOTTE|||food
+8801123309498|Big Sausage|CU|||food
+8801123310593|의성마늘 훈제오리 슬라이스|롯데|||food
+8801123311026|의성마늘프랑크 치즈|Lotte|65g|en:meats-and-their-products,en:prepared-meats,en:sausages|food
+8801123311057|의성마늘 프랑크 매콤땡초|롯데웰푸드|||food
+8801123408771|Sliced Ham|의성마닐||en:meats-and-their-products,en:prepared-meats,en:hams|food
+8801123410347|의성마늘 직화닭|LOTTE|||food
+8801123600328|lotte luncheon 340g|롯데햄|340g|en:canned-foods,en:meats-and-their-products,en:meats,en:canned-meats|food
+8801123600519|장조림|롯데햄|||food
+8801123602193|Luncheon Meat|lotte|340g||food
+8801123602223|Lotte foods, Luncheon Meat Chicken||340g||food
+8801123602315|Luncheon Meat Hot&Spicy|Lotte|||food
+8801123602636|The Luncheon Meat|Lotte|||food
+8801123700431|Luncheon Meat|Lotte|340 g|en:luncheon meat|food
+8801123726370|Air Fried Mozzarella Stick|Chefood|||food
+8801123727117|Crispy crunch hotdog||||food
+8801123727285|Mini Hotdogs|Chefood|||food
+8801123727469|Pogo Koréen pomme de terre mozzarella|KChefood|320 g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:pastas-and-dumplings,en:pastas|food
+8801123727476|Mozzarella Cheese and potato hotdog||||food
+8801123728237|Kimbap Burdock And Veg|Chefood|||food
+8801123728244|Japchae Kimbap|Chefoid|||food
+8801123728251|Fried Tofu & Burdock Kimbap|Chefood|||food
+8801223000561|ILHWA JEJU MANDARIN ADE IN CAN 350ML||||food
+8801223000912|FRAIS JUICE MANGO 240ML||||food
+8801223006785|MUSCATADE GREEN GRAPE 350ML||||food
+8801223007478|천연 사이다|오케이에프음료|||food
+8801223007584|ILHWA LEMONADE||||food
+8801223010478|BRRR COLA ZERO SUGAR 250ML||||food
+8801223011642|Kiwiade||350 ml|en:beverages|food
+8801223012212|Безалкогольный напиток освежающий со вкусом зелёного яблока|FraisJus|240ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801223013110|BRRR CHERRY ZERO COLA 250ML||||food
+8801223100254|mccol|McCol|125||food
+8801223104207|Cheonyeon cider||250 ml||food
+8801223104306|Carbonated Soft Drink|Il Hwa. Co. Ltd|||food
+8801223300852|GINST Korean Ginseng Tea|||fr:the-coreen-au-ginseng|food
+8809023000750|Korean Red Ginseng With Pomegranate||||food
+8809023008848|Red ginseng candy||||food
+8809023391049|Kombucha|||en:beverages,en:fermented-foods,en:fermented-drinks,en:tea-based-beverages|food
+8809023391865|Tofu Almond Cracker|Gutflex|||food
+8809023392084|Oven Baked Snack Tofu & Black Sesame|Gutflex|||food
+8809023392152|Tofu Seaweed Cracker|Gutflex|||food
+8809023392756|Gutflex Deep Cheese Cracker Camembert & Cheddar||||food
+8809023392800|Almond & Cranberry Protein Clusters||||food
+8809023392862|Nutty Granola Bites|All The Better|||food
+8809023392886|Peanut Butter Granola Bites|Olive Young|||food
+8809023460073|Seaweed|Serious Snacks|5г||food
+8809023460080|Crispy Seaweed Snacks|Searious Snacks|||food
+8809023460103|Seaweed Snack|Jinsunmi|||food
+8809023460349|Big Mozzarella Corndog|Yes Chef|80 g||food
+8809023460363|Mozzarella Corn Dog|Big|400 g||food
+8809023460417|Cheese & Sausage Corndog|Big|||food
+8809023460455|Seaweed Nacho Snack Kimchi flavor|Sea Art|||food
+8809023460462|Seaweed Nacho Wasabi Flavor|Korea Food|||food
+8809023460851|Seaweed Nacho Sweet Corn Flavor|Seaweed Nacho|||food
+8809023460868|Sesame&seaweed||||food
+8809023461490|Seaweed Snack|Golden Natural|||food
+8809023461537|Seasoned Seaweed|The Sea Chef|||food
+8809023461667|Olive Oil Seaweed|Lim's|||food
+8809023461674|Olive Oiled Seaweed|Lim's|||food
+8809023461698|Hot Sriracha Seaweed|Yes Chef|||food
+8809023461841|Traditional seaweed|Laminaria|||food
+8809023780324|seaweed salad||||food
+8809023780546|Kimchi original|Heuschen & Schrouff|215g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:fruits-and-vegetables-based-foods,en:vegetable-based-foods-an|food
+8809023780737|Kimchi original|heuschen|200g||food
+8809123436404|Strawberry-filled sandwafer|올가홀푸드|4*8g|en:snacks,en:sweet-snacks,en:biscuits-and-cakes,en:biscuits-and-crackers|food
+8809223270113|Hangwa Doughnut||||food
+8809223279352|Strawberry Snack|Aone|||food
+8809223881326|6년간 홍삼정 데일리 굿타임|금산홍삼랜드|||food
+8809323652710|Korea Nonghyup Kimchi||||food
+8809323652727|Kimchi||||food
+8809323653212|KIMCHI SLICED CABBAGE KIMCHI|KOREA NONGHYUP KIMCHI|||food
+8809323653540|Kimchi||||food
+8809323653588|キムチ|韓国農協インターナショナル|300 g||food
+8809323737486|Nutrition Toner||Korea||beauty
+8809323927115|Whole black pepper|The way on|||food
+8809423881485|Rice Yuja Choco Crunch|Farmer Nuri|||food
+8809523391921|땅콩버터 크런치|슈퍼너츠|||food
+8809523620328|스틱 치즈케익|끼리|||food
+8809523620359|스틱 치즈케익|끼리크림치즈|||food
+8809523621295|범벅초코크림떡|청년떡집|||food
+8809523625439|Dubai Style Pistachio Chocolate|Chamjeon|||food
+8809523625545|Dubai Style Almond Chocolate|Chamjoeun|||food
+8809623090595|WATER JELLY||||food
+8809623280057|Y||||products
+8809623280064|U||||products
+8809623840022|단백바|히루|||food
+8809623840060|치즈베리 단백질 바 (cheese berry)|하루 단백바|||food
+8809723040735|오리지널 닭가슴살 어묵바|모두의 식단|||food
+8809723040759|청양고추맛 닭가슴살 어묵바|모두의식단|||food
+8809823290108|Matcha Greek Yogurt|Greeko|||food
+8809823290320|Strawberry Greek Yogurt|Greeko|||food
+8809923470103|Rice Cake Tteokbokki|Delief|||food
+9556023227265|감자칩 오리지날|오늘좋은|||food

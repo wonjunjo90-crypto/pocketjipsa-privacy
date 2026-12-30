@@ -1,0 +1,140 @@
+0001174723303|Kacang dua kelinci 180 gr|Dua Kelinci|180|en:plant-based-foods-and-beverages,en:plant-based-foods,en:legumes-and-their-products,en:legumes|food
+0033674107133|dd||||food
+6974674957349|Glacier Water Essence Amino Acid Facial Cleanser||||beauty
+88009742|Cascione jambon mozzarella|Italiamo|||food
+8801074002097|ONE MEAL SEASONED SESAME LEAVES|Hansung Enterprise|||food
+8801074003407|곤약쌀|한성기업|||food
+8801074003629|Crab Stick|Youngme|||food
+8801074006491|와일드 크래미|한성기업|||food
+8801074007498|와일드 크레미 쉬림프|한성마켓|||food
+8801074007955|Salted & Seasoned Squid|한성젓갈|||food
+8801074008204|Wild Black Truffle Crab Stick|Hanseong|||food
+8801074009508|PREMIUM BEEF JERKY|한성기업|||food
+8801074009515|Luncheon Meat Chicken|Hansung|||food
+8801074009652|Hansung Korean Pancake with Honey Filling|Hansung|||food
+8801074010351|돈부심 후랑크바|한성기업|||food
+8801074010467|득템! 치즈 크랩|CU|||food
+8801074250276|Imitation crab sticks||||food
+8801074251372|한조초콜릿쫀득한 14 감성 간식빵|Korean gimbap|||food
+8801074254052|숯불구이맛|한성기업|||food
+8801074255868|크래미||||food
+8801074256193|Frozen Crab Sticks|蟹肉棒|||food
+8801074256247|크래미|한성기업|145|en:seafood,en:fishes-and-their-products,en:fish-preparations,en:surimi|food
+8801074256285|Crabstick|I Love Crab|||food
+8801074257565|Crab Cheese Balls|Hansung|||food
+8801074257992|Mini Wiener|한성마켓|210g|en:meats-and-their-products,en:prepared-meats,en:sausages|food
+8801074259637|Luncheon Meat|Hansung|||food
+8801074601047|Squid Nuggets|Hansung Enterprise|||food
+8801074603768|Sea food nuggets||||food
+8801074605113|Glutinous Rice Dumpling Skin|Wang|||food
+8801074606028|롤피자 스틱 불고기|한성 기업|||food
+8801074802222|Premium Busan Fish Cake|Hanseong Gieob|||food
+8801074802376|Fish Cake Square (Eomuk)|Hansung|||food
+8801674210205|Pear Juice|Nonghyeob Saengbae|||food
+8801674710033|Peach Drink|Nonghyeob Saeng Boksunga|||food
+8801674710125|Nonghyup sweet rice drink||||food
+8801674810078|Asia Drink||1pcs|en:beverages-and-beverages-preparations,en:beverages|food
+8801974901117|맛단무지|종가댁|||food
+8802074000038|Grape magic pops|Geeef|5.5g||food
+8802074000366|Popping candy cola flavor|Gee ef|5.5 g|en:snacks,en:sweet-snacks,en:confectioneries|food
+8802074000397|Popping candy strawberry flavor|Gee ef|5.5 g|en:snacks,en:sweet-snacks,en:confectioneries|food
+8802074000403|Abdulrahman||||food
+8802074000427|magio|magio|18,4g|en:snacks,en:sweet-snacks,en:confectioneries,en:candies|food
+8802774003650|Hazelnut AA|Delaffe|||food
+8802774003704|CAFE ORZO BLACK|delaffe|||food
+8802874003000|PIÑA|Watt's|200 ml||food
+8802874004014|Agua benedictino c gas x 500 ml||||food
+8802874300260|Del Valle nectar manzana 200 cc||||food
+8802974009407|Yoghurt Protein Plus! sabor Frutilla|Colun|150 g|en:Lácteos,en:Yogures,en:Yogures saborizados|food
+8802974011400|Yoghurt Protein Plus!|Colun|150 g|en:Lácteos,en:Yogures|food
+8803074010034|Jeju Citron Tea|Jeju Special Co.|1 kg|en:Citron Teas|food
+8803074010140|Thé Citron||1 kg||food
+8803174008658|Quífaros|Don Giuseppe|400 gramos|en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:cereals-and-their-products|food
+88031748000399|Raisins secs au yaourt grec||||food
+8803574140200|Froota Ecovida Peanut|Ecovida|||food
+8804074000056|Drinkable Konjac Jelly Blueberry Flavor|Jelly B||en:beverages-and-beverages-preparations,en:beverages|food
+8804074000063|drinkable Konjac Jelly|YaCoya|150 ml|en:plant-based-foods-and-beverages,en:plant-based-foods,en:breakfasts,en:spreads|food
+8804074000223|Konjac jelly watermelon|Jelly.B|||food
+8804074000254|Drinkable Konjac Jelly|Jelly B|150 mL|en:desserts,en:food-additives,en:jelly-desserts,en:thickeners|food
+8804074000445|Konjac Jelly|Jelly-B|5.07 fl oz|en:desserts,en:jelly-desserts|food
+8804074000490|Drinkable Konjac Jelly|Jelly.B||en:fruit-jelly|food
+8804074000513|Roasted Seaweed Spicy Flavor||||food
+8804074000599|Jelly B Stick Konjac Jelly||||food
+8804074000834|Drinkable Yuzu Konjac Jelly|Jelly. B||lv:A,lv:B,lv:D|food
+8804074000858|Sparkling protein drink|Protein.B|||food
+8804074000865|Roasted Seaweed|Honey Bee|||food
+8804074001015|Drinkable Konjac Jelly|Jelly.B|||food
+8804074001138|Yogurt Flavored Drinkable Konjac Jelly|Jelly. B|||food
+8804074500785|Drinkable Konjac Jelly|Jelly B.|5.07 fl oz|en:plant-based-foods-and-beverages,en:plant-based-foods,en:breakfasts,en:spreads|food
+8804074500808|Drinkable Konjac Jelly|Jelly.B|150 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods|food
+8804074500822|Drinkable Konjac Jelly|Jelly b|150 g||food
+8804074500884|Watermelon Konjac Jelly|Jelly B||en:plant-based-foods-and-beverages,en:plant-based-foods,en:breakfasts,en:fruit-based-foods-and-beverages|food
+8804074700949|aloe crush|Ya - Coya||en:juice,en:juices|food
+8804074700956|Aloe Crush SUGAR FREE|Ya - Coya||en:juice,en:juices|food
+8804874549618|Shrimp Snack Original|MG International|||food
+8807274174473|Pancit canton kasalo - Lucky Me||||food
+8809174121878|꼬기다 스틱 닭가슴살 매콤떡꼬치맛|꼬기다|||food
+8809174121892|꼬기다 스틱 닭가슴살 옛날돈까스맛|꼬기다|||food
+8809174122370|꼬기다 스틱 닭가슴살 딥치즈맛|꼬기다|||food
+8809174122622|뺀닭 블랙페퍼 닭가슴살|뺀닭|||food
+8809174129676|네꼬닭 네네치킨 갈릭 닭가슴살|네꼬닭|||food
+8809174129683|네꼬닭 양념치킨맛 닭가슴살|네네치킨|||food
+8809274040208|GENU STEVIA PROTEIN COFFEE MIX ALMOND|GENU|||food
+8809274510107|Drinkable Yogurt Apple Flavor|Activia||en:dairies,en:fermented-foods,en:desserts,en:fermented-milk-products|food
+8809274510169|풀무원 요거트 하루 복숭아|풀무원|||food
+8809274510534|Yogourt Nature 80g|Danone Corée|||food
+8809274510602|Activia|Activia|||food
+8809274510893|Activia Strawberry Yogurt|Pulmuone|||food
+8809274510916|Plain Up Zero Fat Yoghurt|Activia||en:dairies,en:fermented-foods,en:desserts,en:fermented-milk-products|food
+8809274511210|Plan Greek Yogurt|Danone|90g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:desserts|food
+8809274511241|Pulmuone Greek Yogurt|Dannon|||food
+8809274511326|White plain|Activia|||food
+8809274511333|greek yogurt plain|Danone|400g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:desserts|food
+8809274511753|Activia|Danone|||food
+8809274512477|Blueberry Greek Yogurt|Pulmuone|||food
+8809274512699|풀무원요거트|Danone|90g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:desserts|food
+8809274513887|Cereal Box|Danone|||food
+8809274513948|Star Ball Yogurt|Pulmuone Danone|||food
+8809274514549|한끼오트|Danone|||food
+8809274514563|Greek Yogurt|Pulmuone DANONE|400g|en:dairies,en:fermented-foods,en:fermented-milk-products,en:desserts|food
+8809274514945|스무디요거트|액티비아|||food
+8809274515102|Low-fat Strawberry Yogurt|Activia|||food
+8809274515140|activia strawberry yogurt cup|Danone|||food
+8809274515638|Berries Greek yogurt|Pulmuone|||food
+8809274515867|Greek Compote|Danone Pulmuone|||food
+8809274516109|Greek with blueberry|No Brand|||food
+8809274516130|Pulmuone Yogurt Plain No Sugar Added|Danone|||food
+8809274516215|그릭시그니처|풀무원요거트|||food
+8809274516284|Greek Yogurt Non-sugar|Pulmonary Danone|||food
+8809274516406|Greek Yogurt With Blueberry Compote|Youus|||food
+8809274516420|저지방 딸기|Activia|||food
+8809274516802|YoPro Plain|Pulmuone|||food
+8809274516819|YoPro Yogurt Protein|YoPro|||food
+8809274516840|YoPRO|Danone|||food
+8809274516949|YoPro Plain|Pulmuone Danone|||food
+8809274516970|Greek 설탕무첨가|Danone Pulmuone|||food
+8809374420764|블랙에디션|모닝너츠|||food
+8809474155726|Polack Roe Seasoned Laver||||food
+8809474498151|Isntree Hyalüronik Asit İçerikli Yüz Nemlendirici Sprey 100 ml||100 ml||beauty
+8809574310445|Hotteok|추억의 꿀호떡|||food
+8809574670693|Cold noodles with spicy Gochujang Sauce|Ourhome|||food
+8809574677623|Roasted seasoned laver||||food
+8809674290210|Natural intensive hyaluron||100ml||beauty
+8809674598705|G2G Facial Wash Centella Salicylic Acid Agne Gel||||beauty
+8809674630191|Steamed Chicken Breast|Metree|||food
+8809674630269|Chokchok Tongsal Steam Slice Spicy Buldak Flavor|Metree|||food
+8809674630276|Chokchok Tongsal Steam Slice White Cream Flavor|Metree|||food
+8809674630399|Steamed Chicken Breast Yangnyeom|Deukgeun Party|||food
+8809674630405|Steamed Chicken Breast Cheongyang Mayo|Deukgeun Party|||food
+8809674630825|Herb and Pepper Steamed Chicken Breast|Foxdak|||food
+8809674690720|ANJO Professional 24K Gold Skin Care 6 Set|ANJO|10 ml|en:face,en:facial-creams,en:Ampoules,en:Cosmetics|food
+8809674694568|Sun X Tone-Up Sun Cream SPF 50+ PA+++||70 ml|en:face,en:suncare,en:facial-creams,en:in-sun-protections|beauty
+8809674770323|Mini Chicago Pizza Quattro Cheese Basil|Hanmac|70g|en:plant-based-foods-and-beverages,en:plant-based-foods,en:cereals-and-potatoes,en:meals|food
+8809674950930|Glad2glow centella|glad2glow|55g||food
+8809674970297|감칠맛 볶음김치|컬리|||food
+8809874682747|Glutathione body lotion|APLB|300ml|en:incorrect-product-type,en:non-food-products,en:open-beauty-facts|food
+8809874683256|APLB toner||160ml||food
+8809874683294|Collagen EGF Peptide Mist Essence||||beauty
+8809874684024|azelaic acid peptide serum||40ml||food
+8809874685823|Azelaic Acid Peptide Body Lotion||||beauty
+8853474062096|Crispy Rice Cracker Tom Yam Flavour|My Choice Thai Brand|||food

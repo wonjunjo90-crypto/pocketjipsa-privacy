@@ -1,0 +1,230 @@
+0034856002543|Fruit Snacks|Welch’s|||food
+0201356605981|Angus Top Sirloin Steak|Defense Commissary Agency|||food
+0201356709078|Angus Top Sirloin|Defense Commissary Agency|||food
+0841456249038|Organic Plant-Based Protein 21 G, Sugar 0 G, McTs 5 G Drink, Chocolate, Chocolat|Garden of Life|||food
+4895256913381|Low Sugar Lava Custard Mooncake|Imperial Patisserie|||food
+8800256108374|Zero pore pad|Medicube|70 pcs (155 g)|en:body,en:body-scrubs|food
+8800256112227|Medicube Collagen Jelly Cream 50ml||50 ML|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean dagcreme|food
+8800256114320|Medicube TRIPLE COLLAGEN TONER 4.0 140ml||140 ML|nl:beauty,nl:korean-beauty,nl:korean-skincare,nl:korean-gezichtsreiniging|food
+8800256114351|Medicube TRIPLE COLLAGEN SERUM 4.0 55ml||55 ML|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean serum|food
+8800256114481|Medicube Age-R Booster Pro Pink Edition||155g ST|nl:beauty,nl:korean-beauty,nl:korean-skincare,nl:korean-cleanser|food
+8800256114665|Zero Pore Pad||||beauty
+8800256115266|DIGESTIVE ENZYME POWDER|GLAM.D Bio|||food
+8800256118946|Medicube AGE-R VITA C PRO AMPOULE 20ml||20 ML|nl:beauty,nl:korean-beauty,nl:korean-skincare,nl:korean-ampoules|food
+8800256118953|Medicube Zero Foam Cleanser||||food
+8800256118977|Medicube Triple Collagen Cream||50ml|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean dagcreme|beauty
+8800256118984|Medicube Collagen Night Wrapping Mask||75ml|nl:beauty,nl:korean-beauty,nl:korean-skincare,nl:korean-gezichtsmaskers|food
+8800256118991|Medicube Collagen Jelly Cream||110ml|nl:Beauty,nl:Dagcreme,nl:Skincare|food
+8800256119011|Medicube Deep Vita C Capsule Cream||55g|nl:Beauty,nl:Korean Beauty,nl:Korean Skincare,nl:Korean dagcreme|food
+8800256119035|Medicube One Day Exosome Shot 7500||30ml|nl:Beauty,nl:Gezichtsserum,nl:Serum,nl:Skincare|food
+8800256119066|Zero Pore Pad|Medicube|70 pcs (155 g)|en:body,en:body-scrubs,nl:Korean Beauty,nl:Korean Skincare|food
+8800256476558|Grape Candy|JollyPolly|||food
+8800256476565|Apple Dried Fruit|Jolly Polly|||food
+8801056000332|Mandarin Orange|Lotte|||food
+8801056000790|Jeju Mandarin|Lotte|||food
+8801056001667|Mango Drink|Lotte|240 ml|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages,en:fruit-based-beverages|food
+8801056002107|Lotte Mango Juice Drink 240ML||||food
+8801056002701|2% peche|Lotte Chilsung Beverage Co.  Ltd|240ml|en:beverages-and-beverages-preparations,en:beverages|food
+8801056002718|2% Refreshing Water Peach|Lotte|||food
+8801056002725|2% pêche|Lotte|||food
+8801056002749|Eau Pêche||||food
+8801056003463|Mango Drink|Del Monte|||food
+8801056003562|Ghana Choco Latte|Lotte|175ml|en:snacks,en:sweet-snacks,en:cocoa-and-its-products,en:chocolates|food
+8801056005481|오렌지|델몬트|||food
+8801056005672|Milkis Melon|Lotte Chilsung Beverage Co.  Ltd.|250ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:carbonated-drinks|food
+8801056009205|Boisson au yaourt au melon||||food
+8801056012472|Dynamic|Lotte|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:energy-drinks|food
+8801056013554|Pomegranate Juice|Lotte|||food
+8801056015442|Aloe Vera Original|Lotte|||food
+8801056015534|Milkis Peach Flavor|LOTTE|||food
+8801056015954|Premium 포도 Grape Juice|델몬트|||food
+8801056017583|Boisson gazeuse a la peche||350 ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks|food
+8801056018900|Sweet Americano||||food
+8801056018924|double drip premium latte||||food
+8801056018948|Premium Latte|Cantata||en:beverages-and-beverages-preparations,en:beverages,en:coffee-drinks,en:latte|food
+8801056019914|Milkis Banana|Lotte||en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801056022150|Aloe||1||food
+8801056023713|Mirin Cooking Wine|Lotte|900ml||food
+8801056023737|Cooking sauce|Lotte|||food
+8801056024352|Алоэ Вера Оригинал|Lotte|500 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801056024376|Aloe Vera Mango|Lotte|||food
+8801056024413|Aloe vera||||food
+8801056024642|Алоэ Вера Оригинал|Lotte|240 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages|food
+8801056024727|Aloe vera kiwi|Lotte|240 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801056028886|chilsung cider|lotte|190 ml|en:beverages-and-beverages-preparations,en:beverages|food
+8801056031015|Mango juice|Lotte|||food
+8801056032623|Sac Sac Orange Drink|||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801056032654|Sac sac grape|Lotte Chilsung Beverage Co.  Ltd.||en:beverages|food
+8801056035525|Stropicana sparkling||1||food
+8801056037741|Boissons au goût d'orange avec gelée de noix de coco||||food
+8801056038281|Aloe Vera grape flavour|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056039660|Aloe Vera Grape Flavour|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056040925|Lemon Lime Soda|Chilsung|||food
+8801056041298|Guava flavour|Lotte|240 ml|en:beverages,en:carbonated-drinks,en:sodas|food
+8801056041878|Let's Be Mocha Latte|Lotte|175ml|en:beverages|food
+8801056043551|Can Milkis|Lotte|||food
+8801056044534|복숭아 아이스티|Lipton|||food
+8801056048150|Cantata|Lotte|||food
+8801056049201|Gatorade Lemon Sport Drink|Gatorade|||food
+8801056049720|Aloe vera grape flavour||||food
+8801056049881|오아시스 8.0|||en:beverages-and-beverages-preparations,en:beverages,en:waters,en:spring-waters|food
+8801056050269|Let'sBe Кафетайм Латте|Lotte|||food
+8801056051099|Lotte korean raisin tea|Lotte|||food
+8801056051150|Corn Silk Tea|lotte|500ml|en:plant-based-foods-and-beverages,en:beverages,en:plant-based-foods,en:cereals-and-potatoes|food
+8801056051921|Caramel Macchiato|Cantata|||food
+8801056052188|Gatorade|Korean (blue)|||food
+8801056052218|Low Calorie Blue Bolt|Gatorade|||food
+8801056052447|Aloe Vera Pomegranate, Granatapfel|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056052621|Soju chum churum peach||||food
+8801056052898|Soju||||food
+8801056052942|Soju Mango|Lotte|0.35l|en:beverages-and-beverages-preparations,en:beverages|food
+8801056053000|chum churum||||food
+8801056054922|Aloe vera drink||||food
+8801056055189|Lotte trive lime 500ml|Lotte|||food
+8801056055202|Lotte trevi lemon 500ml||Lotte trevi lemon 50||food
+8801056059477|PEPSI|PEPSI|||food
+8801056060107|Alle Veranstaltungen Classic|Lotte|||food
+8801056063245|Sikhye|Lotte|340 ml|en:beverages-and-beverages-preparations,en:beverages|food
+8801056066574|LOTTE LET'S BE LATTE||||food
+8801056066581|Let’s be cappuccino|Lotte|||food
+8801056069476|Lime Sparkling Water|TREVI||en:beverages-and-beverages-preparations,en:beverages,en:waters|food
+8801056071226|Orange Juice|Del Monte|400mL|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056074272|Aloe vera|Lotte|||food
+8801056074289|Aloe vera original|Lotte|||food
+8801056074739|Aloe Vera Drink|Lotte|||food
+8801056075699|tropicana sparkling||||food
+8801056080297|Напиток газированный безалкогольный &quot;Милкис-Черешня&quot;|LOTTE|||food
+8801056083557|Cantata ice sweet americano zero|Cantata|||food
+8801056083564|Cantata iced black coffee|Cantata||en:plant-based-foods-and-beverages,en:plant-based-foods,en:coffees|food
+8801056083571|Iced Hazelnut Coffee|Lotte|||food
+8801056083588|Cantata iced caramel macchiato|Cantana|230ml|en:beverages-and-beverages-preparations,en:beverages,en:coffee-drinks,en:iced-coffees|food
+8801056084028|Aloe vera mangue||||food
+8801056086657|Aqua 2%|Lotte|||food
+8801056086770|Lemon Vita 1000 C⁺|Lotte|140 ml|en:beverages-and-beverages-preparations,en:beverages|food
+8801056088170|Chilsung pinkpong Raisin & pomme||||food
+8801056090227|LOTTE CANTATA COLD BREW BROWN SUGAR|Lotte|||food
+8801056091712|Aloe vera|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056093181|Обогащённый витамином D безалкогольный негазированный напиток «DAILY C MANGO 400|Lotte, Lotte Chilsung Beverage Co.|140 ml|en:beverages-and-beverages-preparations,en:beverages,en:waters,en:vitamin-waters|food
+8801056094034|Aloe Vera Strawberry|Lotte||en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801056094058|Aloe vera sugar free|Lotte|240 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056094386|Aloe Vera Strawberry flavour|Lotte|0,5 l|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056094393|Aloe vera pineapple flavour|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056094409|Aloe vera sugarfree|lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056094591|Cantata 콘트라베이스 BLACK Cold Brew|Cantata|||food
+8801056095413|ОРГАНИК СОК ДЕТСКИЙ||||food
+8801056096052|LOW CALORIE LATTE|Cantata|||food
+8801056096656|Peach Water||||food
+8801056099473|Café au lait||||food
+8801056103057|Aloe vera naturale|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801056143015|Lotte chilsung, cider, lemon lime|Chilsung, Lotte, Lotte Chilsung Beverage|250 ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:soft-drinks|food
+8801056154011|Milkis|Lotte|250 mL|en:beverages-and-beverages-preparations,en:beverages,en:sweetened-beverages|food
+8801056167509|Sea salt|Let's Be|||food
+8801056169121|Milkis|Lotte|||food
+8801056170059|Chilsung Cider||||food
+8801056170462|Milkis|Lotte|||food
+8801056174064|밀키스 오리지널|Lotte|||food
+8801056174149|Coffee Break|Lotte Chilsung|||food
+8801056175191|Lemon water|Lotte|||food
+8801056175214|Aloe Vera Original|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056175221|Aloe vera grape|lotte|||food
+8801056175238|Aloe vera sugar free|Lotte|||food
+8801056175245|Aloe vera strawberry|LOTTE||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056175252|Aloe vera mango|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056175269|Aloe vera pineapple|Lotte||en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8801056175832|펩시 제로 슈거 라임향 210ml|Pepsi|||food
+8801056175955|Pepsi Zero Sugar Flavor|PEPSI|||food
+8801056177676|Lemon-Lime Soda|Chilsung|||food
+8801056178925|Korean Rush Energy Drink|The King Energy||en:beverages-and-beverages-preparations,en:beverages,en:energy-drinks|food
+8801056180102|Chilsung Cider||||food
+8801056190019|Chilsung cider|Chilsung|1,5L|en:beverages-and-beverages-preparations,en:beverages|food
+8801056192013|Lotte, Chilsung Cider|Lotte Chilsung Beverage Co.  Ltd.||en:beverages|food
+8801056193010|Pepsi|Pepsi|||food
+8801056201012|Milkis|Lotte Chilsung Beverage Co.  Ltd.||en:dairies,en:milks|food
+8801056229061|Pororo Bread Milk||||products
+8801056229818|Milkis zero|Lotte||en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks,en:artificially-sweetened-beverages|food
+8801056231774|Aloe Vera Juice|Lotte|||food
+8801056232894|Напиток безалкогольный газированный сокосодержащий «Tams Sparkling Grape»|Lotte, Lotte Chilsung Beverage Co.|355ml|en:beverages-and-beverages-preparations,en:beverages,en:carbonated-drinks|food
+8801056233204|Milkis||||food
+8801056234027|콘트라베이스 블랙&샷|칸타타|||food
+8801056234423|Crush Energy - King Energy|Hot6|||food
+8801056237677|Milkis Strawberry|Lotte|||food
+8801056237684|Milkis|Lotte|250 ml||food
+8801056237974|Chilsung|Lotte|||food
+8801056238162|Let's Be|Lotte|||food
+8801056241230|Milkis Original - Korean Cream Soda|Lotte|||food
+8801056241834|Milkis Original Flavor||||food
+8801056243111|BLUE|Mountain Dew|||food
+8801056243258|게토레이 제로|게토레이|||food
+8801056244859|Aloe Vera||||food
+8801056244873|Aloe melone|LOTTE|||food
+8801056246914|Aloe vera pera||||food
+8801056246969|Sea Salt Latte|Let's Be|||food
+8801056248567|Juicy Orange Soda|Tams|||food
+8801056248604|쌕쌕 포도|롯데칠성음료|||food
+8801056248703|Pepsi Zero Sugar Lime Flavor|Pepsi|||food
+8801056249038|Protein Shake|Oatmond Zero Sugar|||food
+8801056249076|Cookie And Cream|Otmond|||food
+8801056249793|Milkis Strawberry|Lotte|||food
+8801056249892|Mountain Dew Zero Sugar|Mountain Dew|||food
+8801056252687|LOTTE MATCHA LATTE||||food
+8801056252878|Милкис классический|Милкис|||food
+8801056253110|Milkis|Lotte|||food
+8801056253127|밀키스 Strawberry|Lotte|||food
+8801056260019|Orange Juice|Del Monte|||food
+8801056290016|Lets Be|Lotte, Lotte Chilsung Beverage Co.  Ltd.|5.92 FL OZ (175mL)|en:beverages|food
+8801056290061|Lets Be Mild Coffee|Lotte|||food
+8801056297015|The Dream of tea Ceylon Tea Lemon|Lotte|||food
+8801056317126|COCO Grape|Lotte|||food
+8801056389017|SACSAC||||food
+8801056412012|Lotte, Crunch Crunch Pear, Crushed Pear Juice|Lotte Chilsung Beverage Co.  Ltd.||en:plant-based-foods-and-beverages,en:beverages,en:plant-based-beverages|food
+8801056475017|Grape Juice|LOTTE|1.5 L|en:beverages-and-beverages-preparations,en:beverage-preparations,en:instant-beverages,en:fruit-juice-concentrates|food
+8801056610012|펩시콜라250ml|롯데칠성음료||ko:탄산음료|food
+8801056623012|Orange Juice|Del Monte|||food
+8801056755010|Lotte, Milkis, Refreshing Milk And Yogurt Flavor Soda Beverage, Milk And Yogurt|Lotte Chilsung Beverage Co.  Ltd.|500 ml|en:beverages,en:carbonated-drinks,en:sodas|food
+8801056791018|Milkis|Lotte|250ml|en:beverages-and-beverages-preparations,en:beverages,en:non-alcoholic-beverages,en:carbonated-drinks|food
+8801056831011|Pine Bud Drink|Lotte|240 ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:non-alcoholic-beverages|food
+8801056836016|Lemon Flavor G Drink|Gatorade|||food
+8801056910983|Peach Zero Sugar|PepsiCo|||food
+8801056911058|Gatorade Run|Gatorade|||food
+8801056911171|Apple & Pomelo|HOTP Glow|||food
+8801056911799|Protein Coffee Shane|Oatmond|||food
+8801056936013|Ssac Ssac with Coconut Jelly||238ml|en:beverages|food
+8802456000199|Thick Folk Jerky|Murgerbon|||food
+8802456107164|Smoked Jerky|Murgerbon|||food
+8805856103378|쌀건빵 (Rice cookie)|아미푸드|100g||food
+8805856103606|Crispy Roll||||food
+8805856103729|Original Popcorn|Gompyo|||food
+8808956238469|kimho||||food
+8809056361804|Makkeolli|톡쏘는 쌀 막걸리|||food
+8809056362900|톡소는 고구마동동 막걸리 Bière de riz coréen arôme patate douce||||food
+8809056561976|버번소스 돈목살덮밥|EDWARD LEE'S|||food
+8809056562010|순두부 김치찜|스팸|||food
+8809256674162|Hershey's|o hot choco|30 GM's||food
+8809256674636|Chocolate Chip Mini Cookies||||food
+8809256674643|Chocolate Chip Single Cookie|Hershey's|||food
+8809256674681|ms lemon||||food
+8809256674964|Korean Barley Stick|Uncle pop|||food
+8809256675152|Harley’s cacao||||food
+8809256675862|Dark And White Chocolate Cookie|Hershey's|||food
+8809256676821|Marshmallow Hot Choco|Hershey|30g|fr:chocolate-chaud|food
+8809256676838|Choco Cream Sandwich Cookies||100 g||food
+8809256676906|Swiss Miss hot cocoa Mix|Swiss Miss|||food
+8809256677842|Chocolate Berry Cookies|Hershey's|||food
+8809256678856|Chocolate Chip Mochi Cookies|Hershey’s|||food
+8809356456743|Greek Style Thick and Creamy Yogurt|Village|||food
+8809356642078|Peeled & Steamed Chestnut (Gongju) Gift Box|Nonggaae|||food
+8809456260660|Kids Ginseng Orange Flavor|Tiny Ping|||food
+8809556111831|Nouveau Premium Non Alcohol Beer|Jeju Brewery|||food
+8809556112999|Nouveau Mango Non Alcohol Beer|Jeju Brewery|||food
+8809656790936|Whole Blended & Pressed Yuzu|Cheongsum|||food
+8809856720030|Salgadinho De Kimchi Sabor Queijo E Alho|Kimchips|||food
+8809956450004|Milk Chocolate|Boram Kim|||food
+8809956450035|Dark Pave Chocolate|Kim Boram Chocolate|||food
+8809956530546|Slim cut diet protein|Natural box|||food
+8852756055672|enrgy bar red berry|Kellogg's|||food
+8852756120257|Protein Bar|Kellogg’s|||food
+8852756120332|Granola Bar|Kellogg’s|||food
+8852756120400|K Protein Bar|Kellogg’s|||food
+8852756120431|Kellogg’s Energy bar|Kellogg's|||food
+8852756305197|Kellogg's Protein Bar|Kellogg's||en:dietary-supplements,en:bodybuilding-supplements,en:protein-bars|food
+8852756401615|Crunchy nut irresistibly tasty nut bars mixed nut|Kellogg's|||food

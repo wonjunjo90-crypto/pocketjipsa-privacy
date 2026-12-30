@@ -1,0 +1,63 @@
+0077508005844|Whole Grain Spaghetti|Barilla|||food
+0400008804561|Spaghetti|Garofalo|500g (17.6 oz)||food
+0880008413169|Fit’prot|A’caz|||food
+0880008801096|Super food antioxidant multi vitamin|Sana life|||food
+1200108002954|Truffle Flavored Chips|Lays|||food
+6974908118126|Face Palette||||beauty
+6977808440458|밀크킥||||food
+8437008915074|Flour Tortillas|La Canasta|||food
+8681608225822|Keratin Protein Conditioner Argan Oil Sulfate Free||||beauty
+88002088|Original Chocolate Drink|Hershey's|||food
+8801108003328|aveeno||1000g||beauty
+8801308311162|Seasoned Squid With Sauce (Butter)|Jeong Hwa Foods|35 g||food
+8801308422059|Spicy Roasted Squid|Jung Hwa|35 g||food
+8801308422066|Soft Roasted Squid|Jeong Hwa|||food
+8801308422332|Spicy roasted squid strip||||food
+8801308443566|왕다리 오징어|정화|||food
+8801308447427|Dried Octopus||||food
+8801308449919|Dried Filefish||||food
+8801308480493|Seasoned Squid Spicy|Youus|||food
+88013084|Seasoned Squid|You Us|||food
+8801408136108|Dumplings|ottogi|||food
+8801408136122|Vermicelli Dumplings|Eatchew|1000 g||food
+8804108010082|ALCHAN JAERAE KIM|ALCHAN JAERAE KIM|||food
+8809008042089|돌김|광장식품|||food
+8809008811340|Peanuts Tart|Chocotec|||food
+8809008812316|Dubai Chewing Chocolate Ball|Chocotec|||food
+8809008812590|화이트 베리 블랙|NETFLIX|||food
+8809008812613|Dubai style Rice cake|CHOCOTEC|||food
+8809008812736|Kadayif Ball|Chocotec|||food
+8809008812743|Dubai Style Rice Cake|Chocotec|||food
+8809008812804|Cheese Cham Cookie|CHOCOTEC|||food
+8809008812828|PURPLE UBE COOKIES|CHOCOTEC|||food
+8809008813108|초쭈볼 딸기 & 복숭아맛|CHOCOTEC|||food
+8809008813184|와그잡 베어 쿠키 앤 크림|CHOCOTEC|||food
+8809008813290|Devil's Chocolate cake|CHOCOTEC|||food
+8809108069993|Trice Seaweed Wrapper||||food
+8809108532381|JeKiss|JeJu GreenTea Chocolate|||food
+8809108535702|Strawberry Macaroni Cookie|JeKiss|||food
+8809208370104|Eviron Health Drink||||food
+8809308650410|몽크슈 액상 알룰로스|Monksu|1|en:sweeteners,en:food-additives,en:sugar-substitutes,en:natural-sugar-substitutes|food
+8809408021615|Trouble Cure Pimple Patch|Acropass||en:non-food-products,en:skincare|food
+8809408090307|Omija Extract Drink|Omija Miso|100ml|en:beverages-and-beverages-preparations,en:plant-based-foods-and-beverages,en:beverages,en:fruit-based-foods-and-beverag|food
+8809408091953|Fish Collagen Jelly Apple|Mungyeong Miso|||food
+8809408092042|K-SEAWEED Roasted Seaweed Snacks|K-SEAWEED|||food
+8809408092059|17001427 GBC K Seaweed Roasted Seaweed||||food
+8809508151243|Salted Shrimp|Dahae Food Co|||food
+8809508400976|Thin Noodle|No Brand|||food
+8809508401874|씬누들 미역국|노브랜드|||food
+8809508556758|Diffuser Pure Laundry|hetras.|2 x 500 ml|en:Scent diffusers|food
+8809608230138|Rice and Tofu snack||||food
+8809608230145|Wheat and Tofu snack||||food
+8809608309377|laneige lip glowy balm||10g|en:lip-balms|beauty
+8809608610329|Emotional Macaroni|Generic|||food
+8809608610565|Mango Pudding|Nanaco|||food
+8809608610657|Rice bread||||food
+8809608750056|All day green water||||food
+8809708240303|Chokchok Tongsal Steam Slice Ssoya Flavor|Metre|||food
+8809708240310|Steam Slice Chokchok Tongsal Spicy Jjajang Flavor|Metre|||food
+8809708240471|Steamed Chicken Breast Original|Deukgeun Party|||food
+8809708240488|Steamed Whole Chicken Breast - Black Pepper|Gain Muscle Party|||food
+8809708240495|Steamed Chicken Breast Spicy Onion|Deukgeun Party|||food
+8809708240679|Steamed Chicken Breast Black Alio Flavor|Deukgeun Party|||food
+8809708510079|Yeast Gunpang With Black Bran|Jayone Foods|||food

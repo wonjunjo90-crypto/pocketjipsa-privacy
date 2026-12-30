@@ -1706,12 +1706,19 @@
     renderModal();
     var ctx = buildContext();
     var results = [], confs = [];
+    // 📹 v1.0.210 — 실시간 스캔 제품 모드 슬롯(상품명·바코드·소비기한)을 0원 OCR에 넘긴다 (한 번만 쓰고 비움)
+    var lsHint = null;
+    try {
+      if (window.__pjsLiveScanMode === 'product' && window.__pjsLiveScanHint && window.__pjsLiveScanHint.productOnly) lsHint = window.__pjsLiveScanHint;
+      window.__pjsLiveScanHint = null;
+    } catch (eLs) {}
     function runOne(i) {
       var im = imgs[i];
       var ocrSrc = im.ocrDataUrl || im.dataUrl;
       var noteFor = (i === 0) ? S.note : '';
+      var optFor = (i === 0 && lsHint) ? { liveScanHint: lsHint } : {};
       return (typeof window.WooriFreeOCR.recognizeAndBuild === 'function')
-        ? window.WooriFreeOCR.recognizeAndBuild(ocrSrc, noteFor, ctx, {}, function (p) { updateOcrProgress(p, i, imgs.length); })
+        ? window.WooriFreeOCR.recognizeAndBuild(ocrSrc, noteFor, ctx, optFor, function (p) { updateOcrProgress(p, i, imgs.length); })
         : window.WooriFreeOCR.recognize(ocrSrc, function (p) { updateOcrProgress(p, i, imgs.length); }).then(function (ocr) {
             return { result: window.WooriFreeOCR.buildResult(ocr.text, noteFor, ctx, { ocrConfidence: ocr.confidence }), confidence: ocr.confidence };
           });
@@ -1728,10 +1735,11 @@
         if (window.__pjsLiveScanMergedText && results.length === 1) {
           var mergedTxt = String(window.__pjsLiveScanMergedText || ''); window.__pjsLiveScanMergedText = '';
           if (mergedTxt.trim()) {
-            var resLive = window.WooriFreeOCR.buildResult(mergedTxt, '', ctx, { ocrConfidence: confs[0] });
+            var resLive = window.WooriFreeOCR.buildResult(mergedTxt, '', ctx, lsHint ? { ocrConfidence: confs[0], liveScanHint: lsHint } : { ocrConfidence: confs[0] });
             var curA = (results[0] && results[0].parsed && results[0].parsed.amount) || 0, liveA = (resLive && resLive.parsed && resLive.parsed.amount) || 0;
             var curN = (results[0] && results[0].actions || []).length, liveN = (resLive && resLive.actions || []).length;
-            if (liveA > curA || liveN > curN || (resLive && resLive.confidence > (results[0] && results[0].confidence || 0))) { resLive.ocrText = mergedTxt; results[0] = resLive; }
+            if (lsHint) { if (liveN || !curN) results[0] = resLive; else results[0].ocrText = mergedTxt; }
+            else if (liveA > curA || liveN > curN || (resLive && resLive.confidence > (results[0] && results[0].confidence || 0))) { resLive.ocrText = mergedTxt; results[0] = resLive; }
             else { results[0].ocrText = mergedTxt; }
           }
         }
@@ -1761,7 +1769,10 @@
     renderModal();
     // 🤖 OCR→AI 자동 연결: 전용판은 0원으로 못 읽으면 바로 AI 정밀 분석으로 이어 처리, 스토어판은 크레딧 안내 확인창
     if (S.view === 'ocr_low') {
-      if (!res.cancel && isPersonal() && !S.autoAiTried && (imagesOf().length > 0) && (res.lowReason === 'no_text' || !res.actions || !res.actions.length)) {
+      if (res.lowReason === 'date_only') {
+        // 📅 v1.0.210 — 날짜만 읽힌 사진은 유료 AI/Gemini 로 넘기지 않는다(0원 로컬 안내만 · AI 확인창도 띄우지 않음) (#41609)
+        S.autoAiTried = true;
+      } else if (!res.cancel && isPersonal() && !S.autoAiTried && (imagesOf().length > 0) && (res.lowReason === 'no_text' || !res.actions || !res.actions.length)) {
         S.autoAiTried = true;
         S.notice = '⚡ 0원 OCR로 충분히 읽지 못해 ✨ AI 정밀 분석으로 이어서 읽어요…';
         renderModal();
@@ -1846,6 +1857,23 @@
 
   function htmlOcrLow() {
     var res = S.result || {};
+    if (res.lowReason === 'date_only') {
+      var dIso = String((res.parsed && res.parsed.scanDate) || '');
+      return '' +
+        '<div class="ai-step">📅 날짜만 읽었어요 · 0원 로컬</div>' +
+        htmlError() +
+        '<div class="ai-summary">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="ai-badge ocr">⚡ 무료 OCR (0원)</span><span class="ai-badge warn">저장 안 함 · AI 호출 0회</span></div>' +
+          esc(res.summary || '날짜만 읽었어요 — 상품명이나 바코드가 같이 보이게 다시 비춰 주세요.') +
+        '</div>' +
+        '<div class="ai-card">' +
+          '<div class="ai-card-title"><strong>📹 상품명이나 바코드를 함께 비춰 주세요</strong></div>' +
+          '<div class="ai-lead">날짜' + (dIso ? '(<b>' + esc(dIso) + '</b>)' : '') + '만으로는 어떤 상품인지 알 수 없어서 저장하지 않았어요. 제품 앞면 이름이나 바코드가 같이 잡히면 그때 한 번에 등록돼요. (AI를 부르지 않고 0원으로 처리했어요)</div>' +
+          '<button type="button" class="btn-primary" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;margin-top:8px;">📹 다시 스캔하기</button>' +
+        '</div>' +
+        (S.ocrText ? '<details class="ai-ocr-details"><summary>🧾 읽어낸 글자 보기</summary><div class="ai-ocr-box">' + esc(S.ocrText) + '</div></details>' : '') +
+        '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button></div>';
+    }
     if (res.cancel) {
       return '' +
         '<div class="ai-step">↩️ 취소·환불 안내</div>' +
@@ -3119,6 +3147,11 @@
       if (d.name) d.name = cleanActionItemName(d.name);
       if (d.title) d.title = cleanActionItemName(d.title);
     }
+    // 🚫 v1.0.210 — ‘소비기한 업데이트’ 같은 placeholder 제목은 비우고 입력 유도 (#41609)
+    if (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') {
+      if (isPlaceholderItemName(d.name)) { a._placeholderName = true; d.name = ''; a.title = '상품명 입력 필요'; }
+      else if (a._placeholderName && String(d.name || '').trim() && !isPlaceholderItemName(d.name)) { a._placeholderName = false; if (a.title === '상품명 입력 필요') a.title = d.name; }
+    }
     return a;
   }
   function normalizeRecognizedActions(acts) {
@@ -3445,11 +3478,38 @@
       (isAcct ? '<label class="ai-check" style="padding-top:0;"><input type="checkbox" data-act-include="1"' + (inc ? ' checked' : '') + '> 이 계좌 일괄 등록에 포함</label>' : '') +
       '<div>' + tabSelectHtml(action) + '</div>' +
       htmlActionFields(action) +
+      placeholderWarnHtml(action) +
       refineBlockHtml(action) +
       existingMatchBlockHtml(action, idx) +
       '</div>';
   }
 
+  function placeholderWarnHtml(action) {
+    if (!actionHasPlaceholderName(action) && !action._placeholderName) return '';
+    var d = action.data || {};
+    var guess = '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.expiry || ''))) guess = '소비기한 ' + d.expiry + '은 읽었어요.';
+    return '<div class="ai-placeholder-warn" style="background:#FFF7ED;border:1px solid #FDBA74;padding:9px 11px;margin-top:6px;border-radius:12px;' + (isBadNameAction(action) ? '' : 'display:none;') + '">' +
+      '<div style="font-size:12px;font-weight:800;color:#9A3412;">⚠️ 상품명이 임시 제목(‘소비기한 업데이트’)이라 저장할 수 없어요</div>' +
+      '<div class="ai-lead" style="margin-top:4px;">' + esc(guess) + ' 위 <b>품목명</b> 칸에 실제 상품명을 입력하거나, 같은 품목이 이미 있으면 아래 <b>기존 항목에 기한만 추가</b>를 골라 주세요.</div></div>';
+  }
+  function recallCardHtml(rc) {
+    var top = (rc.items && rc.items[0]) || {};
+    if (rc.active) return '<div class="ai-card" style="background:#FEF2F2;border:1px solid #FCA5A5;padding:10px 12px;margin-bottom:8px;"><div style="font-size:13px;font-weight:900;color:#991B1B;">⚠️ 회수·판매중지 확인 상품이에요</div><div class="ai-lead" style="margin-top:4px;color:#7F1D1D;">사유: <b>' + esc(top.reason || '확인 필요') + '</b>' + (top.expiry ? ' · 유통기한 ' + esc(top.expiry) : '') + (top.date ? ' · 변경일 ' + esc(top.date) : '') + '<br>식품안전정보원 회수·판매중지 변경내역 기준 — 먹기 전에 판매처·제조사에 꼭 확인해 주세요.</div></div>';
+    return '<div class="ai-card" style="background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 12px;margin-bottom:8px;"><div style="font-size:12px;font-weight:800;color:#334155;">ℹ️ 과거 회수·판매중지 이력이 있는 바코드</div><div class="ai-lead" style="margin-top:3px;">' + esc(top.reason || '') + (top.expiry ? ' · 유통기한 ' + esc(top.expiry) : '') + ' · 지금은 회수중 상태가 아니에요 (참고용)</div></div>';
+  }
+  function applyRecallNotices() {
+    var box = $('aiRecallNotice'); if (!box) return;
+    var BR = window.WooriBarcodeRules; if (!BR || typeof BR.checkRecall !== 'function') return;
+    var res = S.result || {};
+    if (res.recall && res.recall.found) { box.innerHTML = recallCardHtml(res.recall); return; }
+    var codes = [];
+    (S.actions || []).forEach(function (a) { if (a && a.data && a.data.barcode) codes.push(String(a.data.barcode)); });
+    if (!codes.length) return;
+    Promise.resolve(BR.checkRecall(codes[0])).then(function (rc) {
+      if (rc && rc.found && $('aiRecallNotice')) $('aiRecallNotice').innerHTML = recallCardHtml(rc);
+    });
+  }
   function htmlSources() {
     var src = (S.result && Array.isArray(S.result.sources)) ? S.result.sources : [];
     if (!src.length) return '';
@@ -3529,6 +3589,7 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' + badgeHtml + '</div>' +
         esc(res.summary || '아래 내용을 확인해 주세요.') +
       '</div>' +
+      '<div id="aiRecallNotice"></div>' +
       optQHtml +
       htmlMartSuggestCard() +
       (res.source === 'ai' ? '<div class="ai-lead" id="aiCreditAfter">' + (isPersonal() ? '🏠 전용판 · ♾️ AI 무제한 (광고 0 · 한도 없음)' : '✨ AI 크레딧: 남은 AI 분석 ' + creditBalance() + '장 · 오늘 ' + dailyUsage().count + '/' + AI_DAILY_LIMIT + '장 사용') + '</div>' : '') +
@@ -3549,7 +3610,8 @@
       '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiPreviewBackBtn" style="height:44px;font-size:14px;">← 다시 입력</button>' +
         (!acts.length && hasRuleCommands()
           ? '<button type="button" class="btn-primary ai-grow" id="aiSaveRulesOnlyBtn" style="height:44px;font-size:14px;">🔕 규칙 저장하기</button>'
-          : '<button type="button" class="btn-primary ai-grow" id="aiSaveAllBtn" style="height:44px;font-size:14px;"' + (!acts.length ? ' disabled style="opacity:.45;"' : '') + '>✅ 확인 및 저장</button>') + '</div>';
+          : '<button type="button" class="btn-primary ai-grow" id="aiSaveAllBtn" style="height:44px;font-size:14px;' + ((!acts.length || acts.some(isBadNameAction)) ? 'opacity:.45;" disabled' : '"') + '>✅ 확인 및 저장</button>') + '</div>' +
+      '<div id="aiPlaceholderHint" style="' + (acts.some(isBadNameAction) ? '' : 'display:none;') + 'font-size:11.5px;font-weight:800;color:#9A3412;line-height:1.5;margin-top:6px;text-align:center;">⚠️ 품목명이 비어 있는 항목이 있어요 — 실제 상품명을 입력하면 저장 버튼이 켜져요.</div>';
   }
 
   function bindPreview() {
@@ -3589,6 +3651,13 @@
         else if (cast === 'lines') v = String(el.value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         else v = el.value;
         action.data[field] = v;
+        // 🚫 v1.0.210 — 품목명을 실제 이름으로 고치면 placeholder 플래그 해제 + 저장 버튼 상태 갱신
+        if (field === 'name' && (action.kind === 'fridge_item' || action.kind === 'pantry_item' || action.kind === 'med_item')) {
+          if (String(v || '').trim() && !isPlaceholderItemName(v)) { action._placeholderName = false; if (action.title === '상품명 입력 필요') action.title = String(v).trim(); }
+          else { action._placeholderName = true; }
+          updateSaveBtnState();
+          var warnEl = card.querySelector('.ai-placeholder-warn'); if (warnEl) warnEl.style.display = action._placeholderName ? '' : 'none';
+        }
         // 💸 구분이 '이체'일 때만 이체 방향·출금/입금 계좌 칸을 보여 준다 (지출·수입 카드에서 숨김)
         if (field === 'type') {
           var tfBox = card.querySelector('[data-transfer-fields]');
@@ -3698,6 +3767,8 @@
     });
     var back = $('aiPreviewBackBtn'); if (back) back.addEventListener('click', function () { S.error = ''; S.view = 'input'; renderModal(); });
     var save = $('aiSaveAllBtn'); if (save) save.addEventListener('click', saveAll);
+    updateSaveBtnState();
+    try { applyRecallNotices(); } catch (eRn) {}
     var saveRules = $('aiSaveRulesOnlyBtn'); if (saveRules) saveRules.addEventListener('click', saveRulesOnly);
     var aiBtn = $('aiPreviewAiBtn'); if (aiBtn) aiBtn.addEventListener('click', function () { analyzeInput(false); });
   }
@@ -4777,6 +4848,31 @@
     return 'insert';
   }
 
+  var PLACEHOLDER_ITEM_RE = /^(?:소\s*비\s*기\s*한|유\s*통\s*기\s*한|사\s*용\s*기\s*한|날\s*짜|기\s*한|만\s*료\s*일|업\s*데\s*이\s*트)(?:\s*(?:업데이트|변경|수정|입력|등록|추가|저장|갱신))?$/;
+  /** v1.0.210 — ‘소비기한 업데이트’·‘날짜 업데이트’ 처럼 날짜만 읽었을 때 생기는 임시 제목은 저장 금지 (#41609) */
+  function isPlaceholderItemName(name) {
+    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    if (PLACEHOLDER_ITEM_RE.test(s)) return true;
+    if (/(소\s*비\s*기\s*한|유\s*통\s*기\s*한|사\s*용\s*기\s*한|날\s*짜|기\s*한)\s*(업데이트|변경|수정|입력|등록|갱신)/.test(s) && s.length <= 24) return true;
+    return false;
+  }
+  function actionHasPlaceholderName(a) {
+    return !!(a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') && isPlaceholderItemName(a.data.name));
+  }
+  function isBadNameAction(a) {
+    if (!a || !a.data || (a.kind !== 'fridge_item' && a.kind !== 'pantry_item' && a.kind !== 'med_item')) return false;
+    return actionHasPlaceholderName(a) || (a._placeholderName === true && !String(a.data.name || '').trim()) || (a._placeholderName === true);
+  }
+  function updateSaveBtnState() {
+    var btn = $('aiSaveAllBtn'); if (!btn) return;
+    var acts = S.actions || [];
+    var bad = acts.filter(isBadNameAction);
+    btn.disabled = (!acts.length) || bad.length > 0;
+    try { btn.style.opacity = btn.disabled ? '.45' : ''; } catch (e) {}
+    var hint = $('aiPlaceholderHint');
+    if (hint) hint.style.display = bad.length ? '' : 'none';
+  }
   function validateActions(actions) {
     if (!actions || !actions.length) return '저장할 항목이 없어요.';
     for (var i = 0; i < actions.length; i++) {
@@ -4788,6 +4884,7 @@
         if (!(Number(d.amount) > 0)) return label + ': 금액을 1원 이상 입력해 주세요.';
       } else if (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') {
         if (!String(d.name || '').trim()) return label + ': 품목 이름이 비어 있어요.';
+        if (isPlaceholderItemName(d.name)) return label + ': ‘' + String(d.name).trim() + '’은(는) 상품명이 아니라 임시 제목이에요. 실제 상품명을 입력하거나 기존 품목을 골라 주세요.';
         if (a.kind !== 'med_item' && !(Number(d.qty) >= 1)) return label + ': 수량은 1 이상이어야 해요.';
       } else if (a.kind === 'wallet_use') {
         if (!(Number(d.amount) > 0)) return label + ': 차감 금액을 입력해 주세요.';
@@ -4972,11 +5069,13 @@
     var done = 0;
     try {
       var fridgeAsk = [];
+      var savedRecallCodes = [];
       var undoSnapA = (window.WooriGamjaBrain && typeof window.WooriGamjaBrain.snapshotKeys === 'function') ? window.WooriGamjaBrain.snapshotKeys() : null;
       for (var i = 0; i < S.actions.length; i++) {
         var a = S.actions[i];
         try { prepareActionForSave(a); } catch (ePrep) {}
         var result = applyOne(a, String(i));
+        if (a && a.data && a.data.barcode && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) savedRecallCodes.push(String(a.data.barcode));
         // 🧾 최근 마트 결제 합치기 — 저장된 품목을 결제 내역에 연결 (새 지출은 만들지 않음)
         try {
           if (a && a._martTxId && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item')) {
@@ -4997,6 +5096,17 @@
         done++;
       }
       try { if (undoSnapA && window.WooriGamjaBrain && WooriGamjaBrain.finishUndo) WooriGamjaBrain.finishUndo(undoSnapA, (S.actions[0] && (S.actions[0].title || (S.actions[0].data && S.actions[0].data.name))) || '기록', { byGamja: S.actions.length > 1, kind: 'save' }); } catch (eUnA) {}
+      // ⚠️ v1.0.210 — 저장한 냉장·팬트리·약 품목의 바코드가 회수·판매중지 목록에 있으면 알려 준다
+      try {
+        if (savedRecallCodes.length && window.WooriBarcodeRules && typeof WooriBarcodeRules.checkRecall === 'function') {
+          WooriBarcodeRules.checkRecall(savedRecallCodes[0]).then(function (rc) {
+            if (rc && rc.found && rc.active) {
+              var topRc = (rc.items && rc.items[0]) || {};
+              try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('⚠️ 회수·판매중지 이력이 있는 상품이에요: ' + (topRc.reason || '확인 필요')); } catch (eT) {}
+            }
+          }).catch(function () {});
+        }
+      } catch (eRcSave) {}
       var savedRules = persistRules(rules);
       // 🗣️ 말·글로 지시한 학습 규칙 명령 반영 (로컬 명령 + AI가 인식한 rule_commands)
       var ruleCmdOut = [];
@@ -5803,7 +5913,10 @@
       recordLastSaved: recordLastSaved,
       reorgPendingPreview: reorgPendingPreview,
       mergeSimilarActions: mergeSimilarActions,
-      normalizeRecognizedActions: normalizeRecognizedActions
+      normalizeRecognizedActions: normalizeRecognizedActions,
+      renderModal: renderModal,
+      finishOcrResult: finishOcrResult,
+      isPlaceholderItemName: isPlaceholderItemName
     }
   };
 })();

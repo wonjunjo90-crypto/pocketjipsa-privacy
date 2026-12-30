@@ -2833,6 +2833,44 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
 .pw-hist-filters button{appearance:none;border:1px solid var(--line);background:#FFFFFF;color:var(--text);border-radius:999px;height:24px;padding:0 8px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;}
 .pw-hist-filters button.active{background:#1C6B49;border-color:#1C6B49;color:#fff;}
 </style>
+<style id="v210Style">
+/* ===== v1.0.210 — 달력 일자 내역 2단 레이아웃 · 페이 내역 복구 · 소비기한 단독 차단 ===== */
+/* 🗓️ 달력 일자 내역 (#41509): 1줄 = [아이콘] 가맹점(1줄 말줄임) … 금액(우측 bold) / 2줄 = 원준 · 편의점 · 결제수단 ⚡ … [✏️] [🗑️] */
+.cal-selected-box .cat-detail-item{
+  display:grid !important; grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"title amt" "sub actions";
+  column-gap:8px; row-gap:2px; align-items:center; flex-wrap:nowrap !important;
+  padding:7px 8px; min-height:0;
+}
+.cal-selected-box .cat-detail-item > .cat-detail-left{display:contents;}
+.cal-selected-box .cat-detail-title{
+  grid-area:title; min-width:0; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;
+  word-break:normal !important; overflow-wrap:normal !important; font-size:13px; font-weight:700; line-height:1.35;
+}
+.cal-selected-box .cat-detail-title > svg,.cal-selected-box .cat-detail-title > span{display:inline-block; vertical-align:-3px; margin-right:3px;}
+.cal-selected-box .cat-detail-amt{grid-area:amt; justify-self:end; font-size:13.5px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.cal-selected-box .cat-detail-sub{
+  grid-area:sub; min-width:0; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;
+  font-size:10.5px; color:var(--quiet); margin-top:0; line-height:1.4; overflow-wrap:normal !important;
+}
+.cal-selected-box .cal-day-actions{grid-area:actions; justify-self:end; display:flex; gap:4px; align-items:center; margin:0;}
+.cal-selected-box .cal-day-btn{min-height:22px; height:22px; padding:0 6px; font-size:10px; font-weight:800; border-radius:999px; line-height:1; display:inline-flex; align-items:center;}
+.cal-selected-box .cal-day-btn.del{color:#B91C1C;}
+.cal-auto-badge{display:inline-block; font-size:9.5px; font-weight:900; color:#1D4ED8; background:rgb(59 130 246 / .12); border-radius:999px; padding:0 4px; margin:0 3px 0 0; line-height:1.45; vertical-align:1px;}
+/* 💳 페이 사용 내역 — 변경 전→후 · 원본 알림 1줄 · [↩️ 이전으로 복구] (#41537 · #41546) */
+.pw-hist-row-wrap{display:flex; flex-direction:column; gap:2px; padding:3px 0; border-bottom:1px dashed var(--line);}
+.pw-hist-row-wrap:last-child{border-bottom:0;}
+.pw-hist-sub{display:flex; align-items:center; gap:4px; font-size:10px; color:var(--quiet); font-weight:700; line-height:1.35; min-width:0;}
+.pw-hist-sub .txt{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pw-hist-undo{flex:0 0 auto; appearance:none; border:1px solid #CBE3D8; background:#F2FAF6; color:#14513A; border-radius:999px; height:22px; padding:0 8px; font-family:inherit; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap;}
+.pw-hist-undo:active{transform:translateY(1px);}
+.pw-hist-jump{display:flex; flex-direction:column; gap:5px; padding:8px 9px; border-radius:12px; background:#FFF7ED; border:1px solid #FDBA74; margin-bottom:4px;}
+.pw-hist-jump .t{font-size:11.5px; font-weight:800; color:#9A3412; line-height:1.45;}
+.pw-hist-jump .s{font-size:10.5px; color:#7C5A2A; font-weight:700; line-height:1.4;}
+.pw-hist-jump .b{display:flex; gap:6px;}
+.pw-hist-jump button{flex:1 1 0; min-height:32px; height:32px; border-radius:10px; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; border:1px solid var(--line); background:#FFFFFF; color:var(--text);}
+.pw-hist-jump button.accent{background:#1C6B49; border-color:#1C6B49; color:#fff;}
+</style>
 <script src="fridge-3d.js"></script>
 <script src="yearend.js"></script>
 <script src="card-targets.js"></script>
@@ -5142,6 +5180,12 @@ body { overscroll-behavior-x: none; }
         </div>
         <input type="file" id="restoreJsonFile" accept="application/json,.json" hidden>
       </div>
+      <div id="barcodeDbSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:12.5px;font-weight:800;">🏷️ 바코드 상품 정보 · 출처</div>
+        <div id="barcodePackCounts" style="font-size:11.5px;font-weight:800;color:#14513A;margin-top:5px;line-height:1.5;">불러오는 중…</div>
+        <div id="barcodeAttributionText" style="font-size:11px;color:var(--quiet);margin-top:5px;line-height:1.55;word-break:keep-all;">바코드 상품 정보 출처: 코레일유통(주) · 건강보험심사평가원(공공저작물 제1유형, 출처표시) · 식품안전정보원 · Contains data from Open Food Facts / Open Beauty Facts / Open Pet Food Facts / Open Products Facts, ODbL</div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.5;">바코드를 찍으면 이 팩을 기기 안에서만 찾고, 없을 때만 무료 공개 DB를 조회해요. (기기 밖으로 기록을 보내지 않아요)</div>
+      </div>
       <div id="appLockSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="font-size:12.5px;font-weight:800;line-height:1.35;display:flex;align-items:center;gap:5px;"><span data-uic="tool_lock" data-uic-size="16"></span> 앱 잠금 <span id="appLockStateBadge" style="font-size:11px;font-weight:800;color:var(--accent);">꺼짐</span></div>
@@ -6792,10 +6836,19 @@ body { overscroll-behavior-x: none; }
         } else {
           ttl.insertAdjacentHTML('afterbegin', renderCatChipIcon(t.category || '기타', { size: 20 }));
           ttl.appendChild(document.createTextNode(t.title || '지출'));
+          const noteStrC = String(t.note || '');
+          const autoNotif = /알림\s*자동\s*기입|알림\s*자동/.test(noteStrC);
+          const cleanNoteC = noteStrC.replace(/알림\s*자동\s*기입\s*·?\s*/g, '').replace(/^·\s*/, '').trim();
           const parts = [t.who || P_A, t.category || '기타', txMethod(t)];
           if (txFixed(t)) parts.push('필수 고정비');
-          if (t.note) parts.push(t.note);
+          if (cleanNoteC) parts.push(cleanNoteC);
           sub.textContent = parts.join(' · ');
+          if (autoNotif) {
+            const ab = document.createElement('span');
+            ab.className = 'cal-auto-badge'; ab.title = '알림 자동 기입';
+            ab.textContent = '⚡ 자동';
+            sub.insertBefore(ab, sub.firstChild);
+          }
         }
         left.append(ttl, sub);
 
@@ -6881,9 +6934,18 @@ body { overscroll-behavior-x: none; }
         ttl.appendChild(document.createTextNode(t.title || '지출'));
         const sub = document.createElement('div');
         sub.className = 'cat-detail-sub';
+        const noteStrD = String(t.note || '');
+        const autoNotifD = /알림\s*자동\s*기입|알림\s*자동/.test(noteStrD);
+        const cleanNoteD = noteStrD.replace(/알림\s*자동\s*기입\s*·?\s*/g, '').replace(/^·\s*/, '').trim();
         const parts = [t.who || P_A, t.category || '기타', txMethod(t)];
-        if (t.note) parts.push(t.note);
+        if (cleanNoteD) parts.push(cleanNoteD);
         sub.textContent = parts.join(' · ');
+        if (autoNotifD) {
+          const ab = document.createElement('span');
+          ab.className = 'cal-auto-badge'; ab.title = '알림 자동 기입';
+          ab.textContent = '⚡ 자동';
+          sub.insertBefore(ab, sub.firstChild);
+        }
         left.append(ttl, sub);
 
         const amt = document.createElement('div');
@@ -19017,29 +19079,78 @@ body { overscroll-behavior-x: none; }
     out.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
     return out;
   }
+  function pwOpenStateMap() { try { window.__pwOpenHist = window.__pwOpenHist || {}; return window.__pwOpenHist; } catch (e) { return {}; } }
   function pwHistHtml(w, key, box) {
     const all = pwHistoryOf(w);
     const filt = box.dataset.filter || 'all';
     const expanded = box.dataset.expanded === '1';
     const list = all.filter(x => filt === 'all' ? true : (filt === 'topup' ? (x.kind === 'topup' || x.kind === 'cashback' || (Number(x.delta) || 0) > 0) : (x.kind === 'use' || (Number(x.delta) || 0) < 0)));
-    if (!all.length) return '<div class="pw-hist-meta" style="text-align:center;padding:6px 0;">아직 기록된 충전·사용 내역이 없어요 · 알림이 오거나 직접 충전·사용하면 여기에 쌓여요</div>';
+    // ⚠️ v1.0.210 — 잔액 이상치 점프 확인 대기 카드(자동 덮어쓰기 대신 1탭 확인) (#41537)
+    let jumpHtml = '';
+    try {
+      const pend = (window.WooriNotificationLedger && typeof WooriNotificationLedger.readPayPending === 'function') ? WooriNotificationLedger.readPayPending() : [];
+      const mine = (pend || []).filter(x => x && x.kind === 'pay-balance-jump' && x.walletKey === w._key);
+      jumpHtml = mine.map(x => '<div class="pw-hist-jump" data-pw-jump-box="' + esc(x.id) + '"><div class="t">⚠️ 잔액이 ' + Number(x.oldBalance || 0).toLocaleString('ko-KR') + '원 → ' + Number(x.newBalance || 0).toLocaleString('ko-KR') + '원 으로 크게 튀어서 자동 반영을 멈췄어요</div>' +
+        (x.rawSnippet ? '<div class="s">알림: ' + esc(x.rawSnippet) + '</div>' : '') +
+        '<div class="b"><button type="button" class="accent" data-pw-jump="accept" data-pw-jump-id="' + esc(x.id) + '">이 금액으로 반영</button><button type="button" data-pw-jump="reject" data-pw-jump-id="' + esc(x.id) + '">기존 잔액 유지</button></div></div>').join('');
+    } catch (eJ) {}
+    if (!all.length && !jumpHtml) return '<div class="pw-hist-meta" style="text-align:center;padding:6px 0;">아직 기록된 충전·사용 내역이 없어요 · 알림이 오거나 직접 충전·사용하면 여기에 쌓여요</div>';
     const shown = expanded ? list.slice(0, 60) : list.slice(0, 5);
     let html = '<div class="pw-hist-filters">' +
       ['all|전체', 'topup|충전', 'use|사용'].map(x => { const [v, l] = x.split('|'); return '<button type="button" data-pw-hf="' + v + '" class="' + (filt === v ? 'active' : '') + '">' + l + '</button>'; }).join('') + '</div>';
+    html += jumpHtml;
     html += shown.map(x => {
       const d = Number(x.delta) || 0;
       const badge = x.src === 'notif' ? '<span class="pw-hist-src">알림 자동</span>' : '<span class="pw-hist-src manual">직접 입력</span>';
-      return '<div class="pw-hist-row"><span class="l">' + esc(String(x.date || '')) + ' · ' + esc(String(x.label || (d < 0 ? '사용' : '충전'))) + '</span>' +
-        '<span class="pw-hist-meta">' + (x.balance != null ? Number(x.balance).toLocaleString('ko-KR') + '원' : '') + '</span>' +
-        '<span class="d ' + (d > 0 ? 'plus' : (d < 0 ? 'minus' : '')) + '">' + (d > 0 ? '+' : (d < 0 ? '-' : '')) + Math.abs(d).toLocaleString('ko-KR') + '원</span>' + badge + '</div>';
+      const balTxt = x.balance != null ? Number(x.balance).toLocaleString('ko-KR') + '원' : '';
+      const hasPrev = x.beforeBalance != null && Number.isFinite(Number(x.beforeBalance));
+      const balShow = balTxt;
+      const canUndo = hasPrev && x.kind !== 'hold' && (x.balance == null || Number(x.balance) !== Number(x.beforeBalance));
+      const subBits = [];
+      if (hasPrev && x.afterBalance != null && Number(x.beforeBalance) !== Number(x.afterBalance)) subBits.push('변경 ' + Number(x.beforeBalance).toLocaleString('ko-KR') + ' → ' + Number(x.afterBalance).toLocaleString('ko-KR') + '원');
+      if (x.rawSnippet) subBits.push('📨 ' + String(x.rawSnippet).slice(0, 70));
+      if (x.kind === 'hold') subBits.push('잔액 그대로 유지 · 확인 대기' + (x.afterBalance != null ? ' (' + Number(x.afterBalance).toLocaleString('ko-KR') + '원 제안)' : ''));
+      return '<div class="pw-hist-row-wrap">' +
+        '<div class="pw-hist-row"><span class="l">' + esc(String(x.date || '')) + ' · ' + esc(String(x.label || (d < 0 ? '사용' : '충전'))) + '</span>' +
+        '<span class="pw-hist-meta">' + (balShow || '') + '</span>' +
+        '<span class="d ' + (d > 0 ? 'plus' : (d < 0 ? 'minus' : '')) + '">' + (d > 0 ? '+' : (d < 0 ? '-' : '')) + Math.abs(d).toLocaleString('ko-KR') + '원</span>' + badge + '</div>' +
+        ((subBits.length || canUndo) ? '<div class="pw-hist-sub"><span class="txt">' + esc(subBits.join(' · ')) + '</span>' + (canUndo ? '<button type="button" class="pw-hist-undo" data-pw-undo-to="' + esc(String(Math.round(Number(x.beforeBalance)))) + '">↩️ 이전으로 복구</button>' : '') + '</div>' : '') +
+        '</div>';
     }).join('');
-    if (!shown.length) html += '<div class="pw-hist-meta" style="text-align:center;padding:4px 0;">이 구분의 내역이 없어요</div>';
+    if (!shown.length && !jumpHtml) html += '<div class="pw-hist-meta" style="text-align:center;padding:4px 0;">이 구분의 내역이 없어요</div>';
     if (list.length > 5) html += '<button type="button" class="pw-hist-more" data-pw-hmore="1">' + (expanded ? '▲ 접기' : ('▼ 더보기 (' + list.length + '건)')) + '</button>';
     return html;
   }
   function pwBindHistBox(box, w) {
     box.querySelectorAll('[data-pw-hf]').forEach(b => { b.onclick = (ev) => { ev.stopPropagation(); box.dataset.filter = b.dataset.pwHf; box.innerHTML = pwHistHtml(w, w._key, box); pwBindHistBox(box, w); }; });
     const mb = box.querySelector('[data-pw-hmore]'); if (mb) mb.onclick = (ev) => { ev.stopPropagation(); box.dataset.expanded = box.dataset.expanded === '1' ? '0' : '1'; box.innerHTML = pwHistHtml(w, w._key, box); pwBindHistBox(box, w); };
+    // ↩️ 이전 잔액으로 복구 (#41546)
+    box.querySelectorAll('[data-pw-undo-to]').forEach(b => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        const to = Number(b.dataset.pwUndoTo);
+        if (!Number.isFinite(to) || to < 0) return;
+        const fresh = loadPayWallets().find(x => x._key === w._key);
+        if (!fresh) return;
+        const cur = Number(fresh.balance) || 0;
+        if (cur === to) return;
+        const hist = Array.isArray(fresh.history) ? fresh.history.slice(-119) : [];
+        hist.push({ at: Date.now(), date: pwNowLabel(), label: '↩️ 이전 잔액으로 복구', delta: to - cur, balance: to, src: 'manual', kind: 'adjust', beforeBalance: cur, afterBalance: to, rawSnippet: '' });
+        fresh.history = hist; fresh.balance = to; fresh.lastChange = pwNowLabel() + ' 복구 ' + to.toLocaleString('ko-KR') + '원';
+        const key = fresh._key; delete fresh._key;
+        localStorage.setItem(key, JSON.stringify(fresh));
+        try { pocketBackShowToast('↩️ ' + (w.name || '페이') + ' 잔액을 ' + to.toLocaleString('ko-KR') + '원으로 되돌렸어요'); } catch (eT) {}
+        renderPayWallets();
+      };
+    });
+    // ⚠️ 잔액 점프 확인 1탭 선택
+    box.querySelectorAll('[data-pw-jump]').forEach(b => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        try { if (window.WooriNotificationLedger && WooriNotificationLedger.applyBalanceJumpChoice) WooriNotificationLedger.applyBalanceJumpChoice(b.dataset.pwJumpId, b.dataset.pwJump); } catch (eJ) {}
+        renderPayWallets();
+      };
+    });
   }
   // 📷 페이 화면 캡처 글자에서 잔액 읽기 — "잔액 128,406원", "사용 가능 금액 5,000원", "충전금액 50,000원"
   function parsePayBalanceFromText(text) {
@@ -19515,8 +19626,21 @@ body { overscroll-behavior-x: none; }
         box.hidden = !willOpen;
         b.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         if (willOpen) { box.innerHTML = pwHistHtml(w, key, box); pwBindHistBox(box, w); }
+        try { pwOpenStateMap()[key] = willOpen; } catch (e2) {}
       };
     });
+    // 다시 그려도 열어 둔 내역은 그대로 열어 둔다 (복구·확인 1탭 후에도 위치 유지)
+    try {
+      const st = pwOpenStateMap();
+      listEl.querySelectorAll('[data-pw-hist]').forEach(b => {
+        const key = b.dataset.pwHist;
+        if (st[key]) {
+          const box = listEl.querySelector('[data-pw-hist-box="' + key + '"]');
+          const w = wallets.find(x => x._key === key);
+          if (box && w) { box.hidden = false; b.setAttribute('aria-expanded', 'true'); box.innerHTML = pwHistHtml(w, key, box); pwBindHistBox(box, w); }
+        }
+      });
+    } catch (eRestore) {}
   }
 
   if ($('addPayWalletBtn')) {
@@ -27679,5 +27803,32 @@ body { overscroll-behavior-x: none; }
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>
 <script src="coupang-banner.js"></script>
+<script>
+/* 🏷️ v1.0.210 — 설정 > 바코드 상품 정보 출처 표기 (공공저작물 제1유형 / 코레일유통 / 식품안전정보원 / Open*Facts ODbL) */
+(function () {
+  var filled = false;
+  function fill() {
+    var el = document.getElementById('barcodeAttributionText');
+    var cnt = document.getElementById('barcodePackCounts');
+    var BR = window.WooriBarcodeRules;
+    if (!el || !BR) return;
+    el.textContent = BR.packMetaSync();
+    BR.packMeta().then(function (m) {
+      if (!m) return;
+      if (m.attribution) el.textContent = m.attribution;
+      if (cnt) {
+        var k = (m.korail && m.korail.rows_used) || 0, h = (m.hira && m.hira.rows_used) || 0, o = (m.off && m.off.rows_unique) || 0, r = (m.recall && m.recall.rows_saved) || 0;
+        cnt.textContent = '내장 팩 · 코레일유통 편의점 ' + Number(k).toLocaleString('ko-KR') + '개 · 심평원 약가 ' + Number(h).toLocaleString('ko-KR') + '개 · Open*Facts 한국 ' + Number(o).toLocaleString('ko-KR') + '개 · 회수·판매중지 ' + Number(r).toLocaleString('ko-KR') + '건';
+      }
+      filled = true;
+    });
+  }
+  try { setTimeout(fill, 600); } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#hubNameBackdrop, [data-settings-open]') : null;
+    if (t) setTimeout(fill, 60);
+  }, true);
+})();
+</script>
 </body>
 </html>
