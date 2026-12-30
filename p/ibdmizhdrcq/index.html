@@ -2752,6 +2752,50 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
 #fridgeZoneMap.fz-3d .fz-block.fz-mode-fridge{box-shadow:0 7px 0 -2px #A9C8E2,0 14px 20px -12px rgba(30,80,130,.32),inset 0 1px 0 #FFFFFF;}
 #fridgeZoneMap.fz-3d .fz-block.fz-mode-freezer{box-shadow:0 7px 0 -2px #97B1D8,0 14px 20px -12px rgba(20,50,120,.38),inset 0 1px 0 #FFFFFF;}
 </style>
+<style id="v208Style">
+/* ===== v1.0.208 — 월간 달력 12달 수채화 배경·연월 타이포·스와이프 / 감자 팝업 정리 / 전 탭 기본 선택지 칩 ===== */
+.cal-card{position:relative;overflow:hidden;}
+.cal-card::before{content:"";position:absolute;inset:0;background-image:var(--cal-bg,none);background-repeat:no-repeat;background-position:right -8px bottom -10px;background-size:62% auto;opacity:.42;mix-blend-mode:multiply;pointer-events:none;z-index:0;}
+.cal-card>*{position:relative;z-index:1;}
+.cal-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.cal-head-main{min-width:0;}
+.cal-eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.09em;color:var(--quiet);margin-bottom:2px;}
+.cal-month-title{margin:0;font-family:var(--font-num),inherit;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--text);}
+.cal-status{font-size:11.5px;font-weight:700;color:var(--quiet);white-space:nowrap;padding-bottom:3px;}
+.cal-grid.cal-anim-next{animation:calSlideNext .22s ease-out;}
+.cal-grid.cal-anim-prev{animation:calSlidePrev .22s ease-out;}
+@keyframes calSlideNext{from{opacity:.25;transform:translateX(22px);}to{opacity:1;transform:none;}}
+@keyframes calSlidePrev{from{opacity:.25;transform:translateX(-22px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion: reduce){.cal-grid.cal-anim-next,.cal-grid.cal-anim-prev{animation:none;}}
+/* 감자 말풍선 — 듣는 중이 아닐 때만 3버튼(사진·영상·직접), 듣는 중에는 [전송·지우기·취소]만 */
+.gamja-row[hidden]{display:none !important;}
+.gamja-status-row{display:flex;align-items:center;gap:6px;}
+.gamja-status-row .gamja-live{flex:1 1 auto;min-width:0;}
+.gamja-retry-listen{flex:0 0 auto;height:30px;padding:0 10px;border-radius:999px;border:1px solid #C4DAD0;background:linear-gradient(180deg,#FFFFFF,#E9F4EE);color:#14513A;font-family:inherit;font-size:11px;font-weight:900;display:inline-flex;align-items:center;gap:3px;cursor:pointer;box-shadow:0 2px 0 #B9D3C7;white-space:nowrap;}
+.gamja-retry-listen:active{transform:translateY(2px);box-shadow:none;}
+.gamja-retry-listen[hidden]{display:none !important;}
+/* 감자 플로팅 알약 — 스크롤 중에는 이름 알약을 숨겨 카드 제목 가림 완화 */
+#pjsFabWrap.pjs-fab-scrolled .pjs-tabby-name{opacity:0;transform:translateY(-50%) translateX(6px);}
+#pjsFabWrap.pjs-fab-scrolled #pjsFabBtn{box-shadow:0 6px 12px -6px rgba(28,107,73,.45),0 2px 0 #1C6B49,0 0 0 2px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);}
+/* 가계부 상단 버튼 줄 — 360px에서도 잘림 0 */
+@media (max-width:420px){
+  #hubLedger .hero-top > div:last-child:not(:first-child){flex:1 1 100%;margin-left:0;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;}
+  #hubLedger .hero-top > div:last-child .add-btn{width:100%;min-width:0;height:36px;padding:0 6px !important;font-size:11.5px !important;justify-content:center;gap:4px;white-space:nowrap;}
+  #hubLedger .hero-top > div:last-child .add-btn .glyph{width:15px;height:15px;flex:0 0 auto;}
+}
+/* 전 탭 추가·수정 모달 — 기본 선택지 1탭 칩 → 기타(직접·🎤) */
+.hef-preset-box{display:flex;flex-direction:column;gap:6px;padding:10px 10px 9px;border-radius:14px;background:linear-gradient(180deg,#F6FBF8,#EDF6F1);border:1px solid #CBE3D8;}
+.hef-preset-label{font-size:11.5px;font-weight:800;color:#1C5B45;line-height:1.35;}
+.hef-preset-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.hef-preset-chip{height:36px;padding:0 12px;font-size:12.5px;font-weight:800;min-height:36px;}
+.hef-preset-chip.hef-preset-other{border-style:dashed;}
+.hef-preset-chip.active{background:#1C6B49;border-color:#1C6B49;color:#fff;}
+.hef-preset-box.hef-preset-flash{animation:hefFlash .5s ease;}
+@keyframes hefFlash{0%,100%{box-shadow:none;}50%{box-shadow:0 0 0 3px rgba(46,139,110,.4);}}
+#hubEditBackdrop.hef-preset-mode .vi-modal-mic-bar{display:none !important;}
+#hubEditBackdrop.hef-preset-mode .vi-modal-ask{display:none !important;}
+.hef-fields-body{display:grid;gap:10px;}
+</style>
 <script src="fridge-3d.js"></script>
 <script src="yearend.js"></script>
 <script src="card-targets.js"></script>
@@ -3208,10 +3252,13 @@ body { overscroll-behavior-x: none; }
     <div class="hub-list" id="repeatSuggestBody"></div>
   </div>
 
-  <div class="card cal-card" id="ledgerCalendarCard">
-    <div class="section-head">
-      <h2 class="section-title">월간 달력</h2>
-      <span class="section-meta" id="calSummaryMeta">날짜를 누르면 내역이 열려요</span>
+  <div class="card cal-card" id="ledgerCalendarCard" aria-label="월간 달력 · 좌우로 밀어 달을 넘겨요">
+    <div class="cal-head">
+      <div class="cal-head-main">
+        <div class="cal-eyebrow">월간 달력</div>
+        <h2 class="cal-month-title" id="calMonthTitle">2026년 12월</h2>
+      </div>
+      <span class="cal-status" id="calSummaryMeta">지출 없는 달</span>
     </div>
     <div class="cal-weekdays">
       <div class="cal-wd sun">일</div>
@@ -3428,16 +3475,11 @@ body { overscroll-behavior-x: none; }
     <div class="hub-hero">
       <div class="hub-hero-head">
         <div>
-          <h2 class="hub-hero-title" id="gamjaHeroTitle">🐱 반려동물 케어 · 병원비 적립</h2>
-          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="gamjaHeroSub">🏥 병원비 적립 · 🛡️ 펫보험 · ✨ 둘 다 같이 — 아래에서 1탭으로 골라요</div>
+          <h2 class="hub-hero-title" id="gamjaHeroTitle">🐱 반려동물 케어</h2>
+          <div style="font-size:12px;color:#5A6E66;margin-top:2px;" id="gamjaHeroSub">등록된 내용에 맞춰 병원비 적립 · 펫보험을 자동으로 보여드려요</div>
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="gamja" title="반려동물 사용법 다시 보기" aria-label="반려동물 사용법 다시 보기">❓ 사용법</button>
         <button type="button" class="add-btn" id="openGamjaLogBtn">+ 기록</button>
-      </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px;" id="petCareModeChips" role="group" aria-label="반려동물 케어 방식">
-        <button type="button" class="pill-chip" data-pet-mode="vet_fund">🏥 병원비 적립</button>
-        <button type="button" class="pill-chip" data-pet-mode="insurance">🛡️ 펫보험</button>
-        <button type="button" class="pill-chip" data-pet-mode="both">✨ 둘 다 같이</button>
       </div>
       <div id="petInsSummaryCard" style="display:none;margin-bottom:8px;"></div>
       <div class="hero-label" id="gamjaHeroBalanceLabel">현재 병원비 적립 잔액</div>
@@ -3464,15 +3506,18 @@ body { overscroll-behavior-x: none; }
 
     <div class="card" id="petVaccineCard">
       <div class="section-head">
-        <h3 class="section-title"><span data-uic="tool_vaccine" data-uic-size="20"></span> 예방접종 · 병원 수첩</h3>
+        <h3 class="section-title"><span data-uic="tool_vaccine" data-uic-size="20"></span> 예방접종 · 건강 케어</h3>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button type="button" class="cal-add-mini" id="addPetVaccineBtn">+ 접종 기록</button>
+          <button type="button" class="cal-add-mini" id="addPetCareBtn">+ 건강 케어</button>
           <label class="cal-add-mini" style="cursor:pointer;margin:0;display:inline-flex;align-items:center;"><span data-uic="tool_camera" data-uic-size="16"></span> 수첩 사진<input type="file" id="petVaccinePhotoInput" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden></label>
         </div>
       </div>
       <div class="hub-list" id="petVaccineList"></div>
       <button type="button" id="petVaccineToggle" class="ghost-btn acc-more-btn" style="display:none;width:100%;height:36px;font-size:12px;margin-top:4px;">▸ 전체 접종 이력 펼치기</button>
       <div id="petVaccineSummary" class="pet-vac-summary" style="display:none;"></div>
+      <div style="margin:12px 0 6px;font-size:12px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:5px;"><span data-uic="tab_med" data-uic-size="16" aria-hidden="true"></span> 💊 건강 케어 주기 <span style="font-size:11px;font-weight:600;color:var(--quiet);">심장사상충 · 외부구충</span></div>
+      <div class="hub-list" id="petHealthCareList"></div>
       <div id="gamjaAiNoticeVaccine" class="pet-ai-notice">📷 수첩 사진을 올리면 ✨ AI가 접종명·차수·주기를 읽어 <strong>다음 접종 예정일</strong>까지 계산해요. 등록한 접종명과 주기는 🧠 학습 규칙에 쌓여 다음부터는 ⚡ 0원 OCR 인쇄물·영수증에서도 자동 인식돼요.</div>
     </div>
 
@@ -3517,11 +3562,11 @@ body { overscroll-behavior-x: none; }
 
     <div class="card">
       <div class="section-head">
-        <h3 class="section-title"><span data-uic="tool_supply" data-uic-size="20"></span> 사료 · 모래 · 케어 주기</h3>
+        <h3 class="section-title"><span data-uic="tool_supply" data-uic-size="20"></span> 용품 · 소모품 주기</h3>
         <button type="button" class="cal-add-mini" id="addGamjaSupplyBtn">+ 용품 추가</button>
       </div>
       <div class="hub-list" id="gamjaSupplyList"></div>
-      <div id="gamjaAiNoticeSupply" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--quiet);">사료·모래·병원 수첩 등 세부 기록은 📸 AI 사진/영수증으로 올리면 자동 구분·등록돼요 (AI 분석 기능 필요)</div>
+      <div id="gamjaAiNoticeSupply" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--quiet);">사료·모래·패드 같은 용품은 0원 OCR · 말하기로 자동 등록돼요</div>
     </div>
 
     <div class="card">
@@ -3532,7 +3577,7 @@ body { overscroll-behavior-x: none; }
       <div id="gamjaLogSummary" style="font-size:12px;color:var(--quiet);line-height:1.5;padding:0 2px 6px;"></div>
       <div class="hub-list" id="gamjaLogList"></div>
       <button type="button" id="gamjaLogToggle" class="ghost-btn acc-more-btn" style="display:none;width:100%;height:36px;font-size:12px;margin-top:4px;">▸ 기록 펼치기</button>
-      <div id="gamjaAiNoticeLog" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--quiet);">사료·모래·병원 수첩 등 세부 기록은 📸 AI 사진/영수증으로 올리면 자동 구분·등록돼요 (AI 분석 기능 필요)</div>
+      <div id="gamjaAiNoticeLog" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--quiet);">사료·모래·병원 수첩 등 세부 기록은 0원 OCR · 말하기로 자동 등록돼요</div>
     </div>
   </div>
 
@@ -4850,6 +4895,10 @@ body { overscroll-behavior-x: none; }
       </button>
     </div>
     <div class="field-group">
+      <label class="field-label">기본 선택지 (1탭으로 품목명·보관 칸 자동 입력)</label>
+      <div class="hef-preset-chips" id="fridgeAddPresetChips"></div>
+    </div>
+    <div class="field-group">
       <label class="field-label" for="fNewName">품목명</label>
       <input class="input" id="fNewName" type="text" placeholder="예: 두부 1모, 물티슈, 세탁세제">
     </div>
@@ -5581,7 +5630,10 @@ body { overscroll-behavior-x: none; }
       <button type="button" class="gamja-x" id="gamjaHelpBtn" aria-label="감자 안내">? 안내</button>
       <button type="button" class="gamja-x" id="gamjaCloseBtn" aria-label="감자 닫기">✕</button>
     </div>
-    <div class="gamja-live" id="gamjaLive" hidden><span class="gamja-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="gamjaLiveText">듣는 중… 편하게 말씀해 주세요</span></div>
+    <div class="gamja-status-row" id="gamjaStatusRow">
+      <div class="gamja-live" id="gamjaLive" hidden><span class="gamja-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="gamjaLiveText">듣는 중… 편하게 말씀해 주세요</span></div>
+      <button type="button" class="gamja-retry-listen" id="gamjaRetryListenBtn" hidden aria-label="다시 듣기">🎙️ 다시 듣기</button>
+    </div>
     <div class="gamja-brief" id="gamjaBrief"></div>
     <div class="gamja-guide" id="gamjaGuide" hidden>
       <b>정해진 말투 없이 평소처럼 편하게 말씀하세요</b>
@@ -5597,8 +5649,8 @@ body { overscroll-behavior-x: none; }
     <div class="gamja-result" id="gamjaResult" hidden></div>
     <div class="gamja-choice" id="gamjaChoice" hidden></div>
     <div class="gamja-row" id="gamjaRow">
-      <button type="button" class="gamja-mini" id="gamjaTalkBtn"><span class="mIco wc-chip" data-mico="tool_voice" data-mico-size="16" aria-hidden="true"></span>말하기</button>
-      <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco wc-chip" data-mico="tool_camera" data-mico-size="16" aria-hidden="true"></span>사진·촬영</button>
+      <button type="button" class="gamja-mini" id="gamjaPhotoBtn"><span class="mIco wc-chip" data-mico="tool_camera" data-mico-size="16" aria-hidden="true"></span>사진·영수증</button>
+      <button type="button" class="gamja-mini" id="gamjaLiveScanBtn"><span class="mIco" aria-hidden="true">📹</span>실시간·영상</button>
       <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco wc-chip" data-mico="tool_edit" data-mico-size="16" aria-hidden="true"></span>직접 쓰기</button>
     </div>
     <div class="gamja-row gamja-listen-row" id="gamjaListenRow" hidden>
@@ -6528,11 +6580,18 @@ body { overscroll-behavior-x: none; }
     return fmt(n);
   }
 
+  let _calSwipeAnim = '';
+  let _calSwipeLastAt = 0;
   function renderCalendar(ym, monthAll) {
     const grid = $('calGrid');
     const box = $('calSelectedBox');
     grid.innerHTML = '';
     box.innerHTML = '';
+    // 📅 세련된 연·월 타이포 + 그 달의 수채화 고양이 배경(cal-m01~m12)을 은은한 워터마크로
+    try {
+      const mt = $('calMonthTitle'); if (mt) mt.textContent = `${currentYear}년 ${currentMonth}월`;
+      const cc = $('ledgerCalendarCard'); if (cc) cc.style.setProperty('--cal-bg', 'url("assets/calendar-bg/cal-m' + String(currentMonth).padStart(2, '0') + '.png")');
+    } catch (eCalBg) {}
 
     const firstDow = new Date(currentYear, currentMonth - 1, 1).getDay();
     const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
@@ -6626,6 +6685,14 @@ body { overscroll-behavior-x: none; }
     }
 
     $('calSummaryMeta').textContent = spendDays > 0 ? `${spendDays}일 지출 기록됨` : '지출 없는 달';
+    if (_calSwipeAnim) {
+      try {
+        grid.classList.remove('cal-anim-next', 'cal-anim-prev');
+        void grid.offsetWidth;
+        grid.classList.add(_calSwipeAnim === 'next' ? 'cal-anim-next' : 'cal-anim-prev');
+      } catch (eCalAnim) {}
+      _calSwipeAnim = '';
+    }
 
     const selTxs = dayMap[selectedCalDate] || [];
     const selSpendTxs = selTxs.filter(t => txType(t) === '지출');
@@ -7007,6 +7074,55 @@ body { overscroll-behavior-x: none; }
     sessionStorage.setItem('ledger_month', currentMonth);
     render();
   }
+  /** 📅 월간 달력 카드 좌우 스와이프(드래그)로 전달·다음달 이동 — 세로 스크롤·날짜 클릭과 충돌 금지 (|dx|>48 && |dx|>|dy|*1.4) */
+  function initCalSwipe() {
+    const card = $('ledgerCalendarCard');
+    if (!card || card.dataset.calSwipe === '1') return;
+    card.dataset.calSwipe = '1';
+    let sx = 0, sy = 0, active = false;
+    const fire = (dx, dy) => {
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        _calSwipeLastAt = Date.now();
+        _calSwipeAnim = dx < 0 ? 'next' : 'prev';
+        changeLedgerMonth(dx < 0 ? 1 : -1);
+        try { pocketBackShowToast((dx < 0 ? '다음 달' : '이전 달') + ' · ' + currentYear + '년 ' + currentMonth + '월'); } catch (e0) {}
+        return true;
+      }
+      return false;
+    };
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY; active = true;
+    });
+    card.addEventListener('pointerup', (e) => {
+      if (!active) return; active = false;
+      fire(e.clientX - sx, e.clientY - sy);
+    });
+    card.addEventListener('pointercancel', () => { active = false; });
+    let tsx = 0, tsy = 0, tact = false;
+    card.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) return; tsx = e.touches[0].clientX; tsy = e.touches[0].clientY; tact = true; }, { passive: true });
+    card.addEventListener('touchend', (e) => {
+      if (!tact) return; tact = false;
+      if (Date.now() - _calSwipeLastAt < 600) return;
+      const t = e.changedTouches[0];
+      fire(t.clientX - tsx, t.clientY - tsy);
+    }, { passive: true });
+    card.addEventListener('touchcancel', () => { tact = false; }, { passive: true });
+    // 스와이프 직후 날짜 버튼 클릭이 함께 눌리지 않게 차단
+    card.addEventListener('click', (e) => { if (Date.now() - _calSwipeLastAt < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  // 📌 감자 플로팅 알약 — 스크롤 중에는 이름 알약을 숨겨 카드 제목 가림 완화
+  (function initFabScrollHide() {
+    let raf = 0;
+    const upd = () => {
+      raf = 0;
+      const w = $('pjsFabWrap'); if (!w) return;
+      let y = 0; try { y = window.scrollY || document.documentElement.scrollTop || 0; } catch (e) {}
+      w.classList.toggle('pjs-fab-scrolled', y > 28);
+    };
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
+    upd();
+  })();
   function switchDonutKind(kind) {
     if (donutKind === kind) return;
     clearDonutSelectionState();
@@ -8940,6 +9056,7 @@ body { overscroll-behavior-x: none; }
 
   $('prevMonth').onclick = () => changeLedgerMonth(-1);
   $('nextMonth').onclick = () => changeLedgerMonth(1);
+  initCalSwipe();
   buildCatChips();
   $('openAddBtn').onclick = () => openSheet(null);
   if ($('ledgerVoiceBtn')) $('ledgerVoiceBtn').onclick = () => {
@@ -11453,6 +11570,35 @@ body { overscroll-behavior-x: none; }
     }
   }
   if ($('fNewName')) $('fNewName').addEventListener('input', () => { refreshFridgeAddSuggestion(); });
+  // 🧊 냉장고 새 식재료 — 대표 기본 선택지 칩(누르면 품목명+보관 칸 자동) → 목록에 없으면 [+ 기타]로 직접·🎤
+  (function initFridgeAddPresets() {
+    const box = $('fridgeAddPresetChips'); if (!box) return;
+    const ITEMS = [
+      ['🥛 우유', '우유', 'fridge_door_r'], ['🥚 계란', '계란', 'fridge_egg'], ['🍲 두부', '두부', 'fridge_shelf_top'],
+      ['🥬 김치', '김치', 'fridge_veg'], ['🧅 양파', '양파', 'fridge_veg'], ['🥬 대파', '대파', 'fridge_veg'],
+      ['🍎 사과', '사과', 'fridge_veg'], ['🧀 치즈', '치즈', 'fridge_shelf_top'], ['🥫 소스·양념', '소스', 'fridge_door_l']
+    ];
+    box.innerHTML = ITEMS.map((it, i) => `<button type="button" class="pill-chip fz-loc-chip hef-preset-chip" data-fridge-preset="${i}">${it[0]}</button>`).join('') +
+      '<button type="button" class="pill-chip fz-loc-chip hef-preset-chip hef-preset-other" data-fridge-preset="__other">＋ 기타 (직접·🎤)</button>';
+    box.querySelectorAll('[data-fridge-preset]').forEach(b => {
+      b.onclick = () => {
+        const v = b.dataset.fridgePreset;
+        box.querySelectorAll('[data-fridge-preset]').forEach(x => x.classList.toggle('active', x === b));
+        if (v === '__other') {
+          if ($('fNewName')) { $('fNewName').value = ''; try { $('fNewName').focus(); } catch (e) {} }
+          return;
+        }
+        const it = ITEMS[Number(v)]; if (!it) return;
+        if ($('fNewName')) { $('fNewName').value = it[1]; }
+        try {
+          fridgeAddManualLoc = false;
+          const sel = renderFridgeLocChips($('fNewLocChips'), it[2], it[2]);
+          if ($('fNewLoc')) $('fNewLoc').value = sel || it[2];
+          refreshFridgeAddSuggestion();
+        } catch (e2) {}
+      };
+    });
+  })();
   function openFridgeAddModalWithSlot(presetSlot) {
     const prev = (presetSlot && FRIDGE_ZONE_SLOTS[presetSlot]) ? presetSlot : (($('fNewLoc') && $('fNewLoc').value) || '');
     fridgeAddManualLoc = !!presetSlot;
@@ -11929,11 +12075,13 @@ body { overscroll-behavior-x: none; }
     return v > 0 ? v : PET_MONTHLY_BUDGET_DEFAULT;
   }
 
-  function openGamjaSupplyModal(existing) {
+  function openGamjaSupplyModal(existing, opts) {
     const isNew = !existing;
+    const hc = !!(opts && opts.healthcare);
+    const presets = hc ? petHealthCarePresets() : petSupplyPresets();
     const sup = existing || { id: 'gsup_c_' + Date.now().toString(36), name: '', cycle: '', last: '', note: '' };
-    openHubEditModal(isNew ? '🐾 용품 · 케어 항목 추가' : '✏️ 용품 · 케어 항목 수정', [
-      { key: 'name', label: '항목 이름 (예: 사료, 모래, 심장사상충)', value: sup.name || '' },
+    openHubEditModal(isNew ? (hc ? '💊 건강 케어 항목 추가' : '🥣 용품·소모품 항목 추가') : (hc ? '✏️ 건강 케어 항목 수정' : '✏️ 용품·소모품 항목 수정'), [
+      { key: 'name', label: hc ? '항목 이름 (예: 심장사상충·외부구충)' : '항목 이름 (예: 사료, 모래, 배변패드)', value: sup.name || '' },
       { key: 'cycle', label: '주기 (예: 약 3~4주마다, 매달 1회)', value: sup.cycle || '' },
       { key: 'last', label: '최근 구매·교체일', type: 'date', value: sup.last || '' },
       { key: 'note', label: '메모', value: sup.note || '' }
@@ -11947,7 +12095,7 @@ body { overscroll-behavior-x: none; }
     }, isNew ? null : () => {
       localStorage.removeItem(sup.id);
       renderGamjaHub();
-    });
+    }, { presets });
   }
 
   // ================================================================
@@ -12224,6 +12372,7 @@ body { overscroll-behavior-x: none; }
       });
     };
     if ($('addPetVaccineBtn')) $('addPetVaccineBtn').onclick = () => openPetVaccineModal(null);
+    if ($('addPetCareBtn')) $('addPetCareBtn').onclick = () => openGamjaSupplyModal(null, { healthcare: true });
     const vf = $('petVaccinePhotoInput');
     if (vf) vf.onchange = () => {
       const file = vf.files && vf.files[0];
@@ -12249,13 +12398,6 @@ body { overscroll-behavior-x: none; }
     };
   }
 
-  document.addEventListener('click', (e) => {
-    const pm = e.target && e.target.closest ? e.target.closest('#petCareModeChips [data-pet-mode]') : null;
-    if (!pm) return;
-    try { localStorage.setItem('pet_care_mode_v1', pm.dataset.petMode); } catch (_) {}
-    try { renderGamjaHub(); } catch (_) {}
-    try { pocketBackShowToast(pm.dataset.petMode === 'vet_fund' ? '🏥 병원비 적립 모드로 바꿨어요' : (pm.dataset.petMode === 'insurance' ? '🛡️ 펫보험 모드로 바꿨어요' : '✨ 병원비 적립 + 펫보험 둘 다 같이 켰어요')); } catch (_) {}
-  });
   function renderGamjaHub() {
     try { renderPetCare(); } catch (e) {}
     const allTx = loadAllTx();
@@ -12282,33 +12424,57 @@ body { overscroll-behavior-x: none; }
     const ledgerVet = allTx.filter(t => /병원비/.test(t.title || '') && txFixed(t) && /반려|동물|병원비/.test(t.title || '')).reduce((s, t) => s + t.amount, 0);
     const fundBalance = ledgerVet + vetFunds.reduce((s, f) => s + (f.type === 'out' ? -f.amount : f.amount), 0);
     $('gamjaVetBalance').textContent = fundBalance.toLocaleString('ko-KR');
-    // 🏥 병원비 적립 / 🛡️ 펫보험 / ✨ 둘 다 같이 — 선택한 방식에 맞춰 제목·라벨·카드 표시
+    // 🏥 병원비 적립 · 🛡️ 펫보험 — 별도 모드 칩 없이 실제 등록된 내용(고정지출 포함)에 맞춰 자동 표시
     try {
-      let petMode = localStorage.getItem('pet_care_mode_v1') || 'vet_fund';
-      if (['vet_fund', 'insurance', 'both'].indexOf(petMode) < 0) petMode = 'vet_fund';
       const petName = (function () { try { const p = typeof loadPetProfile === 'function' ? loadPetProfile() : null; return (p && p.name) || '감자'; } catch (e) { return '감자'; } })();
       const insPolicies = (typeof loadInsPolicies === 'function' ? loadInsPolicies() : []).filter(p => /반려|펫|동물/.test(String(p.owner || '') + ' ' + String(p.name || '') + ' ' + String(p.category || '')));
       const insMonthly = insPolicies.reduce((s2, p) => s2 + (p.cycle === '연납' ? Math.round((Number(p.premium) || 0) / 12) : (Number(p.premium) || 0)), 0);
-      const titleMap = { vet_fund: '🐱 반려동물 케어 · 🏥 병원비 적립', insurance: '🐱 반려동물 케어 · 🛡️ 펫보험', both: '🐱 반려동물 케어 · 🏥 병원비 적립 + 🛡️ 펫보험' };
-      const subMap = { vet_fund: '매달 일정 금액을 병원비 적립 통장에 모아요', insurance: '🛡️ 펫보험 보험료·보장만 챙겨요', both: '🏥 병원비 적립 + 🛡️ 펫보험 둘 다 챙겨요' };
-      const balLabelMap = { vet_fund: '현재 병원비 적립 잔액', insurance: '🛡️ 펫보험 월 보험료 (홈)', both: '🏥 병원비 적립 잔액 (＋ 🛡️ 펫보험 별도)' };
+      // 🔁 고정지출(fplan_*)에서 🐾 반려동물 묶음(적립/보험/사료/모래/예방접종)을 읽어 자동 판정
+      const petFixedPlans = (function () {
+        const out = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith('fplan_')) continue;
+            try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && !o.deleted && o.title) out.push(o); } catch (e0) {}
+          }
+        } catch (e1) {}
+        return out.filter(o => /반려|펫|동물|감자|사료|고양이|강아지|예방접종|캣타워|모래|배변/i.test(String(o.title || '')));
+      })();
+      const petVetPlans = petFixedPlans.filter(o => /병원비|적립|적금|통장/.test(String(o.title || '')) && !/보험/.test(String(o.title || '')));
+      // 🛡️ 보험 탭 정책에서 자동 생성된 고정지출(insId·autoFromIns)은 중복 합산하지 않는다
+      const petInsPlans = petFixedPlans.filter(o => /보험/.test(String(o.title || '')) && !o.insId && !o.autoFromIns);
+      const planInsMonthly = petInsPlans.reduce((s2, o) => s2 + (Number(o.amount) || 0), 0);
+      const hasVet = fundBalance > 0 || vetFunds.length > 0 || ledgerVet > 0 || petVetPlans.length > 0;
+      const hasIns = insPolicies.length > 0 || petInsPlans.length > 0;
+      const petMode = (hasVet && hasIns) ? 'both' : (hasIns ? 'insurance' : (hasVet ? 'vet_fund' : 'none'));
+      const titleMap = { vet_fund: '🐱 반려동물 케어 · 🏥 병원비 적립', insurance: '🐱 반려동물 케어 · 🛡️ 펫보험', both: '🐱 반려동물 케어 · 🏥 병원비 적립 + 🛡️ 펫보험', none: '🐱 반려동물 케어' };
+      const subMap = { vet_fund: '매달 일정 금액을 병원비 적립 통장에 모아요', insurance: '🛡️ 펫보험 보험료·보장만 챙겨요', both: '🏥 병원비 적립 + 🛡️ 펫보험 둘 다 챙겨요', none: '병원비 적립·펫보험을 등록하면 여기에 자동으로 모여요' };
+      const balLabelMap = { vet_fund: '현재 병원비 적립 잔액', insurance: '🛡️ 펫보험 월 보험료', both: '🏥 병원비 적립 잔액 (＋ 🛡️ 펫보험 별도)', none: '🏥 병원비 적립 잔액' };
       if ($('gamjaHeroTitle')) $('gamjaHeroTitle').textContent = titleMap[petMode];
       if ($('gamjaHeroSub')) $('gamjaHeroSub').textContent = subMap[petMode];
       if ($('gamjaHeroBalanceLabel')) $('gamjaHeroBalanceLabel').textContent = balLabelMap[petMode];
-      if ($('gamjaVetBalance')) $('gamjaVetBalance').textContent = (petMode === 'insurance' ? insMonthly : fundBalance).toLocaleString('ko-KR');
-      if ($('gamjaFundCardTitle')) $('gamjaFundCardTitle').innerHTML = '<span data-uic="tool_fund" data-uic-size="20"></span> ' + (petMode === 'insurance' ? '🛡️ 펫보험 메모 (적립 안 쓰는 모드)' : '🏥 병원비 적립 입출금 메모');
-      if ($('gamjaFundCard')) $('gamjaFundCard').style.display = petMode === 'insurance' ? 'none' : '';
+      if ($('gamjaVetBalance')) $('gamjaVetBalance').textContent = (petMode === 'insurance' ? (insMonthly || planInsMonthly) : fundBalance).toLocaleString('ko-KR');
+      if ($('gamjaFundCardTitle')) $('gamjaFundCardTitle').innerHTML = '<span data-uic="tool_fund" data-uic-size="20"></span> 🏥 병원비 적립 입출금 메모';
+      // 병원비 적립 카드: 적립이 있으면 보여주고, 펫보험만 있으면 숨김 (둘 다 없으면 시작 안내로 보여줌)
+      if ($('gamjaFundCard')) $('gamjaFundCard').style.display = (hasIns && !hasVet) ? 'none' : '';
       const insBox = $('petInsSummaryCard');
       if (insBox) {
-        if (petMode === 'vet_fund') insBox.style.display = 'none';
+        if (hasVet && !hasIns) { insBox.style.display = 'none'; }
         else {
           insBox.style.display = '';
-          insBox.innerHTML = insPolicies.length
-            ? ('<div style="padding:9px 11px;border-radius:12px;background:#EAF4EF;border:1px solid #BFDBCF;font-size:12px;line-height:1.55;"><b>🛡️ ' + esc(petName) + ' 펫보험 ' + insPolicies.length + '건</b> · 월 ' + insMonthly.toLocaleString('ko-KR') + '원<br>' + insPolicies.map(p => '· ' + esc(((p.company || '') + ' ' + (p.name || '')).trim()) + (p.renewDate ? ' · 갱신 ' + esc(p.renewDate) : '') + (Array.isArray(p.coverages) && p.coverages.length ? ' · ' + esc(p.coverages.slice(0, 3).join(', ')) : '')).join('<br>') + '<br><span style="color:var(--quiet);">🛡️ 보험 탭 [✏️]에서 추가·수정할 수 있어요 (참고용 · 실제 보장은 약관 확인)</span></div>')
-            : ('<div style="padding:9px 11px;border-radius:12px;background:#FFF7E8;border:1px solid #EAD9A6;font-size:12px;line-height:1.55;"><b>🛡️ ' + esc(petName) + ' 펫보험이 아직 없어요.</b> 🛡️ 보험 탭 [+ 추가]에서 피보험자 ‘' + esc(petName) + '’, 종류 ‘반려동물(펫)’으로 넣으면 여기에 보험료·보장이 자동으로 모여요.</div>');
+          const planLines = petInsPlans.map(p => '· ' + esc(p.title) + (p.amount ? ' · 월 ' + Number(p.amount).toLocaleString('ko-KR') + '원' : '') + (p.day ? ' · ' + esc(p.day) : ''));
+          if (insPolicies.length || planLines.length) {
+            insBox.innerHTML = '<div style="padding:9px 11px;border-radius:12px;background:#EAF4EF;border:1px solid #BFDBCF;font-size:12px;line-height:1.55;">' +
+              '<b>🛡️ ' + esc(petName) + ' 펫보험 ' + (insPolicies.length + petInsPlans.length) + '건</b>' + ((insMonthly + planInsMonthly) > 0 ? ' · 월 ' + (insMonthly + planInsMonthly).toLocaleString('ko-KR') + '원' : '') + '<br>' +
+              insPolicies.map(p => '· ' + esc(((p.company || '') + ' ' + (p.name || '')).trim()) + (p.renewDate ? ' · 갱신 ' + esc(p.renewDate) : '') + (Array.isArray(p.coverages) && p.coverages.length ? ' · ' + esc(p.coverages.slice(0, 3).join(', ')) : '')).join('<br>') +
+              (planLines.length ? (insPolicies.length ? '<br>' : '') + planLines.join('<br>') : '') +
+              '<br><span style="color:var(--quiet);">🛡️ 보험 탭 [✏️]에서 추가·수정할 수 있어요 (참고용 · 실제 보장은 약관 확인)</span></div>';
+          } else {
+            insBox.innerHTML = '<div style="padding:9px 11px;border-radius:12px;background:#FFF7E8;border:1px solid #EAD9A6;font-size:12px;line-height:1.55;"><b>🛡️ ' + esc(petName) + ' 펫보험이 아직 없어요.</b> 🛡️ 보험 탭 [+ 추가]에서 피보험자 ‘' + esc(petName) + '’, 종류 ‘반려동물(펫)’으로 넣으면 여기에 보험료·보장이 자동으로 모여요.</div>';
+          }
         }
       }
-      document.querySelectorAll('#petCareModeChips [data-pet-mode]').forEach(b => b.classList.toggle('active', b.dataset.petMode === petMode));
     } catch (ePm) {}
 
     // 📅 날짜 정렬 정확히 — 최신 날짜순(같은 날은 최근 입력 순). 예전엔 ts/날짜가 섞여 7→8→9→11→10처럼 어긋났다
@@ -12333,8 +12499,8 @@ body { overscroll-behavior-x: none; }
       b.onclick = () => { localStorage.removeItem(b.dataset.gfundDel); renderGamjaHub(); };
     });
 
-    // Supplies (반려동물 용품·케어 주기) — 저장된 gsup_* 항목만 표시
-    const sups = DEFAULT_GAMJA_SUPPLIES.map(d => {
+    // Supplies — 저장된 gsup_* 항목을 [용품·소모품 주기]와 [건강 케어 주기(심장사상충·외부구충 등)]로 분리
+    const allSups = DEFAULT_GAMJA_SUPPLIES.map(d => {
       try {
         const raw = localStorage.getItem(d.id);
         return raw ? { ...d, ...JSON.parse(raw) } : d;
@@ -12345,12 +12511,14 @@ body { overscroll-behavior-x: none; }
       if (k && k.startsWith('gsup_') && !DEFAULT_GAMJA_SUPPLIES.some(d => d.id === k)) {
         try {
           const obj = JSON.parse(localStorage.getItem(k));
-          if (obj && obj.id && !obj.deleted) sups.push({ ...obj, _key: k });
+          if (obj && obj.id && !obj.deleted) allSups.push({ ...obj, _key: k });
         } catch {}
       }
     }
-    sups.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
-    $('gamjaSupplyList').innerHTML = sups.length ? sups.map(s => `
+    const isHealthCareSup = (s) => /심장사상충|사상충|외부구충|구충|예방접종|접종|백신|건강\s*케어/.test(String(s.name || '') + ' ' + String(s.title || ''));
+    const sups = allSups.filter(s => !isHealthCareSup(s)).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    const careSups = allSups.filter(s => isHealthCareSup(s)).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    const supplyRowHtml = (s) => `
       <div class="hub-row">
         <div class="hub-row-main">
           <div class="hub-row-title">${esc(s.name)} <span style="font-size:11px;color:var(--quiet);font-weight:500;">(${esc(s.cycle || '주기 미입력')})</span></div>
@@ -12360,36 +12528,48 @@ body { overscroll-behavior-x: none; }
         <button type="button" class="btn-soft accent" style="flex:0 0 auto;height:32px;font-size:11px;" data-gsup-today="${esc(s.id)}">오늘 구매/교체</button>
         <button type="button" class="btn-soft" style="flex:0 0 auto;height:32px;font-size:11px;padding:0 8px;" data-gsup-edit="${esc(s.id)}">✏️</button>
         <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:32px;font-size:11px;padding:0 8px;" data-gsup-del="${esc(s.id)}">🗑️</button>
-      </div>
-    `).join('') : '<div style="font-size:13px;color:var(--quiet);">아직 등록된 용품·케어 항목이 없어요. 위 <strong>+ 용품 추가</strong>로 사료·모래·접종 주기를 적어 보세요.</div>';
-    $('gamjaSupplyList').querySelectorAll('[data-gsup-today]').forEach(b => {
-      b.onclick = () => {
-        const s = sups.find(x => x.id === b.dataset.gsupToday);
-        if (!s) return;
-        const key = s._key || s.id;
-        const prevRaw = localStorage.getItem(key);              // 누르기 직전 날짜(last)·필드 전체를 기억
-        s.last = getTodayIsoLocal();
-        localStorage.setItem(key, JSON.stringify({ id: s.id, name: s.name, cycle: s.cycle, last: s.last, note: s.note }));
-        renderGamjaHub();
-        showUndoToast(`🐾 ${s.name} · 오늘 구매/교체로 기록했어요`, () => {
-          if (prevRaw === null) localStorage.removeItem(key); else localStorage.setItem(key, prevRaw);
+      </div>`;
+    const _petSpeciesLabel = (function () { try { const p = loadPetProfile(); return (p && p.species) || '고양이'; } catch (e) { return '고양이'; } })();
+    $('gamjaSupplyList').innerHTML = sups.length ? sups.map(supplyRowHtml).join('')
+      : '<div style="font-size:13px;color:var(--quiet);line-height:1.5;">아직 등록된 용품이 없어요. 위 <strong>+ 용품 추가</strong>에서 ' + esc(_petSpeciesLabel) + '에게 맞는 기본 선택지(사료·' + (_petSpeciesLabel === '강아지' ? '배변패드·배변봉투' : (_petSpeciesLabel === '고양이' ? '모래·습식·츄르' : '베딩·필수 소모품')) + ')를 1탭으로 골라 보세요.</div>';
+    const careListEl = $('petHealthCareList');
+    if (careListEl) {
+      careListEl.innerHTML = careSups.length ? careSups.map(supplyRowHtml).join('')
+        : '<div style="font-size:12.5px;color:var(--quiet);line-height:1.5;">아직 등록된 건강 케어 주기가 없어요. 위 <strong>+ 건강 케어</strong>로 심장사상충·외부구충 주기를 남겨 보세요.</div>';
+    }
+    const bindSupRows = (root, list) => {
+      if (!root) return;
+      root.querySelectorAll('[data-gsup-today]').forEach(b => {
+        b.onclick = () => {
+          const s = list.find(x => x.id === b.dataset.gsupToday);
+          if (!s) return;
+          const key = s._key || s.id;
+          const prevRaw = localStorage.getItem(key);
+          s.last = getTodayIsoLocal();
+          localStorage.setItem(key, JSON.stringify({ id: s.id, name: s.name, cycle: s.cycle, last: s.last, note: s.note }));
           renderGamjaHub();
-          try { pocketBackShowToast('↩️ 되돌렸어요'); } catch (_) {}
-        }, 6000);
-      };
-    });
-    $('gamjaSupplyList').querySelectorAll('[data-gsup-edit]').forEach(b => {
-      b.onclick = () => {
-        const s = sups.find(x => x.id === b.dataset.gsupEdit);
-        if (s) openGamjaSupplyModal(s);
-      };
-    });
-    $('gamjaSupplyList').querySelectorAll('[data-gsup-del]').forEach(b => {
-      b.onclick = () => {
-        const s = sups.find(x => x.id === b.dataset.gsupDel);
-        if (s) { localStorage.removeItem(s._key || s.id); renderGamjaHub(); }
-      };
-    });
+          showUndoToast(`🐾 ${s.name} · 오늘 구매/교체로 기록했어요`, () => {
+            if (prevRaw === null) localStorage.removeItem(key); else localStorage.setItem(key, prevRaw);
+            renderGamjaHub();
+            try { pocketBackShowToast('↩️ 되돌렸어요'); } catch (_) {}
+          }, 6000);
+        };
+      });
+      root.querySelectorAll('[data-gsup-edit]').forEach(b => {
+        b.onclick = () => {
+          const s = list.find(x => x.id === b.dataset.gsupEdit);
+          if (s) openGamjaSupplyModal(s, { healthcare: isHealthCareSup(s) });
+        };
+      });
+      root.querySelectorAll('[data-gsup-del]').forEach(b => {
+        b.onclick = () => {
+          const s = list.find(x => x.id === b.dataset.gsupDel);
+          if (s) { localStorage.removeItem(s._key || s.id); renderGamjaHub(); }
+        };
+      });
+    };
+    bindSupRows($('gamjaSupplyList'), sups);
+    bindSupRows(careListEl, careSups);
 
     // Health logs
     const logs = [];
@@ -12599,6 +12779,8 @@ body { overscroll-behavior-x: none; }
     try { const pmap = JSON.parse(localStorage.getItem('fixed_pay_method_v1') || '{}'); pmap[p.id || p.title] = payMethod; localStorage.setItem('fixed_pay_method_v1', JSON.stringify(pmap)); } catch (eM) {}
     try { localStorage.setItem(id, JSON.stringify(obj)); } catch (e) { return; }
     try { if (window.WooriTxUtil && WooriTxUtil.markLastSaved) WooriTxUtil.markLastSaved(obj); } catch (e1) {}
+    // 🐾 고정지출 납부 체크도 가계부 저장 팬아웃(반려동물 용품 주기·연동 탭 갱신)을 타게 한다
+    try { if (typeof fanOutAfterTxSave === 'function') fanOutAfterTxSave(obj, null); } catch (eFanP) {}
     const msg = '✅ “' + p.title + '” 이번 달 납부 완료 — 가계부에 ' + fmt(obj.amount) + '원 기록했어요';
     const undo = () => { try { localStorage.removeItem(id); } catch (e2) {} try { renderSubsHub(); } catch (e3) {} try { if ($('fixedBudgetBackdrop') && $('fixedBudgetBackdrop').classList.contains('open')) renderFixedBudgetModal(true); } catch (e4) {} try { render(); } catch (e5) {} try { pocketBackShowToast('↩️ 납부 기록을 되돌렸어요'); } catch (e6) {} };
     try { renderSubsHub(); } catch (e7) {}
@@ -15110,16 +15292,98 @@ body { overscroll-behavior-x: none; }
     $('gLogDate').addEventListener('blur', () => { $('gLogDate').value = normalizeDateText($('gLogDate').value); });
   }
 
-  function openHubEditModal(title, fields, onSave, onDelete) {
+  /** 🏷️ 날짜 칸 라벨 정리 — '납부일 (직접 입력 또는 📅 선택) (직접 입력 또는 📅 달력 선택)' 같은 중복 라벨 제거 */
+  function hefCleanLabel(lbl) {
+    return String(lbl == null ? '' : lbl).replace(/\s*\((?:[^()]*(?:직접\s*입력|달력|YYYY|\d{4})[^()]*)\)/g, '').replace(/\s+/g, ' ').trim();
+  }
+  /** 🐾 반려동물 종류(고양이/강아지/기타)에 맞는 반복 필수 소모품 선택지 (장난감 제외) */
+  function petSupplyPresets() {
+    let sp = '고양이'; try { const p = (typeof loadPetProfile === 'function') ? loadPetProfile() : null; if (p && p.species) sp = p.species; } catch (e) {}
+    if (sp === '강아지') return [
+      { label: '🍚 사료', values: { name: '사료', cycle: '약 3~4주마다' } },
+      { label: '🧻 배변패드', values: { name: '배변패드', cycle: '약 2주마다' } },
+      { label: '🛍️ 배변봉투', values: { name: '배변봉투', cycle: '약 1개월마다' } },
+      { label: '🦴 덴탈껌·간식', values: { name: '덴탈껌·간식', cycle: '약 1개월마다' } },
+      { label: '🧼 위생용품', values: { name: '위생용품', cycle: '약 1개월마다' } }
+    ];
+    if (sp === '고양이') return [
+      { label: '🍚 사료', values: { name: '사료', cycle: '약 3~4주마다' } },
+      { label: '🏖️ 고양이 모래', values: { name: '고양이 모래', cycle: '약 1개월마다' } },
+      { label: '🥫 습식·츄르', values: { name: '습식·츄르', cycle: '약 2주마다' } },
+      { label: '💧 정수기 필터', values: { name: '정수기 필터', cycle: '약 1개월마다' } }
+    ];
+    return [
+      { label: '🍚 사료', values: { name: '사료', cycle: '약 3~4주마다' } },
+      { label: '🛏️ 베딩', values: { name: '베딩', cycle: '약 1주마다' } },
+      { label: '📦 필수 소모품', values: { name: '필수 소모품', cycle: '약 1개월마다' } }
+    ];
+  }
+  /** 💊 건강 케어 주기 선택지 — 심장사상충·외부구충 등 예방접종·건강 케어 카드로 */
+  function petHealthCarePresets() {
+    return [
+      { label: '💊 심장사상충·외부구충', values: { name: '심장사상충·외부구충', cycle: '매달 1회' } },
+      { label: '💊 심장사상충', values: { name: '심장사상충', cycle: '매달 1회' } },
+      { label: '💊 외부구충', values: { name: '외부구충', cycle: '매달 1회' } },
+      { label: '🦷 구강 케어', values: { name: '구강 케어', cycle: '매주 1회' } },
+      { label: '👂 귀·눈 케어', values: { name: '귀·눈 케어', cycle: '2주마다' } }
+    ];
+  }
+  /** 🏷️ 탭·모달 성격에 맞는 기본 선택지 칩 (없으면 빈 배열 → 기존 방식 그대로) */
+  function hubEditInferPresets(title, fields) {
+    const T = String(title || '');
+    const keys = (fields || []).map(f => f && f.key);
+    const has = (k) => keys.indexOf(k) >= 0;
+    const P = (label, values) => ({ label, values });
+    if (/주거비.*항목 추가|고정비 예정 항목 추가/.test(T)) return [
+      P('🏠 월세', { title: '월세' }), P('🏢 관리비', { title: '관리비' }), P('⚡ 전기세', { title: '전기세' }),
+      P('💧 수도세', { title: '수도세' }), P('🔥 도시가스', { title: '도시가스' }), P('🌐 인터넷·통신', { title: '인터넷·통신' })
+    ];
+    if (/🏠 주거비 항목 추가/.test(T)) return [P('🏠 월세', { title: '월세' }), P('🏢 관리비', { title: '관리비' }), P('⚡ 전기세', { title: '전기세' }), P('💧 수도세', { title: '수도세' }), P('🔥 도시가스', { title: '도시가스' }), P('🌐 인터넷·통신', { title: '인터넷·통신' })];
+    if (/🛡️ 보험 항목 추가/.test(T)) return [P('실손보험', { title: '실손보험' }), P('종합건강보험', { title: '종합건강보험' }), P('자동차보험', { title: '자동차보험' }), P('운전자보험', { title: '운전자보험' }), P('펫보험', { title: '펫보험' })];
+    if (/반려동물 항목 추가/.test(T)) return [P('🍚 사료', { title: '사료' }), P('🧺 모래·배변패드', { title: '모래·배변패드' }), P('🍬 간식', { title: '간식' }), P('💊 심장사상충·외부구충', { title: '심장사상충·외부구충' }), P('💉 예방접종', { title: '예방접종' }), P('🏥 병원비 적립', { title: '병원비 적립' }), P('🛡️ 펫보험', { title: '펫보험' })];
+    if (/명절·생신·환갑칠순 항목 추가/.test(T)) return [P('🧧 명절 대비 적립', { title: '명절 대비 적립' }), P('🎂 생신 대비 적립', { title: '생신 대비 적립' }), P('✈️ 환갑·칠순 여행 적립', { title: '환갑·칠순 여행 적립' }), P('🎁 축의·조의 준비', { title: '축의·조의 준비' })];
+    if (/📌 기타 항목 추가/.test(T)) return [P('🛟 비상금 적립', { title: '비상금 적립' }), P('✈️ 여행 적립', { title: '여행 적립' }), P('🚗 자동차보험 연납 적립', { title: '자동차보험 연납 적립' }), P('📺 구독·멤버십', { title: '구독·멤버십 정기결제' })];
+    if (/📱 통신비 추가/.test(T)) return [P('SKT 휴대폰', { title: 'SKT 휴대폰' }), P('KT 휴대폰', { title: 'KT 휴대폰' }), P('LG U+ 휴대폰', { title: 'LG U+ 휴대폰' }), P('인터넷', { title: '인터넷' })];
+    if (/🔁 구독·멤버십·렌탈 추가/.test(T)) return [P('넷플릭스', { title: '넷플릭스' }), P('유튜브 프리미엄', { title: '유튜브 프리미엄' }), P('쿠팡 와우', { title: '쿠팡 와우' }), P('정수기 렌탈', { title: '정수기 렌탈' }), P('멤론', { title: '멜론' })];
+    if (/멤버십 · 통신비 추가/.test(T)) return [P('📱 SKT 휴대폰', { kind: 'tx_telecom', title: 'SKT 휴대폰' }), P('📱 KT 휴대폰', { kind: 'tx_telecom', title: 'KT 휴대폰' }), P('📺 넷플릭스', { kind: 'tx_sub', title: '넷플릭스' }), P('📺 유튜브 프리미엄', { kind: 'tx_sub', title: '유튜브 프리미엄' }), P('🖥️ 정수기 렌탈', { kind: 'tx_sub', title: '정수기 렌탈' })];
+    if (/🛡️ 새 보험 추가|🛡️ 보험 정보 수정/.test(T) && has('category') && has('name')) return [P('실손의료비', { category: '실손의료비', name: '실손의료비' }), P('종합건강', { category: '종합건강', name: '종합건강보험' }), P('암·중대질병', { category: '암·중대질병', name: '암보험' }), P('자동차', { category: '자동차', name: '자동차보험' }), P('운전자', { category: '운전자', name: '운전자보험' }), P('반려동물(펫)', { category: '반려동물(펫)', name: '펫보험' })];
+    if (/자동차보험 · 운전자보험 추가|차량 보험 수정/.test(T)) return [P('🚗 자동차보험', { kind: 'auto', title: '자동차보험' }), P('🪪 운전자보험', { kind: 'driver', title: '운전자보험' })];
+    if (/용품 · 케어 항목 추가|용품 · 케어 항목 수정/.test(T)) {
+      const curName = String(((fields || []).find(f => f && f.key === 'name') || {}).value || '');
+      if (/심장사상충|사상충|외부구충|구충|케어/.test(curName)) return petHealthCarePresets();
+      return petSupplyPresets();
+    }
+    if (/예방접종 기록 추가|예방접종 기록 수정/.test(T)) return [P('종합백신', { name: '종합백신', cycleMonths: 12 }), P('광견병', { name: '광견병', cycleMonths: 12 }), P('심장사상충', { name: '심장사상충', cycleMonths: 1 }), P('외부구충', { name: '외부구충', cycleMonths: 1 }), P('켄넬코프', { name: '켄넬코프', cycleMonths: 12 }), P('코로나', { name: '코로나', cycleMonths: 12 })];
+    if (/🥣 케어 주기 추가/.test(T)) return [P('💊 심장사상충', { title: '심장사상충', cycle: 30 }), P('💊 외부구충', { title: '외부구충', cycle: 30 }), P('🐾 발톱 깎기', { title: '발톱 깎기', cycle: 14 }), P('👂 귀 청소', { title: '귀 청소', cycle: 7 }), P('🦷 양치', { title: '양치', cycle: 1 })];
+    if (/새 경조사·모임 통장 만들기/.test(T)) return [P('🎁 가족 경조사', { title: '가족 경조사', shape: 'gift' }), P('👥 모임 회비', { title: '모임 회비', shape: 'pig' }), P('💍 친구 결혼 준비', { title: '친구 결혼 준비', shape: 'gift' }), P('✈️ 가족 여행', { title: '가족 여행', shape: 'plane' })];
+    if (/환갑·칠순 목표 추가|환갑·칠순 목표 수정/.test(T)) return [P('어머니 환갑', { title: '어머니 환갑' }), P('아버지 환갑', { title: '아버지 환갑' }), P('어머니 칠순', { title: '어머니 칠순' }), P('아버지 칠순', { title: '아버지 칠순' })];
+    if (/경조사 기록 수정/.test(T)) return [P('축의금', { name: '축의금' }), P('조의금', { name: '조의금' }), P('생신 선물', { name: '생신 선물' }), P('명절 용돈', { name: '명절 용돈' }), P('모임 회비', { name: '모임 회비' })];
+    if (/목적별 모으기 통장 추가|목적 통장 수정/.test(T)) return [P('✈️ 여행 통장', { name: '여행 통장', iconKey: 'tool_map' }), P('🎨 취미 통장', { name: '취미 통장', iconKey: 'tool_cart' }), P('🛍️ 큰 지출 통장', { name: '큰 지출 통장', iconKey: 'tool_fund' }), P('🛟 비상금 통장', { name: '비상금 통장', iconKey: 'tool_lock' }), P('🏠 집 마련 통장', { name: '집 마련 통장', iconKey: 'tab_home' })];
+    if (/예·적금 · 청약 · 부채 추가/.test(T)) return [P('예금', { name: '예금', kind: 'cash' }), P('적금', { name: '적금', kind: 'saving' }), P('청약', { name: '청약', kind: 'saving' }), P('전세보증금', { name: '전세보증금', kind: 'cash' }), P('대출', { name: '대출', kind: 'debt' })];
+    if (/팬트리·창고 용품 추가|팬트리·창고 용품 수정/.test(T)) return [P('🧻 물티슈', { name: '물티슈', cat: 'kitchen' }), P('🧴 세탁세제', { name: '세탁세제', cat: 'laundry' }), P('🌸 섬유유연제', { name: '섬유유연제', cat: 'laundry' }), P('🧻 화장지', { name: '화장지', cat: 'bath' }), P('🧼 비누', { name: '비누', cat: 'bath' }), P('🔋 건전지', { name: '건전지', cat: 'etc' })];
+    if (/화장품 · 스킨케어 추가|화장품 수정/.test(T)) return [P('🧴 선크림', { name: '선크림', paoMonths: 12 }), P('💧 수분크림', { name: '수분크림', paoMonths: 12 }), P('🧴 로션', { name: '로션', paoMonths: 12 }), P('✨ 세럼', { name: '세럼', paoMonths: 12 }), P('💦 토너', { name: '토너', paoMonths: 12 }), P('💄 립밤', { name: '립밤', paoMonths: 12 }), P('🧴 샴푸', { name: '샴푸', paoMonths: 12 })];
+    if (/냉장·식재료 수정/.test(T)) return [P('🥛 우유', { name: '우유' }), P('🥚 계란', { name: '계란' }), P('🍲 두부', { name: '두부' }), P('🥬 김치', { name: '김치' }), P('🧅 양파', { name: '양파' }), P('🥬 대파', { name: '대파' })];
+    if (/➕ 약·영양제 추가|약·영양제 수정/.test(T)) return [P('💊 비타민D', { name: '비타민D' }), P('💊 유산균', { name: '유산균' }), P('💊 오메가3', { name: '오메가3' }), P('💊 철분제', { name: '철분제' }), P('💊 루테인', { name: '루테인' }), P('💊 마그네슘', { name: '마그네슘' })];
+    if (/차량 소모품 추가/.test(T)) return [P('🛢️ 엔진오일', { title: '엔진오일', cycle: '10,000km 또는 12개월' }), P('🛞 타이어', { title: '타이어', cycle: '40,000km 또는 4년' }), P('🛑 브레이크 패드', { title: '브레이크 패드', cycle: '30,000km' }), P('🌬️ 에어컨 필터', { title: '에어컨 필터', cycle: '12개월' }), P('🧽 와이퍼', { title: '와이퍼', cycle: '12개월' }), P('🔋 배터리', { title: '배터리', cycle: '3년 또는 40,000km' })];
+    if (/차량 소모품 교체 주기 수정/.test(T)) return [P('🛢️ 엔진오일', { name: '엔진오일', cycleKm: 10000, cycleMonths: 12 }), P('🛞 타이어', { name: '타이어', cycleKm: 40000, cycleMonths: 48 }), P('🛑 브레이크 패드', { name: '브레이크 패드', cycleKm: 30000, cycleMonths: 0 }), P('🌬️ 에어컨 필터', { name: '에어컨 필터', cycleKm: 0, cycleMonths: 12 }), P('🧽 와이퍼', { name: '와이퍼', cycleKm: 0, cycleMonths: 12 }), P('🔋 배터리', { name: '배터리', cycleKm: 40000, cycleMonths: 36 })];
+    if (/주유·정비 기록 수정/.test(T)) return [P('⛽ 주유', { title: '주유' }), P('🧽 세차', { title: '세차' }), P('🔧 정비', { title: '정비' }), P('🛞 타이어', { title: '타이어' })];
+    if (/필터 추가/.test(T)) return [P('🚿 샤워기 필터', { name: '샤워기 필터', cycleDays: 60 }), P('🚰 세면대 필터', { name: '세면대 필터', cycleDays: 60 }), P('💧 정수기 필터', { name: '정수기 필터', cycleDays: 90 }), P('🌬️ 공기청정기 필터', { name: '공기청정기 필터', cycleDays: 180 }), P('💨 제습기 필터', { name: '제습기 필터', cycleDays: 90 })];
+    if (/카드 월 실적 추가|카드 실적 수정/.test(T)) return [P('롯데카드', { name: '롯데카드' }), P('신한카드', { name: '신한카드' }), P('삼성카드', { name: '삼성카드' }), P('현대카드', { name: '현대카드' }), P('KB국민카드', { name: 'KB국민카드' })];
+    return [];
+  }
+
+  function openHubEditModal(title, fields, onSave, onDelete, opts) {
     clearRequiredFieldHighlight();
+    const _hefPresets = (opts && Array.isArray(opts.presets)) ? opts.presets : hubEditInferPresets(title, fields);
+    const _hefIsEdit = !!(opts && opts.edit) || /수정|편집/.test(String(title || ''));
     $('hubEditTitle').textContent = title;
-    $('hubEditFields').innerHTML = fields.map(f => {
+    const _hefFieldsHtml = fields.map(f => {
       if (f.type === 'select') {
-        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><select class="select" data-hef="${esc(f.key)}" style="width:100%;height:42px;">${f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(f.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div>`;
+        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><select class="select" data-hef="${esc(f.key)}" style="width:100%;height:42px;">${f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(f.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div>`;
       }
       if (f.type === 'med_time') {
         return `<div>
-          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)} (시계 선택 · 숫자 입력 · 칩 선택)</div>
+          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))} (시계 선택 · 숫자 입력 · 칩 선택)</div>
           <div style="display:flex;gap:6px;align-items:center;">
             <input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" placeholder="예: 08:00, 19:00" value="${esc(String(f.value ?? ''))}" style="flex:1;height:42px;">
             <label class="ghost-btn" style="position:relative;width:44px;height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:17px;flex:0 0 auto;cursor:pointer;">
@@ -15136,7 +15400,7 @@ body { overscroll-behavior-x: none; }
         const curVal = String(f.value ?? '');
         const hasPhoto = /^data:image\//.test(curVal);
         return `<div>
-          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div>
+          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div>
           <input type="hidden" data-hef="${esc(f.key)}" value="${esc(curVal)}">
           <div class="fz-add-photo-row">
             <span class="fz-add-photo-prev" data-hef-photo-prev="${esc(f.key)}">${hasPhoto ? `<img src="${esc(curVal)}" alt="사진 미리보기">` : '🖼️'}</span>
@@ -15151,7 +15415,7 @@ body { overscroll-behavior-x: none; }
         const tgt = esc(f.target || f.key);
         const setsAttr = f.sets ? ` data-hef-sets="${esc(JSON.stringify(f.sets))}"` : '';
         return `<div>
-          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div>
+          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div>
           <input type="hidden" data-hef="${esc(f.key)}" value="${esc(curVal)}">
           <div class="fz-loc-chips" data-hef-chips="${esc(f.key)}"${setsAttr}>
             ${opts.map(o => `<button type="button" class="pill-chip fz-loc-chip${String(o.value) === curVal ? ' active' : ''}" data-hef-chip="${esc(o.value)}" data-hef-target="${tgt}" data-hef-chip-key="${esc(f.key)}"${setsAttr} aria-pressed="${String(o.value) === curVal}"${o.title ? ' title="' + esc(o.title) + '"' : ''}>${o.html ? o.html : esc(o.label)}</button>`).join('')}
@@ -15160,7 +15424,7 @@ body { overscroll-behavior-x: none; }
       }
       if (f.type === 'date') {
         return `<div>
-          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)} (직접 입력 또는 📅 달력 선택)</div>
+          <div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))} (직접 입력 또는 📅 달력 선택)</div>
           <div style="display:flex;gap:6px;align-items:center;">
             <input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" value="${esc(String(f.value ?? ''))}" style="flex:1;height:42px;">
             <button type="button" class="ghost-btn" data-hef-cal="${esc(f.key)}" style="height:42px;padding:0 10px;font-size:15px;flex:0 0 auto;">📅</button>
@@ -15172,10 +15436,15 @@ body { overscroll-behavior-x: none; }
         const _rawv = String(f.value ?? '');
         const _num = Math.round(parseCommaNum(_rawv));
         const _disp = _rawv === '' ? '' : (_num > 0 ? commaFormatDigits(String(_num)) : '0');
-        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
+        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
       }
-      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(f.label)}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
+      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
     }).join('');
+    const _hefPresetHtml = _hefPresets.length ? ('<div class="hef-preset-box" data-hef-preset-box>' +
+      '<div class="hef-preset-label">기본 선택지 — 하나만 누르면 바로 채워져요</div>' +
+      '<div class="hef-preset-chips">' + _hefPresets.map((p, i) => `<button type="button" class="pill-chip fz-loc-chip hef-preset-chip" data-hef-preset="${i}" aria-pressed="false">${esc(p.label)}</button>`).join('') +
+      '<button type="button" class="pill-chip fz-loc-chip hef-preset-chip hef-preset-other" data-hef-preset="__other" aria-pressed="false">＋ 기타 (직접·🎤)</button></div></div>') : '';
+    $('hubEditFields').innerHTML = _hefPresetHtml + (_hefPresets.length ? '<div class="hef-fields-body" data-hef-body>' + _hefFieldsHtml + '</div>' : _hefFieldsHtml);
     $('hubEditFields').querySelectorAll('[data-hef-timepick]').forEach(tp => {
       tp.onchange = () => {
         const inp = $('hubEditFields').querySelector(`[data-hef="${tp.dataset.hefTimepick}"]`);
@@ -15268,22 +15537,95 @@ body { overscroll-behavior-x: none; }
       dep.addEventListener('change', toggle);
       toggle();
     });
+    // 🏷️ 기본 선택지 칩 — 누르면 값이 채워지고, [＋ 기타]를 누르면 본문+🎤 통합 마이크가 열린다
+    const _hefBackdrop = $('hubEditBackdrop');
+    if (_hefPresets.length) {
+      const box = $('hubEditFields').querySelector('[data-hef-preset-box]');
+      const bodyEl = $('hubEditFields').querySelector('[data-hef-body]');
+      const chips = Array.from($('hubEditFields').querySelectorAll('[data-hef-preset]'));
+      const setVal = (key, val) => {
+        const el = $('hubEditFields').querySelector(`[data-hef="${key}"]`);
+        if (!el) return;
+        if (el.tagName === 'SELECT') { el.value = String(val); try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {} return; }
+        el.value = String(val);
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e2) {}
+        const chipWrap = $('hubEditFields').querySelector(`[data-hef-chips="${key}"]`);
+        if (chipWrap) chipWrap.querySelectorAll('[data-hef-chip]').forEach(c => { c.classList.toggle('active', c.dataset.hefChip === String(val)); c.setAttribute('aria-pressed', c.dataset.hefChip === String(val) ? 'true' : 'false'); });
+      };
+      const syncVoiceBar = () => { try { if (window.WooriVoiceInput && typeof WooriVoiceInput.syncManagedModals === 'function') WooriVoiceInput.syncManagedModals(); } catch (e) {} };
+      const setMode = (mode) => {
+        // mode: 'preset'(칩만) | 'chosen'(선택지 골라 칸 표시·마이크 숨김) | 'other'(직접·마이크 표시)
+        _hefBackdrop.classList.toggle('hef-preset-mode', mode === 'preset' || mode === 'chosen');
+        if (bodyEl) bodyEl.style.display = (mode === 'preset' && !_hefIsEdit) ? 'none' : '';
+        syncVoiceBar();
+      };
+      const markChip = (idx) => chips.forEach(c => { const on = String(c.dataset.hefPreset) === String(idx); c.classList.toggle('active', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      chips.forEach((ch) => {
+        ch.onclick = () => {
+          const idx = ch.dataset.hefPreset;
+          if (idx === '__other') {
+            markChip('__other');
+            setMode('other');
+            if (!_hefIsEdit) {
+              const firstText = Array.from($('hubEditFields').querySelectorAll('[data-hef]')).find(el => el.tagName === 'INPUT' && el.type !== 'hidden' && el.type !== 'file' && /name|title|label/i.test(el.dataset.hef));
+              if (firstText) { firstText.value = ''; try { firstText.focus(); } catch (e) {} }
+            }
+            return;
+          }
+          const p = _hefPresets[Number(idx)]; if (!p) return;
+          if (p.values) Object.keys(p.values).forEach(k => setVal(k, p.values[k]));
+          markChip(idx);
+          setMode('chosen');
+          if (!_hefIsEdit) {
+            const amtEl = $('hubEditFields').querySelector('[data-hef="amount"], [data-hef="premium"], [data-hef="goal"], [data-hef="target"]');
+            if (amtEl && !amtEl.value) { try { amtEl.focus(); } catch (e) {} }
+          }
+        };
+      });
+      if (_hefIsEdit) {
+        let matchIdx = -1;
+        _hefPresets.forEach((p, i) => {
+          if (matchIdx >= 0 || !p.values) return;
+          const ks = Object.keys(p.values);
+          const hit = ks.length && ks.every(k => {
+            const el = $('hubEditFields').querySelector(`[data-hef="${k}"]`);
+            return el && String(el.value || '').trim() === String(p.values[k]).trim();
+          });
+          if (hit) matchIdx = i;
+        });
+        if (matchIdx >= 0) { markChip(matchIdx); setMode('chosen'); }
+        else { markChip('__other'); setMode('other'); }
+        if (bodyEl) bodyEl.style.display = '';
+      } else {
+        markChip('');
+        setMode('preset');
+      }
+    } else {
+      _hefBackdrop.classList.remove('hef-preset-mode');
+    }
     _hubEditOnSave = onSave;
     _hubEditOnDelete = typeof onDelete === 'function' ? onDelete : null;
     if ($('saveHubEditBtn')) $('saveHubEditBtn').style.display = '';
     if ($('delHubEditBtn')) $('delHubEditBtn').style.display = _hubEditOnDelete ? 'flex' : 'none';
     $('hubEditBackdrop').classList.add('open');
   }
-  $('closeHubEditBtn').onclick = () => { clearRequiredFieldHighlight(); $('hubEditBackdrop').classList.remove('open'); };
-  if ($('delHubEditBtn')) $('delHubEditBtn').onclick = () => { if (_hubEditOnDelete) _hubEditOnDelete(); $('hubEditBackdrop').classList.remove('open'); };
-  $('hubEditBackdrop').onclick = (e) => { if (e.target === $('hubEditBackdrop')) { clearRequiredFieldHighlight(); $('hubEditBackdrop').classList.remove('open'); } };
+  $('closeHubEditBtn').onclick = () => { clearRequiredFieldHighlight(); $('hubEditBackdrop').classList.remove('open', 'hef-preset-mode'); };
+  if ($('delHubEditBtn')) $('delHubEditBtn').onclick = () => { if (_hubEditOnDelete) _hubEditOnDelete(); $('hubEditBackdrop').classList.remove('open', 'hef-preset-mode'); };
+  $('hubEditBackdrop').onclick = (e) => { if (e.target === $('hubEditBackdrop')) { clearRequiredFieldHighlight(); $('hubEditBackdrop').classList.remove('open', 'hef-preset-mode'); } };
   $('saveHubEditBtn').onclick = () => {
     if (!_hubEditOnSave) return;
+    const _hefBodyEl = $('hubEditFields').querySelector('[data-hef-body]');
+    if (_hefBodyEl && _hefBodyEl.style.display === 'none') {
+      const _pb = $('hubEditFields').querySelector('[data-hef-preset-box]');
+      if (_pb) { _pb.classList.remove('hef-preset-flash'); void _pb.offsetWidth; _pb.classList.add('hef-preset-flash'); try { _pb.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+      try { pocketBackShowToast('먼저 기본 선택지에서 하나 고르거나 [＋ 기타]를 눌러 주세요'); } catch (e) {}
+      return;
+    }
     const vals = {};
     $('hubEditFields').querySelectorAll('[data-hef]').forEach(el => { vals[el.dataset.hef] = (el.hasAttribute && el.hasAttribute('data-comma')) ? String(el.value || '').replace(/,/g, '') : el.value; });
     const result = _hubEditOnSave(vals);
     if (result === false || result === 'pending') return; // 필수 입력 포커스 / 권장 항목 안내 대기
-    $('hubEditBackdrop').classList.remove('open');
+    $('hubEditBackdrop').classList.remove('open', 'hef-preset-mode');
   };
 
   function openLedgerTxById(txId) {
@@ -16493,6 +16835,8 @@ body { overscroll-behavior-x: none; }
       const plain = names.gamja.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim() || names.gamja;
       gLbl.textContent = `이번 달 ${plain} 지출 (가계부)`;
     }
+    // 🐾 반려동물 탭 히어로 제목은 실제 등록된 내용(병원비 적립·펫보험)에 맞춰 자동으로 다시 맞춘다
+    try { if (typeof renderGamjaHub === 'function' && typeof activeHub !== 'undefined' && activeHub === 'gamja') renderGamjaHub(); } catch (eGj) {}
     if (UC && typeof UC.hydrate === 'function') { try { UC.hydrate(document); } catch (e) {} }
   }
 
@@ -17602,7 +17946,7 @@ body { overscroll-behavior-x: none; }
         <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">${years}년 후 평가액</span><b>${fmt(Math.round(a.v))}원</b></div>
         <div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">첫해 배당 → ${years}년차</span><b>${fmt(Math.round(startAnn))} → ${fmt(Math.round(a.ann))}원 (×${startAnn > 0 ? (a.ann / startAnn).toFixed(2) : '-'})</b></div>
         ${drip ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--quiet);">🔄 DRIP 재투자 효과</span><b style="color:#14513A;">+${fmt(Math.round(a.ann - b2.ann))}원/년</b></div>` : '<div style="font-size:11.5px;color:#B45309;">⬜ DRIP를 켜면 배당을 다시 사서 스노우볼이 굴러가요</div>'}
-        ${abMonthly > 0 ? `<div style="font-size:11.5px;color:var(--quiet);margin-top:4px;">※ [월 적립금] 칸에 "${'${'}fmt(abMonthly)}"을 넣으면 위 자동매수 규칙이 계산에 더해져요</div>` : ''}`;
+        ${abMonthly > 0 ? `<div style="font-size:11.5px;color:var(--quiet);margin-top:4px;">※ [월 적립금] 칸에 "${fmt(Math.round(abMonthly))}원"을 넣으면 위 자동매수 규칙이 계산에 더해져요</div>` : ''}`;
     };
     $('hubEditFields').querySelectorAll('[data-dc-sym]').forEach(b => { b.onclick = () => { $('dcSym').value = b.dataset.dcSym; recalc(); }; });
     $('hubEditFields').querySelectorAll('[data-dc-drip]').forEach(b => { b.onclick = () => { $('dcDrip').value = b.dataset.dcDrip; $('hubEditFields').querySelectorAll('[data-dc-drip]').forEach(x => x.classList.toggle('active', x === b)); recalc(); }; });
@@ -22504,6 +22848,9 @@ body { overscroll-behavior-x: none; }
     receiptViewerBackdrop: () => { if (window.WooriReceipts && typeof window.WooriReceipts.closeViewer === 'function') window.WooriReceipts.closeViewer(); },   // 🧾 영수증 사진 확대 보기
     assetLockSuggestBackdrop: () => { closeAssetLockSuggest(); },                                                        // 🔒 자산·주식 탭 잠금 제안 팝업
     quickRecordOverlay: () => { if (window.WooriQuickRecord && typeof window.WooriQuickRecord.close === 'function') window.WooriQuickRecord.close(); },       // ⚡ AI 빠른 기록 팝업 (네이티브 퀵 바)
+    gamjaPhotoModal: () => { try { if (window.WooriGamjaFab && typeof WooriGamjaFab.closePhotoModal === 'function') WooriGamjaFab.closePhotoModal(); else { const m = document.getElementById('gamjaPhotoModal'); if (m) m.classList.remove('open'); } } catch (e) {} }, // 📷 감자 사진·영수증 선택 모달
+    liveScanOverlay: () => { try { if (window.WooriLiveScan && typeof WooriLiveScan.close === 'function') WooriLiveScan.close(); else { const o = document.getElementById('liveScanOverlay'); if (o) o.remove(); } } catch (e) {} }, // 📹 실시간 스캔 전체화면
+    aiCommandConfirm: () => { const d = document.getElementById('aiCommandConfirm'); if (!d) return; const c = d.querySelector('#aiPhotoCancelBtn, #aiCmdConfirmCancel, #aiCtxCancelBtn'); if (c) c.click(); else d.remove(); },
     notifShareConfirmBackdrop: () => { const n = window.WooriNotificationLedger; if (n && typeof n.shareConfirmCancel === 'function') n.shareConfirmCancel(); }, // 💬 공유 결제 등록 확인 팝업 (z 670)
     houseSyncBackdrop: () => { const h = window.HouseSync; if (h && typeof h.close === 'function') h.close(); },                             // 🏠 우리집 공용 연결 모달
     notifLedgerBackdrop: () => { const n = window.WooriNotificationLedger; if (n && typeof n.close === 'function') n.close(); },          // 🔔 알림 자동 기입 · 문자/카톡 붙여넣기 (z 640)
@@ -22534,17 +22881,65 @@ body { overscroll-behavior-x: none; }
 
   // 지금 보이는 것 중 "가장 위"에 열린 오버레이 한 개 (z-index 가 가장 큰 것, 같으면 DOM 에서 뒤에 있는 것)
   function pocketBackTopOpenBackdrop() {
-    const list = Array.prototype.slice.call(document.querySelectorAll('.sheet-backdrop.open, #quickRecordOverlay.open'));
+    const list = Array.prototype.slice.call(document.querySelectorAll('.sheet-backdrop.open, #quickRecordOverlay.open, #liveScanOverlay, #gamjaPhotoModal.open, #aiCommandConfirm, [role="dialog"][aria-modal="true"]'));
     let top = null;
     let topZ = -Infinity;
     list.forEach((el) => {
+      if (el.id === 'hubEditBackdrop' || el.id === 'sheetBackdrop') { /* handled below via .open */ }
       const cs = window.getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) return;
+      if (el.getAttribute('aria-modal') === 'true' && !el.classList.contains('open') && el.id !== 'liveScanOverlay' && el.id !== 'aiCommandConfirm' && !el.id.endsWith('Backdrop')) return;
       const z = parseInt(cs.zIndex, 10);
       const zz = isNaN(z) ? 0 : z;
       if (zz >= topZ) { topZ = zz; top = el; }
     });
     return top;
+  }
+
+  /** 🧯 범용 방어 — 앞으로 새로 추가되는 어떤 전체화면 오버레이(position:fixed)라도 뒤로가기로 최상단 하나를 닫는다 (앱 꺼짐 방지) */
+  function pocketBackCloseGenericFixedOverlay() {
+    try {
+      const EXCLUDE = ['pjsFabWrap', 'pocketBackToast', 'pocketUndoToast', 'voiceInputBar', 'gamjaVoiceSink', 'pocketPhotoPromptInput', 'smartAlertPanel', 'hubNav', 'hubTabsWrap'];
+      const vw = Math.max(120, document.documentElement.clientWidth || window.innerWidth || 360);
+      const vh = Math.max(160, document.documentElement.clientHeight || window.innerHeight || 800);
+      const cands = [];
+      const all = document.querySelectorAll('body *');
+      for (let i = 0; i < all.length; i++) {
+        const el = all[i];
+        if (!el || !el.id) continue;
+        if (EXCLUDE.indexOf(el.id) >= 0) continue;
+        if (el.hasAttribute('data-pocket-no-back')) continue;
+        const cs = window.getComputedStyle(el);
+        if (cs.position !== 'fixed') continue;
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.pointerEvents === 'none') continue;
+        const z = parseInt(cs.zIndex, 10);
+        if (isNaN(z) || z < 50) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < vw * 0.5 || r.height < vh * 0.25) continue; // 토스트·플로팅 버튼·바 조각 제외
+        if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+        cands.push({ el, z, order: i });
+      }
+      if (!cands.length) return false;
+      cands.sort((a, b) => (a.z - b.z) || (a.order - b.order));
+      const el = cands[cands.length - 1].el;
+      const closer = POCKET_BACK_OVERLAY_CLOSERS[el.id];
+      if (closer) closer();
+      else if (typeof el.onclick === 'function') el.click();
+      else {
+        const btn = el.querySelector('button[aria-label*="닫기"], button[id*="Close"], button[id*="close"], button[data-close], .icon-btn');
+        if (btn) btn.click();
+      }
+      // 어떤 이유로든 안 닫혔으면 최소한 화면에서 내린다
+      const stillVisible = (() => { try { const cs2 = window.getComputedStyle(el); return cs2.display !== 'none' && cs2.visibility !== 'hidden' && Number(cs2.opacity) !== 0 && el.isConnected; } catch (e) { return false; } })();
+      if (stillVisible) {
+        el.classList.remove('open');
+        if (window.getComputedStyle(el).display !== 'none') el.style.display = 'none';
+      }
+      try { if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); } catch (e2) {}
+      return true;
+    } catch (e) { return false; }
   }
 
   function pocketBackCloseBackdrop(el) {
@@ -22586,6 +22981,8 @@ body { overscroll-behavior-x: none; }
       // 1-c) ⚡ AI 빠른 기록(#quickRecordOverlay.open)을 포함한 가장 위에 열린 모달·시트·팝업 하나
       const top = pocketBackTopOpenBackdrop();
       if (top && pocketBackCloseBackdrop(top)) { pocketBackLastAt = 0; return 'closed'; }
+      // 1-c-2) 🧯 새로 추가된 전체화면 오버레이(position:fixed)도 범용으로 최상단 하나를 닫는다 (앱 종료 방지 영구 수칙)
+      if (pocketBackCloseGenericFixedOverlay()) { pocketBackLastAt = 0; return 'closed'; }
       // 1-d) 🐱 감자 말풍선(#pjsFabWrap.open)이 열려 있으면 말풍선만 닫는다
       const fabWrap = document.getElementById('pjsFabWrap');
       if (fabWrap && fabWrap.classList.contains('open')) {
@@ -23765,8 +24162,8 @@ body { overscroll-behavior-x: none; }
       listening = !!on;
       wrap.classList.toggle('listening', !!on);
       if (liveEl) liveEl.hidden = !on;
-      // 🎙️ 듣는 중에는 [📤 전송] · [↩️ 방금 말 지우기] · [✕ 취소] 버튼으로 전환 (평소 말하기/사진/직접쓰기 숨김)
-      try { if ($('gamjaRow')) $('gamjaRow').hidden = !!on; if ($('gamjaListenRow')) $('gamjaListenRow').hidden = !on; } catch (eLr) {}
+      // 🎙️ 듣는 중에는 [📤 전송] · [↩️ 방금 말 지우기] · [✕ 취소]만, 멈춘 뒤에는 [📷 사진·영수증]·[📹 실시간·영상]·[✏️ 직접 쓰기] + 작은 [🎙️ 다시 듣기]
+      try { if ($('gamjaRow')) $('gamjaRow').hidden = !!on; if ($('gamjaListenRow')) $('gamjaListenRow').hidden = !on; if ($('gamjaRetryListenBtn')) $('gamjaRetryListenBtn').hidden = !!on; } catch (eLr) {}
       if (on) {
         setHead('감자가 듣고 있어요!', '길게 말해도 돼요 · 끝나면 [📤 전송]을 눌러 주세요');
         if (liveText) liveText.textContent = '듣는 중… 편하게 말씀해 주세요';
@@ -24525,9 +24922,57 @@ body { overscroll-behavior-x: none; }
       refreshBrief();
     }
 
+    /* ----- 📷 사진·영수증 선택 모달 (감자 말풍선 안 이중 박스 없이 1탭으로 바로) ----- */
+    function ensureGamjaPhotoModal() {
+      let m = document.getElementById('gamjaPhotoModal');
+      if (m) return m;
+      m = document.createElement('div');
+      m.id = 'gamjaPhotoModal';
+      m.className = 'sheet-backdrop';
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.setAttribute('aria-labelledby', 'gamjaPhotoModalTitle');
+      m.style.zIndex = '1500';
+      m.innerHTML = '<div class="sheet" style="max-width:420px;">' +
+        '<div class="sheet-handle"></div>' +
+        '<div class="sheet-head"><h3 class="sheet-title" id="gamjaPhotoModalTitle">📷 사진·영수증 올리기</h3>' +
+        '<button type="button" class="icon-btn" id="gamjaPhotoModalClose" aria-label="닫기">✕</button></div>' +
+        '<div style="display:grid;gap:8px;">' +
+          '<button type="button" class="btn-soft accent" id="gamjaPhotoModalCam" style="height:52px;font-size:14px;font-weight:800;">📸 카메라로 바로 찍기</button>' +
+          '<button type="button" class="btn-soft" id="gamjaPhotoModalGal" style="height:52px;font-size:14px;font-weight:800;">🖼️ 캡처·앨범에서 고르기</button>' +
+        '</div>' +
+        '<div style="font-size:11.5px;color:var(--quiet);line-height:1.5;margin-top:8px;">영수증·결제 화면·제품 라벨·캡처 사진을 고르면 0원 OCR로 바로 읽어요.</div>' +
+      '</div>';
+      document.body.appendChild(m);
+      m.addEventListener('click', (ev) => { if (ev.target === m) closeGamjaPhotoModal(); });
+      const bx = document.getElementById('gamjaPhotoModalClose'); if (bx) bx.onclick = () => closeGamjaPhotoModal();
+      const bc = document.getElementById('gamjaPhotoModalCam');
+      if (bc) bc.onclick = () => { closeGamjaPhotoModal(); closeBubble(true, true); try { const inp = $('gamjaCameraInput'); if (inp) { inp.value = ''; inp.click(); } } catch (e) {} };
+      const bg = document.getElementById('gamjaPhotoModalGal');
+      if (bg) bg.onclick = () => { closeGamjaPhotoModal(); closeBubble(true, true); try { const inp = $('gamjaGalleryInput'); if (inp) { inp.value = ''; inp.click(); } } catch (e) {} };
+      return m;
+    }
+    function closeGamjaPhotoModal() {
+      try { const m = document.getElementById('gamjaPhotoModal'); if (m) m.classList.remove('open'); } catch (e) {}
+    }
+    function openGamjaPhotoModal() {
+      try { ensureGamjaPhotoModal().classList.add('open'); } catch (e) {}
+    }
+    function openGamjaLiveScan() {
+      // 📹 실시간·영상 — 말풍선을 닫고 1탭으로 바로 실시간 스캔 창을 연다
+      closeBubble(true, true);
+      setTimeout(() => {
+        try {
+          if (window.WooriLiveScan && typeof WooriLiveScan.open === 'function') WooriLiveScan.open();
+          else if (window.WooriExpress) window.WooriExpress.open();
+        } catch (e) {}
+      }, 60);
+    }
+
     /* ----- 버튼 ----- */
-    if ($('gamjaCloseBtn')) $('gamjaCloseBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} closeBubble(); };
+    if ($('gamjaCloseBtn')) $('gamjaCloseBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} closeGamjaPhotoModal(); closeBubble(); };
     if ($('gamjaTalkBtn')) $('gamjaTalkBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; startListening(); };
+    if ($('gamjaRetryListenBtn')) $('gamjaRetryListenBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; startListening(); };
     if ($('gamjaSendBtn')) $('gamjaSendBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.manualSend) WooriVoiceInput.manualSend(); } catch (eS) {} };
     if ($('gamjaUndoChunkBtn')) $('gamjaUndoChunkBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.clearLastChunk) WooriVoiceInput.clearLastChunk(); } catch (eU) {} };
     if ($('gamjaCancelListenBtn')) $('gamjaCancelListenBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} try { if (window.WooriVoiceInput && WooriVoiceInput.cancel) WooriVoiceInput.cancel(); } catch (eC) {} setListeningUi(false); };
@@ -24535,7 +24980,8 @@ body { overscroll-behavior-x: none; }
       try { e.stopPropagation(); } catch (e0) {}
       if (guideEl) guideEl.hidden = !guideEl.hidden;
     };
-    if ($('gamjaPhotoBtn')) $('gamjaPhotoBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} if (liveEl) liveEl.hidden = true; setHead('감자', '어떻게 올릴까요?'); askPhoto(); };
+    if ($('gamjaPhotoBtn')) $('gamjaPhotoBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} openGamjaPhotoModal(); };
+    if ($('gamjaLiveScanBtn')) $('gamjaLiveScanBtn').onclick = (e) => { try { e.stopPropagation(); } catch (e0) {} openGamjaLiveScan(); };
     if ($('gamjaTypeBtn')) $('gamjaTypeBtn').onclick = (e) => {
       try { e.stopPropagation(); } catch (e0) {}
       closeBubble(false, true);
@@ -24700,6 +25146,8 @@ body { overscroll-behavior-x: none; }
         } catch (e) {}
       },
       showExpiryPrompt: showExpiryPrompt,
+      closePhotoModal: closeGamjaPhotoModal,
+      openPhotoModal: openGamjaPhotoModal,
       askPhoto: askPhoto,
       /** 📦 재고가 0개(또는 재주문 기준 이하)가 되면 감자가 먼저 최저가를 물어본다 — 사용자가 누를 때만 링크를 연다 */
       onStockEmpty: function (name, where) {
@@ -25644,6 +26092,39 @@ body { overscroll-behavior-x: none; }
   }
 
   /* ---------- 🔗 단일 입력 팬아웃 (2026-12-30) — 가계부 저장 1번으로 연결된 탭 전부 자동 갱신 ---------- */
+  /** 🐾 반려동물 사료·모래·패드 등 지출(고정지출 납부 포함) → 🐾 반려동물 탭 용품·소모품 주기의 최근 구매일(last) 자동 갱신 */
+  function syncPetSupplyLastFromTx(tx) {
+    try {
+      if (!tx || txType(tx) !== '지출') return '';
+      const title = String(tx.title || '') + ' ' + String(tx.note || '');
+      const cat = String(tx.category || '');
+      if (!/반려|펫|동물|사료|모래|배변|패드|봉투|간식|츄르|덴탈|정수기\s*필터|베딩|위생용품/.test(cat + ' ' + title)) return '';
+      if (/심장사상충|사상충|외부구충|구충|예방접종|접종|백신/.test(title)) return ''; // 건강 케어 주기는 별도 카드
+      const d = String(tx.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+      const norm = (s) => String(s || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, '');
+      const tt = norm(title);
+      const KEYS = ['사료', '모래', '배변패드', '패드', '배변봉투', '봉투', '간식', '츄르', '덴탈껌', '덴탈', '정수기필터', '필터', '베딩', '위생용품', '소모품'];
+      const hits = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('gsup_')) continue;
+        let o; try { o = JSON.parse(localStorage.getItem(k)); } catch (e0) { continue; }
+        if (!o || o.deleted || !o.id) continue;
+        const nm = norm(o.name || o.title || '');
+        if (!nm) continue;
+        let hit = false;
+        for (const kw of KEYS) { if (tt.indexOf(norm(kw)) >= 0 && nm.indexOf(norm(kw)) >= 0) { hit = true; break; } }
+        if (!hit) { const base = nm.replace(/[0-9]/g, ''); if (base.length >= 2 && tt.indexOf(base) >= 0) hit = true; }
+        if (!hit) continue;
+        if (String(o.last || '') === d) continue;
+        o.last = d;
+        try { localStorage.setItem(k, JSON.stringify(o)); } catch (e1) { continue; }
+        hits.push(o.name || o.title || '');
+      }
+      return hits.join(', ');
+    } catch (e) { return ''; }
+  }
   function fanOutAfterTxSave(tx, prevTx) {
     const touched = [];
     if (!tx) return touched;
@@ -25703,6 +26184,14 @@ body { overscroll-behavior-x: none; }
     try { if (rel.subs && typeof renderSubsHub === 'function') renderSubsHub(); } catch (e5) {}
     try { if (rel.asset && typeof renderAssetHub === 'function') renderAssetHub(); } catch (e6) {}
     try { if (rel.tax && typeof renderTaxHub === 'function' && activeHub === 'tax') renderTaxHub(); } catch (e7) {}
+    // 3) 🐾 반려동물 용품·소모품 주기 — 사료·모래·패드 지출(고정지출 납부 포함) 시 최근 구매일·진행바 자동 갱신
+    try {
+      const petUp = syncPetSupplyLastFromTx(tx);
+      if (petUp) {
+        touched.push('🐾 ' + petUp + ' 최근 구매일 갱신');
+        try { if (typeof renderGamjaHub === 'function') renderGamjaHub(); } catch (e8) {}
+      }
+    } catch (e9) {}
     Object.keys(rel).forEach(k => { if (touched.indexOf(rel[k]) < 0) touched.push(rel[k]); });
     return touched;
   }

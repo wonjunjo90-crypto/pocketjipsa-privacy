@@ -183,6 +183,7 @@
         '<div id="qrAiPhotoBox" class="qr-ai-photo" aria-label="AI 자동 사진 입력">' +
           '<button type="button" class="qr-ai-big qr-ai-receipt" id="qrAiReceiptBtn"><span class="qr-ai-ico">📷</span><span class="qr-ai-txt"><strong>영수증 바로 촬영</strong><small>카메라로 영수증을 찍으면 AI가 항목을 자동으로 읽어요</small></span></button>' +
           '<button type="button" class="qr-ai-big" id="qrAiPhotoBtn"><span class="qr-ai-ico">🖼️</span><span class="qr-ai-txt"><strong>사진/캡처 불러오기</strong><small>앨범의 영수증·제품·약통 사진을 고르면 AI가 읽어요</small></span></button>' +
+          '<button type="button" class="qr-ai-big" id="qrAiLiveBtn"><span class="qr-ai-ico">📹</span><span class="qr-ai-txt"><strong>실시간 스캔 / 짧은 영상</strong><small>카메라나 짧은 영상으로 영수증·제품 라벨을 0원 로컬 OCR로 읽어요</small></span></button>' +
         '</div>' +
         '<div id="qrHint" class="qr-hint"></div>' +
         '<div id="qrBody"></div>' +
@@ -209,6 +210,10 @@
     $('qrChipPhoto').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
     if ($('qrAiReceiptBtn')) $('qrAiReceiptBtn').onclick = function () { try { $('qrReceiptFile').value = ''; $('qrReceiptFile').click(); } catch (e) {} };
     if ($('qrAiPhotoBtn')) $('qrAiPhotoBtn').onclick = function () { try { $('qrPhotoFile').value = ''; $('qrPhotoFile').click(); } catch (e) {} };
+    if ($('qrAiLiveBtn')) $('qrAiLiveBtn').onclick = function () {
+      try { close(); } catch (e) {}
+      setTimeout(function () { try { if (window.WooriLiveScan && typeof WooriLiveScan.open === 'function') WooriLiveScan.open(); } catch (e2) {} }, 90);
+    };
     $('qrReceiptFile').onchange = function () { onPickFile(this.files && this.files[0]); };
     $('qrPhotoFile').onchange = function () { onPickFile(this.files && this.files[0]); };
     $('qrText').setAttribute('data-vi-force', '1');   // 🎤은 항상 이 칸(#qrText)으로 — 다른 칸의 이전 포커스를 따르지 않는다

@@ -36,14 +36,15 @@
     if (ov) return ov;
     ov = document.createElement('div');
     ov.id = 'liveScanOverlay';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px;gap:10px;overflow:auto;';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(calc(14px + env(safe-area-inset-top, 0px)), 44px) 14px calc(14px + env(safe-area-inset-bottom, 0px));gap:10px;overflow:auto;';
     ov.innerHTML = ''
-      + '<div style="width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;gap:8px;">'
-      + '  <div style="font-size:15px;font-weight:800;">📹 실시간 스캔 <span style="font-weight:600;font-size:11px;opacity:.75;">0원 로컬 OCR</span></div>'
-      + '  <button type="button" id="liveScanClose" style="border:0;background:#243044;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;">✕ 닫기</button>'
+      + '<div style="width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:env(safe-area-inset-top, 0px);">'
+      + '  <div style="font-size:15px;font-weight:800;line-height:1.3;">📹 실시간 스캔 <span style="font-weight:600;font-size:11px;opacity:.75;">0원 로컬 OCR</span></div>'
+      + '  <button type="button" id="liveScanClose" style="border:0;background:#243044;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;flex:0 0 auto;">✕ 닫기</button>'
       + '</div>'
-      + '<div style="width:100%;max-width:460px;border-radius:16px;overflow:hidden;background:#000;position:relative;aspect-ratio:3/4;max-height:52vh;">'
-      + '  <video id="liveScanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>'
+      + '<div style="width:100%;max-width:460px;border-radius:16px;overflow:hidden;background:#0f172a;position:relative;aspect-ratio:3/4;max-height:52vh;">'
+      + '  <video id="liveScanVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;display:block;opacity:0;background:transparent;"></video>'
+      + '  <div id="liveScanPlaceholder" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#cbd5e1;font-size:12.5px;font-weight:700;text-align:center;padding:18px;line-height:1.5;"><span style="font-size:30px;line-height:1;">📷</span><span id="liveScanPlaceholderText">카메라를 준비하고 있어요…</span></div>'
       + '  <canvas id="liveScanCanvas" style="display:none;"></canvas>'
       + '  <div id="liveScanFlash" style="position:absolute;inset:0;border:4px solid transparent;pointer-events:none;border-radius:16px;"></div>'
       + '</div>'
@@ -74,12 +75,16 @@
     var blob = dataUrlToBlob(dataUrl);
     var file = new File([blob], 'live-scan-' + Date.now() + '.jpg', { type: 'image/jpeg' });
     var fi = document.getElementById('aiFileInput');
-    if (!fi) return false;
-    try {
-      var dt = new DataTransfer(); dt.items.add(file); fi.files = dt.files;
-      fi.dispatchEvent(new Event('change', { bubbles: true }));
-      return true;
-    } catch (e) { return false; }
+    if (fi) {
+      try {
+        var dt = new DataTransfer(); dt.items.add(file); fi.files = dt.files;
+        fi.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      } catch (e) {}
+    }
+    // 폴백 — AI 모달 입력칸이 없으면 WooriAssistant.openWithFile 로 바로 연다
+    try { if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') { window.WooriAssistant.openWithFile(file); return true; } } catch (e2) {}
+    return false;
   }
   function dataUrlToBlob(dataUrl) {
     var parts = String(dataUrl).split(','), bstr = atob(parts[1] || ''), mime = /:(.*?);/.exec(parts[0]) ? /:(.*?);/.exec(parts[0])[1] : 'image/jpeg';
@@ -150,12 +155,28 @@
     try { if (state.stream) state.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     state.stream = null; state.busy = false;
   }
+  /** 전체 화면 닫기 — 안드로이드 뒤로가기(pocket-back)에서도 호출 */
+  function close() {
+    stopCamera();
+    state.closed = true;
+    try { var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove(); } catch (e) {}
+  }
+  function setPlaceholder(text, show) {
+    var ph = document.getElementById('liveScanPlaceholder');
+    var tx = document.getElementById('liveScanPlaceholderText');
+    if (tx && text) tx.textContent = text;
+    if (ph) ph.style.display = show ? 'flex' : 'none';
+    var v = document.getElementById('liveScanVideo');
+    if (v) v.style.opacity = show ? '0' : '1';
+  }
   function open() {
     var ov = ensureOverlay();
     state.closed = false; state.autoDone = false; state.bestSt = { receipt: false, product: false, name: '', date: '', pao: 0, score: -1 }; state.bestFrame = ''; state.lastSt = null; state.merged = []; state.mergedSet = {};
     var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.bestSt);
     var h = document.getElementById('liveScanHint'); if (h) h.textContent = '카메라를 영수증·제품에 비춰 주세요. 0원 로컬 OCR로 계속 읽어요.';
-    document.getElementById('liveScanClose').onclick = function () { stopCamera(); state.closed = true; ov.remove(); };
+    try { var vv = document.getElementById('liveScanVideo'); if (vv) { try { vv.pause(); } catch (eP0) {} vv.srcObject = null; } } catch (eP1) {}
+    setPlaceholder('카메라를 준비하고 있어요…', true);
+    document.getElementById('liveScanClose').onclick = function () { close(); };
     document.getElementById('liveScanShot').onclick = function () {
       var v = document.getElementById('liveScanVideo'); var frame = state.bestFrame || (v && v.videoWidth ? grabFrame(v) : state.lastFrame);
       if (frame) finishWithFrame(frame);
@@ -170,12 +191,21 @@
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
         if (state.closed) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
         state.stream = stream;
-        var v = document.getElementById('liveScanVideo'); v.srcObject = stream; try { v.play(); } catch (e) {}
+        var v = document.getElementById('liveScanVideo');
+        v.srcObject = stream;
+        var show = function () { try { setPlaceholder('', false); } catch (eS) {} };
+        v.onloadedmetadata = show;
+        var pr = null; try { pr = v.play(); } catch (e) {}
+        if (pr && pr.then) pr.then(show).catch(function () { show(); }); else show();
         state.timer = setInterval(tick, 1250);
-      }).catch(function () {
-        var hh = document.getElementById('liveScanHint'); if (hh) hh.textContent = '📷 카메라를 열 수 없어요. [🎞️ 영상 파일 선택]으로 짧은 영상을 골라 주세요 (0.5초 간격 프레임 추출).';
+      }).catch(function (err) {
+        var nm = (err && err.name) || '';
+        var denied = nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError';
+        setPlaceholder(denied ? '카메라 권한이 필요해요\n앱 설정에서 카메라를 허용해 주세요' : '카메라를 열 수 없어요', true);
+        var hh = document.getElementById('liveScanHint'); if (hh) hh.textContent = denied ? '📷 카메라 권한이 꺼져 있어요. [⚠️ 권한 허용] 후 다시 시도하거나 [🎞️ 영상 파일 선택]으로 짧은 영상을 골라 주세요.' : '📷 카메라를 열 수 없어요. [🎞️ 영상 파일 선택]으로 짧은 영상을 골라 주세요 (0.5초 간격 프레임 추출).';
       });
     } else {
+      setPlaceholder('이 환경에서는 카메라를 열 수 없어요', true);
       var hh2 = document.getElementById('liveScanHint'); if (hh2) hh2.textContent = '이 환경에서는 카메라를 열 수 없어요. [🎞️ 영상 파일 선택]을 눌러 주세요.';
     }
   }
@@ -235,5 +265,5 @@
     var t = e.target && e.target.closest ? e.target.closest('#aiErrVideoBtn,#aiLowVideoBtn,#aiVideoScanBtn') : null;
     if (t) { e.preventDefault(); open(); }
   });
-  window.WooriLiveScan = { open: open, detectText: detectText, analyzeVideoFile: analyzeVideoFile, _inject: injectButton };
+  window.WooriLiveScan = { open: open, close: close, detectText: detectText, analyzeVideoFile: analyzeVideoFile, _inject: injectButton };
 })();
