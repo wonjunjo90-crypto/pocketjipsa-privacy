@@ -117,7 +117,12 @@
     open_trend: { id: 'open_trend', icon: '📊', label: '6개월 추이·요일 패턴 보기', detail: '월별 소비 추이와 요일별 소비 패턴을 보여 줘요' },
     open_settings: { id: 'open_settings', icon: '⚙️', label: '⚙️ 설정 열기', detail: '백업·CSV·앱 잠금 등 설정을 열어요' },
     open_ai: { id: 'open_ai', icon: '📸', label: 'AI 사진·캡처 자동 입력 열기', detail: '사진·캡처로 한 번에 기록하는 창을 열어요' },
-    undo_last: { id: 'undo_last', icon: '↩️', label: '방금 기록한 내역 지우기', detail: '직전에 저장한 가계부 기록을 취소해요' }
+    undo_last: { id: 'undo_last', icon: '↩️', label: '방금 기록한 내역 지우기', detail: '직전에 저장한 가계부 기록을 취소해요' },
+    // 📱 v2.0.0 — 기기 사양 등급 (WooriDeviceTier 라우팅)
+    tier_status: { id: 'tier_status', icon: '📱', label: '내 폰 사양 등급 보기', detail: '내 폰에 맞는 등급과 인식 팩을 알려 드려요' },
+    tier_down: { id: 'tier_down', icon: '↓', label: '가볍게 낮추기 (기본형으로)', detail: '무거운 팩을 지우고 가장 빠르고 안정적인 기본형으로 바꿔요' },
+    tier_up: { id: 'tier_up', icon: '↑', label: '성능 올리기', detail: '이 폰에 맞는 더 정밀한 팩을 안내해요' },
+    tier_pack_clear: { id: 'tier_pack_clear', icon: '🧹', label: '받은 팩 지우기 (용량 비우기)', detail: '내려받은 고급 팩을 지워 저장공간을 비워요' }
   };
 
   var RULE_PREFIX = 'ai_rule_';
@@ -274,6 +279,17 @@
       addSpan(hit.index, hit.index + hit[0].length);
       return true;
     }
+
+    // 0-a) 📱 v2.0.0 — 기기 사양 등급 명령 ("사양 낮춰줘" · "성능 올려줘" · "팩 지워줘" · "내 폰 몇 등급")
+    (function () {
+      if (commands.length) return;
+      var TD = window.WooriDeviceTier;
+      var id = (TD && typeof TD.routeIntent === 'function') ? TD.routeIntent(text) : null;
+      if (!id) id = (TD && typeof TD.routeIntent === 'function') ? TD.routeIntent(rawText) : null;
+      if (!id) return;
+      commands.push(cmdOf(id));
+      addSpan(0, text.length);
+    })();
 
     // 1) 상단 퀵 바 (명시적으로 퀵 바·알림 바·상단 버튼을 말한 경우)
     (function () {

@@ -13,12 +13,20 @@
  *  · koen_e5_tiny             Apache 2.0  39.3MB  한·영 의미 검색 int8 (다운로드 가능 · 런타임 미연결)
  *  · functiongemma_270m       Gemma Terms of Use · HF Gated 275MB  FunctionGemma 270M IT (다운로드 차단 · 참고 카탈로그)
  *
+ * ── v2.0.0 (RELEASE 2.0.0) S급 무료 모델 4종 추가 (기존 9종 PACKS 배열은 호환 유지 · V2_PACKS/ALL_PACKS 로 노출) ──
+ *  · smolvlm2_500m            Apache 2.0  346.3MB  SmolVLM2-500M.litertlm (Tier 3 최신형 풀옵션 · Tier 2 경고 확인 · Tier 1 잠금)
+ *  · dinov2_small             Apache 2.0   23.3MB  onnx/model_int8.onnx (각도·그림자 앞면 매칭 · Tier 2 이상)
+ *  · mobileclip_s0            Apple ML-MobileCLIP (BSD형 · 상업 허용 · © Apple Inc.)  11.3MB  onnx/vision_model_int8.onnx (제로샷 앞면 개념 분류 · Tier 1부터)
+ *  · beautypackocr_ko         Apache 2.0 + NOTICE  130.2MB  crnn_633.onnx + det_db_resnet50.onnx (한국 화장품·의약품 패키지 OCR · Tier 2 이상)
+ *  ※ FunctionGemma 차단 유지 · LFM2.5-VL-450M(매출 제한)·GLiNER·EasyOCR·Qwen2.5-VL-3B 미편입
+ *
  * 모든 메타데이터(리비전·크기·SHA-256)는 2026-12-31 Hugging Face API/LFS oid 로 직접 확인한 값이다.
  * ============================================================ */
 (function () {
   'use strict';
 
   var VERSION = '1.0.220';
+  var RELEASE = '2.0.0';
   var K_SFX = 'pjs_scan_sfx_v1';
 
   function f(repo, rev, path, size, sha) {
@@ -135,7 +143,56 @@
   ];
   PACKS.sort(function (a, b) { return a.sort - b.sort; });
 
-  function packById(id) { for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) return PACKS[i]; return null; }
+  /* ---------- v2.0.0 S급 무료 모델 4종 (모두 기본 APK 미번들 0MB · 온디맨드 + 크기/SHA-256 검증) ---------- */
+  var SMOL = 'litert-community/SmolVLM2-500M', SMOL_REV = 'e38afcf3e24125edc4fc977de33406b09cc26aaf';
+  var DINO = 'onnx-community/dinov2-small-ONNX', DINO_REV = '08c606e3123472a388efa59181b677d428f69bbd';
+  var MCLIP = 'Xenova/mobileclip_s0', MCLIP_REV = '757d59c9c6870a76a4b0306f05f5061bca15c39f';
+  var BEAUTY = 'ThakiCloud/BeautyPackOCR-KO', BEAUTY_REV = 'a0081394b3e9a73dc5ba7758e97a59d1f2faa95a';
+  var V2_RUNTIME_NOTE = '추론 런타임 연결 예정 — 지금은 다운로드 보관·SHA-256 검증까지';
+  var MSG_TIER2_CONFIRM_JS = '살짝 느리거나 뜨거워질 수 있어요';
+
+  var V2_PACKS = [
+    {
+      id: 'smolvlm2_500m', label: 'SmolVLM2-500M int4 (온디바이스 VLM · 최신형 끝판왕)', sort: 20,
+      badge: '346.3MB · Apache 2.0', license: 'Apache 2.0', licenseOk: true, repo: SMOL, rev: SMOL_REV,
+      gated: false, catalogOnly: false, downloadable: true, runtime: 'not_wired', runtimeNote: V2_RUNTIME_NOTE,
+      note: '최신형(Tier 3) 풀옵션 · LiteRT-LM 500M int4 · 363,085,824 bytes 실측 · 기본 APK 미포함', totalBytes: 363085824,
+      version: '2.0.0', minTier: 2, tierHint: '중급형(Tier 2) 이상 Wi-Fi 확인 · 최신형(Tier 3) 풀옵션', licenseFamily: 'Apache-2.0',
+      files: [f(SMOL, SMOL_REV, 'SmolVLM2-500M.litertlm', 363085824, '7b432bbc0a5c54ba15ecb2f039a7711c1cfb1fe38badec01397a076b5043f74e')]
+    },
+    {
+      id: 'dinov2_small', label: 'DINOv2-Small (각도·그림자 변화 앞면 매칭 최상급)', sort: 21,
+      badge: '23.3MB · Apache 2.0', license: 'Apache 2.0', licenseOk: true, repo: DINO, rev: DINO_REV,
+      gated: false, catalogOnly: false, downloadable: true, runtime: 'not_wired', runtimeNote: V2_RUNTIME_NOTE,
+      note: '중급형(Tier 2) 추천 · ONNX INT8 · 기준 모델 facebook/dinov2-small (Apache 2.0) · 24,427,763 bytes 실측', totalBytes: 24427763,
+      version: '2.0.0', minTier: 2, tierHint: '중급형(Tier 2) 이상 추천 · 최신형 권장', licenseFamily: 'Apache-2.0',
+      files: [f(DINO, DINO_REV, 'onnx/model_int8.onnx', 24427763, 'e48d69984ee26d089e5c690cb39a727e38b95e2a525d7269f5ac366b02a6c22a')]
+    },
+    {
+      id: 'mobileclip_s0', label: 'MobileCLIP-S0 비전 인코더 (제로샷 앞면 개념 분류)', sort: 22,
+      badge: '11.3MB · Apple BSD형', license: 'Apple ML-MobileCLIP License (BSD형 · 상업 허용 · 고지 필수)', licenseOk: true, repo: MCLIP, rev: MCLIP_REV,
+      gated: false, catalogOnly: false, downloadable: true, runtime: 'not_wired', runtimeNote: V2_RUNTIME_NOTE,
+      note: '보급형부터 기본 후보 · © Apple Inc. 라이선스 원문은 docs/THIRD_PARTY_LICENSES.md · 11,846,808 bytes 실측', totalBytes: 11846808,
+      version: '2.0.0', minTier: 1, tierHint: '보급형(Tier 1)부터 기본 후보', licenseFamily: 'Apple-ML-MobileCLIP',
+      files: [f(MCLIP, MCLIP_REV, 'onnx/vision_model_int8.onnx', 11846808, '7a1b45f57fb9f3cde9d325759883e9451d7281336caeb9c576ae918e72080f0b')]
+    },
+    {
+      id: 'beautypackocr_ko', label: 'BeautyPackOCR-KO (한국 화장품·의약품 패키지 OCR·날짜)', sort: 23,
+      badge: '130.2MB · Apache 2.0', license: 'Apache 2.0 (+ NOTICE · AI Hub 633 학습 가중치)', licenseOk: true, repo: BEAUTY, rev: BEAUTY_REV,
+      gated: false, catalogOnly: false, downloadable: true, runtime: 'not_wired', runtimeNote: V2_RUNTIME_NOTE,
+      note: '중급형(Tier 2) 추천 · crnn_633 + det_db_resnet50 · NOTICE 포함(원본 학습 데이터 미포함) · 136,554,109 bytes 실측', totalBytes: 136554109,
+      version: '2.0.0', minTier: 2, tierHint: '중급형(Tier 2) 이상 추천', licenseFamily: 'Apache-2.0+NOTICE',
+      files: [
+        f(BEAUTY, BEAUTY_REV, 'crnn_633.onnx', 35635100, '8bf171bd02d69d4cafc0199f77b888fdbc7027420dab20bce4f3d99f36c00e60'),
+        f(BEAUTY, BEAUTY_REV, 'det_db_resnet50.onnx', 100919009, 'adb85ddc75bae8174c981dca07a341fec1ba11f59d86c29d5212cc2f4fc66aa9')
+      ]
+    }
+  ];
+  V2_PACKS.sort(function (a, b) { return a.sort - b.sort; });
+  var ALL_PACKS = PACKS.concat(V2_PACKS);
+  ALL_PACKS.sort(function (a, b) { return a.sort - b.sort; });
+
+  function packById(id) { for (var i = 0; i < ALL_PACKS.length; i++) if (ALL_PACKS[i].id === id) return ALL_PACKS[i]; return null; }
   function fmtMB(bytes) { var mib = (Number(bytes) || 0) / 1048576; return (mib >= 10 ? mib.toFixed(1) : mib.toFixed(2)) + 'MB'; }
   function $id(id) { try { return document.getElementById(id); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -174,6 +231,7 @@
     else if ((r.packs || []).some(function (p) { return p.installed; })) state.phase = 'installed';
     else state.phase = 'missing';
     if (r.error && !pr.active) state.error = String(r.error);
+    notifyTier();
   }
 
   function refreshStatus() {
@@ -189,6 +247,8 @@
     }, function (e) { state.checked = true; state.phase = 'error'; state.error = String((e && e.message) || e); renderSettings(); return state; });
   }
 
+  function notifyTier() { try { if (window.WooriDeviceTier && WooriDeviceTier.onPacksChanged) WooriDeviceTier.onPacksChanged(); } catch (e) {} }
+
   function startPoll() {
     if (_timer) return;
     _timer = setInterval(function () {
@@ -197,10 +257,25 @@
     }, 350);
   }
 
-  function download(id) {
+  function download(id, opts) {
+    opts = opts || {};
     var pk = packById(id); if (!pk) return Promise.resolve({ ok: false, error: '없는 고급 팩' });
     if (pk.gated) return Promise.resolve({ ok: false, reason: 'gated', error: 'HF 승인(게이트)과 Gemma 약관이 있어 앱에서 내려받지 않아요' });
     if (pk.catalogOnly || pk.downloadable === false) return Promise.resolve({ ok: false, reason: 'catalog_only', error: '카탈로그(메타데이터·SHA-256)만 등록 · 다운로드 실행은 아직 연결 전' });
+    // 📱 v2.0.0 — 기기 등급 게이팅 (Tier 1 잠금 · Tier 2 SmolVLM2 경고 확인)
+    var gate = (window.WooriDeviceTier && typeof WooriDeviceTier.canDownloadPack === 'function') ? WooriDeviceTier.canDownloadPack(id) : null;
+    if (gate && gate.allowed === false) {
+      state.error = gate.message || '이 폰에서는 지금 등급의 팩을 받을 수 없어요';
+      renderSettings();
+      return Promise.resolve({ ok: false, reason: 'tier_locked', gatedByTier: true, error: state.error });
+    }
+    if (gate && gate.needConfirm && !opts.confirmed && window.WooriDeviceTier && typeof WooriDeviceTier.confirmPackDownload === 'function') {
+      return Promise.resolve(WooriDeviceTier.confirmPackDownload(id)).then(function (ok) {
+        if (!ok) return { ok: false, reason: 'cancelled', error: '' };
+        var o2 = {}; for (var k in opts) if (opts.hasOwnProperty(k)) o2[k] = opts[k]; o2.confirmed = true;
+        return download(id, o2);
+      });
+    }
     if (!isNativeAndroid()) {
       var plw = plugin();
       if (plw && typeof plw.downloadAdvancedPack === 'function') { /* stub 테스트용 진행 */ }
@@ -227,6 +302,18 @@
     return Promise.resolve(pl.deleteAdvancedPack({ pack: id })).then(function (r) {
       return refreshStatus().then(function () { try { if (window.wooriToast) wooriToast('🗑 고급 팩 파일을 삭제했어요'); } catch (e) {} return r || { ok: true }; });
     });
+  }
+
+  /** 상태 문구 — 등급 게이팅(AUTO)과 무관하게 팩 자체 상태만 정직하게 */
+  function tierHintOf(pk) {
+    var TD = window.WooriDeviceTier;
+    if (pk.minTier && pk.minTier > 1) return pk.tierHint || '';
+    return pk.tierHint || '';
+  }
+
+  function gateOf(pk) {
+    try { if (window.WooriDeviceTier && typeof WooriDeviceTier.canDownloadPack === 'function') return WooriDeviceTier.canDownloadPack(pk.id); } catch (e) {}
+    return { allowed: true, locked: false, needConfirm: false };
   }
 
   function isSfxOn() { try { return localStorage.getItem(K_SFX) !== '0'; } catch (e) { return true; } }
@@ -283,15 +370,57 @@
       + '<div id="advPackCards" style="display:grid;gap:6px;margin-top:8px;">' + cards + '</div>'
       + '<div style="font-size:10px;color:var(--quiet);margin-top:6px;line-height:1.45;word-break:keep-all;">📶 Wi-Fi 권장 · 한 번 받으면 오프라인 보관 · 사진·문서는 기기 밖으로 나가지 않아요.</div>'
       + (state.error ? '<div id="advPackError" style="font-size:10.5px;font-weight:800;color:var(--red);margin-top:4px;line-height:1.4;">' + esc(state.error) + '</div>' : '');
+    renderV2Catalog();
+  }
+
+  /** v2.0.0 S급 무료 모델 4종 카탈로그 (별도 상자 #v2ModelCatalogBox · 기존 9종 카드 DOM 은 그대로 보존) */
+  function renderV2Catalog() {
+    var box = $id('v2ModelCatalogBox'); if (!box) return;
+    var native = state.native;
+    var cards = V2_PACKS.map(function (pk) {
+      var st = state.packs[pk.id] || {};
+      var g = gateOf(pk);
+      var installing = state.progress.active && state.progress.pack === pk.id;
+      var locked = g && g.allowed === false;
+      var canDl = native && pk.downloadable && !pk.gated && !pk.catalogOnly && state.phase !== 'downloading' && !locked;
+      var btn;
+      if (locked) {
+        btn = '<span id="v2Btn_' + pk.id + '" data-v2-locked="1" role="button" aria-disabled="true" style="display:block;margin-top:6px;min-height:36px;border-radius:10px;background:#E3E8E6;color:#7C8B85;font-size:11px;font-weight:900;padding:8px 8px;line-height:1.4;text-align:center;word-break:keep-all;">🔒 잠금 — ' + esc(g.message || '') + '</span>';
+      } else {
+        btn = '<div style="display:flex;gap:6px;margin-top:6px;">'
+          + '<button type="button" data-v2-act="' + (st.installed ? 'redownload' : 'download') + '" data-pack="' + pk.id + '" id="v2Btn_' + pk.id + '" ' + (canDl ? '' : 'disabled ') + 'style="flex:1 1 0;min-width:0;min-height:36px;border:0;border-radius:10px;background:' + (canDl ? '#2E9E7E' : '#B9CBC4') + ';color:#fff;font-size:11px;font-weight:900;font-family:inherit;cursor:' + (canDl ? 'pointer' : 'default') + ';padding:4px 6px;line-height:1.3;word-break:keep-all;">' + (installing ? ('⏳ ' + (state.progress.percent || 0) + '%') : (st.installed ? '✅ 저장됨 · 다시 받기' : ('⬇ 받기 (~' + fmtMB(pk.totalBytes) + ') · 0원'))) + '</button>'
+          + (st.installed ? '<button type="button" data-v2-act="delete" data-pack="' + pk.id + '" style="flex:0 0 auto;min-width:56px;height:36px;border:0;border-radius:10px;background:#FBE9E7;color:#B23A2A;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;">🗑</button>' : '')
+          + '</div>';
+        if (g && g.needConfirm && !st.installed) btn += '<div style="font-size:10px;font-weight:800;color:#8A5A12;margin-top:3px;line-height:1.4;word-break:keep-all;">⚠ 받기 누르면 확인 창이 떠요 — ' + esc(MSG_TIER2_CONFIRM_JS) + '</div>';
+      }
+      return '<div class="v2-pack-card" data-v2-pack="' + pk.id + '" id="v2PackCard_' + pk.id + '" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 9px;">'
+        + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">'
+        + '  <div style="font-size:11.5px;font-weight:900;color:#17231D;line-height:1.35;word-break:keep-all;min-width:0;">' + esc(pk.label) + '</div>'
+        + '  <span style="flex:0 0 auto;font-size:9.5px;font-weight:800;color:' + (pk.licenseOk ? '#1E5B46' : '#8A5A12') + ';background:' + (pk.licenseOk ? '#E8F6F0' : '#FFF4DC') + ';border-radius:999px;padding:2px 6px;line-height:1.3;white-space:nowrap;">' + esc(pk.badge) + '</span>'
+        + '</div>'
+        + '<div style="font-size:10.5px;font-weight:800;color:#33493F;margin-top:3px;line-height:1.4;word-break:keep-all;">' + esc(statusOf(pk)) + '</div>'
+        + '<div style="font-size:10px;color:var(--quiet);margin-top:2px;line-height:1.4;word-break:keep-all;">' + esc(pk.note) + ' · ' + esc(pk.license) + '</div>'
+        + '<div style="font-size:10px;font-weight:800;color:#1C5B45;margin-top:2px;line-height:1.4;word-break:keep-all;">📱 ' + esc(tierHintOf(pk)) + '</div>'
+        + btn
+        + '</div>';
+    }).join('');
+    box.innerHTML = ''
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">'
+      + '  <div style="font-size:12.5px;font-weight:800;line-height:1.35;">✨ v2.0 S급 무료 모델 <span style="font-size:10.5px;font-weight:800;color:#1E5B46;">0MB · 필요할 때만</span></div>'
+      + '</div>'
+      + '<div style="font-size:10.5px;color:var(--quiet);margin-top:4px;line-height:1.45;word-break:keep-all;">기본 APK에는 한 개도 넣지 않아요. Wi-Fi에서 고를 때만 받고, 크기+SHA-256을 확인한 뒤 기기 안에 보관해요. 추론 런타임이 아직 연결되지 않은 팩은 솔직하게 표시해요.</div>'
+      + (state.error ? '<div id="v2PackError" style="font-size:10.5px;font-weight:800;color:var(--red);margin-top:4px;line-height:1.4;">' + esc(state.error) + '</div>' : '')
+      + '<div id="v2PackCards" style="display:grid;gap:6px;margin-top:8px;">' + cards + '</div>'
+      + '<div id="v2LicenseSummary" style="font-size:10px;color:var(--quiet);margin-top:6px;line-height:1.5;word-break:keep-all;">📜 라이선스 고지 · MobileCLIP-S0: Apple ML-MobileCLIP License(BSD형·상업 허용·© Apple Inc. 원문 필수) · DINOv2-Small: Apache 2.0(© facebook) · BeautyPackOCR-KO: Apache 2.0 + NOTICE(© ThakiCloud · AI Hub 633 학습 가중치, 원본 데이터 미포함) · SmolVLM2-500M: Apache 2.0(© Hugging Face) · 전체 원문은 docs/THIRD_PARTY_LICENSES.md</div>';
   }
 
   function bindUi() {
     if (window.__pjsAdvPacksUiBound) return; window.__pjsAdvPacksUiBound = true;
     document.addEventListener('click', function (ev) {
-      var t = ev.target && ev.target.closest ? ev.target.closest('[data-adv-act]') : null;
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-adv-act], [data-v2-act]') : null;
       if (!t) return;
       try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {}
-      var act = t.getAttribute('data-adv-act'); var id = t.getAttribute('data-pack');
+      var act = t.getAttribute('data-adv-act') || t.getAttribute('data-v2-act'); var id = t.getAttribute('data-pack');
       if (act === 'download' || act === 'redownload') download(id);
       else if (act === 'delete') remove(id);
     });
@@ -322,12 +451,18 @@
 
   window.WooriAdvancedPacks = {
     VERSION: VERSION,
+    RELEASE: RELEASE,
     PACKS: PACKS,
+    V2_PACKS: V2_PACKS,
+    ALL_PACKS: ALL_PACKS,
+    packById: packById,
     state: function () { return state; },
     refreshStatus: refreshStatus,
     download: download,
     remove: remove,
     renderSettings: renderSettings,
+    renderV2Catalog: renderV2Catalog,
+    gateOf: gateOf,
     isSfxOn: isSfxOn, setSfx: setSfx,
     fmtMB: fmtMB,
     _internals: { packById: packById, mergeNative: mergeNative, _setState: function (p) { if (p) for (var k in p) if (p.hasOwnProperty(k)) state[k] = p[k]; renderSettings(); } }

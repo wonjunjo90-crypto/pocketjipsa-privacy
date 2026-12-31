@@ -458,7 +458,8 @@
       out.status = 'mismatch';
       out.diff = diff;
       out.badge = '⚠️ 합계 차이 ' + fmt(Math.abs(diff)) + '원 확인 필요';
-      out.detail = '항목 합 ' + fmt(sumItems) + '원' + (discount > 0 ? ' − 할인 ' + fmt(discount) + '원' : '') + ' = ' + fmt(base) + '원 · 결제 ' + fmt(total) + '원 (' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)) + '원 차이)';
+      // v2.0.0: 할인이 없을 때 "항목 합 5,480원 = 5,480원"처럼 같은 금액이 두 번 찍히던 중복 문구 제거
+      out.detail = '항목 합 ' + fmt(sumItems) + '원' + (discount > 0 ? ' − 할인 ' + fmt(discount) + '원 = ' + fmt(base) + '원' : '') + ' · 결제 ' + fmt(total) + '원 (' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)) + '원 차이)';
       return out;
     }
 

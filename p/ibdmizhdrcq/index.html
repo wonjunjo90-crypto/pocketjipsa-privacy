@@ -3244,6 +3244,8 @@ body { overscroll-behavior-x: none; }
   <button type="button" id="editHubNamesBtn" hidden aria-hidden="true" tabindex="-1" style="display:none !important;">⚙️ 메뉴 편집</button>
   </div>
   <div id="smartAlertPanel" style="display:none;margin-bottom:12px;"></div>
+  <!-- 📱 v2.0.0 — 기기 사양 등급 선제 교정 말풍선 (과사양 팩·4초↑ 지연·최신형 저활용) -->
+  <div id="deviceTierProactiveBubble" style="display:none;margin:0 0 12px;"></div>
   <!-- 🎂 생일 당일 헤더 배너 (치즈 태비 생일 고양이와 함께 표시) -->
   <div id="heroBdayBanner" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#FFE7F0,#FFF3D6);border:1px solid #FFD0E0;color:#8A3B5C;font-size:14px;font-weight:800;text-align:center;box-shadow:0 4px 12px rgb(0 0 0 / .06);"></div>
 
@@ -5240,6 +5242,8 @@ body { overscroll-behavior-x: none; }
       </div>
       <div id="ppOcrPackBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="localNanoBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+      <div id="deviceTierBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+      <div id="v2ModelCatalogBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="advancedAiPacksBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="frontEmbedBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="appLockSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
@@ -5280,7 +5284,7 @@ body { overscroll-behavior-x: none; }
       </div>
       <div id="openSourceLicenseBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="font-size:12.5px;font-weight:800;">📜 오픈소스 라이선스 · 고지</div>
-        <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.45;word-break:keep-all;">포켓집사는 상업적 이용이 허용된 <b>Apache 2.0 · MIT</b> 라이선스만 사용합니다. 아래 고지는 <b>docs/THIRD_PARTY_LICENSES.md</b> 에도 그대로 있습니다.</div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.45;word-break:keep-all;">포켓집사는 상업적 이용이 허용된 <b>Apache 2.0 · MIT · Apple ML-MobileCLIP BSD형</b> 라이선스만 사용합니다. 아래 고지는 <b>docs/THIRD_PARTY_LICENSES.md</b> 에도 그대로 있습니다.</div>
         <div id="ossLicenseList" style="display:grid;gap:5px;margin-top:8px;">
           <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">PaddleOCR / PP-OCRv5 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">글자 영역 감지(ch_PP-OCRv5_det_mobile)·방향 보정(cls) · © PaddlePaddle</div></div>
           <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">RapidOCR 3.9.2 (ONNX 미러) <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">PP-OCRv5 ONNX 모델 배포 원본 · © RapidAI</div></div>
@@ -5300,10 +5304,14 @@ body { overscroll-behavior-x: none; }
           <div class="oss-row oss-row-v220" data-license="Google-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Google ML Kit GenAI / AICore (Gemini Nano) <span style="font-weight:800;color:#1E5B46;">· Google APIs Terms of Service</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">기기 내장 가용성만 감지(모델 번들 0MB) · 미지원 기기는 기존 0원 규칙·OCR 폴백</div></div>
           <div class="oss-row oss-row-v220" data-license="Gemma-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">google/functiongemma-270m-it <span style="font-weight:800;color:#8A5A12;">· Gemma Terms of Use (참고 카탈로그만)</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">HF 게이트(수동 승인) · 앱 번들/자동 다운로드 안 함 · 런타임 미연결</div></div>
           <div class="oss-row oss-row-v220" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ZXing-C++ <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span> (벤치마크 참고 기록만 · 미탑재)</div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">바코드 가속 조사 메모(13.1ms vs ML Kit 34.4ms)는 docs/next-update-queue.md 참고</div></div>
+          <div class="oss-row oss-row-v200" data-license="Apple-ML-MobileCLIP" id="ossRowMobileclip" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Xenova/mobileclip_s0 · MobileCLIP-S0 <span style="font-weight:800;color:#1E5B46;">· Apple ML-MobileCLIP License (BSD형 · 상업 허용 · 고지 필수)</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© 2024 Apple Inc. All Rights Reserved. · vision_model_int8.onnx 11,846,808 bytes · SHA 7a1b45f5…0f0b · 라이선스 원문 필수(THIRD_PARTY_LICENSES.md)</div></div>
+          <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowDinov2" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">onnx-community/dinov2-small-ONNX <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© facebook/dinov2-small · model_int8.onnx 24,427,763 bytes · SHA e48d6998…c22a</div></div>
+          <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowBeauty" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ThakiCloud/BeautyPackOCR-KO <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0 + NOTICE</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© 2026 ThakiCloud · AI Hub 633 학습 가중치(원본 데이터 미포함) · crnn_633.onnx 35,635,100 bytes · det_db_resnet50.onnx 100,919,009 bytes</div></div>
+          <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowSmolvlm2" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">litert-community/SmolVLM2-500M <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© Hugging Face / SmolVLM2 · SmolVLM2-500M.litertlm 363,085,824 bytes · SHA 7b432bbc…3f74e · 런타임 연결 예정</div></div>
         </div>
         <details id="ossLicenseDetails" style="margin-top:8px;">
           <summary style="font-size:11.5px;font-weight:800;cursor:pointer;">자세히 보기 — 라이선스 전문 위치 · 모델 SHA-256</summary>
-          <div id="ossLicenseDetailText" style="font-size:10.5px;color:var(--quiet);line-height:1.55;margin-top:5px;word-break:break-all;">Apache License 2.0 전문: https://www.apache.org/licenses/LICENSE-2.0 · MIT License 전문: https://opensource.org/license/mit · 전체 고지·출처 URL·SHA-256: 앱 저장소 docs/THIRD_PARTY_LICENSES.md<br>det 4d97c44a…78ae · cls 54379ae5…2df7 · v6tiny e115eb97…f9d2 · v6small 22727987…e941 · v5 cd6e2ea5…3c9b · embedder bbbb4c51…bc40</div>
+          <div id="ossLicenseDetailText" style="font-size:10.5px;color:var(--quiet);line-height:1.55;margin-top:5px;word-break:break-all;">Apache License 2.0 전문: https://www.apache.org/licenses/LICENSE-2.0 · MIT License 전문: https://opensource.org/license/mit · Apple ML-MobileCLIP License 전문(© 2024 Apple Inc. · 저작권 고지 필수): docs/third_party/mobileclip_s0_LICENSE.txt · 전체 고지·출처 URL·SHA-256: 앱 저장소 docs/THIRD_PARTY_LICENSES.md<br>det 4d97c44a…78ae · cls 54379ae5…2df7 · v6tiny e115eb97…f9d2 · v6small 22727987…e941 · v5 cd6e2ea5…3c9b · embedder bbbb4c51…bc40 · v2 MobileCLIP 7a1b45f5…0f0b · DINOv2 e48d6998…c22a · BeautyPackOCR 8bf171bd…0e60 / adb85ddc…6aa9 · SmolVLM2 7b432bbc…3f74e</div>
         </details>
       </div>
       <div style="display:flex;gap:8px;">
@@ -25940,6 +25948,27 @@ body { overscroll-behavior-x: none; }
       if (id === 'backup_json') { exportBackupJSON(); return '💾 전체 데이터 JSON 백업 파일로 저장하는 중이에요'; }
       if (id === 'restore_json') { const f = $('restoreJsonFile'); if (f) { try { f.value = ''; } catch (e) {} f.click(); } return '📥 백업 파일을 골라 주세요'; }
       if (id === 'open_settings') { openSettingsSheet(); return '⚙️ 설정을 열었어요'; }
+      // 📱 v2.0.0 — 기기 사양 등급 명령 → 등급 카드/상태 안내·전환
+      if (id === 'tier_status' || id === 'tier_down' || id === 'tier_up' || id === 'tier_pack_clear') {
+        const DT = window.WooriDeviceTier;
+        if (!DT) return '📱 기기 사양 등급 정보를 찾지 못했어요';
+        try { if (DT.openTierCard) DT.openTierCard(); } catch (eT0) {}
+        if (id === 'tier_status') return '📱 ' + (DT.statusCard ? DT.statusCard() : '내 폰 사양 등급을 확인해요');
+        if (id === 'tier_up') {
+          let r = null;
+          try { r = DT.upgrade(); } catch (eT1) {}
+          try { if (window.WooriAdvancedPacks && WooriAdvancedPacks.renderV2Catalog) WooriAdvancedPacks.renderV2Catalog(); } catch (eT2) {}
+          return r && r.message ? r.message : '↑ 이 폰에 맞는 등급으로 올렸어요';
+        }
+        if (id === 'tier_down') {
+          try { const p = DT.downgrade(); if (p && p.then) p.then(function (r) { if (r && r.message) { try { if (window.wooriToast) wooriToast(r.message); } catch (eT3) {} } }); } catch (eT4) {}
+          return '↓ 가볍게 낮추기 — 가장 가볍고 빠른 기본형으로 바꾸고 무거운 팩을 정리해요';
+        }
+        if (id === 'tier_pack_clear') {
+          try { DT.clearHeavyPacks(0).then(function (ids) { try { if (window.wooriToast) wooriToast(ids && ids.length ? ('🧹 받은 팩 ' + ids.length + '개를 지워 저장공간을 비웠어요') : '🧹 지울 받은 팩이 없어요'); } catch (eT5) {} }); } catch (eT6) {}
+          return '🧹 내려받은 고급 팩을 지워 저장공간을 비워요';
+        }
+      }
       if (id === 'open_search') {
         switchHub('ledger');
         setTimeout(() => { const i = $('ledgerSearchInput'); if (i) { try { i.scrollIntoView({ block: 'center' }); } catch (e) {} try { i.focus(); } catch (e) {} } }, 80);
@@ -28089,6 +28118,7 @@ body { overscroll-behavior-x: none; }
 <script src="pp-ocr-pack.js"></script>
 <script src="local-nano.js"></script>
 <script src="advanced-packs.js"></script>
+<script src="device-tier.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>
