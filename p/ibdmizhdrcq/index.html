@@ -2787,8 +2787,9 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
 #pjsFabWrap.pjs-fab-scrolled #pjsFabBtn{box-shadow:0 6px 12px -6px rgba(28,107,73,.45),0 2px 0 #1C6B49,0 0 0 2px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);}
 /* 가계부 상단 버튼 줄 — 360px에서도 잘림 0 */
 @media (max-width:420px){
-  #hubLedger .hero-top > div:last-child:not(:first-child){flex:1 1 100%;margin-left:0;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;}
-  #hubLedger .hero-top > div:last-child .add-btn{width:100%;min-width:0;height:36px;padding:0 6px !important;font-size:11.5px !important;justify-content:center;gap:4px;white-space:nowrap;}
+  /* v2.0.3 — 히어로 [+ 직접 추가] 가로 균형: 버튼이 1개든 2개든 줄 전체를 나눠 채운다(1개면 전체 너비) */
+  #hubLedger .hero-top > div:last-child:not(:first-child){flex:1 1 100%;margin-left:0;display:grid !important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:5px;width:100%;}
+  #hubLedger .hero-top > div:last-child .add-btn{width:100%;min-width:0;height:38px;padding:0 8px !important;font-size:12px !important;justify-content:center;gap:5px;white-space:nowrap;}
   #hubLedger .hero-top > div:last-child .add-btn .glyph{width:15px;height:15px;flex:0 0 auto;}
 }
 /* 전 탭 추가·수정 모달 — 기본 선택지 1탭 칩 → 기타(직접·🎤) */
@@ -3277,6 +3278,87 @@ body { overscroll-behavior-x: none; }
 .f-more > summary{font-size:11.5px;font-weight:800;color:var(--quiet);cursor:pointer;padding:3px 2px;list-style:none;}
 .f-more > summary::-webkit-details-marker{display:none;}
 </style>
+<style id="pjsV203Css">
+/* ===== v2.0.3 — ① 드래그형 감자집사 플로팅 버튼 복구 + 옆으로 펼쳐지는 [📷 카메라][🎙 마이크][⌨️ 말·글] 메뉴 ===== */
+#pjsFabBtn{overflow:visible !important;}
+#pjsFabWrap.fab-menu-open .pjs-tabby-name{opacity:0 !important;transform:translateY(-50%) translateX(6px) !important;}
+#pjsFabWrap.fab-menu-open #pjsFabBtn{box-shadow:0 9px 18px -7px rgba(28,107,73,.55),0 3px 0 #1C6B49,0 0 0 3px #2E8B6E,0 0 0 6px rgba(46,139,110,.18),inset 0 2px 0 rgba(255,255,255,.9);}
+#pjsFabMenu{position:absolute;top:50%;right:calc(100% + 11px);transform:translateY(-50%);display:none;align-items:center;gap:5px;padding:6px;border-radius:22px;box-sizing:border-box;background:linear-gradient(180deg,#FFFFFF 0%,#E9F4EF 100%);border:1px solid #C9DFD5;box-shadow:0 10px 24px -10px rgba(23,48,41,.5),0 2px 0 #BFD9CE;pointer-events:auto;white-space:nowrap;z-index:3;}
+#pjsFabWrap.fab-menu-open #pjsFabMenu{display:flex;animation:pjsFabMenuIn .16s ease-out;}
+#pjsFabWrap.fab-left #pjsFabMenu{right:auto;left:calc(100% + 11px);transform:translateY(-50%);animation:pjsFabMenuInLeft .16s ease-out;}
+@keyframes pjsFabMenuIn{from{opacity:0;transform:translateY(-50%) translateX(8px) scale(.96);}to{opacity:1;transform:translateY(-50%) translateX(0) scale(1);}}
+@keyframes pjsFabMenuInLeft{from{opacity:0;transform:translateY(-50%) translateX(-8px) scale(.96);}to{opacity:1;transform:translateY(-50%) translateX(0) scale(1);}}
+#pjsFabMenu::after{content:"";position:absolute;right:-6px;top:50%;width:11px;height:11px;margin-top:-5.5px;background:#EDF6F1;border-right:1px solid #C9DFD5;border-bottom:1px solid #C9DFD5;transform:rotate(-45deg);border-bottom-right-radius:2px;pointer-events:none;}
+#pjsFabWrap.fab-left #pjsFabMenu::after{right:auto;left:-6px;transform:rotate(135deg);border-bottom-right-radius:0;border-top-left-radius:2px;}
+#pjsFabMenu .pjs-fab-act{appearance:none;height:42px;padding:0 11px;border-radius:14px;border:1.5px solid #C9DFD5;background:#FFFFFF;color:#14261F;font-family:inherit;font-size:12px;font-weight:800;letter-spacing:-.02em;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 #CFE0D8;}
+#pjsFabMenu .pjs-fab-act:active{transform:translateY(1px);box-shadow:0 1px 0 #CFE0D8;}
+#pjsFabMenu .pjs-fab-act.primary{background:#176B48;border-color:#176B48;color:#FFFFFF;box-shadow:0 2px 0 #0E4E34;}
+#pjsFabMenu .pjs-fab-act .fab-ico{font-size:15px;line-height:1;}
+@media (max-width:350px){
+  #pjsFabMenu{gap:4px;padding:5px;}
+  #pjsFabMenu .pjs-fab-act{padding:0 8px;font-size:11px;gap:3px;}
+  #pjsFabMenu .pjs-fab-act .fab-ico{font-size:13px;}
+}
+#pjsFabMenu.fab-menu-tight .pjs-fab-act{padding:0 7px;font-size:11px;gap:3px;}
+#pjsFabMenu.fab-menu-tight .pjs-fab-act .fab-ico{font-size:13px;}
+/* 🌅 공휴일·시즌 배지 — 항상 감자집사 버튼 본체(안쪽 모서리)에 붙어 함께 드래그된다 */
+#pjsFabBtn #pjsFabSeasonBadge{position:absolute;top:-4px;right:-4px;min-width:21px;height:21px;padding:0 4px;border-radius:999px;background:#FFFFFF;border:1.5px solid #BFDBCF;display:none;align-items:center;justify-content:center;font-size:12px;line-height:1;box-shadow:0 3px 8px rgb(15 50 38 / .22);pointer-events:none;z-index:4;box-sizing:border-box;}
+/* 📅 달력 — 선택 칸이 세로로 늘어지지 않는 정사각 비율 */
+#calGrid .cal-cell{aspect-ratio:1/1;min-height:0;padding:2px 1px 2px;gap:1px;justify-content:center;box-sizing:border-box;}
+#calGrid .cal-day{width:21px;height:21px;font-size:11px;line-height:1;flex:0 0 auto;}
+#calGrid .cal-cell.today .cal-day{padding:0 5px;height:20px;line-height:20px;box-sizing:border-box;}
+#calGrid .cal-amt{font-size:9px;line-height:1.05;letter-spacing:-.03em;flex:0 0 auto;}
+#calGrid .cal-dots{margin-top:0;gap:2px;flex:0 0 auto;}
+#calGrid .cal-dot{width:3px;height:3px;}
+#calGrid .cal-transfer-mark{font-size:7px;line-height:1;}
+/* 🛡️ v2.0.3 — 전 화면 오버레이·모달 안전 영역 보정 (Android 3버튼 내비 바·상태바 겹침 방지) */
+:root{--pjs-sysnav:0px;}
+.sheet-backdrop{padding-bottom:calc(12px + var(--pjs-sysnav, 0px)) !important;overscroll-behavior:contain;}
+.fz-zoom-backdrop{padding-bottom:calc(12px + var(--pjs-sysnav, 0px)) !important;overscroll-behavior:contain;}
+#quickRecordOverlay{padding-bottom:var(--pjs-sysnav, 0px);overscroll-behavior:contain;}
+/* 모달·시트·전체화면 오버레이가 열려 있는 동안 뒤 페이지(body) 스크롤 잠금 */
+html:has(.sheet-backdrop.open) body, html:has(#quickRecordOverlay.open) body, html:has(#liveScanOverlay) body, html:has(#spotlightOverlay.open) body, html:has(.fz-zoom-backdrop.open) body{overflow:hidden;overscroll-behavior:none;}
+/* 🛡️ v2.0.3 — 모든 토스트/스낵바: 글씨가 박스 밖으로 탈출하지 않게 (긴 문구 줄바꿈 + 좌우 14px 여유) */
+#pocketBackToast, #pocketUndoToast, .pocket-undo-toast, #notifFallbackToast, #toast, .toast {
+  max-width: calc(100vw - 28px) !important; box-sizing: border-box !important;
+  white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere;
+  text-align: center; border-radius: 16px !important; line-height: 1.4 !important; padding: 10px 16px !important;
+}
+.pocket-undo-toast { width: max-content; }
+.pocket-undo-toast .put-msg { min-width: 0; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+/* 페이 중복 정리 배지 — 한 줄 고정 */
+.pw-dup-badge{gap:6px;}
+.pw-dup-badge span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+/* 🧊 v2.0.3 — 1도어 미니(원룸) 도면도 다른 형태와 같은 전체 높이로 고정 + 내부 컴팩트 스케일 */
+.fz-fridge-unit{height:318px !important;overflow:hidden;box-sizing:border-box;}
+#fridgeZoneMap > .fz-fridge-unit.fz-unit-mini{height:290px !important;gap:6px;}   /* 지도 패딩(14+12)+테두리 2 → 지도 전체 높이 다른 형태와 동일한 318px */
+.fz-fridge-unit > .fz-mini-wrap{flex:1 1 auto;min-height:0;height:auto !important;align-items:stretch;}
+.fz-fridge-unit > .fz-mini-wrap > .fz-shell.fz-shell-mini{height:100% !important;min-height:0;box-sizing:border-box;padding:5px;gap:3px;}
+.fz-fridge-unit .fz-mini-freezer{flex:0 0 auto;padding:2px 5px 3px;gap:1px;border-radius:10px;}
+.fz-fridge-unit .fz-mini-fridge{flex:1 1 auto;min-height:0 !important;display:flex;flex-direction:column;gap:2px;padding:3px 5px 4px;}
+.fz-fridge-unit .fz-comp-head{font-size:10px;line-height:1.1;padding:0 2px;}
+.fz-fridge-unit .fz-mini-freezer .fz-block{padding:2px 6px;min-height:26px;height:26px;flex:0 0 auto;gap:4px;}
+.fz-fridge-unit .fz-mini-freezer .fz-block .fz-block-name{font-size:10.5px;line-height:1.1;}
+.fz-fridge-unit .fz-mini-fridge .fz-shelves{flex:1 1 auto;min-height:0;gap:3px;}
+.fz-fridge-unit .fz-mini-fridge .fz-shelves > .fz-block{flex:1 1 0;min-height:0;padding:2px 6px;gap:4px;}
+.fz-fridge-unit .fz-mini-fridge .fz-shelves > .fz-block .fz-block-name{font-size:10.5px;line-height:1.1;}
+.fz-fridge-unit .fz-mini-fridge .fz-block.fz-door-block{padding:2px 6px;min-height:26px;height:26px;flex:0 0 auto;gap:4px;}
+.fz-fridge-unit .fz-mini-fridge .fz-block.fz-door-block .fz-block-name{font-size:10.5px;line-height:1.1;}
+.fz-fridge-unit .fz-mini-fridge .fz-block .fz-block-ic{font-size:13px;line-height:1;}
+.fz-fridge-unit .fz-mini-fridge .fz-block .fz-block-count{min-width:18px;height:18px;font-size:10px;line-height:18px;padding:0 4px;}
+.fz-fridge-unit .fz-block.fz-row-block{padding:5px 7px;}
+.fz-fridge-unit .fz-room-temp{flex:0 0 auto;}
+.fz-fridge-unit .fz-room-temp .fz-block{padding:4px 8px;min-height:0;height:36px;}
+#fridgeZoneMap > .fz-fridge-unit > .fz-room-temp .fz-block, #fridgeZoneMap > .fz-room-temp .fz-block{height:48px;box-sizing:border-box;flex:0 0 auto;}
+/* 🛡️ v2.0.3 — 안드로이드 WebView 티 나는 팝업/번쩍임 4종 원천 차단 */
+*, *::before, *::after { -webkit-tap-highlight-color: transparent; }
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img, svg, canvas, video, picture { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"], .selectable, pre, code,
+.fz-block-name, .fz-comp-head, .cat-detail-title, .cat-detail-sub, .raw-text, .receipt-text, .ocr-text {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+</style>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -3373,7 +3455,7 @@ body { overscroll-behavior-x: none; }
 
     <div style="display:flex;gap:6px;margin-top:10px;align-items:stretch;">
       <button type="button" id="openNotificationLedgerBtn" style="appearance:none;flex:1;min-width:0;border:1px solid #D2E4DC;background:#ECF5F1;color:#17231D;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 0 rgba(15,23,42,.08);">
-        <span>🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;">설정 ▸</span>
+        <span style="flex:1 1 auto;min-width:0;line-height:1.3;">🔔 알림 자동 기입 · 문자/카톡 붙여넣기</span><span style="opacity:.8;font-weight:700;font-size:11.5px;white-space:nowrap;flex:0 0 auto;">설정 ▸</span>
       </button>
       <button type="button" id="openHouseReportBtn" class="btn-soft accent" title="이번 달 살림 성적표 이미지로 저장·공유" style="flex:0 0 auto;min-height:40px;padding:0 12px;font-size:12px;font-weight:800;border-radius:12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;"><svg class="pocket-share-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px;"><path d="M12 15.2V3.8"/><path d="M8 7.6l4-3.8 4 3.8"/><path d="M5.2 11.4v6.4a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-6.4"/></svg><span>성적표 공유</span></button>
     </div>
@@ -5897,11 +5979,17 @@ body { overscroll-behavior-x: none; }
       <button type="button" class="gamja-mini" id="gamjaTypeBtn"><span class="mIco wc-chip" data-mico="tool_edit" data-mico-size="16" aria-hidden="true"></span> 직접 쓰기</button>
     </div>
   </div>
-  <button type="button" id="pjsFabBtn" aria-label="감자 비서 열기 — 누르면 바로 말로 도와줘요" aria-expanded="false">
+  <button type="button" id="pjsFabBtn" aria-label="감자집사 열기 — 누르면 옆에 카메라·마이크·말·글이 펼쳐져요" aria-expanded="false" aria-haspopup="menu" aria-controls="pjsFabMenu">
     <img class="pjs-tabby-img" src="assets/cheese-tabby/default-192.png" alt="" draggable="false">
     <span class="pjs-tabby-badge" id="pjsTabbyBadge" aria-hidden="true">✨</span>
     <span class="pjs-tabby-name" id="pjsTabbyName" aria-hidden="true"></span>
   </button>
+  <!-- 🐱 v2.0.3 — 감자집사 버튼을 누르면 그 위치 옆으로 깔끔하게 펼쳐지는 3버튼 -->
+  <div id="pjsFabMenu" role="menu" aria-label="감자집사 — 말·글·사진 뭐든지 한 번에" aria-hidden="true">
+    <button type="button" class="pjs-fab-act" id="pjsFabCamera" role="menuitem" aria-label="카메라로 찍기" title="감자집사 카메라 — 사진·영수증·문서 한 번에"><span class="fab-ico" aria-hidden="true">📷</span>카메라</button>
+    <button type="button" class="pjs-fab-act primary" id="pjsFabMic" role="menuitem" aria-label="마이크로 말하기" title="감자집사 마이크 — 말로 시키기"><span class="fab-ico" aria-hidden="true">🎙</span>마이크</button>
+    <button type="button" class="pjs-fab-act" id="pjsFabText" role="menuitem" aria-label="말·글 입력" title="감자집사 말·글 — 한 줄로 기록"><span class="fab-ico" aria-hidden="true">⌨️</span>말·글</button>
+  </div>
 </div>
 <textarea id="gamjaVoiceSink" data-vi-force="1" data-gamja-voice="1" data-vi-skip="1" aria-hidden="true" tabindex="-1" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;resize:none;border:0;padding:0;"></textarea>
 <input type="file" id="gamjaCameraInput" accept="image/*" capture="environment" hidden>
@@ -10394,14 +10482,17 @@ body { overscroll-behavior-x: none; }
     });
 
     // 칸 타일: 아이콘 + 칸 이름 + 개수 배지만 (긴 식재료 이름·안내 문구는 확대 모달에서)
+    let fridgeTypeIconOverride = null;   // v2.0.3 — 냉장고 형태별 칸 아이콘 보정(1도어 미니 냉장칸 의미에 맞게)
+    let skipAutoRoomTemp = false;        // v2.0.3 — 1도어 미니는 상온·양념장을 .fz-fridge-unit 안에 넣어 높이 318px 유지
     function blockHtml(slot, extraCls) {
       const def = FRIDGE_ZONE_SLOTS[slot] || {};
+      const _icOvr = fridgeTypeIconOverride && fridgeTypeIconOverride[slot];
       const items = itemsBySlot[slot] || [];
       const label = fridgeSlotLabel(slot);
       const mode = fridgeSlotMode(slot);
       const modeInfo = mode ? FRIDGE_SLOT_MODES[mode] : null;
       const hasEmoji = /\p{Extended_Pictographic}/u.test(label);
-      const ic = (hasEmoji || modeInfo) ? '' : `<span class="fz-block-ic" aria-hidden="true">${def.icon || '📍'}</span>`;
+      const ic = (hasEmoji || modeInfo) ? '' : `<span class="fz-block-ic" aria-hidden="true">${_icOvr || def.icon || '📍'}</span>`;
       const shownLabel = modeInfo && !hasEmoji ? (modeInfo.icon + ' ' + label) : label;
       const kindCls = 'fz-kind-' + fridgeSlotKind(slot);
       const cls = ['fz-block', kindCls].concat(modeInfo ? ['fz-mode-' + mode] : []).concat(extraCls ? extraCls.split(' ') : [])
@@ -10512,17 +10603,21 @@ body { overscroll-behavior-x: none; }
         <div class="fz-map-caption" id="fridgeMapCaption">${flip ? '위 냉장실 · 아래 냉동실' : '위 냉동실 · 아래 냉장실'}</div></div>`;
       }
     } else if (type === 'minidoor') {
-      html = `<div class="fz-fridge-unit"><div class="fz-mini-wrap"><div class="fz-shell fz-shell-mini">
+      // v2.0.3 — 1도어 미니 냉장칸 아이콘을 냉장/신선 의미에 맞게(헤더 🥬 · 상단 선반 🍱 · 문짝 🍶)
+      fridgeTypeIconOverride = { fridge_shelf_top: '🍱', fridge_door: '🍶', fridge_veg: '🥬', freezer: '🧊' };
+      html = `<div class="fz-fridge-unit fz-unit-mini"><div class="fz-mini-wrap"><div class="fz-shell fz-shell-mini">
         <div class="fz-mini-freezer">
           <div class="fz-comp-head">❄️ 냉동칸</div>
           ${blockHtml('freezer', 'fz-row-block')}
         </div>
         <div class="fz-comp fz-mini-fridge">
-          <div class="fz-comp-head">🧊 냉장칸</div>
+          <div class="fz-comp-head">🥬 냉장칸</div>
           <div class="fz-shelves">${blockHtml('fridge_shelf_top', 'fz-row-block')}${blockHtml('fridge_veg', 'fz-row-block fz-drawer-block')}</div>
           ${blockHtml('fridge_door', 'fz-row-block fz-door-block')}
         </div>
-      </div></div></div>`;
+      </div></div><div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div></div>`;
+      fridgeTypeIconOverride = null;
+      skipAutoRoomTemp = true;
     } else {
       // 🖼️ 4도어는 김치냉장고·맞춤 +칸이 있어도 항상 시안 이미지(fridge-4door-v2.png) 유지
       useImgMap = true;
@@ -10603,7 +10698,7 @@ body { overscroll-behavior-x: none; }
         </div>`;
       }
     }
-    if (!useImgMap) html += `<div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div>`;
+    if (!useImgMap && !skipAutoRoomTemp) html += `<div class="fz-room-temp" data-fz-extra="room_temp">${blockHtml('room_temp', 'fz-room-block')}</div>`;
     mapEl.innerHTML = html;
     mapEl.classList.toggle('fz-3d', !useImgMap);
     mapEl.classList.toggle('fz-imgmap-on', !!useImgMap);
@@ -20138,9 +20233,9 @@ body { overscroll-behavior-x: none; }
     bd.innerHTML = '<div class="pjs202-sheet" id="payAutoSheet" role="dialog" aria-modal="true" aria-label="자동 인식 설정">' +
       '<div class="pjs202-title" id="payAutoTitle">⚡ 자동 인식 설정</div>' +
       '<div class="pjs202-sub">알림이 오면 이 지갑에 자동으로 반영할지 정해요. ✋ 수동으로 두면 이 페이 알림은 0건 완전히 무시해요.</div>' +
-      '<div class="pjs202-row" id="payAutoModeRow">' +
-        '<button type="button" class="pjs202-chip" id="payAutoModeAuto" data-pay-auto-mode="auto" style="flex:1 1 0;">⚡ 자동 (알림 오면 자동 반영)</button>' +
-        '<button type="button" class="pjs202-chip" id="payAutoModeManual" data-pay-auto-mode="manual" style="flex:1 1 0;">✋ 수동 (알림 무시 · 직접 입력만)</button>' +
+      '<div class="pjs202-row" id="payAutoModeRow" style="flex-wrap:nowrap;gap:6px;">' +
+        '<button type="button" class="pjs202-chip" id="payAutoModeAuto" data-pay-auto-mode="auto" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:11.5px;white-space:nowrap;">⚡ 자동 (알림 반영)</button>' +
+        '<button type="button" class="pjs202-chip" id="payAutoModeManual" data-pay-auto-mode="manual" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:11.5px;white-space:nowrap;">✋ 수동 (알림 무시)</button>' +
       '</div>' +
       '<label class="pjs202-field">연결 계좌 · 앱 · 키워드 (쉼표로 구분)<input type="text" id="payAutoKeywords" placeholder="예: 섬섬여수페이, 여수페이, 잔액"></label>' +
       '<label class="pjs202-field">카드 · 계좌 끝 4자리 (쉼표로 구분)<input type="text" id="payAutoTails" inputmode="numeric" placeholder="예: 1234"></label>' +
@@ -20383,7 +20478,7 @@ body { overscroll-behavior-x: none; }
       const NLd = window.WooriNotificationLedger;
       const dups = (NLd && typeof NLd.duplicatePayGroups === 'function') ? NLd.duplicatePayGroups() : [];
       if (dups.length) {
-        listEl.insertAdjacentHTML('afterbegin', dups.map((g, gi) => `<div class="pw-dup-badge" data-pw-dup-group="${gi}"><span>⚠️ 같은 명의(${esc(g.owner)}) ${esc(g.name)}가 ${g.items.length}개 있어요</span><button type="button" data-pw-dup-merge="${gi}" data-pw-dup-keys="${esc(g.items.map(x => x._key).join(','))}">하나로 정리</button></div>`).join(''));
+        listEl.insertAdjacentHTML('afterbegin', dups.map((g, gi) => `<div class="pw-dup-badge" data-pw-dup-group="${gi}" style="flex-wrap:nowrap;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">⚠️ 같은 명의(${esc(g.owner)}) ${esc(g.name)} 지갑 ${g.items.length}개</span><button type="button" data-pw-dup-merge="${gi}" data-pw-dup-keys="${esc(g.items.map(x => x._key).join(','))}">하나로 정리</button></div>`).join(''));
         listEl.querySelectorAll('[data-pw-dup-merge]').forEach(b => {
           b.onclick = (ev) => {
             try { ev.stopPropagation(); } catch (e0) {}
@@ -23876,7 +23971,8 @@ body { overscroll-behavior-x: none; }
     el.id = 'pocketBackToast';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.style.cssText = 'position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);max-width:calc(100vw - 32px);background:rgb(17 24 39 / .94);color:#fff;font-size:13px;font-weight:700;line-height:1.35;padding:10px 16px;border-radius:999px;box-shadow:0 6px 20px rgb(0 0 0 / .28);z-index:9999;opacity:0;display:none;pointer-events:none;transition:opacity .18s ease,transform .18s ease;white-space:nowrap;text-align:center;';
+    // v2.0.3 — 긴 토스트 글씨가 박스 밖으로 넘치지 않게: 줄바꿈 허용 + 좌우 14px 여유 + 둥근 사각 박스
+    el.style.cssText = 'position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);max-width:calc(100vw - 28px);box-sizing:border-box;background:rgb(17 24 39 / .94);color:#fff;font-size:13px;font-weight:700;line-height:1.4;padding:10px 16px;border-radius:16px;box-shadow:0 6px 20px rgb(0 0 0 / .28);z-index:9999;opacity:0;display:none;pointer-events:none;transition:opacity .18s ease,transform .18s ease;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;';
     el.textContent = POCKET_BACK_TOAST_TEXT;
     document.body.appendChild(el);
     return el;
@@ -25180,6 +25276,10 @@ body { overscroll-behavior-x: none; }
     if (!wrap) return;
     const hide = pjsFabOverlayOpen();
     wrap.classList.toggle('pjs-fab-hidden', hide);
+    if (hide && wrap.classList.contains('fab-menu-open')) {
+      wrap.classList.remove('fab-menu-open');
+      const fm = $('pjsFabMenu'); if (fm) { fm.setAttribute('aria-hidden', 'true'); fm.style.left = ''; fm.style.right = ''; fm.classList.remove('fab-menu-tight'); }
+    }
     if (hide && wrap.classList.contains('open')) {
       if (window.WooriGamjaFab && typeof window.WooriGamjaFab.close === 'function') window.WooriGamjaFab.close(true);
       else wrap.classList.remove('open');
@@ -25761,6 +25861,7 @@ body { overscroll-behavior-x: none; }
     }
     function openBubble(opts) {
       opts = opts || {};
+      try { closeFabMenu(); } catch (eCm) {}
       wrap.classList.add('open');
       fab.setAttribute('aria-expanded', 'true');
       if (bubble) bubble.setAttribute('aria-hidden', 'false');
@@ -26175,6 +26276,29 @@ body { overscroll-behavior-x: none; }
     // 🐱 감자 버튼 — 짧게 탭 = 말풍선 열고 바로 듣기 시작 · 길게 눌러(드래그) = 끌어서 옮기기(위치 저장)
     const FAB_SIZE = 56;
     let fabDragging = false, fabMoved = false, fabHoldTimer = null, fabStart = null, fabSuppressClick = false;
+    let fabMenuOpen = false;
+    /* 🐱 v2.0.3 — 탭 = 옆으로 [📷 카메라][🎙 마이크][⌨️ 말·글] 메뉴 펼침 (길게 눌러 드래그 = 자유롭게 이동) */
+    function closeFabMenu() {
+      if (!fabMenuOpen && !wrap.classList.contains('fab-menu-open')) return;
+      fabMenuOpen = false;
+      wrap.classList.remove('fab-menu-open');
+      const fm = $('pjsFabMenu');
+      if (fm) { fm.setAttribute('aria-hidden', 'true'); fm.style.left = ''; fm.style.right = ''; fm.classList.remove('fab-menu-tight'); }
+    }
+    function openFabMenu() {
+      const fm = $('pjsFabMenu'); if (!fm) return;
+      wrap.classList.add('fab-menu-open');
+      fabMenuOpen = true;
+      fm.setAttribute('aria-hidden', 'false');
+      // 화면 왼쪽 밖으로 나가면 한 번 더 줄이고, 그래도 넘치면 화면 안(6px)으로 밀어 넣는다
+      try {
+        fm.style.left = ''; fm.style.right = ''; fm.classList.remove('fab-menu-tight');
+        let mr = fm.getBoundingClientRect();
+        if (mr.left < 6) { fm.classList.add('fab-menu-tight'); mr = fm.getBoundingClientRect(); }
+        if (mr.left < 6) { const wr = wrap.getBoundingClientRect(); fm.style.right = 'auto'; fm.style.left = Math.round(6 - wr.left) + 'px'; }
+      } catch (e) {}
+    }
+    function toggleFabMenu() { if (fabMenuOpen) closeFabMenu(); else openFabMenu(); }
     function fabViewport() {
       const de = document.documentElement;
       const vw = Math.max(120, (de && de.clientWidth) || window.innerWidth || 360);
@@ -26233,7 +26357,7 @@ body { overscroll-behavior-x: none; }
       fabStart = { px: e.clientX, py: e.clientY, x: r.left, y: r.top };
       fabMoved = false; fabDragging = false;
       clearTimeout(fabHoldTimer);
-      fabHoldTimer = setTimeout(() => { if (fabStart && !fabMoved) { fabDragging = true; wrap.classList.add('pjs-fab-dragging'); } }, 420);
+      fabHoldTimer = setTimeout(() => { if (fabStart && !fabMoved) { fabDragging = true; try { closeFabMenu(); } catch (eCfm) {} wrap.classList.add('pjs-fab-dragging'); } }, 420);
       try { fab.setPointerCapture(e.pointerId); } catch (e2) {}
     });
     fab.addEventListener('pointermove', (e) => {
@@ -26270,8 +26394,16 @@ body { overscroll-behavior-x: none; }
         startListening();
         return;
       }
-      openBubble({ listen: true });
+      // 🐱 v2.0.3 — 탭하면 그 위치 옆으로 [📷 카메라][🎙 마이크][⌨️ 말·글] 메뉴가 펼쳐진다
+      toggleFabMenu();
     });
+    // 🐱 v2.0.3 — 펼쳐진 3버튼 동작 연결 (카메라 → 사진 모달 · 마이크 → 감자집사 듣기 · 말·글 → 빠른 기록)
+    (function bindFabMenuButtons() {
+      const bCam = $('pjsFabCamera'), bMic = $('pjsFabMic'), bTxt = $('pjsFabText');
+      if (bCam) bCam.onclick = (ev) => { try { ev.stopPropagation(); } catch (e0) {} closeFabMenu(); try { if (wrap.classList.contains('open')) closeBubble(true, true); openGamjaPhotoModal(); } catch (e1) {} };
+      if (bMic) bMic.onclick = (ev) => { try { ev.stopPropagation(); } catch (e0) {} closeFabMenu(); try { openBubble({ listen: true }); } catch (e1) {} };
+      if (bTxt) bTxt.onclick = (ev) => { try { ev.stopPropagation(); } catch (e0) {} closeFabMenu(); try { closeBubble(true, true); } catch (e2) {} tabbyQuickRecord('line'); };
+    })();
     // 📌 상단바에 감자 꽂기 — 1탭 켜기(안드로이드 앱) / 웹·PWA는 설정 안내로 이동
     if ($('gamjaQuickBarBtn')) $('gamjaQuickBarBtn').onclick = (e) => {
       try { e.stopPropagation(); } catch (e0) {}
@@ -26293,11 +26425,12 @@ body { overscroll-behavior-x: none; }
       } catch (e7) {}
     };
 
-    // 메뉴 바깥을 누르면 말풍선만 닫는다
+    // 메뉴 바깥을 누르면 펼쳐진 3버튼 메뉴·말풍선을 닫는다
     document.addEventListener('pointerdown', (e) => {
-      if (!wrap.classList.contains('open')) return;
       const t = e.target;
       if (t && t.closest && t.closest('#pjsFabWrap')) return;
+      if (fabMenuOpen) closeFabMenu();
+      if (!wrap.classList.contains('open')) return;
       closeBubble();
     }, true);
 
@@ -28714,6 +28847,44 @@ body { overscroll-behavior-x: none; }
 })();
 </script>
 
+<script>
+/* 🛡️ v2.0.3 — Android 네이티브(edge-to-edge WebView)에서 내비 바 inset을 CSS 변수로 보정 */
+(function () {
+  function setSysNav() {
+    try {
+      var native = false;
+      try { native = !!(window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'android'); } catch (e0) {}
+      if (window.__pjsForceNativeAndroid) native = true;
+      var eb = 0;
+      try {
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;left:0;bottom:0;visibility:hidden;pointer-events:none;width:1px;height:env(safe-area-inset-bottom,0px);';
+        document.body.appendChild(d); eb = d.getBoundingClientRect().height || 0; d.remove();
+      } catch (e1) {}
+      var nav = 0;
+      if (native) nav = Math.max(0, Math.ceil(Math.max(44, Number(window.__pjsNativeNavHeight || 0)) - eb));
+      document.documentElement.style.setProperty('--pjs-sysnav', nav + 'px');
+    } catch (e) {}
+  }
+  try { setSysNav(); window.addEventListener('resize', setSysNav); window.addEventListener('orientationchange', function(){ setTimeout(setSysNav, 120); }); } catch (e2) {}
+  window.__pjsSetSysNav = setSysNav;
+})();
+/* 🛡️ v2.0.3 — 비입력 영역 길게 누르기 contextmenu(번역·복사·모두 선택·공유) 차단: 입력칸·메모·영수증 원문만 허용 */
+(function () {
+  try {
+    document.addEventListener('contextmenu', function (e) {
+      var t = e.target;
+      var ok = t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .selectable, pre, code, .fz-block-name, .fz-comp-head, .cat-detail-title, .cat-detail-sub, .raw-text, .receipt-text, .ocr-text');
+      if (!ok) { try { e.preventDefault(); } catch (e0) {} }
+    }, true);
+    document.addEventListener('dragstart', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'IMG') { try { e.preventDefault(); } catch (e1) {} }
+    }, true);
+  } catch (e) {}
+})();
+</script>
+
 <!-- Standalone app layer: config + Supabase 공용 동기화 + 무료 OCR + AI 자동입력 -->
 <script src="config.js"></script>
 <script src="ai-learning-rules.js"></script>
@@ -28760,7 +28931,6 @@ body { overscroll-behavior-x: none; }
 <script src="nlu-v202.js"></script>
 <script src="ko-core-v202.js"></script>
 <script src="voice-v202.js"></script>
-<script src="gamja-bar-v202.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>

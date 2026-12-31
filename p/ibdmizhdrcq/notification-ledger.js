@@ -1489,7 +1489,7 @@
       el = document.createElement('div');
       el.id = 'notifFallbackToast';
       el.setAttribute('role', 'status');
-      el.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:rgb(17 24 39 / .94);color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;z-index:9999;text-align:center;';
+      el.style.cssText = 'position:fixed;left:50%;bottom:calc(90px + var(--pjs-sysnav, 0px));transform:translateX(-50%);max-width:calc(100vw - 28px);box-sizing:border-box;background:rgb(17 24 39 / .94);color:#fff;font-size:13px;font-weight:700;line-height:1.4;padding:10px 16px;border-radius:16px;z-index:9999;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;';
       document.body.appendChild(el);
     }
     el.textContent = text || '';

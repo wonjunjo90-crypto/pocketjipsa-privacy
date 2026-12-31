@@ -30,18 +30,18 @@
   var MAIN_STEPS = [
     {
       key: 'tabby',
-      // 🐱 v2.0.2 — 모든 탭에서 항상 떠 있는 단일 만능 「감자집사」 바 (카메라·마이크·말·글)
-      targets: ['#gamjaUnifiedBar', '#gubarMic'],
-      fallback: ['#gamjaUnifiedBar', '#pjsFabWrap'],
+      // 🐱 v2.0.3 — 드래그해서 옮기는 둥근 「감자집사」 플로팅 버튼 (탭하면 옆에 카메라·마이크·말·글 3버튼 펼침)
+      targets: ['#pjsFabBtn'],
+      fallback: ['#pjsFabWrap'],
       title: '🐱 감자집사',
-      body: '<b>감자집사만 누르면 말·글·사진 뭐든지 한 번에!</b> 어느 탭에서든 아래 바 하나로 기록·질문·수정을 척척 해 드려요.'
+      body: '<b>감자집사만 누르면 말·글·사진 뭐든지 한 번에!</b> 버튼을 누르면 옆에 [📷 카메라] · [🎙 마이크] · [⌨️ 말·글]이 펼쳐지고, 길게 눌러 원하는 자리로 옮길 수 있어요.'
     },
     {
       key: 'ai',
-      targets: ['#gubarCamera'],
-      fallback: ['#gamjaUnifiedBar', '#hubLedger .hero .add-btn', '#hubNav .hub-tab.active'],
+      targets: ['#pjsFabBtn'],
+      fallback: ['#pjsFabWrap', '#hubLedger .hero .add-btn', '#hubNav .hub-tab.active'],
       title: '📷 카메라 하나로 사진·영수증·문서',
-      body: '<b>감자집사 바의 📷 카메라</b>만 누르면 영수증·결제 화면·장보기 사진·문서까지 한 번에 읽어요. 사진은 기기 안에서 무료로 읽어요.'
+      body: '<b>감자집사 버튼을 누르고 [📷 카메라]</b>를 누르면 영수증·결제 화면·장보기 사진·문서까지 한 번에 읽어요. 사진은 기기 안에서 무료로 읽어요.'
     },
     {
       key: 'notif',
@@ -94,10 +94,10 @@
     },
     {
       key: 'voice',
-      targets: ['#gubarMic'],
-      fallback: ['#gamjaUnifiedBar', '#hubLedger .hero-top'],
+      targets: ['#pjsFabBtn'],
+      fallback: ['#pjsFabWrap', '#hubLedger .hero-top'],
       title: '🎙️ 마이크 하나로 말로 다 해요',
-      body: '<b>감자집사 바의 🎙 마이크</b>만 누르면 “냉장고 보여 줘”, “잠금 켜 줘”처럼 말로 기록·실행까지 한 번에 돼요!'
+      body: '<b>감자집사 버튼을 누르고 [🎙 마이크]</b>를 누르면 “냉장고 보여 줘”, “잠금 켜 줘”처럼 말로 기록·설명·실행까지 한 번에 돼요!'
     },
     {
       key: 'settings_backup',

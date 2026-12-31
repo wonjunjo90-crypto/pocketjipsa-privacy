@@ -95,13 +95,13 @@
       '.qr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
       '.qr-title{font-size:16.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;}',
       '.qr-x{appearance:none;border:0;width:34px;height:34px;border-radius:999px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);font-size:17px;font-weight:800;line-height:1;cursor:pointer;}',
-      '.qr-chips{display:flex;gap:7px;flex-wrap:wrap;}',
-      '.qr-chip{appearance:none;border:1.5px solid var(--line,#d7dce3);background:var(--card,#fff);color:var(--text,#14181F);border-radius:999px;height:38px;padding:0 13px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}',
+      '.qr-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}',
+      '.qr-chip{appearance:none;border:1.5px solid var(--line,#d7dce3);background:var(--card,#fff);color:var(--text,#14181F);border-radius:999px;height:38px;padding:0 8px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;}',
       '.qr-chip:active{transform:scale(.97);}',
       '.qr-method-chip{flex:0 0 auto;appearance:none;border:1px solid #d5dde6;background:#f4f6f9;color:#16241E;border-radius:999px;height:30px;padding:0 9px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 2px 0 rgba(15,23,42,.08);transition:transform 80ms ease-out,box-shadow 80ms ease-out,filter 80ms ease-out;}',
       '.qr-method-chip:active,.qr-method-chip.is-pressed{transform:translateY(1.5px) scale(.965);box-shadow:0 0 0 transparent;filter:brightness(.94);}',
       '.qr-chip.on{border-color:var(--key,#2563eb);background:rgb(37 99 235 / .1);color:var(--key,#2563eb);}',
-      '.qr-input{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--line,#d7dce3);border-radius:14px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);padding:13px 14px;font:inherit;font-size:15px;line-height:1.45;resize:none;outline:none;}',
+      '.qr-input{width:100%;box-sizing:border-box;min-height:82px;border:1px solid var(--line,#d7dce3);border-radius:14px;background:var(--fill,#f1f3f5);color:var(--text,#14181F);padding:12px 14px;font:inherit;font-size:14px;line-height:1.5;resize:none;outline:none;}',
       '.qr-input:focus{box-shadow:0 0 0 2px var(--key,#2563eb);}',
       /* 2번 AI 자동 모드(B) — 사진·영상 첨부 모드에서도 #qrText 는 접지 않는다 (v1.0.213 통합 복합입력) */
       '.qr-ai-photo{display:none;flex-direction:column;gap:10px;}',
@@ -202,7 +202,7 @@
       '<div class="qr-sheet">' +
         '<div class="qr-handle"></div>' +
         '<div class="qr-head">' +
-          '<div class="qr-title" id="quickRecordTitle">🐱 🤖 포켓집사 AI 빠른 기록</div>' +
+          '<div class="qr-title" id="quickRecordTitle">🐱 포켓집사 빠른 기록</div>' +
           '<button type="button" class="qr-x" id="quickRecordClose" aria-label="닫기">✕</button>' +
         '</div>' +
         '<div class="qr-chips">' +
@@ -220,7 +220,7 @@
           '<div style="font-size:12px;font-weight:700;line-height:1.45;color:var(--quiet);" id="qrPhotoNote">사진을 고르면 AI가 영수증·제품·약통을 읽어요.</div>' +
         '</div>' +
         '<div class="qr-input-row">' +
-          '<textarea class="qr-input" id="qrText" rows="2" maxlength="1000" placeholder="사진·스캔과 함께 말/글로 한 번에 — 예: 불닭 2개랑 콜라 1개 냉장고에 넣고 불닭은 내일까지야"></textarea>' +
+          '<textarea class="qr-input" id="qrText" rows="3" maxlength="1000" placeholder="사진·스캔과 함께 말/글로 한 번에 — 예: 불닭 2개랑 콜라 1개 냉장고에 넣고 불닭은 내일까지야"></textarea>' +
           '<button type="button" class="qr-mic-btn" id="qrMicBtn" aria-label="말로 입력" title="말로 입력">🎤</button>' +
         '</div>' +
         '<div id="qrAiPhotoBox" class="qr-ai-photo" aria-label="AI 자동 사진 입력">' +

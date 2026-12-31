@@ -3585,8 +3585,11 @@
   function applySeasonBadge() {
     try {
       var wrap = document.getElementById('pjsFabWrap'); if (!wrap) return;
+      // 🎨 v2.0.3 — 공휴일·시즌 배지는 반드시 감자집사 버튼 본체(#pjsFabBtn) 안쪽 모서리에 붙인다 (본체와 함께 드래그·이동, 따로 떠 있지 않음)
+      var host = document.getElementById('pjsFabBtn') || wrap;
       var badge = document.getElementById('pjsFabSeasonBadge');
-      if (!badge) { badge = document.createElement('span'); badge.id = 'pjsFabSeasonBadge'; wrap.appendChild(badge); }
+      if (!badge) { badge = document.createElement('span'); badge.id = 'pjsFabSeasonBadge'; }
+      if (badge.parentElement !== host) host.appendChild(badge);
       var key = '', hol = '';
       try { var st = window.PocketIconState && window.PocketIconState.resolve(); if (st) { key = st.key || ''; hol = st.holidayName || st.bdayText || ''; } } catch (eS) {}
       var map = { christmas: '🎅', new_year: '🌅', holiday: '🧧', childrens_day: '🎈', hangul_day: '📝', birthday: '🎂' };

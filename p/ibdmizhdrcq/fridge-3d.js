@@ -285,7 +285,23 @@
       '#fridgeZoneMap.fz-3d .fz-kimchi-panel .fz-comp-title{color:#FED7AA !important;}' +
       '#fridgeZoneMap.fz-3d .fz-map-caption{color:#A9BDD6;}' +
       '#fridgeZoneMap.fz-3d .fz-mode-row .fz-mode-btn{background:rgba(15,23,42,.55);border-color:rgba(148,163,184,.35);color:#CBD5E1;}' +
-      '#fridgeZoneMap.fz-3d .fz-mode-row .fz-mode-btn.active{background:#3B82F6;border-color:#3B82F6;color:#fff;}';
+      '#fridgeZoneMap.fz-3d .fz-mode-row .fz-mode-btn.active{background:#3B82F6;border-color:#3B82F6;color:#fff;}' +
+      /* 🧊 v2.0.3 — 1도어 미니(원룸) 3D 도면 컴팩트: 다른 형태와 같은 전체 높이(지도 318px) 안에 모든 칸이 또렷하게 들어간다 */
+      '#fridgeZoneMap.fz-3d > .fz-fridge-unit.fz-unit-mini{height:290px !important;gap:6px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-shell.fz-shell-mini{padding:5px !important;gap:3px !important;border-radius:16px !important;transform:none !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-freezer{padding:2px 5px 3px !important;gap:1px !important;border-radius:10px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-fridge{padding:3px 5px 4px !important;gap:2px !important;border-radius:12px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-comp-head{padding:1px 7px !important;font-size:10px !important;line-height:1.2 !important;box-shadow:0 1px 0 rgba(2,6,23,.4) !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-comp::before{top:3px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-comp::after{height:18px !important;top:6px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-freezer .fz-block{height:26px !important;min-height:26px !important;padding:2px 6px !important;flex:0 0 auto !important;gap:4px !important;border-bottom-width:3px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-fridge .fz-shelves{flex:1 1 auto !important;min-height:0 !important;gap:3px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-fridge .fz-shelves > .fz-block{flex:1 1 0 !important;min-height:0 !important;padding:2px 6px !important;gap:4px !important;border-bottom-width:3px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-mini-fridge .fz-block.fz-door-block{height:26px !important;min-height:26px !important;padding:2px 6px !important;flex:0 0 auto !important;gap:4px !important;border-bottom-width:3px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-block .fz-block-name{font-size:10.5px !important;line-height:1.1 !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-block .fz-block-ic{font-size:13px !important;line-height:1 !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini .fz-block .fz-block-count{min-width:18px !important;height:18px !important;padding:0 4px !important;font-size:10px !important;line-height:18px !important;}' +
+      '#fridgeZoneMap.fz-3d .fz-unit-mini > .fz-room-temp .fz-block, #fridgeZoneMap.fz-3d > .fz-room-temp .fz-block{height:48px !important;box-sizing:border-box !important;flex:0 0 auto !important;}';
     document.head.appendChild(st);
   }
 
