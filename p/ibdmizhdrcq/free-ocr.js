@@ -4489,7 +4489,63 @@
   }
 
   var activeProgress = null;
+  /* ⚡ v2.0.1 — OCR 초고속 3종 계측 + 도우미
+   *   ① 안드로이드 네이티브에서는 tesseract.js 절대 호출 금지(웹/아이폰 PWA에서만 사용)
+   *   ② 입구 1회 리사이즈(maxEdge 1280px · 아주 긴 영수증 1600px)
+   *   ③ 0° 1차 결과가 유효 텍스트(한글/숫자 4자+ 또는 금액·긴 숫자)면 재회전·2차 패스 0회 */
+  var fastStats = { shrinkCalls: 0, tesseractCalls: 0, tesseractBlocked: 0, secondPassCalls: 0, rotateCalls: 0, barcodeCalls: 0, nativeOcrCalls: 0 };
+  function confidentFirstPass(text) {
+    var raw = String(text || '');
+    var t = raw.replace(/\s+/g, '');
+    if (t.length >= 4 && /[가-힣A-Za-z0-9]/.test(t)) return true;
+    if (/\d{1,3}(?:,\d{3})+|\d{4,}/.test(raw)) return true;
+    return false;
+  }
+  function emptyNativeOcr() { return { text: '', confidence: 0, engine: 'mlkit', empty: true, lowReason: 'no_text', lines: [], blocks: [] }; }
+  /** v2.0.1 — 입구 1회 리사이즈: 긴 변 1280px(세로로 아주 긴 영수증은 1600px) · 이미 작으면 원본 그대로 통과 */
+  function shrinkForOcr(dataUrl, opts) {
+    opts = opts || {};
+    fastStats.shrinkCalls++;
+    return new Promise(function (resolve) {
+      try {
+        if (typeof document === 'undefined' || typeof Image === 'undefined' || !dataUrl) { resolve(dataUrl); return; }
+        var im = new Image();
+        var done = false;
+        var finish = function (v) { if (!done) { done = true; resolve(v); } };
+        im.onload = function () {
+          try {
+            var w = im.naturalWidth || im.width || 0, h = im.naturalHeight || im.height || 0;
+            var mx = Math.max(w, h), mn = Math.min(w, h);
+            if (!mx || !mn) { finish(dataUrl); return; }
+            var tall = (mx / mn) >= 2.2;
+            var limit = tall ? (Number(opts.tallMaxEdge) || 1600) : (Number(opts.maxEdge) || 1280);
+            if (mx <= limit) { finish(dataUrl); return; }
+            var sc = limit / mx;
+            var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+            var cx = c.getContext('2d'); if (!cx) { finish(dataUrl); return; }
+            cx.imageSmoothingEnabled = true; try { cx.imageSmoothingQuality = 'high'; } catch (eSm) {}
+            cx.drawImage(im, 0, 0, c.width, c.height);
+            var out = '';
+            try { out = c.toDataURL('image/jpeg', 0.92); } catch (eTd) { out = ''; }
+            finish(out || dataUrl);
+          } catch (e) { finish(dataUrl); }
+        };
+        im.onerror = function () { finish(dataUrl); };
+        im.src = dataUrl;
+        setTimeout(function () { finish(dataUrl); }, 2500);
+      } catch (e2) { resolve(dataUrl); }
+    });
+  }
+  function callShrinkForOcr(dataUrl, opts) {
+    try {
+      if (typeof window.__pjsShrinkForOcr === 'function') return Promise.resolve(window.__pjsShrinkForOcr(dataUrl, opts));
+    } catch (e) {}
+    return shrinkForOcr(dataUrl, opts);
+  }
   function recognizePrepared(preparedUrl, onProgress) {
+    // ⛔ v2.0.1 — 안드로이드 네이티브에서는 tesseract.js(웹 전용)를 절대 호출하지 않는다 (10~20초 멈춤 원천 차단)
+    if (nativeOcrPlugin()) { fastStats.tesseractBlocked++; return Promise.resolve(emptyNativeOcr()); }
+    fastStats.tesseractCalls++;
     if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
       return Promise.reject(new Error('무료 OCR 엔진(tesseract.js)이 로드되지 않았어요.'));
     }
@@ -4673,6 +4729,8 @@
     });
   }
   function recognizeTesseract(dataUrl, onProgress, variant) {
+    // ⛔ v2.0.1 — 네이티브(안드로이드)는 웹 전용 tesseract.js 폴백 금지 → 빈 결과 즉시 반환(저신뢰 배너로 안내)
+    if (nativeOcrPlugin()) return Promise.resolve(emptyNativeOcr());
     return preprocessForOcr(dataUrl).then(function (prep) {
       var url = (prep && prep.gray) || dataUrl;
       if (variant === 'bin' && prep && prep.bin) url = prep.bin;
@@ -4695,11 +4753,11 @@
       if (P && typeof P.readySync === 'function' && P.readySync() && typeof P.recognize === 'function') {
         return hybridNativeRecognize(dataUrl, onProgress, variant);
       }
-      return mlkitRecognize(dataUrl, 4500).then(function (mk) {
+      return mlkitRecognize(dataUrl, 2800).then(function (mk) {
         if (mk && mk.text) { mk.text = restoreNumericConfusables(mk.text); if (Array.isArray(mk.lines)) mk.lines = splitLines(mk.text); }
         if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) { try { if (P && P.noteEngine && window.__pjsLiveScanOpen) P.noteEngine('🖥️ 기본 OCR (ML Kit) — ✨ 고화질 한글 OCR 팩을 받으면 더 정확해져요'); } catch (eN0) {} return mk; }
-        return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
-      }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
+        return emptyNativeOcr();   // v2.0.1 — tesseract 폴백 금지: 빈 결과를 빨리 돌려주고 저신뢰 배너로 안내
+      }).catch(function () { return emptyNativeOcr(); });
     }
     return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
   }
@@ -4708,18 +4766,18 @@
     var plug = nativeOcrPlugin();
     var P = window.WooriPpOcr;
     var fallbackMlkit = function () {
-      return mlkitRecognize(dataUrl, 4500).then(function (mk) {
+      return mlkitRecognize(dataUrl, 2800).then(function (mk) {
         if (mk && mk.text) { mk.text = restoreNumericConfusables(mk.text); if (Array.isArray(mk.lines)) mk.lines = splitLines(mk.text); }
         if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) return mk;
-        return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
-      }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
+        return emptyNativeOcr();   // v2.0.1 — 네이티브에서 tesseract 폴백 금지(즉시 빈 결과 → 저신뢰 배너)
+      }).catch(function () { return emptyNativeOcr(); });
     };
     var ppP = null;
     // ⚡ v1.0.221 — 영수증/찰칵(crisp)은 960px 정밀, 일반·실시간은 640px 초고속 (adaptive det) + elapsedMs 계측
     var crispNow = !!(window.__pjsLiveScanCrisp || window.__pjsLiveScanMode === 'receipt');
-    try { ppP = Promise.resolve(P.recognize(dataUrl, { timeoutMs: 6500, crisp: crispNow })).catch(function () { return null; }); } catch (eP0) { ppP = Promise.resolve(null); }
+    try { ppP = Promise.resolve(P.recognize(dataUrl, { timeoutMs: crispNow ? 4500 : 3500, crisp: crispNow })).catch(function () { return null; }); } catch (eP0) { ppP = Promise.resolve(null); }
     // ML Kit 한글은 PP-OCR 과 동시에 돌려 대기 시간을 줄인다 (짧은 3.2초 타임아웃)
-    var mlKoP = (plug && typeof callMlkitLang === 'function') ? callMlkitLang(plug, dataUrl, 'ko', 3200, {}) : Promise.resolve(null);
+    var mlKoP = (plug && typeof callMlkitLang === 'function') ? callMlkitLang(plug, dataUrl, 'ko', 2200, {}) : Promise.resolve(null);
     return ppP.then(function (pp) {
       if (pp && pp.text && pp.text.replace(/\s+/g, '').length >= 2) {
         return mlKoP.then(function (mk) {
@@ -5118,10 +5176,13 @@
   function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
     var core = recognizeSmart(dataUrl, onProgress).then(function (ocr1) {
       var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules, blocks: ocr1.blocks });
+      // ⚡ v2.0.1 — 1차(0°) 결과가 유효 텍스트를 확보하면 2차 패스·재회전 0회로 즉시 반환
+      if (confidentFirstPass(ocr1 && ocr1.text)) return { result: res1, confidence: ocr1.confidence, pass: 1, engine: (ocr1 && ocr1.engine) || '' };
       if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
         return { result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit' };
       }
       if (!needsSecondPass(res1)) return { result: res1, confidence: ocr1.confidence, pass: 1 };
+      fastStats.secondPassCalls++;
       return preprocessForOcr(dataUrl).then(function (prep) {
         if (!prep) return { result: res1, confidence: ocr1.confidence, pass: 1 };
         var variants = [];
@@ -5154,9 +5215,11 @@
             });
           });
         }
-        variants.forEach(function (vr, vi) {
+        // ⛔ v2.0.1 — 네이티브에서는 tesseract 전처리 변형 패스(variants)를 아예 돌리지 않는다
+        if (!nativeOcrPlugin()) variants.forEach(function (vr, vi) {
           chain = chain.then(function () {
             if (best.result && best.result.confidenceLevel === 'high' && bestQ >= 12) return;
+            fastStats.secondPassCalls++;
             if (typeof onProgress === 'function') { try { onProgress({ status: 'second pass', progress: 0 }); } catch (e0) {} }
             return recognizePrepared(vr[1], onProgress).then(function (ocr2) {
               var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules, blocks: ocr2.blocks });
@@ -5173,11 +5236,14 @@
       var q0 = (out && out.result) ? qualityScore(out.result) : 0;
       var hasAmt = !!(out && out.result && out.result.parsed && out.result.parsed.amount > 0);
       if (hasAmt && q0 >= 10) return out;
+      // ⚡ v2.0.1 — 0° 1차에서 유효 텍스트 확보 → [90, 270, 180] 재회전 0회 즉시 반환
+      if (out && out.result && confidentFirstPass(out.result.ocrText)) return out;
       var best = out, bestQ = q0;
       var chain = Promise.resolve();
       [90, 270, 180].forEach(function (deg) {
         chain = chain.then(function () {
           if (bestQ >= 16) return;
+          fastStats.rotateCalls++;
           return rotateDataUrl(dataUrl, deg).then(function (rot) {
             return recognize(rot, onProgress, 'gray').then(function (ocrR) {
               if (!ocrR || !ocrR.text) return;
@@ -5257,10 +5323,12 @@
         var s0 = ocrOrientationScore(o0 && o0.text);
         var best = { url: url, deg: 0, score: s0 };
         if (s0 >= 14) return best;
+        if (confidentFirstPass(o0 && o0.text)) return best;   // ⚡ v2.0.1 — 0° 유효 텍스트 확보 → 재회전 0회
         var chain = Promise.resolve();
         [90, 270, 180].forEach(function (deg) {
           chain = chain.then(function () {
             if (best.score >= 24) return;
+            fastStats.rotateCalls++;
             return rotateDataUrl(small, deg).then(function (r) {
               return recognize(r, null, 'gray').then(function (o) {
                 var sc = ocrOrientationScore(o && o.text);
@@ -5276,8 +5344,14 @@
 
   function recognizeAndBuild(dataUrl, note, context, opts, onProgress) {
     opts = opts || {};
+    // ⚡ v2.0.1 — 입구 1회 리사이즈(max 1280px · 긴 영수증 1600px) → OCR·바코드 양쪽에 재사용
+    if (!opts._preShrunk) {
+      return callShrinkForOcr(dataUrl, opts).then(function (u) {
+        return recognizeAndBuild(u, note, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
+      });
+    }
     var bcP = null;
-    try { if (nativeOcrPlugin()) bcP = mlkitBarcode(dataUrl, 3500); } catch (eBcP) { bcP = null; }
+    try { if (nativeOcrPlugin()) { fastStats.barcodeCalls++; bcP = mlkitBarcode(dataUrl, 1800); } } catch (eBcP) { bcP = null; }
     // 📄 한 사진에 영수증이 여러 장(2~4분할, 90° 회전 사진 포함) 나란히 있으면 여백으로 나눠 각각 읽는다 (v1.0.209: 회전 후 재분리)
     function segAny(url, rot, depth) {
       return segmentReceiptBlocks(url).catch(function () { return []; }).then(function (bl) {
@@ -5738,36 +5812,56 @@
    *   반환: { result, confidence, tier: 1|2|3, clues }  (result 는 기존 finishOcrResult 가 그대로 소비)
    */
   function smartReadPhoto(dataUrl, note, context, opts, onProgress) {
+    opts = opts || {};
+    // ⚡ v2.0.1 — 입구 1회 리사이즈(max 1280px · 아주 긴 영수증은 1600px · 작으면 원본) → OCR·바코드 공용
+    if (!opts._preShrunk) {
+      return callShrinkForOcr(dataUrl, opts).then(function (u) {
+        return smartReadPhotoCore(u, note, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
+      });
+    }
+    return smartReadPhotoCore(dataUrl, note, context, opts, onProgress);
+  }
+  function smartReadPhotoCore(dataUrl, note, context, opts, onProgress) {
     opts = opts || {}; context = context || {};
     var todayStr = context.today || (function () { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
     var noteT = String(note == null ? '' : note);
     // 실시간 스캔에서 모은 슬롯(productOnly hint)은 기존 경로 그대로 — 바코드 확정이면 Tier 1
     if (opts.liveScanHint && opts.liveScanHint.productOnly) {
-      return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (out) {
+      return recognizeAndBuild(dataUrl, noteT, context, Object.assign({}, opts, { _preShrunk: true }), onProgress).then(function (out) {
         var res = out && out.result;
         var tier = (res && res.confidenceLevel === 'high' && !res.needsAi) ? 1 : 3;
         return { result: res, confidence: out && out.confidence, tier: tier };
       });
     }
     var conflict = noteConflictsWithBarcodeTier(noteT);
+    var native = !!nativeOcrPlugin();
     var bcP = resolveBarcodeVerified(dataUrl, {});
+    var ocrP = null;
+    function startOcr() {
+      if (!ocrP) {
+        ocrP = recognizeAndBuild(dataUrl, noteT, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
+        try { ocrP.catch(function () {}); } catch (e) {}
+      }
+      return ocrP;
+    }
+    // ⚡ v2.0.1 — 네이티브(안드로이드)에서는 바코드 스캔과 OCR 1차 호출을 동시에 병렬 시작(순차 대기 제거)
+    if (native) startOcr();
     if (conflict) {
       return bcP.then(function (tier) {
-        return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        return startOcr().then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
       });
     }
     return bcP.then(function (tier) {
       if (!(tier && tier.verified)) {
-        return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        return startOcr().then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
       }
       // Tier 1 확실 ✓ — 0원 즉시 확정 (AI 호출 0회). 단, 사진이 영수증이면 OCR 결과를 따른다.
-      var native = !!nativeOcrPlugin();
       var guardMs = (opts.receiptGuardMs != null) ? Number(opts.receiptGuardMs) : (native ? 1500 : 0);
       if (guardMs <= 0) {
         var resFast = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, {});
         if (resFast) return { result: resFast, confidence: resFast.confidence, tier: 1, clues: barcodeClueToClues(tier) };
       }
-      var ocrP = recognizeAndBuild(dataUrl, noteT, context, opts, onProgress);
+      var ocrP = startOcr();
       ocrP.catch(function () {});
       return new Promise(function (resolve) {
         var settled = false;
@@ -5781,7 +5875,7 @@
         var extraDate = '';
         if (r.kind === 'ocr' && r.out && r.out.result) { try { var dates = labelDatesOf(String(r.out.result.ocrText || ''), todayStr); dates.forEach(function (d) { if (d.exp && !extraDate) extraDate = d.ymd; }); } catch (eD) {} }
         var res = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, { date: extraDate });
-        if (!res) return r.kind === 'ocr' ? r.out : recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        if (!res) return r.kind === 'ocr' ? r.out : startOcr().then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
         if (extraDate) res.summary += ' · 소비기한 ' + extraDate;
         return { result: res, confidence: res.confidence, tier: 1, clues: barcodeClueToClues(tier) };
       });
@@ -5843,6 +5937,12 @@
     recognizeSmart: recognizeSmart,
     // ✨ v1.0.219 — [✨ 바로 읽기] 3층 0원 로컬 파이프라인
     smartReadPhoto: smartReadPhoto,
+    // ⚡ v2.0.1 — 초고속 3종(입구 리사이즈·tesseract 차단·0° 유효 텍스트 즉시 반환) 테스트/계측
+    shrinkForOcr: shrinkForOcr,
+    confidentFirstPass: confidentFirstPass,
+    detectOrientation: detectOrientation,
+    _fastStats: function () { return Object.assign({}, fastStats); },
+    _resetFastStats: function () { fastStats.shrinkCalls = 0; fastStats.tesseractCalls = 0; fastStats.tesseractBlocked = 0; fastStats.secondPassCalls = 0; fastStats.rotateCalls = 0; fastStats.barcodeCalls = 0; fastStats.nativeOcrCalls = 0; },
     resolveBarcodeVerified: resolveBarcodeVerified,
     detectBarcodeRotations: detectBarcodeRotations,
     buildBarcodeVerifiedResult: buildBarcodeVerifiedResult,

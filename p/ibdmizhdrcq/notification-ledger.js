@@ -1599,7 +1599,12 @@
     var nb = (opts.notifBalance != null && opts.notifBalance !== '' && Number(opts.notifBalance) >= 0) ? Number(opts.notifBalance) : null;
     var dirIn = opts.direction === 'in' || opts.direction === 'topup';
     var owners = [];
-    [opts.owner, deviceOwner(), payOwnerFor(payName)].forEach(function (o) { o = String(o || '').trim(); if (o && o !== '공동' && owners.indexOf(o) < 0) owners.push(o); });
+    // v2.0.1 — opts.owner/ownerExplicit 로 명시된 '공동'은 허용, 기기주인·기억값의 '공동'은 자동 확정하지 않는다
+    [opts.owner, opts.ownerExplicit, deviceOwner(), payOwnerFor(payName)].forEach(function (o, oi) {
+      o = String(o || '').trim(); if (!o) return;
+      if (o === '공동' && oi >= 2) return;
+      if (owners.indexOf(o) < 0) owners.push(o);
+    });
     for (var i = 0; i < owners.length; i++) {
       var hit = cands.filter(function (w) { return String(w.owner || '').trim() === owners[i]; });
       if (hit.length === 1) return { wallet: hit[0], pending: false, via: 'owner', candidates: cands };
@@ -1613,6 +1618,129 @@
       if (clear && ownerOk) return { wallet: scored[0].w, pending: false, via: 'balance', candidates: cands };
     }
     return { wallet: null, pending: true, candidates: cands, via: 'ambiguous' };
+  }
+  /* ============================================================
+   * ❓ v2.0.1 — 자동 알림 페이 주인 선(先) 확인
+   *   · 2명 이상/공동일 수 있는 페이(여수페이·온누리상품권·네이버페이 머니·쿠페이머니 …)에서
+   *     자동 알림이 왔는데 문구에 소유자가 100% 명시(원준/은희/공동)돼 있지 않으면
+   *     잔액·가계부에 바로 반영하지 않고 1탭 확인 대기([원준][은희][공동][무시])에 담는다.
+   *   · 사용자가 1탭 확정한 순간에만 잔액·가계부에 반영한다.
+   * ============================================================ */
+  function ownerChoiceLabels() {
+    var out = [];
+    var ppl = peopleList();
+    for (var i = 0; i < ppl.length; i++) { var n = String(ppl[i] || '').trim(); if (n && n !== '공동' && out.indexOf(n) < 0) out.push(n); }
+    if (!out.length) out = ['원준', '은희'];
+    if (out.indexOf('공동') < 0) out.push('공동');
+    return out;
+  }
+  function explicitOwnerFromText(text) {
+    var t = String(text || '');
+    if (!t) return '';
+    var hits = [];
+    var ppl = peopleList();
+    for (var i = 0; i < ppl.length; i++) {
+      var n = String(ppl[i] || '').trim();
+      if (n && n !== '공동' && t.indexOf(n) >= 0 && hits.indexOf(n) < 0) hits.push(n);
+    }
+    if (hits.length === 1) return hits[0];            // 한 사람만 명시 → 그 주인
+    if (!hits.length && /(공동|공용|부부\s*공동|함께\s*쓰|둘이\s*쓰)/.test(t)) return '공동';
+    return '';
+  }
+  function isSharedPayName(payName) {
+    var nm = String(payName || '');
+    if (!nm) return false;
+    try { if (payWalletCandidates(nm).length >= 2) return true; } catch (e) {}
+    var canon = canonicalPayName(nm);
+    if (/(페이|머니|상품권|선불|캐시|지역화폐|착|chak)/i.test(canon + ' ' + nm)) return true;
+    try { var pd = window.WooriPayDict; if (pd && typeof pd.byName === 'function') { var e = pd.byName(canon) || pd.byName(nm); if (e) return true; } } catch (e2) {}
+    return false;
+  }
+  /** 자동 알림이 페이 잔액·가계부에 '바로' 반영되려면 주인이 100% 명시돼야 하는지 */
+  function payNeedsOwnerConfirm(parsed, opts) {
+    opts = opts || {};
+    if (!parsed) return false;
+    if (opts.ownerConfirmed || opts.forceWalletKey) return false;   // 사용자가 이미 1탭 확정
+    var payName = parsed.payName || parsed.title || '';
+    if (!payName) return false;
+    var cands = [];
+    try { cands = payWalletCandidates(payName); } catch (e) {}
+    if (!cands.length) return false;                                 // 지갑이 없으면 반영할 곳도 없다
+    var txt = String(parsed.raw || parsed.rawText || '');
+    var ex = explicitOwnerFromText(txt) || explicitOwnerFromText(parsed.rawKey || '');
+    if (ex) { parsed.ownerExplicit = ex; return false; }
+    if (!isSharedPayName(payName)) return false;
+    return true;
+  }
+  function queuePayOwnerConfirm(parsed, opts, info) {
+    info = info || {}; opts = opts || {};
+    var arr = readPayPending();
+    var rk = parsed.rawKey || (String(parsed.amount) + '|' + normKey(parsed.merchant || ''));
+    var ex = arr.filter(function (x) { return x && x.kind === 'pay-owner-confirm' && x.rawKey === rk; })[0];
+    if (ex) { try { renderPayPending(); } catch (ePd) {} return ex; }
+    var item = {
+      id: 'po_' + base36(), kind: 'pay-owner-confirm', ts: Date.now(), rawKey: rk,
+      payName: parsed.payName || parsed.title || '', amount: Math.abs(Number(info.amount != null ? info.amount : parsed.amount) || 0),
+      title: info.title || parsed.title || parsed.merchant || '', date: info.date || parsed.date || todayStr(),
+      type: info.type || parsed.type || '지출', topup: !!info.topup, dir: info.dir || (info.topup ? 'in' : 'out'),
+      notifBalance: (parsed.notifBalance != null ? parsed.notifBalance : null),
+      rawSnippet: rawSnippetOf(parsed),
+      parsed: parsed,
+      opts: { postedAt: opts.postedAt, note: opts.note }
+    };
+    arr.push(item); writePayPending(arr);
+    try { renderPayPending(); } catch (e) {}
+    try { if (window.WooriPayUI && typeof WooriPayUI.renderPayWallets === 'function' && document.visibilityState === 'visible') WooriPayUI.renderPayWallets(); } catch (e2) {}
+    return item;
+  }
+  function findOrCreatePayWalletForOwner(payName, owner) {
+    var cs = payWalletCandidates(payName);
+    var hit = null;
+    for (var i = 0; i < cs.length; i++) if (String(cs[i].owner || '공동') === String(owner)) { hit = cs[i]; break; }
+    if (hit) return hit;
+    if (!cs.length) return null;                    // 후보 페이가 없으면 자동 생성하지 않는다
+    var base = cs[0];
+    var id = 'pay_wallet_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10).toString(36);
+    var nw = { id: id, name: base.name || payName, owner: owner, balance: 0, defaultTopup: Number(base.defaultTopup) || 100000, discountPct: Number(base.discountPct) || 0, discountType: base.discountType || 'none', auto: false, note: '' };
+    try { localStorage.setItem(id, JSON.stringify(nw)); } catch (e) { return null; }
+    nw._key = id;
+    return nw;
+  }
+  /** 1탭 확정: choice = '원준' | '은희' | '공동' | 'ignore'(무시) */
+  function applyPayOwnerConfirm(id, choice) {
+    var arr = readPayPending();
+    var idx = -1; for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) { idx = i; break; }
+    if (idx < 0) return false;
+    var it = arr[idx]; if (!it || it.kind !== 'pay-owner-confirm') return false;
+    if (choice === 'ignore' || choice === '무시') {
+      arr.splice(idx, 1); writePayPending(arr);
+      try { renderPayPending(); } catch (e0) {}
+      try { if (window.WooriPayUI && WooriPayUI.renderPayWallets) WooriPayUI.renderPayWallets(); } catch (e1) {}
+      showToast('🗑️ 무시했어요 — ' + (it.payName || '페이') + ' 잔액·가계부에 반영하지 않았어요');
+      return true;
+    }
+    var owner = String(choice || '').trim();
+    if (!owner) return false;
+    var w = findOrCreatePayWalletForOwner(it.payName, owner);
+    if (!w) return false;
+    arr.splice(idx, 1); writePayPending(arr);
+    if (owner !== '공동') rememberPayOwner(it.payName, owner);
+    var p = it.parsed || {}; var o = it.opts || {};
+    var done = false;
+    if (it.topup || p.payTopup) {
+      p.payTopup = true; p.ownerExplicit = owner;
+      var up = applyTopupToWallet(p, { postedAt: o.postedAt, date: it.date, ownerConfirmed: true, forceWalletKey: w._key, owner: owner, forceBalance: true });
+      done = !!up;
+    } else {
+      p.ownerExplicit = owner;
+      var tx = addTxFromParsed(p, { postedAt: o.postedAt, note: o.note, forceWalletKey: w._key, who: owner, noPayPair: true, ownerConfirmed: true, date: it.date });
+      if (tx) { try { pushRecentAuto(p, p.raw || '', tx); } catch (ePa) {} done = true; }
+    }
+    try { renderPayPending(); } catch (eRp) {}
+    try { if (window.WooriPayUI && WooriPayUI.renderPayWallets) WooriPayUI.renderPayWallets(); } catch (eRw) {}
+    try { reloadApp(); } catch (eRl) {}
+    showToast(done ? ('✅ ' + owner + ' ' + (it.payName || '페이') + '로 반영했어요') : ('반영하지 못했어요 — ' + (it.payName || '페이') + ' 지갑을 확인해 주세요'));
+    return done;
   }
   function savePayWallet(w, patch) {
     if (!w || !w._key) return null;
@@ -1733,7 +1861,14 @@
   function applyTopupToWallet(parsed, opts) {
     opts = opts || {};
     var amount = Math.abs(Number(parsed.amount) || 0);
-    var rw = resolvePayWallet(parsed.payName || parsed.title || '', { amount: amount, notifBalance: parsed.notifBalance, direction: 'in', owner: opts.owner });
+    // ❓ v2.0.1 — 자동 알림인데 소유자가 100% 명시돼 있지 않으면 잔액에 바로 반영하지 않고 1탭 확인 대기
+    if (payNeedsOwnerConfirm(parsed, opts)) {
+      queuePayOwnerConfirm(parsed, opts, { amount: amount, title: (parsed.payName || '페이') + ' 충전', date: opts.date || parsed.date || todayStr(), type: '수입', topup: true, dir: 'in' });
+      return null;
+    }
+    var forcedW = null;
+    if (opts.forceWalletKey) forcedW = ledgerPayWalletList().filter(function (x) { return x._key === opts.forceWalletKey; })[0] || null;
+    var rw = forcedW ? { wallet: forcedW, pending: false } : resolvePayWallet(parsed.payName || parsed.title || '', { amount: amount, notifBalance: parsed.notifBalance, direction: 'in', owner: opts.owner || parsed.ownerExplicit || '', ownerExplicit: parsed.ownerExplicit || '' });
     if (rw.pending) { queuePayPendingOwner(parsed, opts, { amount: amount, title: (parsed.payName || '페이') + ' 충전', date: opts.date || parsed.date || todayStr(), type: '수입', topup: true }); return null; }
     var w = rw.wallet;
     if (!w) return null;
@@ -1841,6 +1976,15 @@
           '<div style="display:flex;gap:6px;"><button type="button" class="btn-soft accent" style="flex:1 1 0;min-height:38px;font-size:12px;" data-pp-yes="' + esc(it.id) + '">네, ' + esc(it.walletName) + '</button>' +
           '<button type="button" class="btn-soft" style="flex:1 1 0;min-height:38px;font-size:12px;" data-pp-no="' + esc(it.id) + '">아니요, 별도 카드</button></div></div>';
       }
+      if (it.kind === 'pay-owner-confirm') {
+        var poBtns = ownerChoiceLabels().map(function (n) {
+          return '<button type="button" class="btn-soft accent" style="flex:1 1 0;min-width:46px;min-height:38px;font-size:12px;" data-pp-owner="' + esc(n) + '" data-pp-id="' + esc(it.id) + '">' + esc(n) + '</button>';
+        }).join('');
+        return '<div class="notif-pending-item" data-pp="' + esc(it.id) + '" style="display:flex;flex-direction:column;gap:6px;">' +
+          '<div class="notif-pending-title">❓ 누구 건가요? · ' + esc(it.payName || '페이') + ' ' + Number(it.amount || 0).toLocaleString('ko-KR') + '원 · ' + esc(it.title || '') + '</div>' +
+          (it.rawSnippet ? '<div style="font-size:11px;color:var(--quiet);font-weight:700;line-height:1.4;">알림: ' + esc(it.rawSnippet) + '</div>' : '') +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' + poBtns + '<button type="button" class="btn-soft" style="flex:1 1 0;min-width:44px;min-height:38px;font-size:12px;color:var(--red);" data-pp-owner="ignore" data-pp-id="' + esc(it.id) + '">무시</button></div></div>';
+      }
       var cs = payWalletCandidates(it.payName);
       var ownerCount = {}; cs.forEach(function (w) { ownerCount[String(w.owner || '공동')] = (ownerCount[String(w.owner || '공동')] || 0) + 1; });
       var btns = cs.map(function (w) {
@@ -1857,6 +2001,7 @@
     list.querySelectorAll('[data-pp-no]').forEach(function (b) { b.onclick = function () { applyPendingPayChoice(b.getAttribute('data-pp-no'), 'no'); }; });
     list.querySelectorAll('[data-pp-who]').forEach(function (b) { b.onclick = function () { applyPendingPayChoice(b.getAttribute('data-pp-id'), b.getAttribute('data-pp-who')); }; });
     list.querySelectorAll('[data-pp-jump]').forEach(function (b) { b.onclick = function () { applyBalanceJumpChoice(b.getAttribute('data-pp-id'), b.getAttribute('data-pp-jump')); }; });
+    list.querySelectorAll('[data-pp-owner]').forEach(function (b) { b.onclick = function () { applyPayOwnerConfirm(b.getAttribute('data-pp-id'), b.getAttribute('data-pp-owner')); }; });
   }
   /* ----- 🔗 지역화폐(착·섬섬여수페이) ↔ 삼성월렛/카드 페어링 ----- */
   function readChakMap() { try { var o = JSON.parse(localStorage.getItem(K_CHAK_MAP) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
@@ -1919,6 +2064,11 @@
   /** 지역화폐 알림이 도착했을 때 — 15분 안 같은 금액·가맹점의 삼성월렛/카드 기록과 합체 + 카드↔지갑 학습 */
   function tryMergeChakCardPayment(parsed, opts) {
     if (!isRegionalParsed(parsed)) return null;
+    // ❓ v2.0.1 — 지역화폐 알림도 소유자가 명시돼 있지 않으면 합체·잔액 반영 전에 1탭 확인 대기
+    if (payNeedsOwnerConfirm(parsed, opts || {})) {
+      queuePayOwnerConfirm(parsed, opts || {}, { amount: Math.round(Number(parsed.amount) || 0), title: parsed.title || parsed.merchant || '', date: parsed.date, type: parsed.type || '지출', topup: false, dir: 'out' });
+      return null;
+    }
     var amount = Math.round(Number(opts.amount) || Number(parsed.amount) || 0);
     var now = Date.now();
     var pend = readChakPend();
@@ -2135,13 +2285,18 @@
     // 💳 페이 지갑 3단계 매칭 — 애매하면 기록을 만들지 않고 1탭 선택 대기(주인 고르기)에 담는다 (v1.0.209)
     var payPlan = null;
     if (parsed.payName && (type === '지출' || type === '수입') && !parsed.payTopup) {
+      // ❓ v2.0.1 — 자동 알림의 페이 주인이 애매하면 가계부 기록·잔액 반영 전에 1탭 확인을 먼저 받는다
+      if (!opts.forceWalletKey && !opts.noWallet && payNeedsOwnerConfirm(parsed, opts)) {
+        queuePayOwnerConfirm(parsed, opts, { amount: amount, title: title, date: date, type: type, topup: false, dir: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out' });
+        return null;
+      }
       if (opts.forceWalletKey) {
         var fw = ledgerPayWalletList().filter(function (w) { return w._key === opts.forceWalletKey; })[0] || null;
         payPlan = { wallet: fw, pending: false, via: 'forced' };
       } else if (opts.noWallet) {
-        payPlan = { wallet: findPayWallet(parsed.payName, { amount: amount, notifBalance: parsed.notifBalance, direction: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out', owner: opts.who || '' }), pending: false, via: 'noforce' };
+        payPlan = { wallet: findPayWallet(parsed.payName, { amount: amount, notifBalance: parsed.notifBalance, direction: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out', owner: opts.who || parsed.ownerExplicit || '', ownerExplicit: parsed.ownerExplicit || '' }), pending: false, via: 'noforce' };
       } else {
-        payPlan = resolvePayWallet(parsed.payName, { amount: amount, notifBalance: parsed.notifBalance, direction: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out', owner: opts.who || '' });
+        payPlan = resolvePayWallet(parsed.payName, { amount: amount, notifBalance: parsed.notifBalance, direction: (type === '수입' || parsed.notifKind === 'pay_cashback') ? 'in' : 'out', owner: opts.who || parsed.ownerExplicit || '', ownerExplicit: parsed.ownerExplicit || '' });
       }
       if (payPlan.pending) {
         queuePayPendingOwner(parsed, opts, { amount: amount, title: title, date: date, type: type });
@@ -2867,6 +3022,12 @@
     rememberPayOwner: rememberPayOwner,
     payOwnerFor: payOwnerFor,
     readPayPending: readPayPending,
+    applyPayOwnerConfirm: applyPayOwnerConfirm,
+    payNeedsOwnerConfirm: payNeedsOwnerConfirm,
+    explicitOwnerFromText: explicitOwnerFromText,
+    isSharedPayName: isSharedPayName,
+    ownerChoiceLabels: ownerChoiceLabels,
+    queuePayOwnerConfirm: queuePayOwnerConfirm,
     applyPendingPayChoice: applyPendingPayChoice,
     applyBalanceJumpChoice: applyBalanceJumpChoice,
     balanceJumpAnomaly: balanceJumpAnomaly,

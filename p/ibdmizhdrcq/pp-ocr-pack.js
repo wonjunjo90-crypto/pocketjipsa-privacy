@@ -546,15 +546,17 @@
     if (!card) {
       card = document.createElement('div');
       card.id = 'liveScanPpOcrCard';
-      card.style.cssText = 'width:100%;max-width:460px;font-size:12px;font-weight:800;line-height:1.45;border-radius:11px;padding:8px 10px;box-sizing:border-box;word-break:keep-all;';
-      var anchor = $id('liveScanBadges');
-      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor); else ov.appendChild(card);
+      // v2.0.1 — 카메라 뷰파인더를 가리지 않도록 얇은 안내 줄은 #liveScanInfo(스크롤 영역)에만 붙인다
+      card.style.cssText = 'width:100%;font-size:11px;font-weight:800;line-height:1.4;border-radius:10px;padding:6px 9px;box-sizing:border-box;word-break:keep-all;';
+      var hostInfo = $id('liveScanInfo');
+      if (hostInfo) hostInfo.appendChild(card);
+      else { var anchor = $id('liveScanBadges'); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor); else ov.appendChild(card); }
     }
     var badge = $id('liveScanOcrEngineBadge');
     if (!badge) {
       badge = document.createElement('div');
       badge.id = 'liveScanOcrEngineBadge';
-      badge.style.cssText = 'display:none;width:100%;max-width:460px;font-size:11.5px;font-weight:900;line-height:1.4;background:#14243d;border:1px solid #3b6ea5;border-radius:10px;padding:7px 10px;color:#cfe8ff;box-sizing:border-box;word-break:keep-all;';
+      badge.style.cssText = 'display:none;width:100%;font-size:10.5px;font-weight:900;line-height:1.35;background:#14243d;border:1px solid #3b6ea5;border-radius:9px;padding:4px 9px;color:#cfe8ff;box-sizing:border-box;word-break:keep-all;';
       if (card.parentNode) card.parentNode.insertBefore(badge, card.nextSibling); else ov.appendChild(badge);
     }
     if (state.native && state.supported) {
