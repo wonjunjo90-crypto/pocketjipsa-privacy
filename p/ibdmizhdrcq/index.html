@@ -3232,6 +3232,51 @@ body { overscroll-behavior-x: none; }
 #taxYearPills button[data-tyear]{flex:1 1 0;min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px;}
 #taxYearPills .tax-year-nav{flex:0 0 30px;min-width:30px;width:30px;padding:0 !important;}
 </style>
+<style id="pjsV202Css">
+/* ===== v2.0.2 — 냉장고 전 형태 높이 통일 (4도어·양문형·2도어·1도어·김치냉장고) ===== */
+.fz-fridge-unit{height:318px;}
+.fz-fridge-unit > .fz-shell{height:100%;justify-content:space-between;box-sizing:border-box;}
+.fz-fridge-unit > .fz-shell .fz-4d-top, .fz-fridge-unit > .fz-shell .fz-side-grid{flex:1 1 auto;min-height:0;}
+.fz-fridge-unit > .fz-shell .fz-4d-bottom{flex:0 0 auto;}
+.fz-imgwrap{height:100%;display:flex;align-items:center;justify-content:center;}
+.fz-imgstage{position:relative;height:100%;width:auto;aspect-ratio:var(--fz-ar, 1);max-width:100%;line-height:0;}
+.fz-imgstage > .fz-imgbase{width:100%;height:100%;object-fit:fill;display:block;}
+.fz-mini-wrap{height:100%;align-items:center;}
+.fz-shell.fz-shell-mini{height:100%;box-sizing:border-box;}
+.fz-mini-fridge{flex:1 1 auto;min-height:0;}
+.fz-2d-grid{height:100%;}
+.fz-2d-grid.fz-2d-normal{grid-template-rows:minmax(0,.72fr) minmax(0,1.55fr);}
+.fz-2d-grid.fz-2d-flip{grid-template-rows:minmax(0,1.55fr) minmax(0,.72fr);}
+.fz-map-caption{margin-top:0;}
+/* 위젯/페이 설정 시트 공용 */
+.pjs202-backdrop{position:fixed;inset:0;z-index:995;background:rgb(15 23 42 / .48);display:none;align-items:flex-end;justify-content:center;}
+.pjs202-backdrop.open{display:flex;}
+.pjs202-sheet{width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;background:#fff;color:var(--text,#14181F);border-radius:24px 24px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgb(0 0 0 / .28);display:flex;flex-direction:column;gap:10px;box-sizing:border-box;}
+.pjs202-title{font-size:16px;font-weight:900;line-height:1.3;}
+.pjs202-sub{font-size:11.5px;color:var(--quiet);font-weight:700;line-height:1.45;word-break:keep-all;}
+.pjs202-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;}
+.pjs202-field input,.pjs202-field textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line,#d7dce3);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:13px;font-weight:700;background:#fff;color:var(--text,#14181F);}
+.pjs202-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.pjs202-chip{appearance:none;border:1.5px solid var(--line,#d7dce3);background:#fff;color:var(--ink,#14211B);border-radius:999px;min-height:36px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;}
+.pjs202-chip.active{background:#176B48;border-color:#176B48;color:#fff;}
+.pjs202-btn{appearance:none;flex:1 1 0;min-height:44px;border-radius:13px;border:1.5px solid var(--line,#d7dce3);background:#fff;color:var(--ink,#14211B);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}
+.pjs202-btn.primary{background:#176B48;border-color:#176B48;color:#fff;}
+.pjs202-btn.danger{color:#B42318;}
+/* 버림 게이지 시트 */
+.wg-pct{font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1.1;color:#14211B;}
+.wg-won{font-size:13px;font-weight:800;color:#B54708;}
+.wg-slider{width:100%;height:36px;accent-color:#176B48;touch-action:pan-y;}
+.wg-link{appearance:none;border:0;background:transparent;color:#176B48;font-family:inherit;font-size:12.5px;font-weight:800;text-decoration:underline;padding:6px 2px;cursor:pointer;text-align:left;}
+/* 페이 자동/수동 배지 버튼 */
+.pw-auto-btn{appearance:none;border:0;cursor:pointer;font-family:inherit;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800;line-height:1.6;}
+.pw-auto-btn.on{background:rgb(59 130 246 / .14);color:#1D4ED8;}
+.pw-auto-btn.off{background:rgb(120 113 108 / .14);color:#57534E;}
+.pw-dup-badge{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:#FFF7E6;border:1px solid #F1D39A;color:#7A4A0A;font-size:11.5px;font-weight:800;line-height:1.4;}
+.pw-dup-badge button{appearance:none;border:0;border-radius:999px;background:#B45309;color:#fff;font-family:inherit;font-size:11px;font-weight:800;padding:6px 10px;cursor:pointer;white-space:nowrap;}
+.f-more{margin-top:4px;}
+.f-more > summary{font-size:11.5px;font-weight:800;color:var(--quiet);cursor:pointer;padding:3px 2px;list-style:none;}
+.f-more > summary::-webkit-details-marker{display:none;}
+</style>
 </head>
 <body data-active-hub="ledger">
 <div class="wrap">
@@ -3277,8 +3322,6 @@ body { overscroll-behavior-x: none; }
       </div>
       <button type="button" id="spotlightTourHelpBtn" class="hero-help-btn" title="스포트라이트 사용법 다시 보기" aria-label="사용법 다시 보기">❓ 사용법</button>
       <div style="display:flex;gap:4px;align-items:center;">
-        <button type="button" class="add-btn" id="ledgerVoiceBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="말로 기록 · 감자에게 말하기"><span data-uic="tool_voice" data-uic-size="15"></span> 말로</button>
-        <button type="button" class="add-btn" id="ledgerPhotoBtn" style="background:#E3F1EA;color:#17231D;font-size:11.5px;padding:0 8px;" title="사진·영수증·캡처로 자동 기록"><span data-uic="tool_receipt" data-uic-size="15"></span> 사진·영수증</button>
         <button type="button" class="add-btn" id="openAddBtn" style="font-size:11.5px;padding:0 8px;">
           <span data-uic="tool_add" data-uic-size="15"></span>
           <span>직접 추가</span>
@@ -3482,7 +3525,6 @@ body { overscroll-behavior-x: none; }
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="fridge" title="냉장·식재료 사용법 다시 보기" aria-label="냉장·식재료 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="add-btn" id="fridgeUnifiedCameraBtn" style="background:#E3F1EA;color:#17231D;font-size:12px;padding:0 10px;" title="냉장고 통합 카메라 — 구조 사진이면 3D 도면 · 식재료면 자동 등록 · 영수증이면 가계부+냉장고"><span data-uic="tool_camera" data-uic-size="16"></span> 사진</button>
           <input type="file" id="fridgeUnifiedFileInput" accept="image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>
           <button type="button" class="add-btn" id="openFridgeAddBtn">+ 품목 추가</button>
         </div>
@@ -5322,6 +5364,14 @@ body { overscroll-behavior-x: none; }
           <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowDinov2" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">onnx-community/dinov2-small-ONNX <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© facebook/dinov2-small · model_int8.onnx 24,427,763 bytes · SHA e48d6998…c22a</div></div>
           <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowBeauty" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ThakiCloud/BeautyPackOCR-KO <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0 + NOTICE</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© 2026 ThakiCloud · AI Hub 633 학습 가중치(원본 데이터 미포함) · crnn_633.onnx 35,635,100 bytes · det_db_resnet50.onnx 100,919,009 bytes</div></div>
           <div class="oss-row oss-row-v200" data-license="Apache-2.0" id="ossRowSmolvlm2" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">litert-community/SmolVLM2-500M <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">© Hugging Face / SmolVLM2 · SmolVLM2-500M.litertlm 363,085,824 bytes · SHA 7b432bbc…3f74e · 런타임 연결 예정</div></div>
+        </div>
+        <div id="ossLicenseListV202" style="display:grid;gap:5px;margin-top:6px;">
+          <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Silero VAD (silero_vad.int8.onnx · 208KB) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 1 전 기종 공통 음성 VAD 사양 · 기본 번들 0MB · Tier 1 실제 동작은 Web Audio 에너지 VAD 필터</div></div>
+          <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">k2-fsa/sherpa-onnx — GTCRN · Speaker Verification · Silero VAD v5 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 2~3 선택형 Wi-Fi 팩 카탈로그(기본 번들 0MB · arm64-v8a) · 주변 잡음/TV 제거 · 3초 목소리 지문 화자 구분 · VAD v5 2.22MB</div></div>
+          <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ZXing-C++ Android 3.2.3 · CameraX 1.4.1 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">초고속 바코드(전 기종 공통) · 1280×720 KEEP_ONLY_LATEST · 기본 번들 0MB 모델</div></div>
+          <div class="oss-row oss-row-v202" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">pocketjipsa_eye.tflite + labels.txt (1,360개 한국 상품명 NFC) <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">1차 번들 눈 모델 1,944,760 bytes · SHA 5232fb20…5ca0 · 원본 이미지·CSV 미포함 · 디저트·면류·유제품·의약외품·통조림_안주·홈클린</div></div>
+          <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ko-chrono · eonje · korean-numbers · docscan (원칙/reimplemented) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">한국어 날짜·시간·한글 숫자·문서 흔들림/빛반사/어두움 체크 — 모델 0MB 순수 JS 재구현</div></div>
+          <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">aijacob/uncrinkle (방식) · idiolect-core · semCache · smart-ai-cache (방식) <span style="font-weight:800;color:#1E5B46;">· Apache-2.0 / MIT</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">문서 평탄화 전처리(모델 0MB 순수 JS) · Confirmed-Only 음운 개인사전 · 4단 캐시 — 전부 순수 JS 재구현</div></div>
         </div>
         <details id="ossLicenseDetails" style="margin-top:8px;">
           <summary style="font-size:11.5px;font-weight:800;cursor:pointer;">자세히 보기 — 라이선스 전문 위치 · 모델 SHA-256</summary>
@@ -10384,7 +10434,7 @@ body { overscroll-behavior-x: none; }
       useImgMap = true;
       if (useImgMap) {
         // 🖼️ 양문형 기본 — 시안 이미지(fridge-sbs-v2.png 636×684) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
-        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="sidemount">
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="sidemount"><div class="fz-imgstage" style="--fz-ar:0.930">
           <img class="fz-imgbase" src="assets/fridge-sbs-v2.png" alt="우리집 양문형 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
           ${imgHit('freezer', 'left:24.53%;top:25.29%;width:22.64%;height:35.53%;')}
           ${imgHit('freezer_door', 'left:24.53%;top:62.28%;width:22.64%;height:20.76%;')}
@@ -10401,7 +10451,7 @@ body { overscroll-behavior-x: none; }
           ${imgBadge('fridge_veg', 'left:62.04%;top:77.37%;', '', '5.8%')}
           ${imgBadge('fridge_door_r', 'left:83.65%;top:45.47%;', '', '5.8%')}
           ${imgBadge('room_temp', 'left:69.86%;top:93.27%;', 'fz-tone-amber', '5.8%')}
-        </div></div>`;
+        </div></div></div>`;
       } else {
         html = `<div class="fz-fridge-unit"><div class="fz-shell">
         <div class="fz-side-grid">
@@ -10427,7 +10477,7 @@ body { overscroll-behavior-x: none; }
       useImgMap = !flip;
       if (useImgMap) {
         // 🖼️ 2도어 기본 — 시안 이미지(fridge-2door-v2.png 552×876) 그대로 + 투명 히트박스·실시간 배지 (2026-12-27)
-        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="twodoor">
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1" data-fz-imgtype="twodoor"><div class="fz-imgstage" style="--fz-ar:0.630">
           <img class="fz-imgbase" src="assets/fridge-2door-v2.png" alt="우리집 2도어 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
           ${imgHit('freezer', 'left:1.09%;top:12.79%;width:64.86%;height:8.68%;')}
           ${imgHit('freezer_door', 'left:1.09%;top:21.92%;width:64.86%;height:10.62%;')}
@@ -10443,7 +10493,7 @@ body { overscroll-behavior-x: none; }
           ${imgBadge('fridge_veg', 'left:55.72%;top:68.15%;', '', '6.5%')}
           ${imgBadge('fridge_door', 'left:55.71%;top:77.97%;', '', '6.5%')}
           ${imgBadge('room_temp', 'left:59.02%;top:95.03%;', 'fz-tone-amber', '6.5%')}
-        </div></div>`;
+        </div></div></div>`;
       } else {
         const freezerPart = `<div class="fz-comp fz-comp-freezer fz-2d-freezer">
           <div class="fz-comp-head">❄️ 냉동실</div>
@@ -10479,7 +10529,7 @@ body { overscroll-behavior-x: none; }
       if (useImgMap) {
         // 🖼️ 기본 4도어 — 시안 이미지(fridge-4door-v2.png) 그대로 + 투명 히트박스·실시간 개수 배지 (2026-12-27)
         const capline = (aSlot, bSlot, st) => `<div class="fz-img-capline" style="${st}"><button type="button" class="fz-img-capbtn" data-fz-slot="${aSlot}" aria-label="${esc(fridgeSlotLabel(aSlot))} ${cOf(aSlot)}개">선반·서랍 ${cOf(aSlot)}</button><span>·</span><button type="button" class="fz-img-capbtn" data-fz-slot="${bSlot}" aria-label="${esc(fridgeSlotLabel(bSlot))} ${cOf(bSlot)}개">문짝 ${cOf(bSlot)}</button></div>`;
-        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1">
+        html = `<div class="fz-fridge-unit"><div class="fz-imgwrap" data-fz-imgmap="1"><div class="fz-imgstage" style="--fz-ar:1.027">
           <img class="fz-imgbase" src="assets/fridge-4door-v2.png" alt="우리집 4도어 냉장고 3D 구역 지도" draggable="false" oncontextmenu="return false">
           ${imgHit('fridge_door_l', 'left:4.22%;top:8.33%;width:21.75%;height:43%;')}
           ${imgHit('fridge_door_r', 'left:74.03%;top:8.33%;width:19.16%;height:43%;')}
@@ -10499,7 +10549,7 @@ body { overscroll-behavior-x: none; }
           ${imgBadge('room_temp', 'left:69.16%;top:93%;', 'fz-tone-amber')}
           ${capline('freezer', 'freezer_door', 'left:28.25%;top:71.3%;width:18.5%;height:3.7%;')}
           ${capline('custom_zone', 'custom_door', 'left:52.92%;top:71.3%;width:18.5%;height:3.7%;')}
-        </div></div>`;
+        </div></div></div>`;
       } else {
         html = `<div class="fz-fridge-unit"><div class="fz-shell">
         <div class="fz-4d-top">
@@ -10899,6 +10949,130 @@ body { overscroll-behavior-x: none; }
     }
     return arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
+
+  /* ============================================================
+   * 🗑️ v2.0.2 — [버림] 10%~100% 드래그 게이지 미니 시트 (10% 스냅 · 예상 낭비 실시간 · 5초 되돌리기)
+   *  · 기본 카드 버튼은 [😋 다 먹음] | [🗑️ 버림] 딱 2개 · [버림]을 누르면 이 시트가 열린다
+   *  · 0%는 모순이라 제외(10%~100%) · 하단 [사실 다 먹었어요] 링크 · [25%][50%][100% 전부] 퀵 칩
+   * ============================================================ */
+  let wasteGaugeState = null;
+  function ensureWasteGaugeDom() {
+    let bd = document.getElementById('wasteGaugeBackdrop');
+    if (bd) return bd;
+    bd = document.createElement('div');
+    bd.id = 'wasteGaugeBackdrop'; bd.className = 'pjs202-backdrop';
+    bd.innerHTML = '<div class="pjs202-sheet" id="wasteGaugeSheet" role="dialog" aria-modal="true" aria-label="버린 양 선택">' +
+      '<div class="pjs202-title" id="wgItemName">🗑️ 버림</div>' +
+      '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;"><span class="wg-pct" id="wgPct">버린 양 50%</span><span class="wg-won" id="wgWon">예상 낭비 0원</span></div>' +
+      '<input type="range" class="wg-slider" id="wgSlider" min="10" max="100" step="10" value="50" aria-label="버린 양 퍼센트">' +
+      '<div class="pjs202-row" id="wgQuick" style="justify-content:space-between;">' +
+        '<button type="button" class="pjs202-chip" data-wg-quick="25" style="flex:1 1 0;">25%</button>' +
+        '<button type="button" class="pjs202-chip" data-wg-quick="50" style="flex:1 1 0;">50%</button>' +
+        '<button type="button" class="pjs202-chip" data-wg-quick="100" style="flex:1 1 0;">100% 전부</button>' +
+      '</div>' +
+      '<button type="button" class="wg-link" id="wgAteAll">사실 다 먹었어요</button>' +
+      '<button type="button" class="wg-link" id="wgSweepExpired" style="display:none;color:#B42318;">🧹 유통기한 지난 것 싹 정리</button>' +
+      '<div class="pjs202-row" style="margin-top:2px;">' +
+        '<button type="button" class="pjs202-btn" id="wgCancel">취소</button>' +
+        '<button type="button" class="pjs202-btn primary" id="wgConfirm">확인</button>' +
+      '</div></div>';
+    document.body.appendChild(bd);
+    const close = () => { bd.classList.remove('open'); wasteGaugeState = null; };
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+    document.getElementById('wgCancel').onclick = close;
+    document.getElementById('wgSlider').oninput = (e) => setWasteGaugePct(Number(e.target.value), true);
+    document.querySelectorAll('#wgQuick [data-wg-quick]').forEach(b => { b.onclick = () => setWasteGaugePct(Number(b.dataset.wgQuick), false); });
+    document.getElementById('wgAteAll').onclick = () => {
+      const st = wasteGaugeState; if (!st) return;
+      close();
+      consumeOneFridgeItem(st.it);
+      try { if (typeof showUndoToast === 'function') showUndoToast('😋 다 먹음으로 처리했어요', () => { /* 소비 처리 되돌리기 */ try { st.it.qty = st.before.qty; st.it.status = st.before.status; saveFridgeItem(st.it); renderFridgeHub(); } catch (e) {} }, 5000, undefined, '되돌리기'); } catch (e) {}
+    };
+    document.getElementById('wgSweepExpired').onclick = () => {
+      const st = wasteGaugeState; if (!st) return;
+      close();
+      sweepExpiredFridgeItems();
+    };
+    document.getElementById('wgConfirm').onclick = () => {
+      const st = wasteGaugeState; if (!st) return;
+      finishWasteGauge(st.pct);
+    };
+    return bd;
+  }
+  function wasteItemPrice(it) {
+    const u = getFridgeItemUnitPrice(it);
+    const p = Number(it && it.price || 0) > 0 ? Math.round(Number(it.price)) : Math.round(Number(u.price) || 0);
+    return p;
+  }
+  function openWasteGauge(it) {
+    if (!it) return;
+    const bd = ensureWasteGaugeDom();
+    const q = getFridgeQty(it);
+    const full = wasteItemPrice(it);
+    wasteGaugeState = { it, pct: 50, fullPrice: full, before: { qty: it.qty, status: it.status } };
+    const nm = document.getElementById('wgItemName');
+    nm.textContent = '🗑️ ' + (it.name || '식재료') + (q > 1 ? ' (' + q + '개 중 1개)' : '');
+    const expired = !!(it.expiry && it.expiry < getFridgeTodayIso());
+    const sw = document.getElementById('wgSweepExpired');
+    if (sw) sw.style.display = expired ? '' : 'none';
+    setWasteGaugePct(50);
+    bd.classList.add('open');
+    try { const sl = document.getElementById('wgSlider'); if (sl) { sl.value = '50'; sl.focus(); } } catch (e) {}
+  }
+  function setWasteGaugePct(pct, snap) {
+    if (!wasteGaugeState) return;
+    // 드래그(슬라이더)는 10% 단위 스냅 · 퀵 칩 [25%]는 그대로 25% 허용
+    let p = (snap === false) ? Math.round(Number(pct) || 50) : Math.round((Number(pct) || 50) / 10) * 10;
+    p = Math.max(10, Math.min(100, p));
+    wasteGaugeState.pct = p;
+    const elP = document.getElementById('wgPct'); if (elP) elP.textContent = '버린 양 ' + p + '%';
+    const elW = document.getElementById('wgWon');
+    const wonAmt = Math.round(wasteGaugeState.fullPrice * p / 100);
+    if (elW) elW.textContent = '예상 낭비 ' + wonAmt.toLocaleString('ko-KR') + '원';
+    const sl = document.getElementById('wgSlider'); if (sl && snap !== false && Number(sl.value) !== p) sl.value = String(p);
+    document.querySelectorAll('#wgQuick [data-wg-quick]').forEach(b => { b.classList.toggle('active', Number(b.dataset.wgQuick) === p); });
+  }
+  function finishWasteGauge(pct) {
+    const st = wasteGaugeState; if (!st) return;
+    const it = st.it; const before = JSON.parse(JSON.stringify({ qty: it.qty, status: it.status }));
+    const ratio = Math.max(0.1, Math.min(1, (Number(pct) || 50) / 100));
+    const fwBefore = new Set();
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fwaste_')) fwBefore.add(k); } } catch (e) {}
+    discardOneFridgeItem(it, ratio);
+    let newKey = '';
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fwaste_') && !fwBefore.has(k)) { newKey = k; break; } } } catch (e) {}
+    // 버림 기록에 게이지 퍼센트 저장
+    if (newKey) { try { const rec = JSON.parse(localStorage.getItem(newKey)); rec.ratio = ratio; rec.pct = Math.round(ratio * 100); rec.wastePct = Math.round(ratio * 100); rec.name = (it.name || '식재료') + ' (' + Math.round(ratio * 100) + '% 버림)'; localStorage.setItem(newKey, JSON.stringify(rec)); } catch (e) {} }
+    const bd = document.getElementById('wasteGaugeBackdrop'); if (bd) bd.classList.remove('open');
+    wasteGaugeState = null;
+    try { renderFridgeHub(); } catch (e) {}
+    try {
+      if (typeof showUndoToast === 'function') showUndoToast('🗑️ ' + (it.name || '식재료') + ' ' + Math.round(ratio * 100) + '% 버림 처리했어요', () => {
+        try { if (newKey) localStorage.removeItem(newKey); } catch (e) {}
+        try { it.qty = before.qty; it.status = before.status; saveFridgeItem(it); renderFridgeHub(); } catch (e) {}
+      }, 5000, undefined, '↩ 되돌리기');
+    } catch (e) {}
+  }
+  function getFridgeTodayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  /** 유통기한 지난 품목 [싹 정리] — 전부 버림 처리 후 5초 되돌리기 */
+  function sweepExpiredFridgeItems() {
+    const today = getFridgeTodayIso();
+    const all = loadFridgeItems().filter(it => it && it.status !== 'discarded' && it.status !== 'consumed' && it.qty !== 0 && it.expiry && it.expiry < today);
+    if (!all.length) { try { if (typeof showUndoToast === 'function') showUndoToast('🧹 유통기한 지난 품목이 없어요'); } catch (e) {} return 0; }
+    const snaps = [], wKeys = [];
+    const pre = new Set(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fwaste_')) pre.add(k); } } catch (e) {}
+    all.forEach(it => { snaps.push({ it, qty: it.qty, status: it.status }); discardOneFridgeItem(it, 1); });
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fwaste_') && !pre.has(k)) wKeys.push(k); } } catch (e) {}
+    try { renderFridgeHub(); } catch (e) {}
+    try {
+      if (typeof showUndoToast === 'function') showUndoToast('🧹 유통기한 지난 ' + all.length + '개 싹 정리했어요', () => {
+        try { wKeys.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+        try { snaps.forEach(s => { s.it.qty = s.qty; s.it.status = s.status; saveFridgeItem(s.it); }); renderFridgeHub(); } catch (e) {}
+      }, 5000, undefined, '↩ 되돌리기');
+    } catch (e) {}
+    return all.length;
+  }
+  window.openWasteGauge = openWasteGauge; window.sweepExpiredFridgeItems = sweepExpiredFridgeItems;
 
   function discardOneFridgeItem(it, ratio = 1) {
     if (!it) return;
@@ -11385,16 +11559,20 @@ body { overscroll-behavior-x: none; }
               </button>
               <div class="acc-body">
                 <div class="f-meta">📍 ${esc(fridgeSlotLabel(fridgeSlotOfItem(it, fzSlots)))}${it.expiry ? ` · 기한 ${it.expiry}` : ' · 기한 미지정'}${it.note ? ' · ' + esc(it.note) : ''}</div>
-                <div class="f-actions" style="display:flex;gap:5px;flex-wrap:wrap;">
-                  <button type="button" class="btn-soft accent" style="flex:1;min-width:110px;" data-fconsume="${it.id}">${qty > 1 ? `-${1} ${it.zone === 'storage' ? '사용' : '먹음'} (${qty}→${qty - 1})` : (it.zone === 'storage' ? '✓ 다 씀' : '✓ 먹음 처리')}</button>
-                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:#d97706;" data-fdiscard-half="${it.id}">½ 버림</button>
-                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;color:var(--red);" data-fdiscard="${it.id}">${qty > 1 ? '-1 버림' : '🗑️ 버림'}</button>
-                  ${it.photo ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fphoto-toggle="${it.id}" title="사진 ↔ 아이콘 전환" aria-label="${esc(it.name)} 사진 아이콘 전환">${it.photoShow === 'icon' ? '🔣 아이콘' : '🖼️ 사진'}</button>` : ''}
-                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fedit="${it.id}">✏️</button>
-                  ${(d && (d.cls === 'urgent' || d.days <= 3) && it.expiry) ? `<a class="btn-soft" href="${coupangSearchUrl(it.name)}" target="_blank" rel="sponsored noopener noreferrer" title="쿠팡 파트너스 제휴 링크 · 일정 수수료를 받을 수 있어요" style="flex:0 0 auto;padding:0 9px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">🛒 쿠팡에서 다시 사기</a>` : ''}
-                  ${(lowInfo && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-weight:800;" data-flowest="${esc(it.name)}">🛒 최저가</button>
-                  <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-size:11px;color:var(--quiet);" data-fmute="${esc(fridgeStorageKeyOf(it))}">다시 안 삼 · 알림 끄기</button>` : ''}
+                <div class="f-actions" style="display:flex;gap:6px;flex-wrap:nowrap;">
+                  <button type="button" class="btn-soft accent" style="flex:1 1 0;min-width:0;height:40px;font-size:12.5px;font-weight:800;padding:0 6px;" data-fconsume="${it.id}">${qty > 1 ? `😋 다 먹음 (${qty}→${qty - 1})` : '😋 다 먹음'}</button>
+                  <button type="button" class="btn-soft" style="flex:1 1 0;min-width:0;height:40px;font-size:12.5px;font-weight:800;padding:0 6px;color:var(--red);" data-fdiscard="${it.id}">🗑️ 버림</button>
                 </div>
+                <details class="f-more">
+                  <summary>⋯ 수정 · 사진 · 다시 사기</summary>
+                  <div class="f-actions" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                    ${it.photo ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fphoto-toggle="${it.id}" title="사진 ↔ 아이콘 전환" aria-label="${esc(it.name)} 사진 아이콘 전환">${it.photoShow === 'icon' ? '🔣 아이콘' : '🖼️ 사진'}</button>` : ''}
+                    <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;" data-fedit="${it.id}">✏️ 수정</button>
+                    ${(d && (d.cls === 'urgent' || d.days <= 3) && it.expiry) ? `<a class="btn-soft" href="${coupangSearchUrl(it.name)}" target="_blank" rel="sponsored noopener noreferrer" title="쿠팡 파트너스 제휴 링크 · 일정 수수료를 받을 수 있어요" style="flex:0 0 auto;padding:0 9px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">🛒 쿠팡에서 다시 사기</a>` : ''}
+                    ${(lowInfo && !lowMuted) ? `<button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-weight:800;" data-flowest="${esc(it.name)}">🛒 최저가</button>
+                    <button type="button" class="btn-soft" style="flex:0 0 auto;padding:0 9px;font-size:11px;color:var(--quiet);" data-fmute="${esc(fridgeStorageKeyOf(it))}">다시 안 삼 · 알림 끄기</button>` : ''}
+                  </div>
+                </details>
               </div>
             </div>
           `;
@@ -11445,7 +11623,7 @@ body { overscroll-behavior-x: none; }
     listEl.querySelectorAll('[data-fdiscard]').forEach(b => {
       b.onclick = () => {
         const it = all.find(x => x.id === b.dataset.fdiscard);
-        if (it) discardOneFridgeItem(it, 1);
+        if (it) openWasteGauge(it);
       };
     });
 
@@ -19948,15 +20126,115 @@ body { overscroll-behavior-x: none; }
     $('payShortZeroBtn').onclick = () => { setBal(0, 0); };
   }
   function openPayChargeModal(w) { openPayWalletSheet(w, 'charge'); }
+  /* ============================================================
+   * ⚡ v2.0.2 — [자동 인식 설정] 시트 (1탭 전환 · 계좌/키워드/끝4자리 · 알림 예시에서 규칙 추출 · 수동이면 파서 0건)
+   * ============================================================ */
+  let payAutoSheetState = null;
+  function ensurePayAutoSheetDom() {
+    let bd = document.getElementById('payAutoBackdrop');
+    if (bd) return bd;
+    bd = document.createElement('div');
+    bd.id = 'payAutoBackdrop'; bd.className = 'pjs202-backdrop';
+    bd.innerHTML = '<div class="pjs202-sheet" id="payAutoSheet" role="dialog" aria-modal="true" aria-label="자동 인식 설정">' +
+      '<div class="pjs202-title" id="payAutoTitle">⚡ 자동 인식 설정</div>' +
+      '<div class="pjs202-sub">알림이 오면 이 지갑에 자동으로 반영할지 정해요. ✋ 수동으로 두면 이 페이 알림은 0건 완전히 무시해요.</div>' +
+      '<div class="pjs202-row" id="payAutoModeRow">' +
+        '<button type="button" class="pjs202-chip" id="payAutoModeAuto" data-pay-auto-mode="auto" style="flex:1 1 0;">⚡ 자동 (알림 오면 자동 반영)</button>' +
+        '<button type="button" class="pjs202-chip" id="payAutoModeManual" data-pay-auto-mode="manual" style="flex:1 1 0;">✋ 수동 (알림 무시 · 직접 입력만)</button>' +
+      '</div>' +
+      '<label class="pjs202-field">연결 계좌 · 앱 · 키워드 (쉼표로 구분)<input type="text" id="payAutoKeywords" placeholder="예: 섬섬여수페이, 여수페이, 잔액"></label>' +
+      '<label class="pjs202-field">카드 · 계좌 끝 4자리 (쉼표로 구분)<input type="text" id="payAutoTails" inputmode="numeric" placeholder="예: 1234"></label>' +
+      '<label class="pjs202-field">알림 문구 예시 1줄 붙여넣기<textarea id="payAutoSample" rows="2" placeholder="예: 섬섬여수페이 50,000원 충전 잔액 168,897원"></textarea></label>' +
+      '<button type="button" class="pjs202-chip" id="payAutoExtract" style="min-height:40px;">🔎 예시에서 규칙 자동 추출</button>' +
+      '<div id="payAutoExtractOut" class="pjs202-sub" style="display:none;"></div>' +
+      '<div class="pjs202-row" style="margin-top:2px;">' +
+        '<button type="button" class="pjs202-btn" id="payAutoCancel">취소</button>' +
+        '<button type="button" class="pjs202-btn primary" id="payAutoSave">저장</button>' +
+      '</div></div>';
+    document.body.appendChild(bd);
+    bd.addEventListener('click', (e) => { if (e.target === bd) closePayAutoSettings(); });
+    document.getElementById('payAutoCancel').onclick = closePayAutoSettings;
+    document.querySelectorAll('#payAutoModeRow [data-pay-auto-mode]').forEach(b => { b.onclick = () => { if (payAutoSheetState) { payAutoSheetState.mode = b.dataset.payAutoMode; syncPayAutoSheet(); } }; });
+    document.getElementById('payAutoExtract').onclick = () => {
+      if (!payAutoSheetState) return;
+      const NLs = window.WooriNotificationLedger;
+      const sample = String((document.getElementById('payAutoSample') || {}).value || '').trim();
+      if (!NLs || typeof NLs.extractPaySampleRule !== 'function') return;
+      const ex = NLs.extractPaySampleRule(sample);
+      payAutoSheetState.extracted = ex;
+      const out = document.getElementById('payAutoExtractOut');
+      if (out) {
+        out.style.display = '';
+        out.innerHTML = '앱/키워드: <b>' + esc((ex.keywords || []).join(', ') || '없음') + '</b> · 끝4자리: <b>' + esc((ex.tails || []).join(', ') || '없음') + '</b> · 잔액 위치: <b>' + (ex.hasBalance ? '있음' : '없음') + '</b>' + (ex.payName ? ' · 페이명: <b>' + esc(ex.payName) + '</b>' : '');
+        const kwEl = document.getElementById('payAutoKeywords');
+        if (kwEl && !kwEl.value && ex.keywords && ex.keywords.length) kwEl.value = ex.keywords.join(', ');
+        const tlEl = document.getElementById('payAutoTails');
+        if (tlEl && !tlEl.value && ex.tails && ex.tails.length) tlEl.value = ex.tails.join(', ');
+      }
+    };
+    document.getElementById('payAutoSave').onclick = savePayAutoSettings;
+    return bd;
+  }
+  function syncPayAutoSheet() {
+    const st = payAutoSheetState; if (!st) return;
+    const a = document.getElementById('payAutoModeAuto'), m = document.getElementById('payAutoModeManual');
+    if (a) a.classList.toggle('active', st.mode === 'auto');
+    if (m) m.classList.toggle('active', st.mode === 'manual');
+  }
+  function openPayAutoSettings(w) {
+    if (!w) return;
+    const bd = ensurePayAutoSheetDom();
+    const NLs = window.WooriNotificationLedger;
+    const def = (NLs && typeof NLs.extractPaySampleRule === 'function') ? NLs.extractPaySampleRule(w.lastChange || '') : { keywords: [], tails: [] };
+    const rule = (NLs && typeof NLs.payAutoRule === 'function' && NLs.payAutoRule(w.name)) || null;
+    payAutoSheetState = { wallet: w, mode: (rule && rule.mode === 'manual') || w.autoSync === false ? 'manual' : 'auto', extracted: null };
+    document.getElementById('payAutoTitle').textContent = '⚡ 자동 인식 설정 · ' + (w.name || '페이') + ' (' + (w.owner || '공동') + ')';
+    document.getElementById('payAutoKeywords').value = (rule && rule.keywords && rule.keywords.length) ? rule.keywords.join(', ') : ((def.keywords || []).join(', '));
+    document.getElementById('payAutoTails').value = (rule && rule.tails && rule.tails.length) ? rule.tails.join(', ') : ((def.tails || []).join(', '));
+    document.getElementById('payAutoSample').value = (rule && rule.sample) || '';
+    const out = document.getElementById('payAutoExtractOut'); if (out) { out.style.display = 'none'; out.innerHTML = ''; }
+    syncPayAutoSheet();
+    bd.classList.add('open');
+  }
+  function closePayAutoSettings() { const bd = document.getElementById('payAutoBackdrop'); if (bd) bd.classList.remove('open'); payAutoSheetState = null; }
+  function savePayAutoSettings() {
+    const st = payAutoSheetState; if (!st) return;
+    const NLs = window.WooriNotificationLedger; if (!NLs || typeof NLs.setPayAutoMode !== 'function') return;
+    const kw = String(document.getElementById('payAutoKeywords').value || '').trim();
+    const tails = String(document.getElementById('payAutoTails').value || '').trim();
+    const sample = String(document.getElementById('payAutoSample').value || '').trim();
+    const r = NLs.setPayAutoMode(st.wallet.name, st.mode, { keywords: kw, tails: tails, sample: sample, owner: st.wallet.owner });
+    const w = st.wallet;
+    try { const fresh = loadPayWallets().find(x => x._key === w._key); if (fresh) { fresh.auto = st.mode === 'auto'; fresh.autoSync = st.mode === 'auto'; fresh.autoMode = st.mode === 'auto' ? 'auto' : 'manual'; delete fresh._key; localStorage.setItem(w._key, JSON.stringify(fresh)); } } catch (e) {}
+    closePayAutoSettings();
+    renderPayWallets();
+    try { pocketBackShowToast(st.mode === 'auto' ? ('⚡ ' + w.name + ' 자동 인식 켜짐 — 알림이 오면 자동 반영해요') : ('✋ ' + w.name + ' 수동 — 이 페이 알림은 무시할게요')); } catch (e2) {}
+    return r;
+  }
+
   // ❓ v2.0.1 — 자동 알림이 온 페이 주인이 애매하면 잔액에 바로 반영하지 않고 1탭 확인 배지를 카드 상단에 띄운다
   function renderPayWalletPending() {
     const box = $('payWalletPendingBox'); if (!box) return;
     let pend = [];
     try { pend = (window.WooriNotificationLedger && typeof WooriNotificationLedger.readPayPending === 'function') ? WooriNotificationLedger.readPayPending() : []; } catch (e) { pend = []; }
-    const mine = (pend || []).filter(x => x && x.kind === 'pay-owner-confirm');
+    const mine = (pend || []).filter(x => x && (x.kind === 'pay-owner-confirm' || x.kind === 'pay-first-confirm'));
     if (!mine.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
     box.style.display = 'flex';
     box.innerHTML = mine.map(it => {
+      if (it.kind === 'pay-first-confirm') {
+        const choices0 = pwOwnerChoices();
+        const ob = choices0.map(n => `<button type="button" class="btn-soft" data-pw-first-owner="${esc(n)}" data-pw-first-id="${esc(it.id)}" style="flex:1 1 0;min-width:44px;height:34px;font-size:12px;font-weight:800;padding:0 4px;">${esc(n)}</button>`).join('');
+        return `<div class="pw-owner-confirm" data-pw-first-box="${esc(it.id)}" style="display:flex;flex-direction:column;gap:7px;border:1.5px solid #F0C987;background:linear-gradient(180deg,#FFFDF6,#FDF3DD);border-radius:14px;padding:10px 12px;box-sizing:border-box;">` +
+          `<div style="font-size:12.5px;font-weight:900;color:#7A4A0A;line-height:1.4;word-break:keep-all;">🔔 이런 알림이 왔어요 · ${esc(it.payName || '페이')} ${Number(it.amount || 0).toLocaleString('ko-KR')}원</div>` +
+          (it.rawSnippet ? `<div style="font-size:11px;color:#8A6A3A;font-weight:700;line-height:1.4;word-break:break-all;background:#fff;border-radius:8px;padding:6px 8px;">${esc(it.rawSnippet)}</div>` : '') +
+          `<div style="font-size:11.5px;font-weight:800;color:#7A4A0A;">앞으로 이 지갑에 자동 기록할까요? 주인을 골라 주세요.</div>` +
+          `<div style="display:flex;gap:5px;flex-wrap:wrap;">${ob}</div>` +
+          `<div style="display:flex;gap:5px;flex-wrap:wrap;">` +
+            `<button type="button" class="btn-soft accent" data-pw-first-dec="auto" data-pw-first-id="${esc(it.id)}" style="flex:1 1 0;min-height:36px;font-size:12px;font-weight:800;">네, 자동 연결</button>` +
+            `<button type="button" class="btn-soft" data-pw-first-dec="once" data-pw-first-id="${esc(it.id)}" style="flex:1 1 0;min-height:36px;font-size:12px;font-weight:800;">이번만 기록</button>` +
+            `<button type="button" class="btn-soft" data-pw-first-dec="ignore" data-pw-first-id="${esc(it.id)}" style="flex:0 0 auto;min-height:36px;font-size:12px;font-weight:800;color:#B42318;">무시</button>` +
+          `</div></div>`;
+      }
       const choices = pwOwnerChoices();
       const btns = choices.map(n => `<button type="button" class="btn-soft accent" data-pw-owner-pick="${esc(n)}" data-pw-owner-id="${esc(it.id)}" style="flex:1 1 0;min-width:46px;height:38px;font-size:12.5px;font-weight:800;padding:0 4px;">${esc(n)}</button>`).join('');
       return `<div class="pw-owner-confirm" data-pw-owner-box="${esc(it.id)}" style="display:flex;flex-direction:column;gap:7px;border:1.5px solid #F0C987;background:linear-gradient(180deg,#FFFDF6,#FDF3DD);border-radius:14px;padding:10px 12px;box-sizing:border-box;">` +
@@ -19969,6 +20247,20 @@ body { overscroll-behavior-x: none; }
       b.onclick = (ev) => {
         try { ev.stopPropagation(); } catch (e0) {}
         try { if (window.WooriNotificationLedger && WooriNotificationLedger.applyPayOwnerConfirm) WooriNotificationLedger.applyPayOwnerConfirm(b.dataset.pwOwnerId, b.dataset.pwOwnerPick); } catch (e1) {}
+        try { renderPayWallets(); } catch (e2) {}
+      };
+    });
+    // 🆕 v2.0.2 — 선확인 카드: 주인 선택 + [네, 자동 연결]/[이번만 기록]/[무시]
+    const picked = {};
+    box.querySelectorAll('[data-pw-first-owner]').forEach(b => {
+      b.onclick = (ev) => { try { ev.stopPropagation(); } catch (e0) {} picked[b.dataset.pwFirstId] = b.dataset.pwFirstOwner; box.querySelectorAll('[data-pw-first-owner="' + b.dataset.pwFirstOwner + '"]').forEach(x => { if (x.dataset.pwFirstId === b.dataset.pwFirstId) x.classList.add('accent'); }); };
+    });
+    box.querySelectorAll('[data-pw-first-dec]').forEach(b => {
+      b.onclick = (ev) => {
+        try { ev.stopPropagation(); } catch (e0) {}
+        const id = b.dataset.pwFirstId;
+        const ow = picked[id] || (typeof WooriNotificationLedger !== 'undefined' && WooriNotificationLedger.deviceOwner ? WooriNotificationLedger.deviceOwner() : '') || pwOwnerChoices()[0] || '원준';
+        try { if (window.WooriNotificationLedger && WooriNotificationLedger.applyPayFirstConfirm) WooriNotificationLedger.applyPayFirstConfirm(id, ow, b.dataset.pwFirstDec); } catch (e1) {}
         try { renderPayWallets(); } catch (e2) {}
       };
     });
@@ -20036,7 +20328,7 @@ body { overscroll-behavior-x: none; }
       if (g.items.length === 1) {
         const w = g.items[0];
         const discTxt = payDiscBadgeText(w);
-        const autoBadge = w.auto ? `<span class="badge" style="font-size:10.5px;background:rgb(59 130 246 / .14);color:#1D4ED8;">⚡ 자동</span>` : `<span class="badge" style="font-size:10.5px;background:rgb(120 113 108 / .14);color:#57534E;">✋ 수동</span>`;
+        const autoBadge = `<button type="button" class="pw-auto-btn ${w.auto ? 'on' : 'off'}" data-pw-auto="${esc(w._key)}" title="자동 인식 설정 열기" aria-label="${esc(w.name)} 자동 인식 설정">${w.auto ? '⚡ 자동' : '✋ 수동'}</button>`;
         return `
         <div class="hub-row" data-pw-row-keys="${esc(w._key)}" style="flex-direction:column;align-items:stretch;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -20075,7 +20367,7 @@ body { overscroll-behavior-x: none; }
             <div style="display:flex;align-items:center;gap:6px;min-width:0;">
               <span class="badge" style="font-size:11px;">${esc(w.owner || '공동')}</span>
               <span style="font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;">${(Number(w.balance) || 0).toLocaleString('ko-KR')}원</span>
-              ${w.auto ? `<span style="font-size:10px;color:#1D4ED8;font-weight:800;">⚡ 자동</span>` : `<span style="font-size:10px;color:#57534E;font-weight:700;">✋ 수동</span>`}
+              <button type="button" class="pw-auto-btn ${w.auto ? 'on' : 'off'}" data-pw-auto="${esc(w._key)}" title="자동 인식 설정 열기" aria-label="${esc(w.name)} 자동 인식 설정">${w.auto ? '⚡ 자동' : '✋ 수동'}</button>
             </div>
             <div style="display:flex;gap:5px;align-items:center;">
               <button type="button" class="pw-hist-toggle" data-pw-hist="${esc(w._key)}" aria-expanded="false">🕘 내역${pwHistoryOf(w).length ? ' ' + pwHistoryOf(w).length : ''} ▾</button>
@@ -20085,6 +20377,43 @@ body { overscroll-behavior-x: none; }
         </div>
       </div>`;
     }).join('');
+
+    // 🆕 v2.0.2 — 같은 명의 · 같은 페이 중복 지갑 [하나로 정리] 배지 (자동 삭제 금지 · 확인 후 합치기)
+    try {
+      const NLd = window.WooriNotificationLedger;
+      const dups = (NLd && typeof NLd.duplicatePayGroups === 'function') ? NLd.duplicatePayGroups() : [];
+      if (dups.length) {
+        listEl.insertAdjacentHTML('afterbegin', dups.map((g, gi) => `<div class="pw-dup-badge" data-pw-dup-group="${gi}"><span>⚠️ 같은 명의(${esc(g.owner)}) ${esc(g.name)}가 ${g.items.length}개 있어요</span><button type="button" data-pw-dup-merge="${gi}" data-pw-dup-keys="${esc(g.items.map(x => x._key).join(','))}">하나로 정리</button></div>`).join(''));
+        listEl.querySelectorAll('[data-pw-dup-merge]').forEach(b => {
+          b.onclick = (ev) => {
+            try { ev.stopPropagation(); } catch (e0) {}
+            const keys = String(b.dataset.pwDupKeys || '').split(',').filter(Boolean);
+            if (!keys.length) return;
+            const badge = b.closest('.pw-dup-badge'); if (!badge) return;
+            badge.innerHTML = '<span>잔액을 합치고 지갑을 1개로 정리할까요?</span><span style="display:flex;gap:5px;"><button type="button" data-pw-dup-confirm="1" style="background:#176B48;">합치기</button><button type="button" data-pw-dup-cancel="1" style="background:#78716C;">취소</button></span>';
+            const cf = badge.querySelector('[data-pw-dup-confirm]');
+            if (cf) cf.onclick = () => {
+              try {
+                const r = window.WooriNotificationLedger && window.WooriNotificationLedger.mergeDuplicatePayWallets(keys);
+                if (r && r.ok) { try { pocketBackShowToast('🧹 중복 지갑을 하나로 정리했어요 · 잔액 ' + r.balance.toLocaleString('ko-KR') + '원'); } catch (eT) {} }
+              } catch (e1) {}
+              renderPayWallets();
+            };
+            const cn = badge.querySelector('[data-pw-dup-cancel]');
+            if (cn) cn.onclick = () => renderPayWallets();
+          };
+        });
+      }
+    } catch (eDup) {}
+
+    // ⚡ v2.0.2 — [⚡ 자동]/[✋ 수동] 배지 1탭 → 자동 인식 설정 시트
+    listEl.querySelectorAll('[data-pw-auto]').forEach(b => {
+      b.onclick = (ev) => {
+        try { ev.stopPropagation(); } catch (e0) {}
+        const w = wallets.find(x => x._key === b.dataset.pwAuto);
+        if (w) openPayAutoSettings(w);
+      };
+    });
 
     listEl.querySelectorAll('[data-pw-chg]').forEach(b => { b.onclick = () => { const w = wallets.find(x => x._key === b.dataset.pwChg); if (w) openPayChargeModal(w); }; });
     listEl.querySelectorAll('[data-pw-use]').forEach(b => {
@@ -20148,7 +20477,7 @@ body { overscroll-behavior-x: none; }
   if ($('addPayWalletBtn')) {
     $('addPayWalletBtn').onclick = () => openPayRegionPicker();
   }
-  window.WooriPayUI = { renderPayWallets: renderPayWallets, renderPayWalletPending: renderPayWalletPending, openPayWalletSheet: openPayWalletSheet, openPayRegionPicker: openPayRegionPicker, openPayWalletAddModal: openPayWalletAddModal, openPayWalletEditModal: openPayWalletEditModal, openPayChargeModal: openPayChargeModal, openPayShortfallModal: openPayShortfallModal, parsePayBalanceFromText: parsePayBalanceFromText, payCaptureBalanceIntoField: payCaptureBalanceIntoField, payCanonicalName: payCanonicalName, paySameKey: paySameKey, payDiscTypeOf: payDiscTypeOf,
+  window.WooriPayUI = { renderPayWallets: renderPayWallets, renderPayWalletPending: renderPayWalletPending, openPayWalletSheet: openPayWalletSheet, openPayAutoSettings: openPayAutoSettings, closePayAutoSettings: closePayAutoSettings, openPayRegionPicker: openPayRegionPicker, openPayWalletAddModal: openPayWalletAddModal, openPayWalletEditModal: openPayWalletEditModal, openPayChargeModal: openPayChargeModal, openPayShortfallModal: openPayShortfallModal, parsePayBalanceFromText: parsePayBalanceFromText, payCaptureBalanceIntoField: payCaptureBalanceIntoField, payCanonicalName: payCanonicalName, paySameKey: paySameKey, payDiscTypeOf: payDiscTypeOf,
     // 🛠️ v2.0.1 — 내역 개별 항목 조작(테스트·스크린샷 공용)
     _hist: { pwHistoryOf: pwHistoryOf, pwDeleteEntry: pwDeleteEntry, pwEditEntry: pwEditEntry, pwMoveEntryToOwner: pwMoveEntryToOwner, pwNextOwner: pwNextOwner, pwOwnerChoices: pwOwnerChoices, pwOpenEntryEditModal: pwOpenEntryEditModal } };
 
@@ -26029,6 +26358,7 @@ body { overscroll-behavior-x: none; }
       showExpiryPrompt: showExpiryPrompt,
       closePhotoModal: closeGamjaPhotoModal,
       openPhotoModal: openGamjaPhotoModal,
+      openLine: function () { try { tabbyQuickRecord('line'); } catch (e) { try { if (window.WooriQuickRecord && WooriQuickRecord.openFromNative) WooriQuickRecord.openFromNative('line'); } catch (e2) {} } },
       askPhoto: askPhoto,
       /** 📦 재고가 0개(또는 재주문 기준 이하)가 되면 감자가 먼저 최저가를 물어본다 — 사용자가 누를 때만 링크를 연다 */
       onStockEmpty: function (name, where) {
@@ -28425,6 +28755,12 @@ body { overscroll-behavior-x: none; }
 <script src="local-nano.js"></script>
 <script src="advanced-packs.js"></script>
 <script src="device-tier.js"></script>
+<script src="trust-v202.js"></script>
+<script src="sdft-logger-v202.js"></script>
+<script src="nlu-v202.js"></script>
+<script src="ko-core-v202.js"></script>
+<script src="voice-v202.js"></script>
+<script src="gamja-bar-v202.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>

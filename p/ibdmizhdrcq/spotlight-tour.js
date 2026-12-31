@@ -30,19 +30,18 @@
   var MAIN_STEPS = [
     {
       key: 'tabby',
-      // 🐱 오른쪽 아래 감자(포켓집사 비서) 플로팅 버튼 — 누르면 바로 듣는 음성 우선 도우미
-      targets: ['#pjsFabBtn'],
-      fallback: ['#pjsFabWrap'],
-      title: '🐱 만능 비서 감자',
-      body: '<b>버튼을 누르고 편하게 말만 하세요!</b> 가계부·냉장고·약·일정 기록부터 수정, 질문까지 감자가 알아서 챙겨 드려요.'
+      // 🐱 v2.0.2 — 모든 탭에서 항상 떠 있는 단일 만능 「감자집사」 바 (카메라·마이크·말·글)
+      targets: ['#gamjaUnifiedBar', '#gubarMic'],
+      fallback: ['#gamjaUnifiedBar', '#pjsFabWrap'],
+      title: '🐱 감자집사',
+      body: '<b>감자집사만 누르면 말·글·사진 뭐든지 한 번에!</b> 어느 탭에서든 아래 바 하나로 기록·질문·수정을 척척 해 드려요.'
     },
     {
       key: 'ai',
-      targets: ['#openAiHeroBtn'],
-      // 가계부 히어로의 [📸 AI 자동입력] 버튼(상단 탭에서는 AI 자동입력 버튼을 뺐다 · 2026-12-26)
-      fallback: ['#hubLedger .hero .add-btn', '#hubNav .hub-tab.active', '#hubNav'],
-      title: '📸 사진·캡처로 한 번에 입력',
-      body: '<b>📸 AI 자동입력</b>이나 <b>📷 영수증</b>을 눌러 보세요. 영수증·결제 화면은 무료로 바로 읽고, 장보기 사진은 냉장고까지 한 번에 채워 줘요!'
+      targets: ['#gubarCamera'],
+      fallback: ['#gamjaUnifiedBar', '#hubLedger .hero .add-btn', '#hubNav .hub-tab.active'],
+      title: '📷 카메라 하나로 사진·영수증·문서',
+      body: '<b>감자집사 바의 📷 카메라</b>만 누르면 영수증·결제 화면·장보기 사진·문서까지 한 번에 읽어요. 사진은 기기 안에서 무료로 읽어요.'
     },
     {
       key: 'notif',
@@ -95,11 +94,10 @@
     },
     {
       key: 'voice',
-      targets: ['.vi-btn'],
-      // 🎤 마이크 버튼(.vi-btn)이 보이는 화면이면 그 버튼을, 가계부 첫 화면에는 입력칸이 없어 상단 바로 폴백
-      fallback: ['#hubLedger .hero-top', '#heroCatBadge', '#hubNav .hub-tab.active'],
-      title: '🎙️ 말로 편하게 받아 적기',
-      body: '<b>🎤</b>을 누르면 예시를 보며 말로 바로 적을 수 있어요. <b>🎙️✨ 말로 기록</b>에서는 "냉장고 보여 줘", "잠금 켜 줘"처럼 말로 실행도 돼요!'
+      targets: ['#gubarMic'],
+      fallback: ['#gamjaUnifiedBar', '#hubLedger .hero-top'],
+      title: '🎙️ 마이크 하나로 말로 다 해요',
+      body: '<b>감자집사 바의 🎙 마이크</b>만 누르면 “냉장고 보여 줘”, “잠금 켜 줘”처럼 말로 기록·실행까지 한 번에 돼요!'
     },
     {
       key: 'settings_backup',
@@ -241,10 +239,10 @@
     },
     // 모달을 여는 탭 — 탭을 눌러 모달을 처음 열었을 때 모달 안 핵심 요소에 불을 켠다
     ai_capture: {
-      name: '📸 AI 사진·캡처 자동 입력', modal: true, modalId: 'aiBackdrop',
+      name: '📷 사진·문서 읽기', modal: true, modalId: 'aiBackdrop',
       steps: [
-        { targets: ['#aiBackdrop .ai-upload'], fallback: ['#aiCreditStatus'], title: '📸 AI 사진·캡처 자동 입력',
-          body: '영수증·결제 화면은 무료로 읽고, 실물 사진은 AI가 분석해 정리해 줘요.' }
+        { targets: ['#aiBackdrop .ai-upload'], fallback: ['#aiCreditStatus'], title: '📷 사진·문서 읽기',
+          body: '감자집사만 누르면 말·글·사진 뭐든지 한 번에! 영수증·결제 화면은 무료로 읽고, 실물 사진은 AI가 정리해 줘요.' }
       ]
     },
     ai_rules: {

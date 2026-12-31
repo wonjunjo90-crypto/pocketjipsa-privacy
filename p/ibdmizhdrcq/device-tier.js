@@ -630,6 +630,7 @@
     }
     box.innerHTML = html;
     try { if (window.WooriAdvancedPacks && typeof WooriAdvancedPacks.renderV2Catalog === 'function') WooriAdvancedPacks.renderV2Catalog(); } catch (e) {}
+    try { if (window.WooriVoiceVad202 && typeof WooriVoiceVad202.injectTierSection === 'function') WooriVoiceVad202.injectTierSection(); } catch (eV) {}
   }
 
   function tryResetWifiLaterIfNeeded(tier) {
@@ -703,7 +704,17 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }
 
+  // 🧠 v3.0 대비 — Tier 3 선택형 Wi-Fi 두뇌 팩 로드맵 (기본 번들 0MB · 아직 실제 런타임 미연결 · 출시 전 라이선스 재확인)
+  var ROADMAP_PACKS = [
+    { id: 'kanana_15_21b_litertlm', label: 'Kanana 1.5 2.1B (LiteRT-LM)', size: '~1.97GB', minTier: 3, license: '출시 전 재확인 필요', licenseOk: false, runtime: 'not_wired', note: 'Tier 3 최신형 선택형 Wi-Fi 두뇌 팩 로드맵 · 기본 번들 0MB · 아직 런타임 미연결 · 출시 전 라이선스 재확인', badge: 'Tier 3 Wi-Fi 팩 · ~1.97GB' },
+    { id: 'litertlm_v0200_session_lora', label: 'LiteRT-LM v0.20.0 세션 LoRA', size: '런타임', minTier: 3, license: 'Apache 2.0(예정 · 출시 전 재확인)', licenseOk: true, runtime: 'not_wired', note: '세션 LoRA 온디바이스 적응 학습 런타임 로드맵 · 기본 번들 0MB · 미연결 · 출시 전 라이선스 재확인', badge: 'Tier 3 · 런타임 로드맵' },
+    { id: 'online_sdft', label: 'Online-SDFT 방식 지연 피드백 학습 (MIT)', size: '순수 JS 로거 0MB', minTier: 2, license: 'MIT', licenseOk: true, runtime: 'logger_only', note: '지연 피드백 에피소드 로거(sdft-logger-v202.js)만 현재 동작 · 학습 런타임은 차기 로드맵 · 출시 전 라이선스 재확인', badge: 'MIT · 로거 동작 · 학습 미연결' },
+    { id: 'mobilefinetuner', label: 'MobileFineTuner (온디바이스 미세조정)', size: '차기 로드맵', minTier: 3, license: '출시 전 재확인 필요', licenseOk: false, runtime: 'not_wired', note: 'Tier 3 선택형 온디바이스 미세조정 로드맵 · 기본 번들 0MB · 미연결 · 출시 전 라이선스 재확인', badge: 'Tier 3 · 로드맵' },
+    { id: 'engram', label: 'engram (Apache 2.0)', size: '차기 로드맵', minTier: 3, license: 'Apache 2.0', licenseOk: true, runtime: 'not_wired', note: 'Tier 3 선택형 기억·학습 팩 로드맵 · 기본 번들 0MB · 아직 런타임 미연결 · 출시 전 라이선스 재확인', badge: 'Apache 2.0 · Tier 3 로드맵' }
+  ];
+
   window.WooriDeviceTier = {
+    ROADMAP_PACKS: ROADMAP_PACKS,
     VERSION: VERSION, RELEASE: VERSION,
     TIERS: TIER_INFO, PACK_MIN_TIER: PACK_MIN_TIER,
     MSG_TIER1_LOCK: TIER1_LOCK_MSG, MSG_OVERLOAD: MSG_OVERLOAD, MSG_UNDERUSE: MSG_UNDERUSE,

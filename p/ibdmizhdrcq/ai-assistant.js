@@ -815,18 +815,9 @@
       aiTab.dataset.aiBound = '1';
       if (typeof aiTab.onclick !== 'function') aiTab.addEventListener('click', openAssistant);
     }
-    // 가계부 히어로에도 눈에 띄는 바로가기 버튼
+    // 🐱 v2.0.2 — 탭 상단 중복 AI 입력 버튼 제거: 사진·영수증·문서는 단일 만능 「감자집사」 바의 [📷 카메라] 1곳으로 통일
     var heroRight = document.querySelector('#hubLedger .hero-top > div:last-child');
-    if (heroRight && !$('openAiHeroBtn')) {
-      var hb = document.createElement('button');
-      hb.type = 'button';
-      hb.className = 'add-btn';
-      hb.id = 'openAiHeroBtn';
-      hb.style.cssText = 'background:rgb(255 255 255 / .18);color:#fff;padding:0 10px;border:0;cursor:pointer;';
-      hb.textContent = '📸 AI 자동입력';
-      hb.addEventListener('click', openAssistant);
-      heroRight.insertBefore(hb, heroRight.firstChild);
-    }
+    var oldHeroAi = $('openAiHeroBtn'); if (oldHeroAi && oldHeroAi.parentNode) oldHeroAi.parentNode.removeChild(oldHeroAi);
   }
 
   /* ------------------------------------------------------------------

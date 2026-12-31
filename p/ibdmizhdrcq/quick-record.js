@@ -88,7 +88,8 @@
     st.textContent = [
       '#quickRecordOverlay{position:fixed;inset:0;z-index:980;display:none;align-items:flex-end;justify-content:center;background:rgb(15 23 42 / .46);-webkit-tap-highlight-color:transparent;}',
       '#quickRecordOverlay.open{display:flex;}',
-      '.qr-sheet{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:var(--card,#fff);color:var(--text,#14181F);border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgb(0 0 0 / .28);display:flex;flex-direction:column;gap:11px;animation:qrUp .2s ease-out;}',
+      // 📐 v2.0.2 — 키보드가 올라와도 시트가 찌그러지지 않게 88dvh 고정(구형 WebView용 90vh 폴백) + 내부 스크롤
+      '.qr-sheet{width:100%;min-width:0;max-width:560px;min-height:0;max-height:90vh;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:var(--card,#fff);color:var(--text,#14181F);border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgb(0 0 0 / .28);display:flex;flex-direction:column;gap:11px;animation:qrUp .2s ease-out;}',
       '@keyframes qrUp{from{transform:translateY(26px);opacity:.6;}to{transform:translateY(0);opacity:1;}}',
       '.qr-handle{width:42px;height:4px;border-radius:999px;background:var(--line,#d7dce3);margin:0 auto 2px;flex:0 0 auto;}',
       '.qr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
@@ -273,7 +274,11 @@
         else if (VI && typeof VI.startFor === 'function') { VI.startFor($('qrText'), { force: true }); mb.classList.add('listening'); }
       } catch (eM) {}
     };
-    $('qrSaveBtn').onclick = function () { if (QR && QR.state === 'preview') save(); else analyzeNow(); };
+    $('qrSaveBtn').onclick = function () {
+      if (QR && QR.state === 'preview') { save(); return; }
+      if (QR && QR.state === 'command_done') { try { close(); } catch (e) { try { var ov2 = document.getElementById(OVERLAY_ID); if (ov2) ov2.classList.remove('open'); } catch (e2) {} } return; }
+      analyzeNow();
+    };
   }
 
   function setMode(m) {
@@ -1201,23 +1206,20 @@
               render();
               return;
             }
+            // 🚫 v2.0.2 — AI 빠른 기록 선(先)저장·선실행 금지: AI 가 알아들었어도 바로 실행하지 않고
+            //   확인 카드(수정 가능한 미리보기 + 활성 [기록하기] / [네, 실행하기])를 먼저 보여 준다.
             var acId = acIds[0];
             var acMeta = WooriAppCommands.cmdOf(acId);
-            var acMsg = '';
-            try { acMsg = runQrAppCommand(acId); } catch (eAc) { acMsg = ''; }
-            if (acMsg) {
-              var acLearn = null;
-              try { if (acPhrase) acLearn = WooriAppCommands.learn(acPhrase, acId, { source: 'ai_auto' }); } catch (eAcL) {}
-              seq++;
-              QR.state = 'command_done';
-              QR.source = 'ai';
-              QR.commandResult = { id: acId, icon: acMeta.icon || '✨', label: acMeta.label || acId, message: acMsg, learned: !!acLearn, source: 'ai' };
-              QR.summary = acLearn ? 'AI가 알아듣고 실행했어요 · 이 표현을 기억해 둬서 다음부터는 0원으로 바로 실행돼요' : 'AI가 알아듣고 실행했어요';
-              QR.error = ''; QR.actions = []; QR.questions = [];
-              render();
-              if (acMsg) toast(acMsg);
-              return;
-            }
+            seq++;
+            QR.state = 'command_confirm';
+            QR.source = 'ai';
+            QR.commandCandidates = [acMeta];
+            QR.commandPhrase = acPhrase;
+            QR.commandConfirmTitle = '✨ AI가 이렇게 알아들었어요 — 실행할까요?';
+            QR.commandResidual = '';
+            QR.error = ''; QR.actions = []; QR.questions = [];
+            render();
+            return;
           }
         } catch (eAcAll) {}
         var qs = Array.isArray(d.questions) ? d.questions : [];
@@ -1577,7 +1579,7 @@
         '</div>';
     } else if (QR.state === 'command_confirm') {
       html = '<div class="qr-result" id="qrCommandConfirm">' +
-        '<div class="qr-result-head"><span id="qrCommandConfirmTitle">혹시 이 기능을 실행할까요?</span><span class="qr-badge">확인</span></div>' +
+        '<div class="qr-result-head"><span id="qrCommandConfirmTitle">' + esc(QR.commandConfirmTitle || '혹시 이 기능을 실행할까요?') + '</span><span class="qr-badge">확인</span></div>' +
         '<div class="qr-hint" id="qrCommandConfirmLead">말씀하신 “' + esc(String(QR.commandPhrase || '').slice(0, 40)) + '”에 맞는 기능을 골라 주세요. 고른 표현은 기억해서 다음부터는 바로 실행해요.</div>' +
         (QR.commandCandidates || []).map(function (c, i) {
           return '<button type="button" class="qr-q-opt" data-qr-cmd="' + i + '" style="min-height:50px;font-size:13.5px;font-weight:800;text-align:left;line-height:1.35;">' + esc((c.icon || '✨') + ' ' + c.label) + (c.detail ? '<br><span style="font-size:11px;font-weight:600;opacity:.75;">' + esc(c.detail) + '</span>' : '') + '</button>';
@@ -1636,6 +1638,10 @@
     } else if (QR.state === 'saved') {
       save.disabled = true;
       save.textContent = '기록 완료';
+    } else if (QR.state === 'command_done') {
+      // ✅ v2.0.2 — 이미 실행이 끝난 건은 죽은 회색 [기록하기] 대신 활성 [✅ 저장 완료 · 닫기]
+      save.disabled = false;
+      save.textContent = '✅ 저장 완료 · 닫기';
     } else if (QR.state === 'idle' || QR.state === 'typing') {
       var hasInput = !!((QR.text && QR.text.trim()) || (QR.photos && QR.photos.length) || basketHasContent());
       save.disabled = !hasInput;

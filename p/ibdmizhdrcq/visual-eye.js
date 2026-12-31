@@ -444,6 +444,29 @@
     SOURCE_RANK: SOURCE_RANK,
     SOURCE_LABEL: SOURCE_LABEL,
     CUSTOM_ATTRIBUTION: CUSTOM_ATTRIBUTION,
+    // 🤖 v2.0.2 — AI Hub 1차 모델 (pocketjipsa_eye.tflite 1.85MB + labels.txt 1,360개 NFC 정규화 · 출처 고지 유지)
+    AIHUB: {
+      model: 'assets/pocketjipsa_eye.tflite',
+      labels: 'assets/pocketjipsa_eye.txt',
+      labelCount: 1360,
+      categories: ['디저트', '면류', '유제품', '의약외품', '통조림_안주', '홈클린'],
+      normalization: 'NFC',
+      bundled: true,
+      sizeBytes: 1944760,
+      sha256: '5232fb200b6de7a3cc87bc4e46c399ab2aaaacf500d40c1b09d7479d0ea75ca0',
+      attribution: CUSTOM_ATTRIBUTION,
+      originalsIncluded: false
+    },
+    parseAiHubLabel: function (line) {
+      var s = String(line == null ? '' : line).trim();
+      if (!s) return null;
+      var m = /^([A-Za-z]?\d+)_(.+)$/.exec(s);
+      var body = m ? m[2] : s;
+      var brand = '', name = body;
+      var bm = /^([^)\]]+)\)(.+)$/.exec(body);
+      if (bm) { brand = bm[1].trim(); name = bm[2].trim(); }
+      return { code: m ? m[1] : '', brand: brand, name: name, raw: s };
+    },
     RULES: RULES,
     normalize: normalize,
     matchRule: function (text) { var r = matchRule(text); return r ? r.id : null; },

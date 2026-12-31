@@ -189,6 +189,24 @@
     }
   ];
   V2_PACKS.sort(function (a, b) { return a.sort - b.sort; });
+  // ── v2.0.2 — 차기 다운로드형 고급 비서 팩 참고 카탈로그 (Apache 2.0 · 기본 번들 0MB · 다운로드/런타임 미연결) ──
+  var V202_PACKS = [
+    { id: 'songgot_12l', label: 'songgot-12l / songgot-m (한국어 전용 초경량 온디바이스 툴콜링)', sort: 30,
+      badge: 'Apache 2.0 · 50M/126M GGUF · 참고 카탈로그', license: 'Apache 2.0', licenseOk: true, repo: 'palette-lab/songgot-12l', rev: '',
+      gated: false, catalogOnly: true, downloadable: false, runtime: 'not_wired', runtimeNote: '차기 다운로드형 비서 팩 후보 — 기본 번들 0MB · 추론 런타임 미연결',
+      note: '한국어 전용 초경량 툴콜링(함수명 정확도 73.8%) · 멀티턴/잡담 불가 → 명령 실행기 후보 · 기본 APK 미포함',
+      version: '2.0.2', licenseFamily: 'Apache-2.0', minTier: 3, files: [] },
+    { id: 'kotraj_qwen35_2b', label: 'kotraj-qwen3.5-2B (한국어 멀티턴 툴콜링 2B)', sort: 31,
+      badge: 'Apache 2.0 · 2B · 참고 카탈로그', license: 'Apache 2.0', licenseOk: true, repo: 'drlee1/kotraj-qwen3.5-2B', rev: '',
+      gated: false, catalogOnly: true, downloadable: false, runtime: 'not_wired', runtimeNote: 'Tier 3 최신형 선택형 팩 후보 — 기본 번들 0MB · 추론 런타임 미연결',
+      note: '한국어 멀티턴 툴콜링 pass@1 0.746(+23.2%p) · 차기 Tier 3 선택형 팩 후보 · 기본 APK 미포함',
+      version: '2.0.2', licenseFamily: 'Apache-2.0', minTier: 3, files: [] },
+    { id: 'koelectra_intent', label: 'koelectra-intent-classifier (경량 한국어 의도 분류 레퍼런스)', sort: 32,
+      badge: 'Apache 2.0 · 경량 · 참고 카탈로그', license: 'Apache 2.0', licenseOk: true, repo: 'mjuclaw/koelectra-intent-classifier', rev: '',
+      gated: false, catalogOnly: true, downloadable: false, runtime: 'not_wired', runtimeNote: '레퍼런스 모델 — 기본 번들 0MB · 추론 런타임 미연결',
+      note: '경량 의도 분류 레퍼런스(7.9~35ms · F1 93.5~97.9%) · 로컬 규칙 우선 원칙 유지 · 기본 APK 미포함',
+      version: '2.0.2', licenseFamily: 'Apache-2.0', minTier: 1, files: [] }
+  ];
   var ALL_PACKS = PACKS.concat(V2_PACKS);
   ALL_PACKS.sort(function (a, b) { return a.sort - b.sort; });
 
@@ -449,12 +467,45 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }
 
+  // 🔥 v2.0.2 — peridoc-ocr-npu 는 S24 울트라 전용이 아니라 스냅드래곤 S23~S26 (SM8550·SM8650·SM8750·SM8850) 칩별 자동 매칭
+  //   · 기본 번들 0MB · Wi-Fi 선택 팩(사용자가 받을 때만 다운로드) · 실기기 SoC 모델을 보고 맞는 zip 을 골라 준다
+  var PERIDOC_CHIPS = ['SM8550', 'SM8650', 'SM8750', 'SM8850'];
+  function peridocChipForSoc(text) {
+    var t = String(text || '').toUpperCase();
+    if (!t) return '';
+    for (var i = 0; i < PERIDOC_CHIPS.length; i++) { if (t.indexOf(PERIDOC_CHIPS[i]) >= 0) return PERIDOC_CHIPS[i]; }
+    // 별칭(스냅드래곤 8 Gen 2/3/4)도 같은 칩으로 매칭
+    if (/8\s*GEN\s*2|8GEN2/.test(t)) return 'SM8550';
+    if (/8\s*GEN\s*3|8GEN3|8\s*ELITE/.test(t) === false && /8\s*GEN\s*3|8GEN3/.test(t)) return 'SM8650';
+    if (/8\s*ELITE|8\s*GEN\s*4|8GEN4/.test(t)) return 'SM8750';
+    return '';
+  }
+  function peridocFileForSoc(text) {
+    var pack = packById('peridoc_npu'); if (!pack) return null;
+    var chip = peridocChipForSoc(text); if (!chip) return null;
+    var hit = (pack.files || []).filter(function (x) { return x && x.name === ('ocr-npu-' + chip + '.zip'); })[0] || null;
+    return hit ? { chip: chip, file: hit, pack: pack } : null;
+  }
+  function peridocMatchedForDevice() {
+    try {
+      var st = (window.WooriDeviceTier && typeof window.WooriDeviceTier.state === 'function') ? window.WooriDeviceTier.state() : null;
+      var sp = (st && (st.specs || st)) || {};
+      var txt = [sp.socModel, sp.hardware, sp.model, sp.soc].filter(Boolean).join(' ');
+      return peridocFileForSoc(txt);
+    } catch (e) { return null; }
+  }
+
   window.WooriAdvancedPacks = {
     VERSION: VERSION,
     RELEASE: RELEASE,
     PACKS: PACKS,
     V2_PACKS: V2_PACKS,
+    V202_PACKS: V202_PACKS,
     ALL_PACKS: ALL_PACKS,
+    PERIDOC_CHIPS: PERIDOC_CHIPS,
+    peridocChipForSoc: peridocChipForSoc,
+    peridocFileForSoc: peridocFileForSoc,
+    peridocMatchedForDevice: peridocMatchedForDevice,
     packById: packById,
     state: function () { return state; },
     refreshStatus: refreshStatus,
