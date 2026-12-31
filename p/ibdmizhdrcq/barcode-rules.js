@@ -270,6 +270,12 @@
     function add(code, raw) { code = String(code || '').replace(/[^0-9]/g, ''); if (!code || seen[code]) return; seen[code] = 1; out.push({ code: code, raw: raw || code }); }
     var re13 = /(?:^|[^0-9])((?:880|88)\d{11})(?![0-9])/g; var m;
     while ((m = re13.exec(t))) { if (validateEan(m[1]).valid) add(m[1]); }
+    // 📷 v1.0.219 — 바코드 아래 인쇄된 숫자가 "8 801043 047661" · "8-801043-047661" 처럼 끊겨 있어도 13자리로 이어 읽는다 (체크디짓 통과분만)
+    var joined = t.replace(/(\d)[\s\-]+(?=\d)/g, '$1');
+    if (joined !== t) {
+      var re13j = /(?:^|[^0-9])((?:880|88)\d{11})(?![0-9])/g; var mj;
+      while ((mj = re13j.exec(joined))) { if (validateEan(mj[1]).valid) add(mj[1]); }
+    }
     var reD = /\[(\d{7})\]/g;
     while ((m = reD.exec(t))) add(m[1], m[0]);
     var reVar = /(?:^|[^0-9])(2[0-9]\d{11})(?![0-9])/g;

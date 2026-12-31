@@ -135,6 +135,8 @@
       ocrText: '', ocrConfidence: 0, ocrProgress: 0,
       needCredits: 0, lastAdReward: null, serverUsage: null, progress: null,
       ruleCommands: null, aiRuleCommands: null, ruleResults: null,
+      // ✨ v1.0.219 — 3층 0원 파이프라인 검증 근거(바코드·앞면 지문·역검색·OCR 글자) — AI 호출 때 프롬프트 앞에 주입
+      clues: [], tier: 0,
       // 🐱 감자 0원 로컬 조회 응답 결과
       answerResult: null,
       // 🧊 'fridge_layout' = 냉장고 문 연 구조 사진 전용 모드 (식재료 actions 무시 · fridgeLayout만 적용)
@@ -963,6 +965,19 @@
     else { els.aiBody.innerHTML = htmlInput(); bindInput(); }
     // 📝 v1.0.215 #43199 — 작성 중 내용 자동 임시저장 (성공 화면이면 저장 안 함)
     try { if (S.view !== 'success') aiScheduleDraft(); } catch (eDs) {}
+    // 📹 v1.0.219 — 실시간 스캔 [📸 찰칵]·[✅ 완료]에서 넘어온 프레임은 같은 3층 파이프라인으로 바로 이어 읽는다
+    if (S.view === 'input') { try { consumePendingAutoRun(); } catch (ePar) {} }
+  }
+  function consumePendingAutoRun() {
+    var mode = '';
+    try { mode = String(window.__pjsPendingAutoRun || ''); } catch (e0) { mode = ''; }
+    if (!mode) return;
+    try { window.__pjsPendingAutoRun = ''; } catch (e1) {}
+    var ln = ''; try { ln = String(window.__pjsPendingLiveNote || ''); window.__pjsPendingLiveNote = ''; } catch (e2) {}
+    if (ln && !String(S.note || '').trim()) { S.note = ln; try { var ta = $('aiNoteInput'); if (ta) ta.value = ln; } catch (e3) {} }
+    setTimeout(function () {
+      try { if (mode === 'ai') analyzeInput(false); else runSmartRead(); } catch (e4) {}
+    }, 30);
   }
 
   /* ------------------------------------------------------------------
@@ -1248,10 +1263,11 @@
       '</div>';
     }).join('') + '</div>') : '';
     return imgHtml + docTrayHtml() +
-      '<div class="ai-btn-row" style="justify-content:space-between;">' +
-        '<label class="btn-soft" style="height:36px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 10px;">다른 사진·문서 고르기<input type="file" id="aiFileInput2" accept="' + esc(accept) + '" multiple hidden></label>' +
-        '<span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + (isPersonal() ? '장 담김' : '/' + AI_MAX_PHOTOS + '장 담김') + (docs.length ? ' · 문서 ' + docs.length + '개' : '') + '</span>' +
-      '</div>';
+      '<div class="ai-btn-row" id="aiPickRow" style="justify-content:stretch;gap:8px;flex-wrap:nowrap;margin-top:8px;">' +
+        '<label class="btn-soft" id="aiPickMoreLbl" style="flex:1 1 0;min-width:0;height:40px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 6px;border-radius:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;">다른 사진·문서 고르기<input type="file" id="aiFileInput2" accept="' + esc(accept) + '" multiple hidden></label>' +
+        '<button type="button" class="btn-soft" id="aiLiveScanBtn2" style="flex:1 1 0;min-width:0;height:40px;font-size:12px;font-weight:800;padding:0 6px;border-radius:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;">📹 바로 스캔</button>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:center;margin-top:6px;"><span class="ai-credit-sub" id="aiPhotoCount">' + imgs.length + (isPersonal() ? '장 담김' : '/' + AI_MAX_PHOTOS + '장 담김') + (docs.length ? ' · 문서 ' + docs.length + '개' : '') + '</span></div>';
   }
 
   function htmlInput() {
@@ -1303,6 +1319,8 @@
   function addFiles(files) {
     files = Array.prototype.slice.call(files || []);
     if (!files.length) return;
+    // 📹 v1.0.219 — 실시간 스캔에서 넘어온 프레임은 기존 첨부를 비우고 새로 담는다
+    if (window.__pjsLiveScanReplaceImages) { try { window.__pjsLiveScanReplaceImages = false; S.images = []; S.docs = []; } catch (eR0) {} }
     S.error = '';
     S.notice = '';
     // 📄 6종 문서(PDF·엑셀·CSV·HTML·TXT·HWPX·DOCX) → ⚡ 0원 자동 읽기 목록으로 분리 (AI 사진 3장·PDF 3쪽 제한과 무관)
@@ -1519,6 +1537,9 @@
       });
     });
     var close = $('aiCloseBtn'); if (close) close.addEventListener('click', closeAssistant);
+    // 📹 v1.0.219 — [✨ 바로 읽기] 옆 같은 줄의 [📹 바로 스캔] (통합 카메라 열기)
+    var lsBtn2 = $('aiLiveScanBtn2');
+    if (lsBtn2) lsBtn2.addEventListener('click', function () { try { if (window.WooriLiveScan && typeof window.WooriLiveScan.open === 'function') window.WooriLiveScan.open(); } catch (eLs2) {} });
     // ✨ 바로 읽기(유일한 실행 버튼): 0원 먼저 → 못 읽으면 AI 정밀 분석까지 감자가 알아서 한 번에
     var ocr = $('aiOcrBtn'); if (ocr) ocr.addEventListener('click', function () { runSmartRead(); });
     var adBtn = $('aiWatchAdBtn'); if (adBtn) adBtn.addEventListener('click', function () { watchRewardedAdForCredit(); });
@@ -1778,34 +1799,50 @@
       finishOcrResult(res0, 0);
       return;
     }
-    S.view = 'ocr_loading'; S.ocrProgress = 0; S.ocrText = ''; S.ocrConfidence = 0;
+    S.view = 'ocr_loading'; S.ocrProgress = 0; S.ocrText = ''; S.ocrConfidence = 0; S.clues = []; S.liveClues = []; S.tier = 0;
     renderModal();
     var ctx = buildContext();
-    var results = [], confs = [];
+    var results = [], confs = [], clueList = [];
     // 📹 v1.0.210 — 실시간 스캔 제품 모드 슬롯(상품명·바코드·소비기한)을 0원 OCR에 넘긴다 (한 번만 쓰고 비움)
     var lsHint = null;
     try {
       if (window.__pjsLiveScanMode === 'product' && window.__pjsLiveScanHint && window.__pjsLiveScanHint.productOnly) lsHint = window.__pjsLiveScanHint;
       window.__pjsLiveScanHint = null;
     } catch (eLs) {}
+    try {
+      if (lsHint) {
+        var cs0 = [];
+        if (lsHint.barcodeItem && lsHint.barcodeItem.ok && lsHint.barcodeItem.item) cs0.push({ barcode: String(lsHint.barcode || '').replace(/[^0-9]/g, ''), barcodeName: lsHint.barcodeItem.item.name || '', barcodeQty: lsHint.barcodeItem.item.qty || lsHint.barcodeItem.item.spec || '', barcodeKcal: Number(lsHint.barcodeItem.item.kcal) || 0, barcodeStorage: lsHint.barcodeItem.item.storage || '', barcodeSource: lsHint.barcodeItem.source || '', barcodeSourceLabel: '', ocrText: lsHint.mergedText || '' });
+        else if (lsHint.barcode) cs0.push({ barcode: String(lsHint.barcode).replace(/[^0-9]/g, ''), ocrText: lsHint.mergedText || '' });
+        S.liveClues = cs0;
+      }
+    } catch (eLsc0) {}
     function runOne(i) {
       var im = imgs[i];
       var ocrSrc = im.ocrDataUrl || im.dataUrl;
       var noteFor = (i === 0) ? S.note : '';
       var optFor = (i === 0 && lsHint) ? { liveScanHint: lsHint } : {};
-      return (typeof window.WooriFreeOCR.recognizeAndBuild === 'function')
-        ? window.WooriFreeOCR.recognizeAndBuild(ocrSrc, noteFor, ctx, optFor, function (p) { updateOcrProgress(p, i, imgs.length); })
-        : window.WooriFreeOCR.recognize(ocrSrc, function (p) { updateOcrProgress(p, i, imgs.length); }).then(function (ocr) {
-            return { result: window.WooriFreeOCR.buildResult(ocr.text, noteFor, ctx, { ocrConfidence: ocr.confidence }), confidence: ocr.confidence };
+      var F = window.WooriFreeOCR;
+      // ✨ v1.0.219 — [✨ 바로 읽기] = 3층 0원 파이프라인 (바코드 → OCR·지문·역검색 → 저신뢰 배너)
+      if (typeof F.smartReadPhoto === 'function') {
+        return F.smartReadPhoto(ocrSrc, noteFor, ctx, optFor, function (p) { updateOcrProgress(p, i, imgs.length); });
+      }
+      return (typeof F.recognizeAndBuild === 'function')
+        ? F.recognizeAndBuild(ocrSrc, noteFor, ctx, optFor, function (p) { updateOcrProgress(p, i, imgs.length); })
+        : F.recognize(ocrSrc, function (p) { updateOcrProgress(p, i, imgs.length); }).then(function (ocr) {
+            return { result: F.buildResult(ocr.text, noteFor, ctx, { ocrConfidence: ocr.confidence }), confidence: ocr.confidence };
           });
     }
     var chain = Promise.resolve();
     imgs.forEach(function (_, i) {
       chain = chain.then(function () { return runOne(i); }).then(function (out) {
         results.push(out.result); confs.push(Number(out.confidence) || 0);
+        if (out.clues) clueList.push(out.clues);
+        if (out.tier != null && out.result) { try { out.result.tier = out.tier; } catch (eTt) {} }
       });
     });
     chain.then(function () {
+      S.clues = clueList.slice();
       // 📹 영상·실시간 스캔에서 여러 프레임을 합쳐 넘긴 텍스트가 있으면 함께 읽어 긴 영수증·다중 문서도 합체 인식
       try {
         if (window.__pjsLiveScanMergedText && results.length === 1) {
@@ -1837,25 +1874,16 @@
     S.questions = []; S.answerMap = {}; S.answerLog = [];
     S.ocrText = String((res && res.ocrText) || '');
     S.ocrConfidence = Number(ocrConfidence) || 0;
+    S.tier = Number(res && res.tier) || 0;
     S.actions = sanityCheckActions(normalizeRecognizedActions(attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }))), S.result);
     try { recordLastCapture(res); } catch (eRec) {}
     // 🧩 0원 OCR 결과에서 읽힌 항목이 있으면 먼저 미리보기로 보여 주고 사용자가 직접 판단·수정하거나 필요 시 [AI 정밀 분석]을 누르게 한다
     var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
     S.view = (S.actions.length && !coreMissing) ? 'preview' : 'ocr_low';
     renderModal();
-    // 🤖 OCR→AI 자동 연결: 전용판은 0원으로 못 읽으면 바로 AI 정밀 분석으로 이어 처리, 스토어판은 크레딧 안내 확인창
+    // ✨ v1.0.219 Tier 3 — 0원으로 확신이 안 서면 자동으로 AI를 부르지 않고, [직접 고칠게요] | [✨ AI로 정확히 분석] 1탭 배너만 보여 준다
     if (S.view === 'ocr_low') {
-      if (res.lowReason === 'date_only') {
-        // 📅 v1.0.210 — 날짜만 읽힌 사진은 유료 AI/Gemini 로 넘기지 않는다(0원 로컬 안내만 · AI 확인창도 띄우지 않음) (#41609)
-        S.autoAiTried = true;
-      } else if (!res.cancel && isPersonal() && !S.autoAiTried && (imagesOf().length > 0) && (res.lowReason === 'no_text' || !res.actions || !res.actions.length)) {
-        S.autoAiTried = true;
-        S.notice = '⚡ 0원 OCR로 충분히 읽지 못해 ✨ AI 정밀 분석으로 이어서 읽어요…';
-        renderModal();
-        setTimeout(function () { try { analyzeInput(false); } catch (eAutoAi) {} }, 40);
-      } else {
-        offerAiAfterFreeOcr(res);
-      }
+      if (res && res.lowReason === 'date_only') S.autoAiTried = true;
     }
   }
 
@@ -1993,18 +2021,26 @@
       '</div>' +
       (isTextAmbiguous ? '<div class="ai-hybrid-info" id="aiOcrLowAiPrompt" style="text-align:center;font-weight:800;">글자는 읽었지만 분류·위치가 애매해요 → AI로 정확히 정리할까요?</div>' : '') +
       (S.ocrText ? '<details class="ai-ocr-details"' + (isTextAmbiguous ? ' open' : '') + '><summary>🧾 읽어낸 글자 보기</summary><div class="ai-ocr-box">' + esc(S.ocrText) + '</div></details>' : '') +
-      '<div class="ai-card">' +
-        '<div class="ai-card-title"><strong>' + (isTextAmbiguous ? '✨ AI로 정확히 정리할까요?' : '✨ 실물 사진은 AI 정밀 분석') + '</strong></div>' +
-        '<div class="ai-lead">' + esc(aiLead) + '</div>' +
-        '<button type="button" class="btn-primary" id="aiLowAiBtn" style="height:42px;font-size:13.5px;">' + (isTextAmbiguous ? '✨ AI로 정확히 정리하기' : '✨ AI 정밀 분석으로 보내기') + '</button>' +
-        (S.actions && S.actions.length ? '<button type="button" class="btn-soft accent" id="aiLowOcrPreviewBtn" style="height:38px;font-size:13px;">⚡ 무료 OCR 결과 그대로 수정해서 저장 (0원)</button>' : '') +
+      '<div class="ai-refine" id="aiCheckBanner" style="border:1.5px solid #f59e0b;background:#fffbeb;border-radius:14px;padding:11px 12px;margin-bottom:10px;">' +
+        '<div id="aiCheckTitle" style="font-size:13px;font-weight:900;line-height:1.45;color:#92400e;">' + (isTextAmbiguous ? '🤔 글자는 읽었는데 분류가 애매해요. ✨ AI로 정확히 읽어 볼까요?' : '🤔 무료 인식으로는 확신이 안 서요. ✨ AI로 정확히 읽어 볼까요?') + '</div>' +
+        '<div class="ai-lead" style="margin-top:4px;color:#7c5211;">' + esc(aiLead) + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px;">' +
+          '<button type="button" class="btn-soft" id="aiCheckEditBtn" style="flex:1 1 50%;height:40px;font-size:12.5px;font-weight:900;border-radius:11px;">직접 고칠게요</button>' +
+          '<button type="button" class="btn-primary" id="aiCheckAiBtn" style="flex:1 1 50%;height:40px;font-size:12.5px;font-weight:900;border-radius:11px;">✨ AI로 정확히 분석</button>' +
+        '</div>' +
+        (S.actions && S.actions.length ? '<button type="button" class="btn-soft accent" id="aiLowOcrPreviewBtn" style="height:38px;font-size:13px;margin-top:6px;width:100%;">⚡ 무료 OCR 결과 그대로 수정해서 저장 (0원)</button>' : '') +
       '</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button><button type="button" class="btn-soft accent" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;">📹 영상·실시간 스캔</button></div>' +
-        '<div style="font-size:11.5px;line-height:1.5;margin:6px 2px 0;color:var(--quiet);">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 영상·실시간 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.</div>';
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft accent" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;">📹 바로 스캔</button></div>' +
+        '<div style="font-size:11.5px;line-height:1.5;margin:6px 2px 0;color:var(--quiet);">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 바로 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.</div>';
   }
 
   function bindOcrLow() {
     var ai = $('aiLowAiBtn'); if (ai) ai.addEventListener('click', function () { analyzeInput(false); });
+    var chkAi = $('aiCheckAiBtn'); if (chkAi) chkAi.addEventListener('click', function () { analyzeInput(false); });
+    var chkEdit = $('aiCheckEditBtn'); if (chkEdit) chkEdit.addEventListener('click', function () {
+      if (S.actions && S.actions.length) { S.error = ''; S.view = 'preview'; renderModal(); }
+      else openManualEntry();
+    });
     var pv = $('aiLowOcrPreviewBtn'); if (pv) pv.addEventListener('click', function () { S.error = ''; S.view = 'preview'; renderModal(); });
     var back = $('aiOcrBackBtn'); if (back) back.addEventListener('click', function () { S.error = ''; S.view = 'input'; renderModal(); });
     var man = $('aiLowManualBtn'); if (man) man.addEventListener('click', openManualEntry);
@@ -2450,6 +2486,40 @@
     return url;
   }
 
+  /** ✨ v1.0.219 — Tier 1/2에서 검증한 바코드·상품명·용량·열량·보관위치·OCR 글자를
+   *  AI(Gemini) 프롬프트 맨 앞에 "최우선 사실"로 주입한다 — 바코드가 8801043047661(부대찌개 92g)인데
+   *  농심 육개장 사발면 86g 으로 지어내는 환각을 원천 차단. */
+  function verifiedClueBlock() {
+    var clues = [];
+    try { if (S && Array.isArray(S.clues)) clues = clues.concat(S.clues.filter(Boolean)); } catch (eC0) {}
+    try { if (S && Array.isArray(S.liveClues)) clues = clues.concat(S.liveClues.filter(Boolean)); } catch (eC1) {}
+    try {
+      var ls = window.__pjsLiveScanHint;
+      if (ls && ls.barcodeItem && ls.barcodeItem.ok && ls.barcodeItem.item) {
+        clues.push({ barcode: String(ls.barcode || '').replace(/[^0-9]/g, ''), barcodeName: ls.barcodeItem.item.name || '', barcodeQty: ls.barcodeItem.item.qty || ls.barcodeItem.item.spec || '', barcodeKcal: Number(ls.barcodeItem.item.kcal) || 0, barcodeStorage: ls.barcodeItem.item.storage || '', barcodeSourceLabel: '바코드', ocrText: ls.mergedText || '' });
+      }
+    } catch (eC2) {}
+    if (!clues.length) return '';
+    var lines = [], seen = {};
+    clues.forEach(function (c) {
+      if (!c) return;
+      if (c.barcode && c.barcodeName) {
+        var key = 'b:' + c.barcode + '|' + c.barcodeName; if (seen[key]) return; seen[key] = 1;
+        var bits = [c.barcodeQty, c.barcodeKcal ? c.barcodeKcal + ' kcal' : '', c.barcodeStorage || c.barcodeDisplayLoc].filter(Boolean);
+        lines.push('· 바코드 ' + c.barcode + ' = ' + c.barcodeName + (bits.length ? ' · ' + bits.join(' · ') : '') + ' — ' + (c.barcodeSourceLabel ? c.barcodeSourceLabel + ' ' : '') + '확실 ✓');
+      } else if (c.barcode) {
+        var kb = 'b:' + c.barcode; if (!seen[kb]) { seen[kb] = 1; lines.push('· 바코드 ' + c.barcode + ' — 사전에 없는 번호예요. 상품명을 지어내지 말고 사진 글씨와 단서만 쓰세요.'); }
+      }
+      if (c.visualMatch && c.visualMatch.name) lines.push('· 앞면 벡터 지문 일치(내 기억): ' + c.visualMatch.name + (c.visualMatch.code ? ' · 바코드 ' + c.visualMatch.code : ''));
+      if (c.reverseMatch) lines.push('· 앞면 글씨 37.8만 역검색 일치: ' + c.reverseMatch);
+      if (c.candidate && c.candidate.name) lines.push('· 앞면 글씨 후보(아직 미확정): ' + c.candidate.name + (c.candidate.qty ? ' · ' + c.candidate.qty : ''));
+      if (c.ocrText) { var ot = String(c.ocrText).replace(/\s+/g, ' ').trim().slice(0, 300); if (ot) lines.push('· 사진에서 0원 OCR로 읽은 글자: ' + ot); }
+    });
+    if (!lines.length) return '';
+    return '[검증된 근거 — 최우선 사실 · 아래 근거와 다른 상품명으로 절대 추측하지 말 것]\n' + lines.join('\n') +
+      '\n→ 바코드와 검증된 상품명이 있으면 그 상품명·용량·열량·보관 위치를 그대로 사용하고 다른 라면·다른 용량(예: 육개장 사발면 86g 등)으로 바꾸지 마세요. 검증 근거와 다른 이름을 지어내면 틀린 답입니다.\n\n';
+  }
+
   function analyzeInput(isFollowup) {
     // 🗣️ 전용판 텍스트 입력: 1차 0원 로컬 파서(학습 규칙 명령 포함) → 미이해/복합이면 아래 AI 호출로 자동 전환
     if (!isFollowup && isPersonal() && !imagesOf().length) {
@@ -2574,7 +2644,7 @@
         personal: personal || undefined,
         personalKey: personal ? personalKey() : undefined,
         forceMode: forceMode || undefined,
-        note: (staticNote + (noteSuffix || '') + fmNote).trim(),
+        note: (verifiedClueBlock() + staticNote + (noteSuffix || '') + fmNote).trim(),
         rules: readRulesForPrompt(),
         context: buildContext(),
         answers: answers,
@@ -2935,12 +3005,15 @@
         (ftip ? '<div class="ai-food-tip" id="aiFoodTip">보관 팁 · ' + esc(ftip) + '</div>' : '');
     }
     if (kind === 'pantry_item') {
+      var pLocRaw = String(d.loc || '');
+      var pLocShow = pLocRaw;
+      try { if (window.WooriLocLabels && WooriLocLabels.display) pLocShow = WooriLocLabels.display(pLocRaw); } catch (ePlc) {}
       return '<div class="ai-grid-2">' +
         inputHtml('품목명', 'name', d.name || '', 'text', 'text') +
         selectHtml('분류', 'cat', d.cat || 'etc', [['kitchen', '🍳 주방·위생'], ['laundry', '🧺 세탁·청소'], ['bath', '🧻 욕실·생활'], ['food', '🍜 비상식량·음료'], ['pet', '🐱 반려동물'], ['etc', '🧰 공구·기타']]) +
         inputHtml('수량', 'qty', d.qty || 1, 'number', 'number') +
         inputHtml('부족 알림 기준 수량', 'minQty', d.minQty == null ? 1 : d.minQty, 'number', 'number') +
-        inputHtml('보관 위치', 'loc', d.loc || '', 'text', 'text') +
+        '<label class="ai-field" style="grid-column:1/-1;"><span>📍 보관 위치</span><input class="input ai-input" type="text" data-act-field="loc" data-cast="loclabel" value="' + esc(pLocShow) + '"></label>' +
         '</div>' + inputHtml('메모', 'note', d.note || '', 'text', 'text');
     }
     if (kind === 'med_item') {
@@ -3689,7 +3762,12 @@
     var badgeHtml = '';
     if (isOcr) {
       var pr = res.parsed || {};
-      badgeHtml = '<span class="ai-badge ocr">⚡ 무료 OCR (0원)</span>' +
+      var vBadge = '';
+      if (res.badge) {
+        var vSrc = res.verifiedBarcode ? (res.verifiedBarcode.sourceLabel || '바코드') : (res.visualMatch ? '내 기억' : (res.reverseMatch ? '앞면 글씨' : (res.confirmedBy === 'label_ocr' ? '앞면 라벨' : '')));
+        if (vSrc) vBadge = '<span class="ai-badge ocr" id="aiVerifiedBadge" style="font-weight:900;">' + (res.verifiedBarcode ? '🏷️ ' : (res.visualMatch ? '🧬 ' : (res.reverseMatch ? '🔎 ' : '🏷️ '))) + esc(res.badge) + ' (' + esc(vSrc) + ')</span>';
+      }
+      badgeHtml = vBadge + '<span class="ai-badge ocr">⚡ 무료 OCR (0원)</span>' +
         '<span class="ai-badge">신뢰도 ' + esc(res.confidence != null ? res.confidence : 0) + '%</span>' +
         (pr.categoryByRule && pr.matchedRule ? '<span class="ai-badge ocr">🧠 학습 규칙 적용 · ' + esc(pr.matchedRule.keyword) + '</span>' : '') +
         (pr.wallet ? '<span class="ai-badge">💳 ' + esc(pr.wallet.name) + ' 잔액 차감 포함</span>' : '') +
@@ -3798,6 +3876,7 @@
         else if (cast === 'number') v = el.value === '' ? 0 : Number(el.value);
         else if (cast === 'lines') v = String(el.value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         else v = el.value;
+        if (cast === 'loclabel') { try { if (window.WooriLocLabels) v = WooriLocLabels.normalizeForSave(v); } catch (eLl) {} }
         action.data[field] = v;
         // 🚫 v1.0.210 — 품목명을 실제 이름으로 고치면 placeholder 플래그 해제 + 저장 버튼 상태 갱신
         if (field === 'name' && (action.kind === 'fridge_item' || action.kind === 'pantry_item' || action.kind === 'med_item')) {
@@ -5207,6 +5286,7 @@
         if (cast === 'bool') a.data[el.dataset.actField] = !!el.checked;
         else if (cast === 'number') a.data[el.dataset.actField] = el.value === '' ? 0 : Number(el.value);
         else if (cast === 'lines') a.data[el.dataset.actField] = String(el.value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        else if (cast === 'loclabel') { var lv = el.value; try { if (window.WooriLocLabels) lv = WooriLocLabels.normalizeForSave(lv); } catch (eLl2) {} a.data[el.dataset.actField] = lv; }
         else a.data[el.dataset.actField] = el.value;
       });
     });
@@ -5314,7 +5394,8 @@
         if (window.WooriBarcodeMemory && window.WooriBarcodeRules && S.images && S.images[0] && !isPdfItem(S.images[0]) && (S.images[0].dataUrl || S.images[0].thumb)) {
           WooriBarcodeMemory.fromDataUrl(S.images[0].dataUrl || S.images[0].thumb).then(function (fp) {
             if (!fp) return;
-            actsSnap.forEach(function (sa) { try { if (sa && sa.data && sa.data.barcode && (sa.kind === 'fridge_item' || sa.kind === 'pantry_item' || sa.kind === 'med_item') && sa.data.name) WooriBarcodeMemory.rememberTriple(sa.data.barcode, { name: sa.data.name, qty: sa.data.qty || '', fp: fp }); } catch (eT) {} });
+            var vbSave = (S.result && S.result.verifiedBarcode) || {};
+            actsSnap.forEach(function (sa) { try { if (sa && sa.data && sa.data.barcode && (sa.kind === 'fridge_item' || sa.kind === 'pantry_item' || sa.kind === 'med_item') && sa.data.name) WooriBarcodeMemory.rememberTriple(sa.data.barcode, { name: sa.data.name, brand: (vbSave.brand || sa.data.brand || ''), qty: (sa.data.spec || vbSave.qty || ''), kcal: (Number(sa.data.kcal) || Number(vbSave.kcal) || 0), form: (vbSave.form || sa.data.form || ''), storage: (vbSave.storage || sa.data.storage || ''), zone: (vbSave.zone || (sa.kind === 'pantry_item' ? 'pantry' : (sa.data.zone || ''))), fp: fp }); } catch (eT) {} });
           });
         }
       } catch (eBG) {}

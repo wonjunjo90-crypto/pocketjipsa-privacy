@@ -12038,18 +12038,20 @@ body { overscroll-behavior-x: none; }
       ]},
       { key: 'qty', label: '현재 수량 (개/통/묶음)', type: 'number', value: String(Number(it.qty ?? 1)) },
       { key: 'minQty', label: '부족 알림 기준 수량 (이 이하이면 부족 표시)', type: 'number', value: String(Number(it.minQty ?? 1)) },
-      { key: 'loc', label: '보관 위치 (예: 세탁실, 팬트리 2단)', value: it.loc || '' },
+      { key: 'loc', label: '보관 위치 (예: 세탁실, 팬트리 2단)', value: (window.WooriLocLabels ? window.WooriLocLabels.display(it.loc || '') : (it.loc || '')) },
       { key: 'note', label: '메모 (규격, 구매처 등)', value: it.note || '' }
     ], (v) => {
       const nm = (v.name || '').trim();
       if (!nm) return focusHubEditField('name', '품목명을 입력해 주세요');
+      const locRaw = (v.loc || '').trim();
+      const locKey = (window.WooriLocLabels ? window.WooriLocLabels.normalizeForSave(locRaw) : locRaw);
       const saved = {
         id: it.id,
         name: nm,
         cat: v.cat || 'kitchen',
         qty: Math.max(0, Math.floor(Number(v.qty) || 0)),
         minQty: Math.max(0, Math.floor(Number(v.minQty) || 0)),
-        loc: (v.loc || '').trim(),
+        loc: locKey,
         note: (v.note || '').trim(),
         updatedAt: new Date().toISOString().slice(0, 10)
       };
@@ -12249,7 +12251,7 @@ body { overscroll-behavior-x: none; }
               <span class="acc-chev">${itemOpen ? '▾' : '▸'}</span>
             </button>
             <div class="acc-body">
-              <div class="f-meta">${(PANTRY_CATS[it.cat] || PANTRY_CATS.etc).label}${it.loc ? ` · 📍 ${esc(it.loc)}` : ''} · 기준 ${mq}개 이하 알림${it.note ? ` · ${esc(it.note)}` : ''}</div>
+              <div class="f-meta">${(PANTRY_CATS[it.cat] || PANTRY_CATS.etc).label}${it.loc ? ` · 📍 ${esc(window.WooriLocLabels ? window.WooriLocLabels.display(it.loc) : it.loc)}` : ''} · 기준 ${mq}개 이하 알림${it.note ? ` · ${esc(it.note)}` : ''}</div>
               <div class="f-actions" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pdec="${it.id}">-1</button>
                 <button type="button" class="btn-soft" style="flex:0 0 38px;padding:0;font-weight:800;" data-pinc="${it.id}">+1</button>
@@ -28046,6 +28048,7 @@ body { overscroll-behavior-x: none; }
 <script src="learning-share.js"></script>
 <script src="supabase-sync.js"></script>
 <script src="tesseract/tesseract.min.js"></script>
+<script src="loc-labels.js"></script>
 <script src="barcode-rules.js"></script>
 <script src="free-ocr.js"></script>
 <script src="doc-reader.js"></script>

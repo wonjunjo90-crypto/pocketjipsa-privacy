@@ -2306,6 +2306,9 @@
   }
   function buildLiveScanProductResult(hint, noteTxt, context, todayStr) {
     hint = hint || {}; context = context || {};
+    // 🏷️ v1.0.219 — 바로 읽기(3층 파이프라인)에서도 같은 함수를 쓴다 (꼬리표·요약 접두어만 바꿈 · 기본은 실시간 스캔 그대로)
+    var noteTag = String(hint.noteTag || '📹 실시간 스캔');
+    var sumPrefix = (hint.summaryPrefix != null) ? String(hint.summaryPrefix) : '📹 실시간 스캔: ';
     var nameRaw = String(hint.name || '').replace(/\s+/g, ' ').trim();
     try { if (nameRaw && window.WooriProductSense && WooriProductSense.stripLeadJunk) nameRaw = WooriProductSense.stripLeadJunk(nameRaw); } catch (eSL0) {}
     if (nameRaw && (isNoiseLabelText(nameRaw) || nameRaw.length > 40)) nameRaw = '';
@@ -2339,7 +2342,7 @@
       nb.push(date ? '소비기한 ' + date : '소비기한 미확인');
       if (pao) nb.push('개봉 후 ' + pao + 'M');
       if (code) nb.push('바코드 ' + code);
-      nb.push('📹 실시간 스캔');
+      nb.push(noteTag);
       // 🧺 v1.0.213 — 보관 위치 자동 추론(일반 규칙): 만두→냉동, 우유→냉장, 컵라면→팬트리, 샴푸·치약→욕실, 영양제→약
       var infS = null; try { if (window.WooriMultiBasket && typeof WooriMultiBasket.inferStorage === 'function') infS = WooriMultiBasket.inferStorage(name, {}); } catch (eInf) { infS = null; }
       var kindS = (infS && infS.kind) || 'fridge_item';
@@ -2364,8 +2367,7 @@
         var inf2 = WooriMultiBasket.inferStorage(name, {});
         var oldAct = (r.actions || []).filter(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); })[0] || null;
         var baseNote0 = (oldAct && oldAct.data && oldAct.data.note) || (r.labelInfo && r.labelInfo.memo) || '';
-        baseNote0 = String(baseNote0).replace(/\s*·\s*📹 실시간 스캔/g, '').replace(/\s*·\s*🎙️ 음성 1순위.*/g, '').trim();
-        var expVal = date || (oldAct && oldAct.data && oldAct.data.expiry) || '';
+        baseNote0 = String(baseNote0).replace(/\s*·\s*📹 실시간 스캔/g, '').replace(/\s*·\s*🎙️ 음성 1순위.*/g, '').trim();        var expVal = date || (oldAct && oldAct.data && oldAct.data.expiry) || '';
         var nAct = null;
         if (inf2.kind === 'pantry_item') nAct = { kind: 'pantry_item', tab: 'pantry', title: name, data: { name: name, qty: qtyHint, cat: inf2.cat || 'food', minQty: 1, loc: inf2.loc || '', expiry: expVal, price: 0, note: baseNote0 }, _originSource: 'free_ocr', _labelScan: true };
         else if (inf2.kind === 'med_item') nAct = { kind: 'med_item', tab: 'med', title: name, data: { name: name, owner: who0, times: '', days: '매일', qty: qtyHint, expiry: expVal, price: 0, note: baseNote0 }, _originSource: 'free_ocr', _labelScan: true };
@@ -2385,13 +2387,13 @@
     }
     (r.actions || []).forEach(function (a) {
       if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
-        if (String(a.data.note || '').indexOf('실시간 스캔') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '📹 실시간 스캔';
+        if (String(a.data.note || '').indexOf(noteTag) < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + noteTag;
         // 🎙️ v1.0.212 — 말하면서 실시간 스캔 합체: 음성 1순위(수량·날짜·이름), 화면은 빈칸 채우기
         if (qtyHint > 1 && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) { a.data.qty = qtyHint; if (a.kind === 'fridge_item' && String(a.data.note || '').indexOf('음성 1순위') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '수량 ' + qtyHint + '개 (음성 1순위)'; }
         if (voiceCard && voiceCard.voiceUsed) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '🎙️ 음성 1순위' + (voiceCard.source && voiceCard.source.name === 'voice+fuzzy-screen' ? ' (발음 보정: ' + (voiceCard.voiceHeardName || '') + '→' + name + ')' : '');
       }
     });
-    r.summary = '📹 실시간 스캔: ' + name + (qtyHint > 1 ? ' × ' + qtyHint : '') + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '') + (voiceCard && voiceCard.voiceUsed ? ' · 🎙️ 음성 1순위' : '');
+    r.summary = sumPrefix + name + (qtyHint > 1 ? ' × ' + qtyHint : '') + (date ? ' · 소비기한 ' + date : ' · 소비기한 미확인') + (pao ? ' · 개봉 후 ' + pao + 'M' : '') + (bItem && bItem.brand ? ' · ' + bItem.brand : '') + (code ? ' · 바코드 ' + code : '') + (voiceCard && voiceCard.voiceUsed ? ' · 🎙️ 음성 1순위' : '');
     // 🤔 v1.0.215 #43252 — 바코드를 찍었는데 미등록/조회 실패면 저신뢰로 표시 (AI 확인 배너)
     if (code && hint.barcodeItem && hint.barcodeItem.ok === false) r.barcodeUnregistered = true;
     // 🎯 v1.0.217 #43833 — 가짜 88% 확신 전면 제거 (원천 규칙)
@@ -5360,6 +5362,366 @@
   }
 
 
+  /* ============================================================
+   * ✨ v1.0.219 — [✨ 바로 읽기] 3층 0원 로컬 파이프라인
+   *   Tier 1 (0원): 바코드 0°/90°/180°/270° 감지 + 체크디짓 검증 + barcode-rules 해석
+   *                 (pjs_my_barcodes → 37.8만 내장팩 → pinned-answer) → 확실 ✓ 즉시 확정 (AI 호출 0회)
+   *   Tier 2 (0원): 하이브리드 OCR(PP-OCRv6 + ML Kit) + 앞면 벡터 지문(MobileNet-V3)/dHash v1
+   *                 + product-sense 3중 불일치 차단 + 37.8만 역검색 → 고신뢰 확정
+   *   Tier 3: 저신뢰·미검증·영수증 정밀 해석 필요 → [직접 고칠게요] | [✨ AI로 정확히 분석] 1탭 배너
+   *   · AI로 넘어갈 때는 Tier 1/2 검증 근거를 프롬프트 앞에 주입한다 (환각 차단)
+   * ============================================================ */
+  var BARCODE_ROTATIONS = [0, 90, 180, 270];
+  function barcodeValidRaw(raw) {
+    var BR = window.WooriBarcodeRules; if (!BR || !raw) return false;
+    try {
+      var info = BR.classify(String(raw).trim());
+      if (!info || info.kind === 'ignore' || info.kind === 'none' || info.kind === 'other') return false;
+      if (info.kind === 'retail' && info.valid === false) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function firstValidBarcode(codes) {
+    if (!codes || !codes.length) return '';
+    for (var i = 0; i < codes.length; i++) {
+      var v = codes[i] && (codes[i].rawValue != null ? codes[i].rawValue : codes[i].value);
+      if (!v) continue; v = String(v).trim();
+      if (barcodeValidRaw(v)) return v;
+    }
+    return '';
+  }
+  function webBarcodeDetectCanvas(canvas, timeoutMs) {
+    return new Promise(function (resolve) {
+      if (!canvas || typeof window.BarcodeDetector !== 'function') { resolve(null); return; }
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, Number(timeoutMs) || 1800);
+      try {
+        var det = null;
+        try { det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] }); }
+        catch (e0) { try { det = new window.BarcodeDetector(); } catch (e1) { done = true; clearTimeout(timer); resolve(null); return; } }
+        Promise.resolve(det.detect(canvas)).then(function (codes) { if (done) return; done = true; clearTimeout(timer); resolve(codes || null); }, function () { if (!done) { done = true; clearTimeout(timer); resolve(null); } });
+      } catch (e2) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+    });
+  }
+  /** 한 방향(회전된 dataUrl)에서 바코드 1개 감지 — 네이티브 ML Kit + 웹 BarcodeDetector 병행 */
+  function detectBarcodeOnce(dataUrl, opts) {
+    opts = opts || {};
+    var tmo = Number(opts.timeoutMs) || 2200;
+    var plug = nativeOcrPlugin();
+    var nativeP = (plug && typeof plug.recognizeBarcode === 'function') ? mlkitBarcode(dataUrl, tmo) : Promise.resolve(null);
+    var webP = Promise.resolve(null);
+    if (typeof window.BarcodeDetector === 'function') {
+      webP = loadCanvasFromDataUrl(dataUrl).then(function (o) { return webBarcodeDetectCanvas(o.canvas, tmo); }).catch(function () { return null; });
+    }
+    return Promise.all([nativeP, webP]).then(function (arr) {
+      var a = firstValidBarcode(arr[0]); if (a) return { raw: a, via: plug ? 'mlkit' : 'web' };
+      var b = firstValidBarcode(arr[1]); if (b) return { raw: b, via: 'web' };
+      return null;
+    });
+  }
+  /** 0° → 90° → 180° → 270° 순서로 바코드 감지 (시간 예산 초과 시 중단 가능) */
+  function detectBarcodeRotations(dataUrl, opts) {
+    opts = opts || {};
+    var degs = (opts.rotations && opts.rotations.length) ? opts.rotations : BARCODE_ROTATIONS;
+    var log = opts.log || null;
+    var startedAt = Date.now();
+    var budget = Number(opts.budgetMs) || 9000;
+    var i = 0;
+    function next() {
+      if (i >= degs.length) return Promise.resolve(null);
+      if (i > 0 && (Date.now() - startedAt) > budget) return Promise.resolve(null);
+      var deg = degs[i++];
+      var urlP = deg ? Promise.resolve(rotateDataUrl(dataUrl, deg)).catch(function () { return dataUrl; }) : Promise.resolve(dataUrl);
+      return urlP.then(function (u) { return detectBarcodeOnce(u, opts); }).then(function (hit) {
+        if (log) { try { log.push({ deg: deg, hit: hit ? hit.raw : '' }); } catch (eL) {} }
+        if (hit) { hit.deg = deg; return hit; }
+        return next();
+      });
+    }
+    return next();
+  }
+  function barcodeSourceLabel(src) {
+    var s = String(src || '');
+    if (s === 'my-barcode' || s === 'my') return '내 기억';
+    if (s === 'pinned-answer') return '정답 사전';
+    if (/-pack$/.test(s)) return '내장 바코드팩';
+    if (s === 'local-daiso' || s === 'local-store-var') return '매장 코드';
+    if (s === 'local-cache' || s === 'manual' || s === 'receipt') return '내 기억';
+    return '바코드';
+  }
+  /** 바코드를 0원 로컬에서 해석 — 확실한(confirmed) 매칭만 verified=true. 네트워크 조회는 하지 않는다. */
+  function resolveBarcodeVerified(dataUrl, opts) {
+    opts = opts || {};
+    var BR = window.WooriBarcodeRules; if (!BR) return Promise.resolve(null);
+    var p = opts.code ? Promise.resolve({ raw: String(opts.code), deg: Number(opts.deg) || 0, via: opts.via || 'text' }) : detectBarcodeRotations(dataUrl, opts);
+    return Promise.resolve(p).then(function (hit) {
+      if (!hit || !hit.raw) return null;
+      return Promise.resolve(BR.resolveCode(hit.raw, { noNetwork: true, labelText: String(opts.labelText || '') })).then(function (r) {
+        if (!r || !r.info) return null;
+        var code = String(r.info.code || hit.raw).replace(/[^0-9]/g, '') || hit.raw;
+        var src = String(r.source || (r.item && r.item.src) || '');
+        var verified = !!(r.ok && r.item && r.item.name && (r.confidence === 'confirmed' || r.badge === '확실 ✓') && Number(r.stage || 1) <= 2 && src !== 'openfoodfacts' && src !== 'openbeautyfacts' && src !== 'upcitemdb');
+        return { raw: hit.raw, code: code, deg: hit.deg || 0, via: hit.via || '', resolved: r, verified: verified, sourceKind: src, sourceLabel: barcodeSourceLabel(src) };
+      });
+    }).catch(function () { return null; });
+  }
+  function barcodeClueOf(tier) {
+    if (!tier || !tier.resolved) return null;
+    var r = tier.resolved; var it = r.item || {};
+    var loc = String(it.loc || ''); var disp = '';
+    try { if (window.WooriLocLabels) disp = window.WooriLocLabels.display(loc || (it.zone === 'pantry' ? 'room_temp' : '')); } catch (eLL) {}
+    return {
+      code: tier.code || String(it.code || tier.raw || '').replace(/[^0-9]/g, ''),
+      name: String(it.name || ''), brand: String(it.brand || ''), qty: String(it.qty || it.spec || ''), kcal: Number(it.kcal) || 0,
+      form: String(it.form || it.category || ''), storage: String(it.storage || ''), loc: loc, displayLoc: disp,
+      source: String(r.source || it.src || ''), sourceLabel: barcodeSourceLabel(r.source || it.src || ''), verified: !!tier.verified
+    };
+  }
+  /** Tier 1 확실 바코드 → 0원 즉시 확정 결과 (확실 ✓ · confidence 88 high · AI 호출 0회) */
+  function buildBarcodeVerifiedResult(tier, noteTxt, context, todayStr, extra) {
+    if (!tier || !tier.verified || !tier.resolved || !tier.resolved.item) return null;
+    var r = tier.resolved; var it = r.item;
+    var code = String(tier.code || it.code || tier.raw || '').replace(/[^0-9]/g, '');
+    var spec = String(it.qty || it.spec || '').trim();
+    var kcal = Number(it.kcal) || 0;
+    var form = String(it.form || it.category || '').trim();
+    var storage = String(it.storage || '');
+    var loc = String(it.loc || ''); var zone = String(it.zone || '');
+    // 내 기억(my-barcode)은 loc 키를 따로 저장하지 않으므로 zone 으로 기본 칸을 챙긴다
+    if (!loc && zone === 'pantry') loc = 'room_temp';
+    if (!loc && zone === 'freezer') loc = 'freezer';
+    if (!loc && zone === 'fridge') loc = 'fridge_veg';
+    var dispLoc = ''; try { if (window.WooriLocLabels) dispLoc = window.WooriLocLabels.display(loc || (zone === 'pantry' ? 'room_temp' : '')); } catch (eLL) {}
+    var res = buildLiveScanProductResult({
+      name: '', date: (extra && extra.date) || '', barcode: code, barcodeItem: r,
+      noteTag: '🏷️ 바코드 ' + code + ' · 확실 ✓ (0원)',
+      summaryPrefix: '🏷️ [확실 ✓] 바코드 확정 (0원 · AI 호출 0회): '
+    }, noteTxt, context, todayStr);
+    if (!res) return null;
+    var bits = [spec, kcal ? kcal + ' kcal' : '', form, storage || dispLoc].filter(Boolean);
+    Object.assign(res, { confidence: 88, confidenceLevel: 'high', lowReason: '', needsAi: false, badge: '확실 ✓', confirmedBy: 'barcode:' + String(r.source || it.src || ''), tier: 1 });
+    res.verifiedBarcode = {
+      code: code, name: String(it.name || ''), brand: String(it.brand || ''), qty: spec, kcal: kcal, form: form, storage: storage, zone: zone, loc: loc, displayLoc: dispLoc,
+      source: String(r.source || it.src || ''), sourceLabel: barcodeSourceLabel(r.source || it.src || '')
+    };
+    // 보관 구역이 바코드 사전의 확정값과 다르면 그 값 기준으로 맞춘다 (예: 부대찌개 큰사발면 → 팬트리 실온)
+    try {
+      var act0 = (res.actions || [])[0];
+      if (act0 && act0.data && zone) {
+        if (zone === 'pantry' && act0.kind !== 'pantry_item') {
+          var pn = { kind: 'pantry_item', tab: 'pantry', title: String(it.name || act0.title || ''), data: { name: String(it.name || act0.data.name || ''), qty: 1, cat: (act0.data.cat || 'food'), minQty: 1, loc: loc || 'room_temp', expiry: act0.data.expiry || '', price: 0, note: act0.data.note || '' }, _originSource: 'free_ocr', _labelScan: true };
+          res.actions = [pn]; act0 = pn;
+          res.labelInfo = Object.assign({}, res.labelInfo || {}, { tab: 'pantry', loc: pn.data.loc, zone: 'pantry' });
+        } else if (zone === 'freezer' && act0.kind === 'fridge_item') { act0.data.zone = 'freezer'; act0.data.loc = loc || 'freezer'; }
+        else if (zone === 'fridge' && act0.kind === 'fridge_item') { act0.data.zone = 'fridge'; if (loc) act0.data.loc = loc; }
+        else if (zone === 'pantry' && act0.kind === 'pantry_item') { if (loc) act0.data.loc = loc; }
+      }
+    } catch (eZ) {}
+    (res.actions || []).forEach(function (a) {
+      if (!a || !a.data) return;
+      a.data.barcode = code;
+      if (spec) a.data.spec = spec;
+      if (kcal) a.data.kcal = kcal;
+      if (bits.length) { var nt = String(a.data.note || ''); if (nt.indexOf(bits.join(' · ')) < 0) a.data.note = (nt ? nt + ' · ' : '') + bits.join(' · '); }
+    });
+    if (res.labelInfo) { res.labelInfo.barcode = code; if (spec && !res.labelInfo.volume) res.labelInfo.volume = spec; }
+    res.summary = '🏷️ [확실 ✓] 바코드 확정 (0원 · AI 호출 0회): ' + String(it.name || '') + (bits.length ? ' · ' + bits.join(' · ') : '') + (code ? ' · 바코드 ' + code : '');
+    return res;
+  }
+  /** Tier 2-a — 내 기억(앞면 벡터 지문 1024차원 / dHash v1) 일치 → 0원 확정 */
+  function buildVisualMatchResult(hit, noteTxt, context, todayStr) {
+    if (!hit || !hit.name) return null;
+    var BR = window.WooriBarcodeRules;
+    var code = String(hit.code || '').replace(/[^0-9]/g, '');
+    var my = null; try { if (BR && code && BR.myBarcodeGet) my = BR.myBarcodeGet(code); } catch (eMy) {}
+    var item = my && my.name ? my : { name: hit.name, code: code };
+    var bItem = code ? { ok: true, source: 'my-barcode', confidence: 'confirmed', item: item, info: (BR && BR.classify ? BR.classify(code) : { code: code }) } : null;
+    var res = buildLiveScanProductResult({ name: hit.name, date: '', barcode: code, barcodeItem: bItem, noteTag: (hit.via === 'dhash' ? '🖼️ 앞면 지문(dHash) 일치' : '🧬 앞면 벡터 지문 일치') + ' · 확실 ✓ (0원)' }, noteTxt, context, todayStr);
+    if (!res) return null;
+    Object.assign(res, { confidence: 88, confidenceLevel: 'high', lowReason: '', needsAi: false, badge: '확실 ✓', confirmedBy: 'visual:' + String(hit.via || 'embed'), tier: 2 });
+    var spec = String((my && (my.qty || my.spec)) || '').trim();
+    var kcal = Number(my && my.kcal) || 0;
+    res.visualMatch = { code: code, name: String(hit.name || ''), qty: spec, kcal: kcal, via: String(hit.via || 'embed'), cosine: Number(hit.cosine) || 0 };
+    (res.actions || []).forEach(function (a) { if (a && a.data) { if (code) a.data.barcode = code; if (spec) a.data.spec = spec; if (kcal) a.data.kcal = kcal; } });
+    res.summary = (hit.via === 'dhash' ? '🖼️ [확실 ✓] 앞면 지문(dHash) 일치 (내 기억 · 0원): ' : '🧬 [확실 ✓] 앞면 벡터 지문 일치 (내 기억 · 0원): ') + String(hit.name || '') + (spec ? ' · ' + spec : '') + (kcal ? ' · ' + kcal + ' kcal' : '') + (hit.via === 'embed' && hit.cosine ? ' · 코사인 ' + Number(hit.cosine).toFixed(3) : '') + (code ? ' · 바코드 ' + code : '');
+    return res;
+  }
+  /** Tier 2-b — 37.8만 내장팩 역검색 1등 확실 후보 → 0원 확정 */
+  function buildReverseMatchResult(best, ocrText, noteTxt, context, todayStr) {
+    if (!best || !best.name) return null;
+    var code = String(best.code || '').replace(/[^0-9]/g, '');
+    var zone = String(best.zone || '');
+    var item = { name: best.name, brand: best.brand || '', qty: best.qty || best.spec || '', spec: best.spec || best.qty || '', kcal: Number(best.kcal) || 0, category: best.category || '', form: best.form || '', storage: best.storage || '', zone: zone, loc: zone === 'pantry' ? 'room_temp' : '' };
+    var src = String(best.source || '');
+    var confirmedSrc = (src === 'pinned-answer' || /-pack$/.test(src) || src === 'my-barcode' || src === 'local-daiso');
+    var bItem = (code && (confirmedSrc || src)) ? { ok: true, source: src || 'korail-pack', confidence: 'confirmed', item: item, info: { code: code } } : null;
+    var res = buildLiveScanProductResult({ name: best.name, date: '', barcode: code, barcodeItem: bItem, noteTag: '🔎 앞면 글씨 역검색 · 확실 ✓ (0원)', summaryPrefix: '🔎 [확실 ✓] 앞면 글씨로 찾음 (0원 · AI 호출 0회): ' }, noteTxt, context, todayStr);
+    if (!res) return null;
+    Object.assign(res, { confidence: 88, confidenceLevel: 'high', lowReason: '', needsAi: false, badge: '확실 ✓', confirmedBy: 'reverse:' + (src || 'pack'), tier: 2 });
+    res.reverseMatch = { code: code, name: String(best.name || ''), qty: String(best.qty || best.spec || ''), kcal: Number(best.kcal) || 0, score: Number(best.score) || 0, source: src, sourceLabel: barcodeSourceLabel(src) };
+    (res.actions || []).forEach(function (a) { if (a && a.data) { if (code) a.data.barcode = code; } });
+    var bits = [item.qty, item.kcal ? item.kcal + ' kcal' : '', item.form, item.storage].filter(Boolean);
+    res.summary = '🔎 [확실 ✓] 앞면 글씨로 찾음 (0원 · AI 호출 0회): ' + best.name + (bits.length ? ' · ' + bits.join(' · ') : '') + (code ? ' · 바코드 ' + code : '');
+    return res;
+  }
+  /** 글자판이 영수증인지 (합계·승인·가맹점 + 금액) */
+  function looksLikeReceiptText(text) {
+    var t = String(text || ''); if (!t.trim()) return false;
+    var flat = t.replace(/\s+/g, '');
+    var key = /(합계|총액|결제금액|결제내역|승인|가맹점|영수증|매출전표|받을금액|실결제|카드번호|부가세|과세물품|사업자등록|포인트적립)/.test(flat);
+    if (!key) return false;
+    var re = /(\d{1,3}(?:,\d{3})+|\d{4,})\s*원?/g; var m; var max = 0;
+    while ((m = re.exec(t))) { var n = Number(m[1].replace(/,/g, '')); if (n > max) max = n; }
+    return max >= 500;
+  }
+  function isReceiptResult(res, text) {
+    if (!res) return false;
+    try {
+      if (res.multiReceipt || (res.parsed && res.parsed.multiReceipt)) return true;
+      if ((res.actions || []).some(function (a) { return a && a.kind === 'tx'; })) return true;
+      if (res.parsed && Number(res.parsed.amount) > 0) return true;
+    } catch (e) {}
+    return looksLikeReceiptText(text);
+  }
+  /** 사용자가 영수증·정밀 분석을 명시했거나 바코드 확정과 충돌하는 지시를 적었는지 */
+  function noteConflictsWithBarcodeTier(note) {
+    var n = String(note || ''); if (!n.trim()) return false;
+    return /(영수증|결제\s*내역|승인번호|가맹점|합계|총액|계산서|카드\s*값|정확히\s*분석|AI\s*로|다르게|아니야|말고)/.test(n);
+  }
+  function frontQueryFromText(txTxt) {
+    var lines = String(txTxt || '').split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var picked = [];
+    for (var i = 0; i < lines.length && picked.length < 3; i++) {
+      var ln = lines[i];
+      if (ln.length < 2 || ln.length > 30) continue;
+      if (!/[가-힣]/.test(ln)) continue;
+      if (isNoiseLabelText(ln)) continue;
+      if (/(합계|총액|영수증|가맹점|사업자|주소|전화|TEL|www\.|http)/i.test(ln)) continue;
+      if (/^[0-9\s.,\-\/:]+$/.test(ln)) continue;
+      picked.push(ln);
+    }
+    return picked.join(' ');
+  }
+  /** Tier 2 — OCR 결과가 저신뢰일 때 0원 로컬 근거(바코드 숫자·벡터 지문·역검색)로 한 번 더 확정 시도 → Tier 3 반환 */
+  function tier2AfterOcr(dataUrl, ocrOut, noteTxt, context, todayStr, tier, opts) {
+    opts = opts || {};
+    var out = ocrOut || { result: null };
+    var res = out.result || null;
+    var txTxt = res ? String(res.ocrText || '') : '';
+    var clues = { barcode: '', barcodeName: '', barcodeQty: '', barcodeKcal: 0, barcodeStorage: '', barcodeDisplayLoc: '', barcodeSource: '', barcodeSourceLabel: '', barcodeUnregistered: false, ocrText: txTxt.slice(0, 600), candidate: null, visualMatch: null, reverseMatch: '' };
+    function clueFromTier(t) {
+      var c = barcodeClueOf(t);
+      if (c) { clues.barcode = c.code || clues.barcode; clues.barcodeName = c.name || clues.barcodeName; clues.barcodeQty = c.qty || clues.barcodeQty; clues.barcodeKcal = c.kcal || clues.barcodeKcal; clues.barcodeStorage = c.storage || clues.barcodeStorage; clues.barcodeDisplayLoc = c.displayLoc || clues.barcodeDisplayLoc; clues.barcodeSource = c.source || clues.barcodeSource; clues.barcodeSourceLabel = c.sourceLabel || clues.barcodeSourceLabel; if (!c.verified) clues.barcodeUnregistered = true; }
+    }
+    if (tier) clueFromTier(tier);
+    if (!res) {
+      if (tier && tier.verified) { var br0 = buildBarcodeVerifiedResult(tier, noteTxt, context, todayStr, {}); if (br0) return { result: br0, confidence: br0.confidence, tier: 1, clues: clues }; }
+      return { result: res, confidence: 0, tier: 3, clues: clues };
+    }
+    if (res.cancel || isReceiptResult(res, txTxt)) return { result: res, confidence: out.confidence, tier: 2, clues: clues };
+    if (res.confidenceLevel === 'high' && !res.needsAi && !res.lowReason) {
+      res.badge = res.badge || '확실 ✓'; res.confirmedBy = res.confirmedBy || 'label_ocr'; res.tier = 2;
+      return { result: res, confidence: out.confidence, tier: 2, clues: clues };
+    }
+    var BR = window.WooriBarcodeRules;
+    var foundCode = '';
+    try { var codes = BR && BR.extractCodesFromText ? BR.extractCodesFromText(txTxt) : []; if (codes && codes.length) foundCode = codes[0].code; } catch (eC) {}
+    var p;
+    if (foundCode) {
+      clues.barcode = foundCode;
+      p = resolveBarcodeVerified(dataUrl, { code: foundCode, labelText: txTxt }).then(function (t2) { if (t2 && !t2.verified) clues.barcodeUnregistered = true; return t2 || tier || null; });
+    } else p = Promise.resolve(tier || null);
+    return p.then(function (t) {
+      if (t && t.verified) {
+        var br = buildBarcodeVerifiedResult(t, noteTxt, context, todayStr, {});
+        if (br) { clueFromTier(t); br.tier = 1; return { result: br, confidence: br.confidence, tier: 1, clues: clues }; }
+      }
+      if (t) clueFromTier(t);
+      var BM = window.WooriBarcodeMemory;
+      var visP = (BM && typeof BM.lookupVisual === 'function' && dataUrl) ? Promise.resolve(BM.lookupVisual(dataUrl)).catch(function () { return null; }) : Promise.resolve(null);
+      return visP.then(function (hit) {
+        if (hit && hit.name && hit.tier === 'match') {
+          var vr = buildVisualMatchResult(hit, noteTxt, context, todayStr);
+          if (vr) { clues.visualMatch = { code: String(hit.code || ''), name: String(hit.name || ''), via: String(hit.via || ''), cosine: Number(hit.cosine) || 0 }; if (hit.code) clues.barcode = clues.barcode || String(hit.code); return { result: vr, confidence: vr.confidence, tier: 2, clues: clues }; }
+        }
+        if (hit && hit.name && hit.tier === 'candidate') clues.candidate = { name: String(hit.name || ''), qty: '', score: 0, via: String(hit.via || '') };
+        var PS = window.WooriProductSense;
+        var an = null; try { if (PS && PS.analyze) an = PS.analyze((res && res.blocks) || [], txTxt, { barcodeItem: (t && t.resolved && t.resolved.ok) ? t.resolved : null }); } catch (eA) {}
+        var q = (an && an.name) ? an.name : '';
+        if (!q) q = frontQueryFromText(txTxt);
+        if (!q || !BR || typeof BR.reverseSearch !== 'function') return { result: res, confidence: out.confidence, tier: 3, clues: clues };
+        return Promise.resolve(BR.reverseSearch(q, { limit: 4, maxChunks: 3 })).catch(function () { return null; }).then(function (rev) {
+          if (rev && rev.best) {
+            if (!clues.candidate) clues.candidate = { name: String(rev.best.name || ''), qty: String(rev.best.qty || rev.best.spec || ''), score: Number(rev.best.score) || 0, via: 'reverse' };
+            if (rev.mode === 'single' && Number(rev.best.score) >= (Number(opts.reverseMinScore) || 4.2)) {
+              var rr = buildReverseMatchResult(rev.best, txTxt, noteTxt, context, todayStr);
+              if (rr) { clues.reverseMatch = String(rev.best.name || ''); if (rev.best.code) clues.barcode = clues.barcode || String(rev.best.code); return { result: rr, confidence: rr.confidence, tier: 2, clues: clues }; }
+            }
+          }
+          return { result: res, confidence: out.confidence, tier: 3, clues: clues };
+        });
+      });
+    });
+  }
+  /**
+   * ✨ [✨ 바로 읽기] 통합 3층 0원 파이프라인 — 사진 1장
+   *   반환: { result, confidence, tier: 1|2|3, clues }  (result 는 기존 finishOcrResult 가 그대로 소비)
+   */
+  function smartReadPhoto(dataUrl, note, context, opts, onProgress) {
+    opts = opts || {}; context = context || {};
+    var todayStr = context.today || (function () { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
+    var noteT = String(note == null ? '' : note);
+    // 실시간 스캔에서 모은 슬롯(productOnly hint)은 기존 경로 그대로 — 바코드 확정이면 Tier 1
+    if (opts.liveScanHint && opts.liveScanHint.productOnly) {
+      return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (out) {
+        var res = out && out.result;
+        var tier = (res && res.confidenceLevel === 'high' && !res.needsAi) ? 1 : 3;
+        return { result: res, confidence: out && out.confidence, tier: tier };
+      });
+    }
+    var conflict = noteConflictsWithBarcodeTier(noteT);
+    var bcP = resolveBarcodeVerified(dataUrl, {});
+    if (conflict) {
+      return bcP.then(function (tier) {
+        return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+      });
+    }
+    return bcP.then(function (tier) {
+      if (!(tier && tier.verified)) {
+        return recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+      }
+      // Tier 1 확실 ✓ — 0원 즉시 확정 (AI 호출 0회). 단, 사진이 영수증이면 OCR 결과를 따른다.
+      var native = !!nativeOcrPlugin();
+      var guardMs = (opts.receiptGuardMs != null) ? Number(opts.receiptGuardMs) : (native ? 1500 : 0);
+      if (guardMs <= 0) {
+        var resFast = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, {});
+        if (resFast) return { result: resFast, confidence: resFast.confidence, tier: 1, clues: barcodeClueToClues(tier) };
+      }
+      var ocrP = recognizeAndBuild(dataUrl, noteT, context, opts, onProgress);
+      ocrP.catch(function () {});
+      return new Promise(function (resolve) {
+        var settled = false;
+        var tmr = setTimeout(function () { if (settled) return; settled = true; resolve({ kind: 'timeout' }); }, guardMs);
+        ocrP.then(function (o) { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'ocr', out: o }); }, function () { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'fail' }); });
+      }).then(function (r) {
+        if (r.kind === 'ocr' && r.out && r.out.result) {
+          var ores = r.out.result; var otxt = String(ores.ocrText || '');
+          if (isReceiptResult(ores, otxt)) return tier2AfterOcr(dataUrl, r.out, noteT, context, todayStr, tier, opts);
+        }
+        var extraDate = '';
+        if (r.kind === 'ocr' && r.out && r.out.result) { try { var dates = labelDatesOf(String(r.out.result.ocrText || ''), todayStr); dates.forEach(function (d) { if (d.exp && !extraDate) extraDate = d.ymd; }); } catch (eD) {} }
+        var res = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, { date: extraDate });
+        if (!res) return r.kind === 'ocr' ? r.out : recognizeAndBuild(dataUrl, noteT, context, opts, onProgress).then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        if (extraDate) res.summary += ' · 소비기한 ' + extraDate;
+        return { result: res, confidence: res.confidence, tier: 1, clues: barcodeClueToClues(tier) };
+      });
+    });
+  }
+  function barcodeClueToClues(tier) {
+    var c = barcodeClueOf(tier) || {};
+    return { barcode: c.code || '', barcodeName: c.name || '', barcodeQty: c.qty || '', barcodeKcal: c.kcal || 0, barcodeStorage: c.storage || '', barcodeDisplayLoc: c.displayLoc || '', barcodeSource: c.source || '', barcodeSourceLabel: c.sourceLabel || '', barcodeUnregistered: !c.verified, ocrText: '', candidate: null, visualMatch: null, reverseMatch: '' };
+  }
+
   window.WooriFreeOCR = {
     version: '1.1.0',
     recognize: recognize,
@@ -5409,6 +5771,15 @@
     isDateOnlyLabelText: isDateOnlyLabelText,
     buildLiveScanProductResult: buildLiveScanProductResult,
     recognizeSmart: recognizeSmart,
+    // ✨ v1.0.219 — [✨ 바로 읽기] 3층 0원 로컬 파이프라인
+    smartReadPhoto: smartReadPhoto,
+    resolveBarcodeVerified: resolveBarcodeVerified,
+    detectBarcodeRotations: detectBarcodeRotations,
+    buildBarcodeVerifiedResult: buildBarcodeVerifiedResult,
+    buildVisualMatchResult: buildVisualMatchResult,
+    looksLikeReceiptText: looksLikeReceiptText,
+    BARCODE_ROTATIONS: BARCODE_ROTATIONS,
+    _smart: { tier2AfterOcr: tier2AfterOcr, barcodeClueOf: barcodeClueOf, noteConflictsWithBarcodeTier: noteConflictsWithBarcodeTier, barcodeValidRaw: barcodeValidRaw, firstValidBarcode: firstValidBarcode, isReceiptResult: isReceiptResult },
     labelNormText: labelNormText,
     labelDatesOf: labelDatesOf,
     labelFieldOf: labelFieldOf,

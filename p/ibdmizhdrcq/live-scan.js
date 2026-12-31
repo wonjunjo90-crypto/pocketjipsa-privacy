@@ -90,44 +90,81 @@
       + '  <div id="liveScanFlash" style="position:absolute;inset:0;border:4px solid transparent;pointer-events:none;border-radius:16px;"></div>'
       + '</div>'
       + '<div id="liveScanBadges" style="width:100%;max-width:460px;display:flex;flex-wrap:wrap;gap:6px;"></div>'
+      + '<div id="liveScanSourceBadge" data-source="none" style="width:100%;max-width:460px;font-size:12px;font-weight:900;line-height:1.4;background:#243044;border-radius:10px;padding:7px 10px;color:#cfd8e6;box-sizing:border-box;word-break:keep-all;">⏳ 앞면과 바코드를 읽는 중…</div>'
       + '<div id="liveScanEyeBadge" style="display:none;width:100%;max-width:460px;font-size:12px;font-weight:800;line-height:1.4;background:#0e2a3a;border:1px solid #1d5a7a;border-radius:10px;padding:7px 10px;color:#bae6fd;box-sizing:border-box;word-break:keep-all;"></div>'
       + '<div id="liveScanFpHint" style="display:none;width:100%;max-width:460px;font-size:12px;font-weight:800;line-height:1.4;background:#132a20;border:1px solid #1f5a45;border-radius:10px;padding:7px 10px;color:#c9ffe4;box-sizing:border-box;word-break:keep-all;"></div>'
       + '<div id="liveScanReverseBox" style="display:none;width:100%;max-width:460px;font-size:12px;line-height:1.45;background:#101a2f;border:1px solid #2f4568;border-radius:10px;padding:8px 10px;color:#dbeafe;box-sizing:border-box;"></div>'
       + '<div id="liveScanPreview" style="width:100%;max-width:460px;font-size:12px;line-height:1.45;background:#101a2f;border:1px solid #22314d;border-radius:10px;padding:7px 10px;color:#a8ffd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔎 읽는 중…</div>'
-      + '<div id="liveScanVoiceRow" style="width:100%;max-width:460px;display:flex;align-items:center;gap:6px;box-sizing:border-box;">'
-      + '  <input id="liveScanVoiceInput" data-vi-force data-vi-inline="1" data-vi-label="실시간 스캔" data-vi-ready="1" type="text" autocomplete="off" placeholder="🎙️ 말로도 돼요: “불닭떡볶이 2개, 내년 1월 28일까지”" style="flex:1 1 auto;min-width:0;height:40px;border:1px solid #2f4568;border-radius:10px;background:#101a2f;color:#fff;font-size:12.5px;font-weight:700;padding:0 10px;box-sizing:border-box;font-family:inherit;">'
-      + '  <button type="button" id="liveScanMicBtn" style="flex:0 0 auto;height:40px;border:0;border-radius:10px;background:#3E86CC;color:#fff;font-size:12.5px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap;">🎙️ 말로</button>'
-      + '  <button type="button" id="liveScanVoiceClear" aria-label="말 비우기" style="flex:0 0 auto;height:40px;width:36px;border:0;border-radius:10px;background:#243044;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">✕</button>'
+      + '<div id="liveScanHint" style="width:100%;max-width:460px;font-size:12px;line-height:1.5;opacity:.85;background:#172033;border-radius:12px;padding:9px 11px;">영수증은 합계·가맹점이 잡히면 자동으로 찍고, 제품은 앞면 상품명·바코드·소비기한을 비추는 대로 차곡차곡 모아서 완성되면 한 번에 등록해요.</div>'
+      + '<div id="liveScanAiRow" style="display:none;width:100%;max-width:460px;flex-direction:column;gap:6px;">'
+      + '  <button type="button" id="liveScanAiBtn" style="width:100%;height:44px;border:0;border-radius:12px;background:#3E86CC;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;">✨ AI로 정확히 분석</button>'
+      + '  <button type="button" id="liveScanManualBtn" style="width:100%;height:44px;border:0;border-radius:12px;background:#243044;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;">✏️ 직접 입력</button>'
+      + '</div>'
+      + '<div id="liveScanVoiceRow" style="width:100%;max-width:460px;display:none;align-items:center;gap:6px;box-sizing:border-box;">'
+      + '  <input id="liveScanVoiceInput" data-vi-force data-vi-inline="1" data-vi-label="실시간 스캔" data-vi-ready="1" type="text" autocomplete="off" placeholder="🎙️ 말로도 돼요: “불닭떡볶이 2개, 내년 1월 28일까지”" style="flex:1 1 auto;min-width:0;height:44px;border:1px solid #2f4568;border-radius:11px;background:#101a2f;color:#fff;font-size:12.5px;font-weight:700;padding:0 10px;box-sizing:border-box;font-family:inherit;">'
+      + '  <button type="button" id="liveScanMicBtn" style="flex:0 0 auto;height:44px;border:0;border-radius:11px;background:#3E86CC;color:#fff;font-size:12.5px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap;">🎙️ 말로</button>'
+      + '  <button type="button" id="liveScanVoiceClear" aria-label="말 비우기" style="flex:0 0 auto;height:44px;width:40px;border:0;border-radius:11px;background:#243044;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">✕</button>'
       + '</div>'
       + '<div id="liveScanVoiceInfo" style="display:none;width:100%;max-width:460px;font-size:12px;line-height:1.45;background:#122a22;border:1px solid #1f5a45;border-radius:10px;padding:7px 10px;color:#c9ffe4;box-sizing:border-box;"></div>'
-      + '<div id="liveScanHint" style="width:100%;max-width:460px;font-size:12px;line-height:1.5;opacity:.85;background:#172033;border-radius:12px;padding:9px 11px;">영수증은 합계·가맹점이 잡히면 자동으로 찍고, 제품은 앞면 상품명·바코드·소비기한을 비추는 대로 차곡차곡 모아서 완성되면 한 번에 등록해요.</div>'
-      + '<div style="width:100%;max-width:460px;display:flex;gap:8px;flex-wrap:wrap;">'
-      + '  <button type="button" id="liveScanDone" style="flex:1 1 100%;height:46px;border:0;border-radius:12px;background:#2E9E7E;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">✅ 지금까지 모은 내용으로 완료</button>'
-      + '  <button type="button" id="liveScanShot" style="flex:1 1 45%;height:44px;border:0;border-radius:12px;background:#243044;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">📸 지금 프레임으로 분석</button>'
-      + '  <button type="button" id="liveScanFileBtn" style="flex:1 1 45%;height:44px;border:0;border-radius:12px;background:#3E86CC;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">🎞️ 영상 파일 선택</button>'
-      + '  <input type="file" id="liveScanFileInput" accept="video/*" hidden>'
+      + '<div id="liveScanControls" style="width:100%;max-width:460px;display:flex;flex-direction:column;gap:8px;">'
+      + '  <button type="button" id="liveScanDone" style="width:100%;height:46px;border:0;border-radius:12px;background:#2E9E7E;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">✅ 지금까지 모은 내용으로 완료</button>'
+      + '  <div style="display:flex;gap:8px;">'
+      + '    <button type="button" id="liveScanShot" style="flex:1 1 0;min-width:0;height:46px;border:0;border-radius:12px;background:#3E86CC;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 6px;">📸 찰칵</button>'
+      + '    <button type="button" id="liveScanFileBtn" style="flex:1 1 0;min-width:0;height:46px;border:0;border-radius:12px;background:#243044;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 6px;">🖼️ 갤러리</button>'
+      + '    <button type="button" id="liveScanVoiceBtn" style="flex:1 1 0;min-width:0;height:46px;border:0;border-radius:12px;background:#243044;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 6px;">🎙️ 말로</button>'
+      + '  </div>'
+      + '  <input type="file" id="liveScanFileInput" accept="image/*,video/*" hidden>'
       + '</div>';
     document.body.appendChild(ov);
     return ov;
   }
 
   function fmtExpDots(ymd) { return String(ymd || '').replace(/-/g, '.'); }
-  function badgeChip(on, text) {
-    return '<span style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (on ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + text + '</span>';
+  function badgeChip(on, text, key) {
+    return '<span' + (key ? ' data-chip="' + key + '" data-on="' + (on ? '1' : '0') + '"' : '') + ' style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (on ? '#1f6f52;color:#d7fbe9' : '#243044;color:#cfd8e6') + ';">' + text + '</span>';
   }
   function badgesHtml(st) {
     st = st || {};
     var slots = state.slots || { expiry: '', name: '', barcode: '' };
     var bi = state.barcodeItem;
     var bName = (bi && bi.ok && bi.item && bi.item.name) ? bi.item.name : '';
+    var bSpec = (bi && bi.ok && bi.item) ? String(bi.item.qty || bi.item.spec || '').trim() : '';
     var nameVal = slots.name || bName;
+    var nameTxt = nameVal ? (nameVal + (bSpec && nameVal.indexOf(bSpec) < 0 ? ' (' + bSpec + ')' : '')) : '앞면을 비춰 주세요';
     var parts = [];
-    parts.push(badgeChip(!!(nameVal), (nameVal ? '✅ 상품명 ' : '⏳ 상품명 ') + esc(nameVal || '앞면을 비춰 주세요')));
-    parts.push(badgeChip(!!st.date || !!slots.expiry, (slots.expiry ? '✅ 소비기한 ' + esc(fmtExpDots(slots.expiry)) : (st.date ? '✅ 소비기한 ' + esc(fmtExpDots(st.date)) : '⏳ 소비기한')) + (!st.pao && !slots.pao ? '' : ' · ' + (st.pao || slots.pao) + 'M')));
+    parts.push(badgeChip(!!(nameVal), (nameVal ? '✅ ' : '⏳ 상품명 ') + esc(nameTxt), 'name'));
+    parts.push(badgeChip(!!st.date || !!slots.expiry, (slots.expiry ? '✅ ' + esc(fmtExpDots(slots.expiry)) : (st.date ? '✅ ' + esc(fmtExpDots(st.date)) : '⏳ 소비기한')) + (!st.pao && !slots.pao ? '' : ' · ' + (st.pao || slots.pao) + 'M'), 'expiry'));
     var bc = state.barcode ? { raw: state.barcode.raw, code: (state.barcode.info && state.barcode.info.code) || state.barcode.raw } : null;
-    parts.push(badgeChip(!!bc, bc ? ('✅ 바코드 ' + esc(String(bc.code || bc.raw).slice(-13)) + (bName ? ' · ' + esc(bName) : '')) : '⏳ 바코드'));
-    parts.push(badgeChip(!!st.strongReceipt, st.strongReceipt ? '✅ 영수증 구조' : (st.receipt ? '🟡 영수증? 조금 더' : '⬜ 영수증')));
+    parts.push(badgeChip(!!bc, bc ? ('✅ ' + esc(String(bc.code || bc.raw))) : '⏳ 바코드', 'barcode'));
+    parts.push(badgeChip(!!st.strongReceipt, st.strongReceipt ? '✅ 영수증 구조' : (st.receipt ? '🟡 영수증? 조금 더' : '⬜ 영수증'), 'receipt'));
     return parts.join('');
+  }
+  /** 1줄 출처 배지 — 확실 ✓ (바코드) / 확실 ✓ (내 기억) / 확인 필요 (앞면 글씨) / 미등록 */
+  function sourceBadgeInfo() {
+    try {
+      var bi = state.barcodeItem;
+      if (state.barcode) {
+        if (bi && bi.ok && bi.item) {
+          var src = String(bi.source || (bi.item && bi.item.src) || '');
+          if (src === 'my-barcode' || src === 'my') return { key: 'my', text: '✅ 확실 ✓ (내 기억)', bg: '#1f6f52', color: '#d7fbe9' };
+          if (bi.confidence === 'confirmed' || bi.badge === '확실 ✓') return { key: 'barcode', text: '✅ 확실 ✓ (바코드)', bg: '#1f6f52', color: '#d7fbe9' };
+          return { key: 'check', text: '🟡 확인 필요 (바코드)', bg: '#3a2c10', color: '#fcd34d' };
+        }
+        return { key: 'unregistered', text: '⚠️ 미등록 — 앞면을 비춰 주세요', bg: '#3b1d1d', color: '#fca5a5' };
+      }
+      if (state.fpMatch && state.fpMatch.name) return { key: 'my', text: '✅ 확실 ✓ (내 기억)', bg: '#1f6f52', color: '#d7fbe9' };
+      if (state.slots && state.slots.name) return { key: 'front', text: '🟡 확인 필요 (앞면 글씨)', bg: '#3a2c10', color: '#fcd34d' };
+      var st = state.lastSt || state.bestSt || {};
+      if (st.strongReceipt) return { key: 'receipt', text: '🧾 영수증 구조 — 합계·가맹점 확인', bg: '#1d3a5f', color: '#dbeafe' };
+    } catch (e) {}
+    return { key: 'none', text: '⏳ 앞면과 바코드를 읽는 중…', bg: '#243044', color: '#cfd8e6' };
+  }
+  function refreshSourceBadge() {
+    var el = document.getElementById('liveScanSourceBadge'); if (!el) return;
+    var inf = sourceBadgeInfo();
+    el.setAttribute('data-source', inf.key);
+    el.style.background = inf.bg; el.style.color = inf.color;
+    el.textContent = inf.text;
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
@@ -139,7 +176,9 @@
     // 👁️ v1.0.216 — 0원 오프라인 눈(ML Kit Image Labeling) 보조 힌트 — 확정값을 절대 덮어쓰지 않는다
     eye: null, eyeSummary: null, eyeBusy: false, eyeAt: 0,
     // 🔎 v1.0.217 — 역검색·앞면 지문·보상 카운터 상태
-    lastReverseAt: 0, lastFpAt: 0, fpMatch: null, lastFp: null, lastReverse: null };
+    lastReverseAt: 0, lastFpAt: 0, fpMatch: null, lastFp: null, lastReverse: null,
+    // v1.0.219 — 통합 카메라 UX: 오픈 시각·바코드 미발견 타이머·말로 입력 원문
+    openedAt: 0, noBarcode: false, voiceText: '', noBarcodeTimer: null };
   function resetSlots() { state.slots = { expiry: '', name: '', barcode: '' }; state.slotFrame = ''; state.nameFrame = ''; state.expiryFrame = ''; state.barcodeFrame = ''; state.tickCount = 0; state.side = ''; state.nameScore = 0; state.blocks = []; state.qty = 0; state.voice = null; state.mergedCard = null; state.lastMeaningfulAt = 0; state.guideStage = 'start'; state.allDoneMsg = ''; state.eye = null; state.eyeSummary = null; state.eyeBusy = false; state.eyeAt = 0; state.lastReverseAt = 0; state.lastFpAt = 0; state.fpMatch = null; state.lastFp = null; state.lastReverse = null; _reverseKey = ''; _reverseBusy = false; hideReverseBox(); hideFpHint(); }
 
   /* ---------------- v1.0.212 — 상품 센스 + 음성 합체 도우미 ---------------- */
@@ -617,7 +656,7 @@
       }
     } catch (e) {}
   }
-  function refreshBadges() { var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.lastSt || state.bestSt || {}); }
+  function refreshBadges() { var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.lastSt || state.bestSt || {}); refreshSourceBadge(); }
   function setPreview(txt) { var el = document.getElementById('liveScanPreview'); if (el) el.textContent = '🔎 ' + String(txt || '').slice(0, 120); }
 
   /* ---------------- 👁️ v1.0.216 — 0원 오프라인 눈(ML Kit Image Labeling) 보조 힌트 ----------------
@@ -662,7 +701,15 @@
     }).catch(function () { state.eyeBusy = false; });
   }
 
-  function feedFrameToAi(dataUrl, mode) {
+  function feedFrameToAi(dataUrl, mode, pending) {
+    // 📹 v1.0.219 — 통합 카메라 → AI 모달: 기존 첨부 비우고 새 프레임으로 교체 + 자동 이어읽기 플래그
+    try {
+      window.__pjsLiveScanReplaceImages = true;
+      if (pending) window.__pjsPendingAutoRun = pending;
+      var inpV = document.getElementById('liveScanVoiceInput');
+      var vt = String(state.voiceText || (inpV && inpV.value) || '').trim();
+      window.__pjsPendingLiveNote = vt;
+    } catch (eF0) {}
     var blob = dataUrlToBlob(dataUrl);
     var file = new File([blob], 'live-scan-' + (mode || 'receipt') + '-' + Date.now() + '.jpg', { type: 'image/jpeg' });
     var fi = document.getElementById('aiFileInput');
@@ -676,6 +723,13 @@
     // 폴백 — AI 모달 입력칸이 없으면 WooriAssistant.openWithFile 로 바로 연다
     try { if (window.WooriAssistant && typeof window.WooriAssistant.openWithFile === 'function') { window.WooriAssistant.openWithFile(file); return true; } } catch (e2) {}
     return false;
+  }
+  /** 지금까지 모은 슬롯을 AI 모달용 힌트로 — 완료·AI 분석 버튼이 같이 쓴다 */
+  function currentScanHint(mode, stF) {
+    var slotsOut = { expiry: state.slots.expiry || '', name: state.slots.name || '', pao: state.slots.pao || 0, barcode: state.slots.barcode || (state.barcode ? ((state.barcode.info && state.barcode.info.code) || state.barcode.raw) : '') };
+    stF = stF || state.lastSt || state.bestSt || {};
+    if (mode === 'product') return { name: slotsOut.name || (stF.name || ''), date: slotsOut.expiry, pao: slotsOut.pao, barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null, slots: slotsOut, productOnly: true, mergedText: state.merged.join('\n'), qty: state.qty || 0, voice: state.voice || null, mergedCard: state.mergedCard || null, voicePriority: !!(state.mergedCard && state.mergedCard.voiceUsed), eyeHint: (state.eyeSummary && state.eyeSummary.line) || '' };
+    return { receiptOnly: true, mergedText: state.merged.join('\n'), barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null };
   }
   function dataUrlToBlob(dataUrl) {
     var parts = String(dataUrl).split(','), bstr = atob(parts[1] || ''), mime = /:(.*?);/.exec(parts[0]) ? /:(.*?);/.exec(parts[0])[1] : 'image/jpeg';
@@ -717,6 +771,7 @@
   }
   function applyStatus(st, frame, promptHint) {
     var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(st);
+    refreshSourceBadge();
     var h = document.getElementById('liveScanHint'); if (h && promptHint) h.textContent = promptHint;
     if (st && st.score >= state.bestSt.score) { state.bestSt = st; state.bestFrame = frame; }
     if (st) state.lastSt = st;
@@ -766,6 +821,7 @@
       var f = slotFlags(), hasBc = f.hasBc, bName = f.bName, hasName = f.hasName, hasExp = f.hasExp;
       var hint = hintForSlots(st);
       var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(st);
+      refreshSourceBadge();
       // 📌 v1.0.212 — 1줄 상황별 촬영 가이드 (화면 안 가리게)
       var gLine = updateGuide();
       if (state.mergedCard) updateVoiceInfo(state.mergedCard);
@@ -822,12 +878,99 @@
     } catch (eMb) {}
     // 🚫 제품 프레임은 영수증 파서로 보내지 않는다 — 제품(냉장고·팬트리·화장품) 흐름으로만 전달
     try {
-      if (mode === 'product') window.__pjsLiveScanHint = { name: slotsOut.name || (stF.name || ''), date: slotsOut.expiry, pao: slotsOut.pao, barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null, slots: slotsOut, productOnly: true, mergedText: state.merged.join('\n'), qty: state.qty || 0, voice: state.voice || null, mergedCard: state.mergedCard || null, voicePriority: !!(state.mergedCard && state.mergedCard.voiceUsed), eyeHint: (state.eyeSummary && state.eyeSummary.line) || '' };
-      else window.__pjsLiveScanHint = { receiptOnly: true, mergedText: state.merged.join('\n'), barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null };
+      window.__pjsLiveScanHint = currentScanHint(mode, stF);
     } catch (e0) {}
+    if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
     var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove();
-    feedFrameToAi(frame, mode);
+    // ✨ v1.0.219 — [✅ 완료]도 같은 3층 파이프라인으로 바로 이어 읽어 미리보기(빈칸은 수정 가능)로 넘어간다
+    feedFrameToAi(frame, mode, 'smart');
     try { if (window.pocketBackShowToast) pocketBackShowToast(mode === 'product' ? '📹 제품 프레임을 정리하고 있어요' : '📹 실시간 스캔 프레임을 분석 중이에요'); } catch (e1) {}
+  }
+  /** 📸 찰칵 — 지금 화면을 고화질 스틸 사진(원본 해상도·최대 2400px)으로 찍어 같은 3층 파이프라인으로 보낸다 */
+  function captureStill() {
+    var v = document.getElementById('liveScanVideo');
+    var frame = '';
+    try {
+      if (v && v.videoWidth && v.videoHeight) {
+        var mx = Math.min(1, 2400 / Math.max(v.videoWidth, v.videoHeight));
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(v.videoWidth * mx)); c.height = Math.max(1, Math.round(v.videoHeight * mx));
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        frame = c.toDataURL('image/jpeg', 0.95);
+      }
+    } catch (e0) { frame = ''; }
+    if (!frame) frame = (state.slots.name && state.nameFrame) || state.bestFrame || state.slotFrame || state.lastFrame || '';
+    if (!frame || state.closed) return false;
+    stopCamera(); state.closed = true;
+    if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
+    // 찰칵은 라이브 슬롯 없이 고화질 스틸을 3층 파이프라인에 그대로 넣는다 (바코드 → OCR·지문·역검색 → 저신뢰 배너)
+    try { window.__pjsLiveScanMode = ''; window.__pjsLiveScanHint = null; window.__pjsLiveScanMergedText = ''; } catch (e1) {}
+    var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove();
+    feedFrameToAi(frame, 'still', 'smart');
+    try { if (window.pocketBackShowToast) pocketBackShowToast('📸 찰칵 — 0원으로 바로 읽고 있어요'); } catch (e2) {}
+    return true;
+  }
+  /** 🖼️ 갤러리 — 고른 사진(또는 영상)을 그대로 3층 파이프라인으로 */
+  function handleGalleryFile(file) {
+    if (!file) return;
+    var isVid = /^video\//i.test(String(file.type || ''));
+    if (isVid) { analyzeVideoFile(file); return; }
+    try {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var dataUrl = String(fr.result || '');
+        if (!dataUrl || state.closed) return;
+        stopCamera(); state.closed = true;
+        if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
+        try { window.__pjsLiveScanMode = ''; window.__pjsLiveScanHint = null; window.__pjsLiveScanMergedText = ''; } catch (e0) {}
+        var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove();
+        feedFrameToAi(dataUrl, 'gallery', 'smart');
+        try { if (window.pocketBackShowToast) pocketBackShowToast('🖼️ 갤러리 사진을 0원으로 읽고 있어요'); } catch (e1) {}
+      };
+      fr.onerror = function () { var h = document.getElementById('liveScanHint'); if (h) h.textContent = '⚠️ 사진을 불러오지 못했어요. 다른 사진을 골라 주세요.'; };
+      fr.readAsDataURL(file);
+    } catch (e2) {}
+  }
+  /** ✨ AI로 정확히 분석 — 지금 화면을 스틸로 찍어 검증 근거(바코드 등)와 함께 AI 분석을 바로 부른다 */
+  function sendStillToAi() {
+    var v = document.getElementById('liveScanVideo');
+    var frame = '';
+    try {
+      if (v && v.videoWidth && v.videoHeight) {
+        var mx = Math.min(1, 2000 / Math.max(v.videoWidth, v.videoHeight));
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(v.videoWidth * mx)); c.height = Math.max(1, Math.round(v.videoHeight * mx));
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        frame = c.toDataURL('image/jpeg', 0.92);
+      }
+    } catch (e0) { frame = ''; }
+    if (!frame) frame = state.bestFrame || state.slotFrame || state.lastFrame || '';
+    if (!frame || state.closed) return false;
+    var stS = state.lastSt || state.bestSt || {};
+    var mode = (stS.strongReceipt && !state.slots.name && !state.slots.barcode && !state.slots.expiry) ? 'receipt' : 'product';
+    stopCamera(); state.closed = true;
+    if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
+    try { window.__pjsLiveScanMergedText = state.merged.join('\n'); window.__pjsLiveScanMode = mode; window.__pjsLiveScanHint = currentScanHint(mode, stS); } catch (e1) {}
+    var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove();
+    feedFrameToAi(frame, mode, 'ai');
+    try { if (window.pocketBackShowToast) pocketBackShowToast('✨ AI로 정확히 분석하고 있어요'); } catch (e2) {}
+    return true;
+  }
+  /** ✏️ 직접 입력 — 스캔 닫고 가계부 직접 추가 시트를 연다 */
+  function openManualFromScan() {
+    close();
+    try { if (window.WooriAssistant && typeof WooriAssistant.close === 'function') WooriAssistant.close(true); } catch (e0) {}
+    try { if (window.WooriAIApp && typeof WooriAIApp.switchHub === 'function') WooriAIApp.switchHub('ledger'); } catch (e1) {}
+    setTimeout(function () { try { var b = document.getElementById('openAddBtn'); if (b) b.click(); } catch (e2) {} }, 120);
+  }
+  /** 바코드가 2.5초 안에 안 잡히면 막지 않고 Tier 2(앞면 OCR·지문·역검색)로 계속 + [✨ AI로 정확히 분석]·[✏️ 직접 입력]을 띄운다 */
+  function showNoBarcodeFallback() {
+    if (state.closed) return;
+    if (state.barcode) return;
+    state.noBarcode = true;
+    var row = document.getElementById('liveScanAiRow');
+    if (row) { row.style.display = 'flex'; }
+    var h = document.getElementById('liveScanHint');
+    if (h) h.textContent = '🔎 바코드가 안 잡혀요 — 앞면 글씨(0원 OCR)로 계속 읽고 있어요. [📸 찰칵] · [✨ AI로 정확히 분석] · [✏️ 직접 입력] 중 편한 걸 고르세요.';
+    refreshSourceBadge();
   }
   function stopCamera() {
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -838,6 +981,7 @@
   function close() {
     stopCamera();
     state.closed = true;
+    if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
     try { var ov = document.getElementById('liveScanOverlay'); if (ov) ov.remove(); } catch (e) {}
   }
   function setPlaceholder(text, show) {
@@ -851,31 +995,43 @@
   function open() {
     var ov = ensureOverlay();
     state.closed = false; state.autoDone = false; state.mode = ''; state.barcode = null; state.barcodeItem = null; state.bestSt = { receipt: false, strongReceipt: false, product: false, name: '', date: '', pao: 0, score: -1 }; state.bestFrame = ''; state.lastSt = null; state.merged = []; state.mergedSet = {}; state.lastFrame = ''; state.bcBusy = false; resetSlots();
+    state.voiceText = ''; state.noBarcode = false; state.openedAt = Date.now();
+    if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT0) {} state.noBarcodeTimer = null; }
     var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.bestSt);
+    refreshSourceBadge();
     refreshEyeBadge();
+    var aiRow0 = document.getElementById('liveScanAiRow'); if (aiRow0) aiRow0.style.display = 'none';
+    var vRow0 = document.getElementById('liveScanVoiceRow'); if (vRow0) vRow0.style.display = 'none';
+    // ⏳ 바코드가 2.5초 안에 안 잡히면 막지 않고 Tier 2 로 계속 + AI·직접입력 선택지를 띄운다
+    state.noBarcodeTimer = setTimeout(showNoBarcodeFallback, 2500);
     var h = document.getElementById('liveScanHint'); if (h) h.textContent = '카메라를 영수증·제품에 비춰 주세요. 제품은 앞면(상품명)·바코드·소비기한을 차곡차곡 모아요. 소비기한만 읽혀도 종료하지 않아요.';
     try {
       updateGuide();
       var vi = document.getElementById('liveScanVoiceInput'); if (vi) vi.value = '';
       updateVoiceInfo(null);
       var viIn = document.getElementById('liveScanVoiceInput');
-      if (viIn) { viIn.oninput = function () { if (String(viIn.value || '').trim()) applyVoiceText(viIn.value); }; viIn.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); applyVoiceText(viIn.value); viIn.blur(); } }; }
+      if (viIn) { viIn.oninput = function () { state.voiceText = String(viIn.value || '').trim(); if (state.voiceText) applyVoiceText(viIn.value); }; viIn.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); state.voiceText = String(viIn.value || '').trim(); applyVoiceText(viIn.value); viIn.blur(); } }; }
       var vClr = document.getElementById('liveScanVoiceClear');
-      if (vClr) vClr.onclick = function () { var inp = document.getElementById('liveScanVoiceInput'); if (inp) inp.value = ''; state.voice = null; state.mergedCard = null; updateVoiceInfo(null); updateGuide(); };
-      // 🎤 말로 채우기 — 버튼을 누르면 기존 음성입력(웹 SpeechRecognition / 안드로이드 네이티브 브릿지)을 그대로 쓴다
-      var micBtn = document.getElementById('liveScanMicBtn');
-      if (micBtn) micBtn.onclick = function () {
-        // 🎙️ v1.0.215 #43220 — 별도 하단 음성 바 없이 인라인으로 듣고, 인식된 말을 바로 liveScanVoiceInput → applyVoiceText 로 합체
+      if (vClr) vClr.onclick = function () { var inp = document.getElementById('liveScanVoiceInput'); if (inp) inp.value = ''; state.voiceText = ''; state.voice = null; state.mergedCard = null; updateVoiceInfo(null); updateGuide(); };
+      // 🎤 말로 채우기 — 버튼을 누르면 기존 음성입력(웹 SpeechRecognition / 안드로이드 네이티브 브리지)을 그대로 쓴다
+      var startVoice = function () {
         try {
+          var vRow = document.getElementById('liveScanVoiceRow'); if (vRow) vRow.style.display = 'flex';
           if (window.WooriVoiceInput && WooriVoiceInput.startOn) {
             var vIn = document.getElementById('liveScanVoiceInput');
             WooriVoiceInput.startOn(vIn, { inline: true, onLive: function (txt) {
+              try { state.voiceText = String(txt || '').trim(); } catch (eVL) {}
               var h = document.getElementById('liveScanHint');
               if (h) h.textContent = txt || '🎙️ 듣는 중… 말씀해 주세요';
             } });
           }
         } catch (eMic) {}
       };
+      var micBtn = document.getElementById('liveScanMicBtn');
+      if (micBtn) micBtn.onclick = startVoice;
+      // 🎙️ 하단 바의 [🎙️ 말로] — 별도 검은 전송 바 없이 인라인 음성 줄을 펼치고 바로 듣는다
+      var voiceBtn = document.getElementById('liveScanVoiceBtn');
+      if (voiceBtn) voiceBtn.onclick = startVoice;
       // 🚨 v1.0.215 — 충돌 1탭 버튼은 innerHTML 로 다시 그려지므로 컨테이너에 위임
       var vinfo = document.getElementById('liveScanVoiceInfo');
       if (vinfo) vinfo.onclick = function (ev) {
@@ -895,15 +1051,13 @@
       var stS = state.lastSt || state.bestSt || {};
       if (frame) finishWithFrame(frame, (stS.strongReceipt && !state.slots.name && !state.slots.barcode && !state.slots.expiry) ? 'receipt' : (stS.strongReceipt ? ((state.slots.name || state.slots.barcode || state.slots.expiry) ? 'product' : 'receipt') : 'product'));
     };
-    document.getElementById('liveScanShot').onclick = function () {
-      var v = document.getElementById('liveScanVideo'); var frame = state.bestFrame || (v && v.videoWidth ? grabFrame(v) : state.lastFrame);
-      var stS = state.lastSt || state.bestSt || {};
-      if (frame) finishWithFrame(frame, stS.strongReceipt ? 'receipt' : (stS.product ? 'product' : (stS.receipt ? 'receipt' : 'product')));
-    };
+    document.getElementById('liveScanShot').onclick = function () { captureStill(); };
+    var aiBtn0 = document.getElementById('liveScanAiBtn'); if (aiBtn0) aiBtn0.onclick = function () { sendStillToAi(); };
+    var manBtn0 = document.getElementById('liveScanManualBtn'); if (manBtn0) manBtn0.onclick = function () { openManualFromScan(); };
     document.getElementById('liveScanFileBtn').onclick = function () { document.getElementById('liveScanFileInput').click(); };
     document.getElementById('liveScanFileInput').onchange = function (ev) {
       var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
-      analyzeVideoFile(f);
+      handleGalleryFile(f);
     };
     // 카메라 시작(실패하면 영상 파일 안내)
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -921,11 +1075,11 @@
         var nm = (err && err.name) || '';
         var denied = nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError';
         setPlaceholder(denied ? '카메라 권한이 필요해요\n앱 설정에서 카메라를 허용해 주세요' : '카메라를 열 수 없어요', true);
-        var hh = document.getElementById('liveScanHint'); if (hh) hh.textContent = denied ? '📷 카메라 권한이 꺼져 있어요. [⚠️ 권한 허용] 후 다시 시도하거나 [🎞️ 영상 파일 선택]으로 짧은 영상을 골라 주세요.' : '📷 카메라를 열 수 없어요. [🎞️ 영상 파일 선택]으로 짧은 영상을 골라 주세요 (0.5초 간격 프레임 추출).';
+        var hh = document.getElementById('liveScanHint'); if (hh) hh.textContent = denied ? '📷 카메라 권한이 꺼져 있어요. [🖼️ 갤러리]로 사진을 고르거나 [✏️ 직접 입력]을 눌러 주세요.' : '📷 카메라를 열 수 없어요. [🖼️ 갤러리]로 사진을 고르거나 [📸 찰칵] 대신 사진을 골라 주세요.';
       });
     } else {
       setPlaceholder('이 환경에서는 카메라를 열 수 없어요', true);
-      var hh2 = document.getElementById('liveScanHint'); if (hh2) hh2.textContent = '이 환경에서는 카메라를 열 수 없어요. [🎞️ 영상 파일 선택]을 눌러 주세요.';
+      var hh2 = document.getElementById('liveScanHint'); if (hh2) hh2.textContent = '이 환경에서는 카메라를 열 수 없어요. [🖼️ 갤러리]로 사진을 골라 주세요.';
     }
   }
   /** 짧은 영상(.mp4 등) → 0.5초 간격 프레임 추출 → 0원 OCR → 가장 좋은 프레임 하나를 AI 사진 분석으로 전달 */
@@ -973,13 +1127,15 @@
   }
 
   function injectButton() {
+    // ✨ v1.0.219 — 첨부 후에는 AI 모달의 2버튼 줄(#aiLiveScanBtn2 [📹 바로 스캔])이 이미 있다 → 중복 주입 금지
+    if (document.getElementById('aiLiveScanBtn2')) { var old = document.getElementById('aiLiveScanBtn'); if (old && old.parentNode) old.parentNode.removeChild(old); return; }
     if (document.getElementById('aiLiveScanBtn')) return;
     var fi = document.getElementById('aiFileInput'); if (!fi) return;
     var wrap = fi.closest('label') || fi.parentNode; if (!wrap || !wrap.parentNode) return;
     var btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'aiLiveScanBtn'; btn.className = 'btn-soft';
-    btn.textContent = '📹 실시간 스캔 / 영상';
-    btn.style.cssText = 'height:36px;padding:0 12px;font-size:12.5px;font-weight:800;border-radius:10px;margin:4px 0 0 6px;';
+    btn.textContent = '📹 바로 스캔';
+    btn.style.cssText = 'width:100%;height:40px;padding:0 10px;font-size:12.5px;font-weight:800;border-radius:11px;margin-top:8px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;';
     btn.onclick = function (e) { e.preventDefault(); open(); };
     wrap.parentNode.insertBefore(btn, wrap.nextSibling);
   }
@@ -995,6 +1151,8 @@
   });
   window.WooriLiveScan = {
     open: open, close: close, detectText: detectText, analyzeVideoFile: analyzeVideoFile, handleBarcode: handleBarcode, _inject: injectButton,
+    // v1.0.219 — 통합 카메라 UX 테스트·스크린샷용
+    _captureStill: captureStill, _handleGalleryFile: handleGalleryFile, _sendStillToAi: sendStillToAi, _refreshSourceBadge: refreshSourceBadge, _sourceBadgeInfo: sourceBadgeInfo, _showNoBarcodeFallback: showNoBarcodeFallback, _openManualFromScan: openManualFromScan,
     _state: function () { return state; },
     hintForSlots: hintForSlots,
     /** v1.0.212 — 말하면서 실시간 스캔 합체 (음성 1순위). 테스트·스크린샷에서도 같은 경로를 쓴다 */
