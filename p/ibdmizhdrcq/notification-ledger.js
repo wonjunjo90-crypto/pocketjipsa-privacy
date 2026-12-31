@@ -1436,8 +1436,10 @@
     if (act === 'add') {
       if (isDuplicate(p)) { showToast('이미 10분 안에 등록한 같은 결제예요'); }
       else {
+        var pendN0 = readPayPending().length;
         var tx = addTxFromParsed(p, { note: p.noteDraft });
         if (tx) { pushRecentAuto(p, it.text || '', tx); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p)); }
+        else if (readPayPending().length > pendN0) { showToast('❓ 누구 페이인지 1탭으로 골라 주세요: ' + shareConfirmLabel(p)); }
         else { showToast('가계부에 등록하지 못했어요'); return; }
       }
       arr.splice(idx, 1);
@@ -2521,8 +2523,11 @@
     if (cur && cur.parsed) {
       var p = cur.parsed;
       if (!isDuplicate(p)) {
+        var pendS0 = readPayPending().length;
         try { addTxFromParsed(p, { note: p.noteDraft }); } catch (e) {}
-        showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p));
+        // ❓ v2.0.1 — 공유 문구도 페이 소유자가 애매하면 1탭 확인 대기로 넘어간다(잘못된 '등록' 토스트 금지)
+        if (readPayPending().length > pendS0) showToast('❓ 누구 페이인지 1탭으로 골라 주세요: ' + shareConfirmLabel(p));
+        else showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p));
       } else {
         showToast('이미 10분 안에 등록한 같은 결제예요');
       }
