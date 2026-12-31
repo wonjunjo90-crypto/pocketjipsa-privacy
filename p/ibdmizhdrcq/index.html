@@ -5238,6 +5238,8 @@ body { overscroll-behavior-x: none; }
         <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.5;">바코드를 찍으면 이 팩을 기기 안에서만 찾고, 없을 때만 무료 공개 DB를 조회해요. (기기 밖으로 기록을 보내지 않아요)</div>
         <div id="barcodeRewardStatus" style="font-size:10.5px;font-weight:800;color:#1E5B46;margin-top:5px;line-height:1.5;word-break:keep-all;">🎁 신규 미등록 바코드 3건 기여 → AI 정밀 분석 +1회 (일 최대 +1회, 중복 바코드 제외) · 오늘 0/3</div>
       </div>
+      <div id="ppOcrPackBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+      <div id="frontEmbedBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="appLockSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="font-size:12.5px;font-weight:800;line-height:1.35;display:flex;align-items:center;gap:5px;"><span data-uic="tool_lock" data-uic-size="16"></span> 앱 잠금 <span id="appLockStateBadge" style="font-size:11px;font-weight:800;color:var(--accent);">꺼짐</span></div>
@@ -5273,6 +5275,24 @@ body { overscroll-behavior-x: none; }
           <span style="font-size:12px;font-weight:700;">☝️ 지문·생체인증으로 풀기</span>
           <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="appLockBioToggle" style="width:20px;height:20px;"> 사용</label>
         </div>
+      </div>
+      <div id="openSourceLicenseBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:12.5px;font-weight:800;">📜 오픈소스 라이선스 · 고지</div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:4px;line-height:1.45;word-break:keep-all;">포켓집사는 상업적 이용이 허용된 <b>Apache 2.0 · MIT</b> 라이선스만 사용합니다. 아래 고지는 <b>docs/THIRD_PARTY_LICENSES.md</b> 에도 그대로 있습니다.</div>
+        <div id="ossLicenseList" style="display:grid;gap:5px;margin-top:8px;">
+          <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">PaddleOCR / PP-OCRv5 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">글자 영역 감지(ch_PP-OCRv5_det_mobile)·방향 보정(cls) · © PaddlePaddle</div></div>
+          <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">RapidOCR 3.9.2 (ONNX 미러) <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">PP-OCRv5 ONNX 모델 배포 원본 · © RapidAI</div></div>
+          <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Beeam9 korean-ppocrv6-tiny-rec · small-rec <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">한국어 글자 인식(기본 Tiny 6.05MB · 고정확 Small 17.8MB) · © Beeam9</div></div>
+          <div class="oss-row" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ONNX Runtime 1.20.0 <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">기기 안에서 OCR 모델 실행 · © Microsoft Corporation</div></div>
+          <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">MediaPipe MobileNet-V3 Small Image Embedder <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">1024차원 앞면 벡터 지문(mobilenet_v3_small.tflite 4.12MB) · © Google</div></div>
+          <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">TensorFlow Lite 2.16.1 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">임베딩 모델 실행 · © Google</div></div>
+          <div class="oss-row" data-license="Google-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Google ML Kit <span style="font-weight:800;color:#1E5B46;">· Google APIs Terms of Service</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">기본 OCR(한/영/일/중)·바코드 스캔·사물 라벨 400+ · © Google</div></div>
+          <div class="oss-row" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">AI Hub 슬롯 <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">커스텀 눈 모델(pocketjipsa_eye.tflite) 자리 · 비어 있으면 ML Kit 기본 모델</div></div>
+        </div>
+        <details id="ossLicenseDetails" style="margin-top:8px;">
+          <summary style="font-size:11.5px;font-weight:800;cursor:pointer;">자세히 보기 — 라이선스 전문 위치 · 모델 SHA-256</summary>
+          <div id="ossLicenseDetailText" style="font-size:10.5px;color:var(--quiet);line-height:1.55;margin-top:5px;word-break:break-all;">Apache License 2.0 전문: https://www.apache.org/licenses/LICENSE-2.0 · MIT License 전문: https://opensource.org/license/mit · 전체 고지·출처 URL·SHA-256: 앱 저장소 docs/THIRD_PARTY_LICENSES.md<br>det 4d97c44a…78ae · cls 54379ae5…2df7 · v6tiny e115eb97…f9d2 · v6small 22727987…e941 · v5 cd6e2ea5…3c9b · embedder bbbb4c51…bc40</div>
+        </details>
       </div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn-soft" id="closeHubNamesBtn" style="flex:1 1 0;min-width:0;height:42px;">닫기</button>
@@ -28050,6 +28070,7 @@ body { overscroll-behavior-x: none; }
 <script src="proactive-alerts.js"></script>
 <script src="visual-eye.js"></script>
 <script src="live-scan.js"></script>
+<script src="pp-ocr-pack.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>

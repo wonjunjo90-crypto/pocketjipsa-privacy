@@ -233,12 +233,13 @@
         var bmReg = window.WooriBarcodeMemory;
         var codeReg = String(state.slots.barcode || '').replace(/[^0-9]/g, '');
         var frReg = state.nameFrame || state.lastFrame || state.slotFrame || '';
-        captureFingerprint(frReg).then(function (fpReg) {
+        captureVisual(frReg).then(function (vpReg) {
+          var fpReg = (vpReg && vpReg.fp) || '';
           try {
-            if (bmReg && bmReg.noteNewBarcode) bmReg.noteNewBarcode(codeReg, { name: card.name, qty: (state.slots.expiry ? '' : ''), fp: fpReg || '' });
+            if (bmReg && bmReg.noteNewBarcode) bmReg.noteNewBarcode(codeReg, embedFields(vpReg, { name: card.name, qty: (state.slots.expiry ? '' : '') }));
             else if (BRv && BRv.registerManual) BRv.registerManual(codeReg, { name: card.name });
           } catch (eReg) {}
-          if (fpReg) { state.lastFp = { code: codeReg, fp: fpReg, name: card.name }; try { if (BRv && BRv.rememberTriple) BRv.rememberTriple(codeReg, { name: card.name, fp: fpReg }); } catch (eRT) {} }
+          if (fpReg) { state.lastFp = { code: codeReg, fp: fpReg, name: card.name }; try { if (BRv && BRv.rememberTriple) BRv.rememberTriple(codeReg, embedFields(vpReg, { name: card.name })); } catch (eRT) {} }
           setTimeout(function () { try { if (!state.closed && state.slots.barcode) handleBarcode2(state.slots.barcode); } catch (eH2) {} }, 30);
         });
       }
@@ -352,6 +353,55 @@
     try { var BM = window.WooriBarcodeMemory; if (!BM || !frame || typeof BM.fromDataUrl !== 'function') return Promise.resolve(''); return Promise.resolve(BM.fromDataUrl(frame)); } catch (e) { return Promise.resolve(''); }
   }
   function captureFingerprint(frame) { return cameraFp(frame); }
+  /* 🧬 v1.0.218 — 앞면 벡터 지문(1024차원 · MobileNet-V3 Small) + dHash v1 동시 계산 */
+  function cameraEmbed(frame) {
+    try { var BM = window.WooriBarcodeMemory; if (!BM || !frame || typeof BM.embedFromDataUrl !== 'function') return Promise.resolve(null); return Promise.resolve(BM.embedFromDataUrl(frame)); } catch (e) { return Promise.resolve(null); }
+  }
+  function captureVisual(frame) {
+    var BM = window.WooriBarcodeMemory;
+    if (BM && typeof BM.visualPrintFromDataUrl === 'function') {
+      try { return Promise.resolve(BM.visualPrintFromDataUrl(frame)).then(function (vp) { return vp || { fp: '', emb: null, embB64: '', embScale: 0 }; }); } catch (e) {}
+    }
+    return cameraFp(frame).then(function (fp) { return { fp: fp || '', emb: null, embB64: '', embScale: 0 }; });
+  }
+  function embedFields(vp, info) {
+    info = info || {};
+    var o = { name: info.name || '', qty: info.qty || '' };
+    for (var k in info) if (Object.prototype.hasOwnProperty.call(info, k)) o[k] = info[k];
+    o.fp = (vp && vp.fp) || info.fp || '';
+    if (vp && vp.embB64) { o.emb = vp.embB64; o.embScale = vp.embScale || 0; }
+    return o;
+  }
+  function applyEmbedHit(hit, force) {
+    if (!hit || !hit.name) return;
+    state.fpMatch = hit;
+    if (!state.slots.name || force) {
+      state.slots.name = hit.name;
+      if (!state.nameFrame) state.nameFrame = state.lastFrame || state.slotFrame || '';
+      refreshBadges(); try { updateGuide(); } catch (eG) {}
+    }
+    if (force && hit.code) { try { state.slots.barcode = hit.code; handleBarcode(hit.code); } catch (eB) {} }
+    var el = document.getElementById('liveScanFpHint');
+    if (el) {
+      el.textContent = (force ? '✅ ' : '🧬 ') + '앞면 벡터 지문으로 기억한 상품: ' + hit.name + ' (코사인 ' + (Number(hit.cosine) || 0).toFixed(3) + ') · 바코드 없이도 0원 인식';
+      el.style.display = 'block';
+    }
+  }
+  function showEmbCandidate(hit) {
+    var el = document.getElementById('liveScanFpHint'); if (!el) return;
+    el.innerHTML = '';
+    var span = document.createElement('div');
+    span.style.cssText = 'line-height:1.4;';
+    span.textContent = '🧬 비슷한 앞면 후보: ' + hit.name + ' (코사인 ' + (Number(hit.cosine) || 0).toFixed(3) + ') — 맞으면 1탭으로 채워요';
+    el.appendChild(span);
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'liveScanEmbCandidateBtn';
+    b.style.cssText = 'margin-top:5px;min-height:34px;border:0;border-radius:9px;background:#2E9E7E;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;cursor:pointer;font-family:inherit;max-width:100%;';
+    b.textContent = '✅ ' + hit.name + ' (으)로 채우기';
+    b.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} applyEmbedHit(hit, true); };
+    el.appendChild(b);
+    el.style.display = 'block';
+  }
   function applyReverseCandidate(c) {
     if (!c) return;
     state.slots.name = c.name || state.slots.name;
@@ -416,27 +466,40 @@
       if (!code) return;
       if (r.confidence !== 'confirmed' && r.badge !== '확실 ✓') return;   // 확정된 상품명만 기억
       var frame = state.nameFrame || state.lastFrame || state.barcodeFrame || '';
-      captureFingerprint(frame).then(function (fp) {
-        var info = { name: r.item.name, brand: r.item.brand || '', qty: r.item.qty || r.item.spec || '', kcal: r.item.kcal || 0, category: r.item.category || '', form: r.item.form || r.item.category || '', storage: r.item.storage || '', zone: r.item.zone || '', fp: fp || '' };
+      captureVisual(frame).then(function (vp) {
+        var info = embedFields(vp, { name: r.item.name, brand: r.item.brand || '', qty: r.item.qty || r.item.spec || '', kcal: r.item.kcal || 0, category: r.item.category || '', form: r.item.form || r.item.category || '', storage: r.item.storage || '', zone: r.item.zone || '' });
         try { BM.rememberTriple(code, info); } catch (eR) {}
-        if (fp) { state.lastFp = { code: code, fp: fp, name: r.item.name }; }
+        if (info.fp) { state.lastFp = { code: code, fp: info.fp, name: r.item.name }; }
       });
     } catch (e) {}
   }
-  /** 바코드 없이 앞면 프레임이 선명할 때 — 앞면 지문만으로 내 기억에서 0원 재인식 */
+  /** 바코드 없이 앞면 프레임이 선명할 때 — 🧬 벡터 지문(1024차원) 우선 + dHash v1 폴백으로 0원 재인식 */
   function maybeFingerprint(frame) {
     var BM = window.WooriBarcodeMemory; if (!BM || !frame || state.barcode) return;
     var now = Date.now(); if (now - (state.lastFpAt || 0) < 2600) return;
     state.lastFpAt = now;
-    cameraFp(frame).then(function (fp) {
-      if (!fp || state.closed) return;
-      var hit = null; try { hit = BM.lookupFingerprint(fp); } catch (e) {}
-      if (!hit || !hit.name) return;
-      state.fpMatch = hit;
-      var el = document.getElementById('liveScanFpHint');
-      if (el) { el.textContent = '🖼️ 앞면 지문으로 기억한 상품: ' + hit.name + ' · 바코드 없이도 0원 인식'; el.style.display = 'block'; }
-      if (!state.slots.name) { state.slots.name = hit.name; state.nameFrame = state.nameFrame || frame; refreshBadges(); }
-    });
+    var dhashFallback = function () {
+      cameraFp(frame).then(function (fp) {
+        if (!fp || state.closed) return;
+        var hit = null; try { hit = BM.lookupFingerprint(fp); } catch (e) {}
+        if (!hit || !hit.name) return;
+        state.fpMatch = hit;
+        var el = document.getElementById('liveScanFpHint');
+        if (el) { el.textContent = '🖼️ 앞면 지문(dHash v1)으로 기억한 상품: ' + hit.name + ' · 바코드 없이도 0원 인식'; el.style.display = 'block'; }
+        if (!state.slots.name) { state.slots.name = hit.name; state.nameFrame = state.nameFrame || frame; refreshBadges(); }
+      });
+    };
+    cameraEmbed(frame).then(function (vec) {
+      if (state.closed) return;
+      if (vec && typeof BM.lookupEmbedding === 'function') {
+        var hit = null; try { hit = BM.lookupEmbedding(vec); } catch (eE) {}
+        if (hit && hit.name) {
+          if (hit.tier === 'match') { applyEmbedHit(hit, false); return; }
+          if (hit.tier === 'candidate') { state.fpMatch = hit; showEmbCandidate(hit); return; }
+        }
+      }
+      dhashFallback();
+    }).catch(function () { dhashFallback(); });
   }
   function handleBarcode(raw) {
     var BR = window.WooriBarcodeRules; if (!BR || !raw) return;
@@ -533,9 +596,9 @@
             try {
               var BRr = window.WooriBarcodeRules, BMr = window.WooriBarcodeMemory;
               var frR = state.nameFrame || state.lastFrame || state.slotFrame || '';
-              captureFingerprint(frR).then(function (fpR) {
+              captureVisual(frR).then(function (vpR) {
                 try {
-                  if (BMr && BMr.noteNewBarcode) BMr.noteNewBarcode(raw, { name: frontName, fp: fpR || '' });
+                  if (BMr && BMr.noteNewBarcode) BMr.noteNewBarcode(raw, embedFields(vpR, { name: frontName }));
                   else if (BRr && BRr.registerManual) BRr.registerManual(raw, { name: frontName });
                 } catch (eR0) {}
                 handleBarcode2(raw);
@@ -955,6 +1018,10 @@
     _applyReverseCandidate: applyReverseCandidate,
     _rememberBarcodeMemory: rememberBarcodeMemory,
     _maybeFingerprint: maybeFingerprint,
+    _captureVisual: captureVisual,
+    _cameraEmbed: cameraEmbed,
+    _applyEmbedHit: applyEmbedHit,
+    _showEmbCandidate: showEmbCandidate,
     /** 테스트·스크린샷용 — 슬롯·배지를 실제 tick 과 같은 모양으로 반영 */
     _applyDemo: function (st, slots, barcode, barcodeItem) {
       if (slots) state.slots = Object.assign({ expiry: '', name: '', barcode: '' }, slots);

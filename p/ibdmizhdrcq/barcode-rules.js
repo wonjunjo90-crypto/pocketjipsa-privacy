@@ -25,6 +25,13 @@
   //    v1.0.217 #43990 — 바코드 ↔ 확정 상품명 ↔ 앞면 초경량 지문(fp) 3종 세트를 함께 영구 저장
   var K_MY = 'pjs_my_barcodes';
   var K_FP = 'pjs_front_fp_v1';          // { [fingerprint]: { code, name, at, count } } — 복원 불가 소형 해시
+  // 🧬 v1.0.218 — 앞면 벡터 지문 (MobileNet-V3 Small 1024차원 · int8 양자화 base64 = 1,024바이트/상품)
+  //    { [code]: { e: base64(int8 x1024), s: scale, name, at } } · 복원 불가 · 기기 안
+  var K_EMB = 'pjs_front_emb_v2';
+  var EMB_MATCH = 0.86;      // 코사인 ≥ 0.86 → 같은 상품으로 일치
+  var EMB_CANDIDATE = 0.78;  // 0.78~0.86 → 후보 힌트 (1탭 선택)
+  var EMB_DIM = 1024;
+  var EMB_MAX = 300;
   var K_REWARD = 'pjs_barcode_reward_v1'; // { date:'YYYY-MM-DD', codes:[], granted:false, grantedAt:0, total:0 }
   // 🎯 v1.0.217 #43870 — 실물 정답 사전 (기존 코레일팩 8801043037105 · 109g 는 절대 덮어쓰지 않는다!)
   var PINNED_ANSWERS = {
@@ -54,7 +61,10 @@
       kcal: Number(item.kcal) || Number(prev.kcal) || 0, category: item.category || prev.category || '',
       form: item.form || prev.form || '', storage: item.storage || prev.storage || '', zone: item.zone || prev.zone || '',
       fp: item.fp || item.fingerprint || prev.fp || '', fpAt: (item.fp || item.fingerprint) ? nowMs() : (prev.fpAt || 0),
-      fpCount: ((Number(prev.fpCount) || 0) + ((item.fp || item.fingerprint) && item.fp !== prev.fp ? 1 : 0)) || (prev.fp ? 1 : 0)
+      fpCount: ((Number(prev.fpCount) || 0) + ((item.fp || item.fingerprint) && item.fp !== prev.fp ? 1 : 0)) || (prev.fp ? 1 : 0),
+      // 🧬 v1.0.218 — 앞면 1024차원 벡터 지문 (int8 base64 + scale)
+      emb: item.emb || item.embedding || prev.emb || '', embScale: Number(item.embScale || item.embeddingScale || prev.embScale) || 0,
+      embAt: (item.emb || item.embedding) ? nowMs() : (prev.embAt || 0)
     };
     lsSet(K_MY, all);
     return all[c];
@@ -96,13 +106,81 @@
     });
     return best;
   }
-  /** 3종 세트 기억 — 바코드 ↔ 확정 상품명 ↔ 앞면 초경량 지문(복원 불가)을 동시에 영구 저장 */
+  /* ---------- 🧬 v1.0.218 앞면 벡터 지문 저장소 (int8 base64 · 복원 불가 · 기기 안) ---------- */
+  function b64ToInt8(b64) {
+    try {
+      var s = String(b64 || ''); if (!s) return null;
+      if (typeof atob !== 'function') return null;
+      var bin = atob(s); var n = bin.length; if (!n) return null;
+      var out = new Int8Array(n);
+      for (var i = 0; i < n; i++) { var c = bin.charCodeAt(i); if (c > 127) c -= 256; out[i] = c; }
+      return out;
+    } catch (e) { return null; }
+  }
+  function embPut(code, b64, scale, name) {
+    var c = String(code || '').replace(/\D/g, '');
+    if (!c || !b64) return null;
+    var q = b64ToInt8(b64); if (!q || q.length !== EMB_DIM) return null;
+    var all = lsGet(K_EMB, {});
+    all[c] = { e: String(b64), s: Number(scale) || 0, name: String(name || (all[c] && all[c].name) || '').trim(), at: nowMs() };
+    var keys = Object.keys(all);
+    if (keys.length > EMB_MAX) { keys.sort(function (a, b) { return (all[a].at || 0) - (all[b].at || 0); }); for (var i = 0; i < keys.length - EMB_MAX; i++) delete all[keys[i]]; }
+    lsSet(K_EMB, all);
+    return all[c];
+  }
+  function embGet(code) { var all = lsGet(K_EMB, {}); return all[String(code || '').replace(/\D/g, '')] || null; }
+  function embDelete(code) { var all = lsGet(K_EMB, {}); var c = String(code || '').replace(/\D/g, ''); if (all[c]) { delete all[c]; lsSet(K_EMB, all); return true; } return false; }
+  function embList() {
+    var all = lsGet(K_EMB, {});
+    return Object.keys(all).map(function (c) {
+      var e = all[c] || {}; var my = myBarcodeGet(c) || {};
+      return { code: c, name: my.name || e.name || '', at: e.at || 0 };
+    }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  }
+  /** 저장된 int8 벡터 → L2 정규화된 Float32Array (없으면 null) */
+  function embVectorOf(code) {
+    var e = embGet(code); if (!e || !e.e) return null;
+    var q = b64ToInt8(e.e); if (!q || q.length !== EMB_DIM) return null;
+    var sc = Number(e.s) || 0; var v = new Float32Array(EMB_DIM); var n = 0;
+    for (var i = 0; i < EMB_DIM; i++) { v[i] = q[i] * sc; n += v[i] * v[i]; }
+    n = Math.sqrt(n); if (n > 0) for (var j = 0; j < EMB_DIM; j++) v[j] /= n;
+    return v;
+  }
+  function cosineArr(a, b) {
+    if (!a || !b || a.length !== b.length) return 0;
+    var dot = 0, na = 0, nb = 0;
+    for (var i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+    if (na <= 0 || nb <= 0) return 0;
+    return dot / Math.sqrt(na * nb);
+  }
+  /** 1024차원 벡터로 내 기억(pjs_front_emb_v2)에서 가장 닮은 상품 찾기 (0원 · 기기 안) */
+  function findByEmbedding(vec, opts) {
+    if (!vec || vec.length !== EMB_DIM) return null;
+    opts = opts || {};
+    var match = opts.match != null ? Number(opts.match) : EMB_MATCH;
+    var cand = opts.candidate != null ? Number(opts.candidate) : EMB_CANDIDATE;
+    var all = lsGet(K_EMB, {});
+    var best = null;
+    Object.keys(all).forEach(function (c) {
+      var v = embVectorOf(c); if (!v) return;
+      var cos = cosineArr(vec, v);
+      if (cos >= cand && (!best || cos > best.cosine)) {
+        var my = myBarcodeGet(c) || {}; var e = all[c] || {};
+        best = { code: c, name: my.name || e.name || '', item: my && my.name ? my : null, cosine: cos, tier: cos >= match ? 'match' : 'candidate', at: e.at || 0 };
+      }
+    });
+    return best;
+  }
+  /** 3종 세트 기억 — 바코드 ↔ 확정 상품명 ↔ 앞면 초경량 지문(복원 불가) ↔ 🧬 벡터 지문을 동시에 영구 저장 */
   function rememberTriple(code, item) {
     item = item || {};
     var fp = item.fp || item.fingerprint || '';
-    var saved = myBarcodePut(code, Object.assign({}, item, { fp: fp }));
+    var emb = item.emb || item.embedding || '';
+    var embScale = Number(item.embScale || item.embeddingScale) || 0;
+    var saved = myBarcodePut(code, Object.assign({}, item, { fp: fp, emb: emb, embScale: embScale }));
     if (!saved) return null;
     if (fp) { try { fpPut(fp, { code: code, name: saved.name }); } catch (eFp) {} }
+    if (emb) { try { embPut(code, emb, embScale, saved.name); } catch (eEmb) {} }
     return saved;
   }
   var K_STORE = 'bc_store_var_v1';
@@ -1059,6 +1137,15 @@
     findByFingerprint: findByFingerprint,
     fpPut: fpPut,
     hammingHex: hammingHex,
+    embPut: embPut,
+    embGet: embGet,
+    embDelete: embDelete,
+    embList: embList,
+    embVectorOf: embVectorOf,
+    findByEmbedding: findByEmbedding,
+    EMB_MATCH: EMB_MATCH,
+    EMB_CANDIDATE: EMB_CANDIDATE,
+    EMB_DIM: EMB_DIM,
     pinnedAnswerGet: pinnedAnswerGet,
     PINNED_ANSWERS: PINNED_ANSWERS,
     reverseSearch: reverseSearch,
@@ -1088,6 +1175,6 @@
     learnItemsWithBarcodes: learnItemsWithBarcodes,
     mergeCosmeticFrames: mergeCosmeticFrames,
     pendingList: pendingList,
-    _keys: { CACHE: K_CACHE, STORE: K_STORE, DAISO: K_DAISO, PENDING: K_PENDING, PRICE: K_PRICE, MY: K_MY, FP: K_FP, REWARD: K_REWARD }
+    _keys: { CACHE: K_CACHE, STORE: K_STORE, DAISO: K_DAISO, PENDING: K_PENDING, PRICE: K_PRICE, MY: K_MY, FP: K_FP, EMB: K_EMB, REWARD: K_REWARD }
   };
 })();

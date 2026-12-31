@@ -1,7 +1,9 @@
 /* ============================================================
- * 포켓집사 — 🧠 바코드 기억 도우미 (barcode-memory.js) · v1.0.217
+ * 포켓집사 — 🧠 바코드 기억 도우미 (barcode-memory.js) · v1.0.218
  * ------------------------------------------------------------
- * ① 앞면 초경량 그림 지문 — 선명한 앞면 1장을 9×8 흑백 차분해시(dHash 64비트=16진수 16자)로
+ * ⓪ 🧬 앞면 벡터 지문 (v1.0.218) — MediaPipe MobileNet-V3 Small(1024차원 · Apache 2.0 · 온디맨드 4.12MB)을
+ *    기기 안에서 돌려 L2 정규화 벡터를 int8 base64(1,024바이트)로 압축해 pjs_front_emb_v2 에 보관.
+ *    코사인 ≥ 0.86 → 같은 상품(match) · 0.78~0.86 → 후보 힌트(candidate) · 미설치/웹 → 아래 ① dHash v1 로 자동 폴백. — 선명한 앞면 1장을 9×8 흑백 차분해시(dHash 64비트=16진수 16자)로
  *    기기 안에서만 계산한다. 원본 사진은 저장하지 않고 이 소형 해시만 남기므로 복원 불가.
  * ② 3종 세트 기억 — 바코드 ↔ 확정 상품명 ↔ 앞면 지문을 pjs_my_barcodes(+ pjs_front_fp_v1)에 동시 영구 저장.
  *    다음엔 바코드 없이 앞면 지문만 일치해도 0원으로 같은 상품을 알아본다.
@@ -13,8 +15,10 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.0.217';
+  var VERSION = '1.0.218';
   var K_FP = 'pjs_front_fp_v1';
+  var K_EMB = 'pjs_front_emb_v2';
+  var EMB_DIM = 1024;
   var BARCODE_TIP = '💡 바코드 한 번만 비추면 0.1초에 정확히 알고, 앞면까지 기억해 다음엔 말 안 해도 척척 알아봐요!';
   var POST_SAVE_TEXT = '다음엔 말 안 해도 바로 알게 바코드만 한 번 슥 비춰 주실래요?';
   var POST_SAVE_SUB = '바코드를 한 번 비추면 0.1초에 정확히 알고, 앞면까지 기억해요.';
@@ -98,6 +102,102 @@
   function lookupFingerprint(fp) {
     try { var R = BR(); if (R && R.findByFingerprint) return R.findByFingerprint(fp); } catch (e) {}
     return null;
+  }
+
+  /* ---------------- 🧬 v1.0.218 앞면 벡터 지문 (MediaPipe MobileNet-V3 Small · 1024차원 · int8 양자화) ---------------- */
+  function b64FromBytes(u8) {
+    try {
+      var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+      return (typeof btoa === 'function') ? btoa(s) : '';
+    } catch (e) { return ''; }
+  }
+  function bytesFromB64(b64) {
+    try {
+      var s = String(b64 || ''); if (!s || typeof atob !== 'function') return null;
+      var bin = atob(s); var u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    } catch (e) { return null; }
+  }
+  function l2norm(v) {
+    var n = 0; for (var i = 0; i < v.length; i++) n += v[i] * v[i]; n = Math.sqrt(n) || 1;
+    var out = new Float32Array(v.length); for (var j = 0; j < v.length; j++) out[j] = v[j] / n;
+    return out;
+  }
+  /** 1024차원 float 벡터 → int8 양자화 base64 (1,024바이트) + scale. 복원 불가한 압축 벡터만 남긴다 */
+  function quantizeEmbedding(vec) {
+    try {
+      if (!vec || vec.length !== EMB_DIM) return null;
+      var max = 0; for (var i = 0; i < EMB_DIM; i++) { var a = Math.abs(vec[i]); if (a > max) max = a; }
+      if (!(max > 0)) return null;
+      var scale = max / 127;
+      var u8 = new Uint8Array(EMB_DIM);
+      for (var j = 0; j < EMB_DIM; j++) {
+        var q = Math.round(vec[j] / scale); if (q > 127) q = 127; if (q < -127) q = -127;
+        u8[j] = q & 0xFF;
+      }
+      var b64 = b64FromBytes(u8); if (!b64) return null;
+      return { b64: b64, scale: scale, bytes: EMB_DIM };
+    } catch (e) { return null; }
+  }
+  /** int8 base64 + scale → L2 정규화된 Float32Array(1024) */
+  function dequantizeEmbedding(b64, scale) {
+    try {
+      var u8 = bytesFromB64(b64); if (!u8 || u8.length !== EMB_DIM) return null;
+      var sc = Number(scale) || 0; if (!(sc > 0)) return null;
+      var v = new Float32Array(EMB_DIM); var n = 0;
+      for (var i = 0; i < EMB_DIM; i++) { var q = u8[i] > 127 ? u8[i] - 256 : u8[i]; v[i] = q * sc; n += v[i] * v[i]; }
+      n = Math.sqrt(n); if (n > 0) for (var j = 0; j < EMB_DIM; j++) v[j] /= n;
+      return v;
+    } catch (e) { return null; }
+  }
+  /** 코사인 유사도 (L2 정규화된 두 벡터) — 정규화 안 된 입력도 분모로 보정 */
+  function cosineSim(a, b) {
+    try {
+      if (!a || !b || a.length !== b.length || !a.length) return 0;
+      var dot = 0, na = 0, nb = 0;
+      for (var i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+      if (na <= 0 || nb <= 0) return 0;
+      return dot / Math.sqrt(na * nb);
+    } catch (e) { return 0; }
+  }
+  /** 네이티브(안드로이드 · WooriImageEmbed) 1024차원 임베딩. 웹/PWA·미설치면 null */
+  function embedFromDataUrl(dataUrl) {
+    try {
+      var P = window.WooriPpOcr;
+      if (!P || typeof P.recognizeEmbedding !== 'function') return Promise.resolve(null);
+      return Promise.resolve(P.recognizeEmbedding(dataUrl, 4000)).then(function (v) {
+        if (!v || v.length !== EMB_DIM) return null;
+        return l2norm(v);
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  /** 앞면 사진 1장 → { fp: dHash v1, emb: Float32Array|null, embB64, embScale } (기기 안 · 원본 저장 0) */
+  function visualPrintFromDataUrl(dataUrl) {
+    return Promise.all([fromDataUrl(dataUrl), embedFromDataUrl(dataUrl)]).then(function (arr) {
+      var fp = arr[0] || '', vec = arr[1] || null;
+      var q = vec ? quantizeEmbedding(vec) : null;
+      return { fp: fp, emb: vec, embB64: q ? q.b64 : '', embScale: q ? q.scale : 0 };
+    });
+  }
+  /** 벡터 지문으로 내 기억에서 같은 상품 찾기 — tier: 'match'(≥0.86) | 'candidate'(0.78~0.86) | null */
+  function lookupEmbedding(vec) {
+    try { var R = BR(); if (R && R.findByEmbedding) return R.findByEmbedding(vec); } catch (e) {}
+    return null;
+  }
+  /** 통합 조회 — 벡터 지문 우선, 없거나 못 찾으면 dHash v1 로 폴백 */
+  function lookupVisual(dataUrl) {
+    return Promise.resolve(embedFromDataUrl(dataUrl)).then(function (vec) {
+      if (vec) {
+        var hit = lookupEmbedding(vec);
+        if (hit) { hit.via = 'embed'; hit.vec = vec; return hit; }
+      }
+      return fromDataUrl(dataUrl).then(function (fp) {
+        var h = fp ? lookupFingerprint(fp) : null;
+        if (h) { h.via = 'dhash'; h.cosine = 0; h.tier = 'match'; }
+        return h;
+      });
+    });
   }
 
   /* ---------------- ② 3종 세트 기억 ---------------- */
@@ -211,11 +311,20 @@
     BARCODE_TIP: BARCODE_TIP,
     POST_SAVE_TEXT: POST_SAVE_TEXT,
     KEY_FP: K_FP,
+    KEY_EMB: K_EMB,
+    EMB_DIM: EMB_DIM,
     fromDrawable: fromDrawable,
     fromDataUrl: fromDataUrl,
     fromText: fromText,
     hamming: hamming,
     lookupFingerprint: lookupFingerprint,
+    quantizeEmbedding: quantizeEmbedding,
+    dequantizeEmbedding: dequantizeEmbedding,
+    cosineSim: cosineSim,
+    embedFromDataUrl: embedFromDataUrl,
+    visualPrintFromDataUrl: visualPrintFromDataUrl,
+    lookupEmbedding: lookupEmbedding,
+    lookupVisual: lookupVisual,
     rememberTriple: rememberTriple,
     noteNewBarcode: noteNewBarcode,
     rewardStatus: rewardStatus,

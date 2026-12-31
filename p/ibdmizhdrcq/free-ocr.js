@@ -4642,17 +4642,57 @@
   function recognize(dataUrl, onProgress, variant) {
     // 🤖 안드로이드 앱(Capacitor)에서는 ML Kit 한글 OCR(0원·오프라인·무제한·빠름)을 최우선으로 호출하고,
     //    웹/PWA 이거나 ML Kit가 실패·빈 결과일 때만 기존 Tesseract 전처리로 자동 폴백한다.
+    // ✨ v1.0.218 — 고화질 한글 OCR 팩(PP-OCRv6 Tiny/Small · PP-OCRv5)이 설치·켜져 있으면
+    //    PP-OCR 1순위 + ML Kit 줄 교차 확인(중복 제거) 하이브리드로 먼저 읽는다.
     if (variant === 'bin' || variant === 'adapt' || variant === 'invert' || variant === 'invertAdapt') {
       return recognizeTesseract(dataUrl, onProgress, variant);
     }
     if (nativeOcrPlugin()) {
+      var P = window.WooriPpOcr;
+      if (P && typeof P.readySync === 'function' && P.readySync() && typeof P.recognize === 'function') {
+        return hybridNativeRecognize(dataUrl, onProgress, variant);
+      }
+      return mlkitRecognize(dataUrl, 4500).then(function (mk) {
+        if (mk && mk.text) { mk.text = restoreNumericConfusables(mk.text); if (Array.isArray(mk.lines)) mk.lines = splitLines(mk.text); }
+        if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) { try { if (P && P.noteEngine && window.__pjsLiveScanOpen) P.noteEngine('🖥️ 기본 OCR (ML Kit) — ✨ 고화질 한글 OCR 팩을 받으면 더 정확해져요'); } catch (eN0) {} return mk; }
+        return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+      }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
+    }
+    return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+  }
+  /** ✨ v1.0.218 — 하이브리드 0원 OCR: PP-OCR 먼저 → ML Kit 한글 줄과 중복 제거해 합침 → 실패/빈 결과면 기존 ML Kit 로 폴백 */
+  function hybridNativeRecognize(dataUrl, onProgress, variant) {
+    var plug = nativeOcrPlugin();
+    var P = window.WooriPpOcr;
+    var fallbackMlkit = function () {
       return mlkitRecognize(dataUrl, 4500).then(function (mk) {
         if (mk && mk.text) { mk.text = restoreNumericConfusables(mk.text); if (Array.isArray(mk.lines)) mk.lines = splitLines(mk.text); }
         if (mk && mk.text && mk.text.replace(/\s+/g, '').length >= 2) return mk;
         return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
       }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
-    }
-    return recognizeTesseract(dataUrl, onProgress, variant || 'gray');
+    };
+    var ppP = null;
+    try { ppP = Promise.resolve(P.recognize(dataUrl, { timeoutMs: 6500 })).catch(function () { return null; }); } catch (eP0) { ppP = Promise.resolve(null); }
+    // ML Kit 한글은 PP-OCR 과 동시에 돌려 대기 시간을 줄인다 (짧은 3.2초 타임아웃)
+    var mlKoP = (plug && typeof callMlkitLang === 'function') ? callMlkitLang(plug, dataUrl, 'ko', 3200, {}) : Promise.resolve(null);
+    return ppP.then(function (pp) {
+      if (pp && pp.text && pp.text.replace(/\s+/g, '').length >= 2) {
+        return mlKoP.then(function (mk) {
+          var mg = { text: pp.text, added: 0, ppCount: (pp.lines || []).length || splitLines(pp.text).length, mlCount: 0 };
+          try { if (mk && mk.text && typeof P.mergeOcrLines === 'function') mg = P.mergeOcrLines(pp, { text: mk.text }); } catch (eM) {}
+          var text = restoreNumericConfusables(mg.text || pp.text);
+          var conf = Number(pp.confidence) || 0;
+          var out = {
+            text: text, confidence: conf || 88, engine: 'ppocr', pack: pp.pack || '',
+            lines: splitLines(text), blocks: (pp.blocks || []),
+            hybrid: { pp: mg.ppCount || (pp.lines || []).length, addedMl: mg.added || 0, mlUsed: !!(mk && mk.text), ppConfidence: conf }
+          };
+          try { if (P.noteEngine) P.noteEngine({ pack: pp.pack || '', ppLines: out.hybrid.pp, addedMl: out.hybrid.addedMl, confidence: conf }); } catch (eN1) {}
+          return out;
+        });
+      }
+      return mlKoP.then(function () { return fallbackMlkit(); }, function () { return fallbackMlkit(); });
+    }).catch(function () { return fallbackMlkit(); });
   }
   /* 🧠 v1.0.210 — 숫자·날짜 자리만 시각 오인 문자 복원 (O↔0 · l/I↔1 · S↔5 · B↔8 · |↔1)
      · 숫자가 섞이고 글자 수가 숫자 수 이하인 토큰만, 날짜·금액 모양이 될 때만 바꿔 단어를 망가뜨리지 않는다. */
