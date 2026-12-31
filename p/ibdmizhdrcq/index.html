@@ -5239,6 +5239,8 @@ body { overscroll-behavior-x: none; }
         <div id="barcodeRewardStatus" style="font-size:10.5px;font-weight:800;color:#1E5B46;margin-top:5px;line-height:1.5;word-break:keep-all;">🎁 신규 미등록 바코드 3건 기여 → AI 정밀 분석 +1회 (일 최대 +1회, 중복 바코드 제외) · 오늘 0/3</div>
       </div>
       <div id="ppOcrPackBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+      <div id="localNanoBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
+      <div id="advancedAiPacksBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="frontEmbedBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;"></div>
       <div id="appLockSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -5288,6 +5290,16 @@ body { overscroll-behavior-x: none; }
           <div class="oss-row" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">TensorFlow Lite 2.16.1 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">임베딩 모델 실행 · © Google</div></div>
           <div class="oss-row" data-license="Google-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Google ML Kit <span style="font-weight:800;color:#1E5B46;">· Google APIs Terms of Service</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">기본 OCR(한/영/일/중)·바코드 스캔·사물 라벨 400+ · © Google</div></div>
           <div class="oss-row" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">AI Hub 슬롯 <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">커스텀 눈 모델(pocketjipsa_eye.tflite) 자리 · 비어 있으면 ML Kit 기본 모델</div></div>
+        </div>
+        <div id="ossLicenseListV220" style="display:grid;gap:5px;margin-top:6px;">
+          <div class="oss-row oss-row-v220" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Beeam9 ko-receipt-ppocrv5-rec <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">한국어 감열 영수증 전용 OCR 인식(13,422,225 bytes · SHA 238564bb…) · © Beeam9</div></div>
+          <div class="oss-row oss-row-v220" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Receipto · ReceiptLens <span style="font-weight:800;color:#1E5B46;">· MIT License</span> · ocr-poc <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">좌표 기반 영수증 논리줄 재구성·산술 검산·온디바이스 AI 패턴 참고(코드 복사 없음 · 새로 작성)</div></div>
+          <div class="oss-row oss-row-v220" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">sherpa-onnx (k2-fsa · Zipformer Korean 2024-06-24) <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span> · PP-LCNet_x1_0_doc_ori · DocAligner · UVDoc · PP-OCRv5 다국어 rec <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span> · KoEn-E5-Tiny <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span> · PP-OCRv5 Snapdragon int8 · PeriDoc NPU OCR <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">고급 선택 팩(온디맨드 · 기본 APK 미포함 · SHA-256 검증) · 런타임 미연결 항목은 설정에 표시</div></div>
+          <div class="oss-row oss-row-v220" data-license="CC-BY-4.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">KORIE (MahmoudSalah) · HumynLabs Korean_Receipts_Dataset <span style="font-weight:800;color:#1E5B46;">· CC BY 4.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">영수증 벤치마크 시나리오 참고(테스트 전용 · 앱 미번들)</div></div>
+          <div class="oss-row oss-row-v220" data-license="CC-BY-SA-ODbL" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">AI Hub 71392 · 71564 <span style="font-weight:800;color:#1E5B46;">· AI-Hub 사업결과 활용</span> · Open Food Facts AWS Images <span style="font-weight:800;color:#1E5B46;">· CC BY-SA / ODbL</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">선택 보너스 데이터셋 참고(앱 미번들) · 출처 표시</div></div>
+          <div class="oss-row oss-row-v220" data-license="Google-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Google ML Kit GenAI / AICore (Gemini Nano) <span style="font-weight:800;color:#1E5B46;">· Google APIs Terms of Service</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">기기 내장 가용성만 감지(모델 번들 0MB) · 미지원 기기는 기존 0원 규칙·OCR 폴백</div></div>
+          <div class="oss-row oss-row-v220" data-license="Gemma-Terms" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">google/functiongemma-270m-it <span style="font-weight:800;color:#8A5A12;">· Gemma Terms of Use (참고 카탈로그만)</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">HF 게이트(수동 승인) · 앱 번들/자동 다운로드 안 함 · 런타임 미연결</div></div>
+          <div class="oss-row oss-row-v220" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ZXing-C++ <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span> (벤치마크 참고 기록만 · 미탑재)</div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">바코드 가속 조사 메모(13.1ms vs ML Kit 34.4ms)는 docs/next-update-queue.md 참고</div></div>
         </div>
         <details id="ossLicenseDetails" style="margin-top:8px;">
           <summary style="font-size:11.5px;font-weight:800;cursor:pointer;">자세히 보기 — 라이선스 전문 위치 · 모델 SHA-256</summary>
@@ -28050,6 +28062,7 @@ body { overscroll-behavior-x: none; }
 <script src="tesseract/tesseract.min.js"></script>
 <script src="loc-labels.js"></script>
 <script src="barcode-rules.js"></script>
+<script src="receipt-layout.js"></script>
 <script src="free-ocr.js"></script>
 <script src="doc-reader.js"></script>
 <script src="rewarded-ads.js"></script>
@@ -28074,6 +28087,8 @@ body { overscroll-behavior-x: none; }
 <script src="visual-eye.js"></script>
 <script src="live-scan.js"></script>
 <script src="pp-ocr-pack.js"></script>
+<script src="local-nano.js"></script>
+<script src="advanced-packs.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
 <script src="dynamic-icon.js"></script>

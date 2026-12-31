@@ -2486,6 +2486,20 @@
     return url;
   }
 
+  /** 🎯 v1.0.220 — 유료 AI(Gemini) 호출 때마다 맨 앞에 붙는 '포켓집사 최종 목표·행동 규칙' 지시문.
+   *  · 비용 최소화: 한 번의 호출에서 다시 0원 로컬로 맞힐 수 있는 핵심 필드까지 받아 영구 기억한다.
+   *  · 서버가 action.data 의 note 만 보존(200자)하므로, 재사용 필드는 각 품목 note 맨 앞에 [학습] 한 줄로 받는다.
+   *    → 사용자가 [확인 및 저장]을 누른 뒤에만 rememberTriple / ai-learning-rules 로 저장(추측값 저장 금지). */
+  function goalDirectiveBlock() {
+    return '[포켓집사 최종 목표·행동 규칙 — 모든 응답에 최우선 적용]\n' +
+      '목적: 사용자가 기록을 남기지 않아도 보여 주는 것만으로 정확·신뢰·비용 최소화를 이루는 한국 살림·가계부·자산 비서.\n' +
+      '1. 바코드·1/2층 검증값은 절대 변경·추측 금지. 안 보이는 상품명·용량·유통기한·금액은 지어내지 말고 비워 두거나 "확인 필요"로 표시.\n' +
+      '2. 보관 위치는 반드시 한글 표기(실온 · 팬트리, 신선·야채칸, 냉동실 등) — 내부 영어 키 노출 금지.\n' +
+      '3. 영수증은 단가×수량=금액, 항목 합=총액 검산 후 불일치 시 차이를 명시.\n' +
+      '4. 다음부터 0원 로컬로 맞히도록 확정 가능한 핵심 필드만 정제해 반환. 품목 note 맨 앞에 한 줄 `[학습] 정식상품명=..|브랜드=..|용량/규격=..|kcal=..|식품군=..|보관=..|소비기한=..|제조일=..|바코드=..`, 가계부는 `[학습] 가게명=..|업종=..|결제수단=..|총액=..|할인=..|부가세=..|품목=상품명x수량@단가=금액` (보이는 값만, 없으면 생략 — 사용자 확인·저장 후에만 0원 기억으로 저장됨).\n' +
+      '5. 개인 신상(이름·주민번호·계좌·카드 전체 번호·주소)은 추론·기록 대상에서 제외.\n\n';
+  }
+
   /** ✨ v1.0.219 — Tier 1/2에서 검증한 바코드·상품명·용량·열량·보관위치·OCR 글자를
    *  AI(Gemini) 프롬프트 맨 앞에 "최우선 사실"로 주입한다 — 바코드가 8801043047661(부대찌개 92g)인데
    *  농심 육개장 사발면 86g 으로 지어내는 환각을 원천 차단. */
@@ -2499,7 +2513,8 @@
         clues.push({ barcode: String(ls.barcode || '').replace(/[^0-9]/g, ''), barcodeName: ls.barcodeItem.item.name || '', barcodeQty: ls.barcodeItem.item.qty || ls.barcodeItem.item.spec || '', barcodeKcal: Number(ls.barcodeItem.item.kcal) || 0, barcodeStorage: ls.barcodeItem.item.storage || '', barcodeSourceLabel: '바코드', ocrText: ls.mergedText || '' });
       }
     } catch (eC2) {}
-    if (!clues.length) return '';
+    var goal = goalDirectiveBlock();
+    if (!clues.length) return goal;
     var lines = [], seen = {};
     clues.forEach(function (c) {
       if (!c) return;
@@ -2515,9 +2530,75 @@
       if (c.candidate && c.candidate.name) lines.push('· 앞면 글씨 후보(아직 미확정): ' + c.candidate.name + (c.candidate.qty ? ' · ' + c.candidate.qty : ''));
       if (c.ocrText) { var ot = String(c.ocrText).replace(/\s+/g, ' ').trim().slice(0, 300); if (ot) lines.push('· 사진에서 0원 OCR로 읽은 글자: ' + ot); }
     });
-    if (!lines.length) return '';
-    return '[검증된 근거 — 최우선 사실 · 아래 근거와 다른 상품명으로 절대 추측하지 말 것]\n' + lines.join('\n') +
-      '\n→ 바코드와 검증된 상품명이 있으면 그 상품명·용량·열량·보관 위치를 그대로 사용하고 다른 라면·다른 용량(예: 육개장 사발면 86g 등)으로 바꾸지 마세요. 검증 근거와 다른 이름을 지어내면 틀린 답입니다.\n\n';
+    if (!lines.length) return goal;
+    return '[검증된 근거 — 최우선 사실 · 아래 근거와 다른 상품명으로 절대 추측하지 말 것]\n' + lines.join('\n') + '\n' + goal +
+      '→ 바코드와 검증된 상품명이 있으면 그 상품명·용량·열량·보관 위치를 그대로 사용하고 다른 라면·다른 용량(예: 육개장 사발면 86g 등)으로 바꾸지 마세요. 검증 근거와 다른 이름을 지어내면 틀린 답입니다.\n\n';
+  }
+
+  /* ---------- 🧠 [학습] 태그 → 0원 기억 필드 (저장은 사용자 확인 후에만) ---------- */
+  var LEARN_KEY_MAP = {
+    '정식상품명': 'name', '상품명': 'name', '브랜드': 'brand', '용량': 'spec', '용량/규격': 'spec', '규격': 'spec',
+    '칼로리': 'kcal', 'kcal': 'kcal', '식품군': 'form', '식품유형': 'form', '식품군/유형': 'form', '유형': 'form',
+    '보관': 'storage', '보관위치': 'storage', '한글보관위치': 'storage', '바코드': 'barcode',
+    '소비기한': 'expiry', '유통기한': 'expiry', '제조일': 'mfgDate',
+    '가게명': 'store', '업종': 'category', '카테고리': 'category', '결제수단': 'method', '결제': 'method',
+    '총액': 'total', '할인': 'discount', '부가세': 'vat', '품목': 'items'
+  };
+  /** note 맨 앞(또는 중간) `[학습] 키=값|키=값` 한 줄을 읽어 필드와 깨끗한 note 로 분리 */
+  function parseLearnTagNote(note) {
+    var s = String(note == null ? '' : note);
+    var idx = s.indexOf('[학습]');
+    if (idx < 0) return null;
+    var after = s.slice(idx + 4);
+    var nl = after.indexOf('\n');
+    var seg = (nl >= 0) ? after.slice(0, nl) : after;
+    var restAfter = (nl >= 0) ? after.slice(nl + 1).trim() : '';
+    // '·' 로 이어 쓴 경우에도 필드로 인정 (값에 '='가 있을 때만)
+    if (seg.indexOf('=') < 0 && seg.indexOf(':') < 0) return null;
+    var parts = (seg.indexOf('|') >= 0) ? seg.split('|') : seg.split('·');
+    var fields = {};
+    parts.forEach(function (part) {
+      var m = /^\s*([^=:：]{1,16}?)\s*[=:：]\s*(.*?)\s*$/.exec(String(part || ''));
+      if (!m) return;
+      var k = m[1].replace(/\s+/g, '').toLowerCase();
+      var v = m[2].trim();
+      if (!k || !v) return;
+      fields[k] = v;
+    });
+    var cleanNote = [s.slice(0, idx).trim(), restAfter].filter(Boolean).join(' ').trim();
+    return { fields: fields, cleanNote: cleanNote, raw: seg.trim() };
+  }
+  /** AI가 돌려준 [학습] 필드를 action.data 에 반영(아직 저장 안 함 · note 에서는 태그 제거) */
+  function absorbLearnTag(a) {
+    if (!a || !a.data) return;
+    var d = a.data;
+    var parsed = parseLearnTagNote(d.note);
+    if (!parsed) return;
+    d.note = parsed.cleanNote || '';
+    var got = {};
+    Object.keys(parsed.fields).forEach(function (k) {
+      var key = LEARN_KEY_MAP[k]; if (!key) return;
+      var v = String(parsed.fields[k] || '').trim();
+      if (!v || /^확인\s*필요$/.test(v) || /^[-–—]+$/.test(v)) return;
+      got[key] = v;
+    });
+    if (!Object.keys(got).length) return;
+    d._learn = got;
+    if (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item') {
+      if (got.name && /확인\s*필요|모름|미상/.test(String(d.name || '')) && !/확인\s*필요|모름|미상/.test(got.name)) d.name = got.name.slice(0, 60);
+      if (got.brand && !d.brand) d.brand = got.brand.slice(0, 40);
+      if (got.spec && !d.spec) d.spec = got.spec.slice(0, 24);
+      if (got.kcal && !(Number(d.kcal) > 0)) { var kk = Number(String(got.kcal).replace(/[^\d.]/g, '')); if (kk > 0) d.kcal = Math.round(kk); }
+      if (got.form && !d.form) d.form = got.form.slice(0, 30);
+      if (got.storage && !d.storage) d.storage = got.storage.slice(0, 30);
+      if (got.barcode) { var bc = (String(got.barcode).match(/\d{8,14}/) || [''])[0]; if (bc && !d.barcode) d.barcode = bc; }
+      if (got.expiry && /^\d{4}-\d{2}-\d{2}$/.test(got.expiry) && !d.expiry) d.expiry = got.expiry;
+    } else if (a.kind === 'tx') {
+      if (got.store && !d.title) d.title = got.store.slice(0, 40);
+      if (got.category && (!d.category || d.category === '기타')) d.category = got.category.slice(0, 20);
+      if (got.method && (!d.method || d.method === '기타')) d.method = got.method.slice(0, 12);
+      if (got.total && !(Number(d.amount) > 0)) { var ta = Number(String(got.total).replace(/[^\d]/g, '')); if (ta > 0) d.amount = ta; }
+    }
   }
 
   function analyzeInput(isFollowup) {
@@ -3244,6 +3325,7 @@
   function normalizeRecognizedAction(a) {
     if (!a || !a.data) return a;
     var d = a.data;
+    try { absorbLearnTag(a); } catch (eLt) {}
     if (a.kind === 'fridge_item') {
       d.name = cleanActionItemName(d.name);
       if (!a.title || /\($/.test(String(a.title))) a.title = d.name;
@@ -3745,6 +3827,22 @@
     } catch (e) {}
     return false;
   }
+  /** 🧾 v1.0.220 — 미리보기 안 영수증 산술 검산 배지 (합계 검산 ✓ / ⚠️ 합계 차이 N원 확인 필요) */
+  function receiptVerifyHtml(res) {
+    var rv = (res && (res.receiptVerify || (res.parsed && res.parsed.receiptVerify))) || null;
+    if (!rv || !rv.status) return '';
+    if (rv.status !== 'pass' && rv.status !== 'mismatch' && rv.status !== 'unit_mismatch') return '';
+    var pass = rv.status === 'pass';
+    var bg = pass ? '#E8F6F0' : '#FEF3C7', bd = pass ? '#2E9E7E' : '#F59E0B', col = pass ? '#14513A' : '#92400E';
+    var title = pass ? '합계 검산 ✓' : String(rv.badge || '').replace(/^⚠️\s*/, '');
+    return '<div id="aiReceiptVerifyBadge" data-status="' + esc(rv.status) + '" style="display:flex;align-items:flex-start;gap:7px;background:' + bg + ';border:1.5px solid ' + bd + ';border-radius:12px;padding:9px 11px;margin:0 0 10px;line-height:1.4;word-break:keep-all;">' +
+      '<div style="font-size:15px;line-height:1.2;flex:0 0 auto;">' + (pass ? '✅' : '⚠️') + '</div>' +
+      '<div style="min-width:0;">' +
+        '<div id="aiReceiptVerifyTitle" style="font-size:12.5px;font-weight:900;color:' + col + ';">' + esc(title) + '</div>' +
+        (rv.detail ? '<div id="aiReceiptVerifyDetail" style="font-size:11px;font-weight:700;color:' + col + ';opacity:.92;margin-top:2px;">' + esc(rv.detail) + '</div>' : '') +
+      '</div></div>';
+  }
+
   function htmlPreview() {
     var acts = S.actions || [];
     var res = S.result || {};
@@ -3815,6 +3913,7 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' + badgeHtml + '</div>' +
         esc(res.summary || '아래 내용을 확인해 주세요.') +
       '</div>' +
+      receiptVerifyHtml(res) +
       '<div id="aiRecallNotice"></div>' +
       optQHtml +
       htmlMartSuggestCard() +
@@ -6172,7 +6271,12 @@
       normalizeRecognizedActions: normalizeRecognizedActions,
       renderModal: renderModal,
       finishOcrResult: finishOcrResult,
-      isPlaceholderItemName: isPlaceholderItemName
+      isPlaceholderItemName: isPlaceholderItemName,
+      verifiedClueBlock: verifiedClueBlock,
+      goalDirectiveBlock: goalDirectiveBlock,
+      parseLearnTagNote: parseLearnTagNote,
+      absorbLearnTag: absorbLearnTag,
+      receiptVerifyHtml: receiptVerifyHtml
     }
   };
 })();

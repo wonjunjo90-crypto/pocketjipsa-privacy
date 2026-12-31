@@ -19,6 +19,7 @@
   'use strict';
 
   var VERSION = '1.0.218';
+  var PATCH = '1.0.220';
   var K_PACK = 'pjs_ppocr_pack_v1';
   var K_ENABLED = 'pjs_ppocr_enabled_v1';
 
@@ -26,6 +27,7 @@
   var V6TINY_REV = '19cdafad9be3c8882525b715f79f6f486835d10a';
   var V6SMALL_REV = 'd47e7e9279e7e403b66f61106b2b828e17255b43';
   var EMBED_REV = '45a8f4237a3175e9d580be1e267b10681f323813';
+  var RECEIPT_REV = '33259d6d3f1891f16b9510d2b0fc5971e29fa34a';
 
   var DET = { key: 'det', name: 'ch_PP-OCRv5_det_mobile.onnx', url: 'https://huggingface.co/m92/rapidocr-pp-ocrv5-mobile-onnx/resolve/' + M92_REV + '/ch_PP-OCRv5_det_mobile.onnx', size: 4819576, sha256: '4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae' };
   var CLS = { key: 'cls', name: 'ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx', url: 'https://huggingface.co/m92/rapidocr-pp-ocrv5-mobile-onnx/resolve/' + M92_REV + '/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx', size: 1018508, sha256: '54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7' };
@@ -58,6 +60,21 @@
   });
   var DEFAULT_PACK = 'v6tiny';
 
+  // 🧾 v1.0.220 — 4번째 OCR 팩: 한국어 감열 영수증 전용 (Beeam9/ko-receipt-ppocrv5-rec · Apache 2.0 · 13,422,225 bytes · 실물 CER 3.62%)
+  //  · 기존 v218 테스트 호환을 위해 PACKS(3종) 배열은 그대로 두고 RECEIPT_PACK 을 따로 노출한다.
+  var RECEIPT_PACK = {
+    id: 'receipt', label: '영수증 전용', badge: '감열 영수증', recommended: false,
+    recName: 'ko-receipt-ppocrv5-rec/model.onnx',
+    recUrl: 'https://huggingface.co/Beeam9/ko-receipt-ppocrv5-rec/resolve/' + RECEIPT_REV + '/model.onnx',
+    recSize: 13422225, recSha: '238564bb5d21f54a062760ecbd29635a3db39bc89c858cbe3e389d5f7fb0b76f',
+    note: '한국어 감열 영수증 전문 인식 (실물 CER 3.62% · 구겨짐·저대비 특화) · 같은 det/cls 공유'
+  };
+  RECEIPT_PACK.det = DET; RECEIPT_PACK.cls = CLS;
+  RECEIPT_PACK.rec = { key: 'rec', name: RECEIPT_PACK.recName, url: RECEIPT_PACK.recUrl, size: RECEIPT_PACK.recSize, sha256: RECEIPT_PACK.recSha };
+  RECEIPT_PACK.files = [DET, RECEIPT_PACK.rec, CLS];
+  RECEIPT_PACK.bytes = DET.size + RECEIPT_PACK.recSize + CLS.size;   // 19,260,309 bytes (~18.4MiB)
+  var ALL_PACKS = PACKS.concat([RECEIPT_PACK]);
+
   var EMBED = {
     id: 'mobilenet_v3_small', file: 'mobilenet_v3_small.tflite',
     url: 'https://huggingface.co/litert-community/MediaPipe-ImageEmbedder-MobileNet-V3-Small/resolve/' + EMBED_REV + '/mobilenet_v3_small.tflite',
@@ -67,7 +84,7 @@
   };
   var EMB_MATCH = 0.86, EMB_CANDIDATE = 0.78;
 
-  function packById(id) { for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) return PACKS[i]; return null; }
+  function packById(id) { for (var i = 0; i < ALL_PACKS.length; i++) if (ALL_PACKS[i].id === id) return ALL_PACKS[i]; return null; }
   function fmtMB(bytes) { var mib = (Number(bytes) || 0) / 1048576; return (mib >= 10 ? mib.toFixed(1) : mib.toFixed(2)) + 'MB'; }
   function $id(id) { try { return document.getElementById(id); } catch (e) { return null; } }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -252,7 +269,7 @@
       var done = false;
       var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, timeoutMs);
       try {
-        var ret = plug.recognize({ data: dataUrl, pack: activePackId(), useCls: opts.useCls !== false });
+        var ret = plug.recognize({ data: dataUrl, pack: activePackId(), useCls: opts.useCls !== false, crisp: !!opts.crisp });
         if (!ret || typeof ret.then !== 'function') { done = true; clearTimeout(timer); resolve(null); return; }
         ret.then(function (r) {
           if (done) return; done = true; clearTimeout(timer);
@@ -353,6 +370,7 @@
         if (info.ppLines != null) parts.push('PP ' + info.ppLines + '줄');
         if (info.addedMl) parts.push('ML Kit 보충 ' + info.addedMl + '줄');
         if (info.confidence) parts.push('정확도 ' + info.confidence + '%');
+        if (info.elapsedMs) parts.push('⚡ ' + (Number(info.elapsedMs) / 1000).toFixed(2) + 's');
         el.textContent = parts.join(' · ');
       }
       el.style.display = 'block';
@@ -387,6 +405,13 @@
         + '<div style="font-size:9.5px;font-weight:700;color:var(--quiet);margin-top:2px;">' + fmtMB(pk.bytes) + (st.installed ? ' · ✓' : '') + '</div>'
         + '</button>';
     }).join('');
+    // 🧾 v1.0.220 — 영수증 전용 팩 칩(4번째) · 기존 3칩 컨테이너(#ppOcrPackChips)에는 넣지 않는다
+    var rpk = RECEIPT_PACK; var rst = state.packs['receipt'] || {}; var ron = state.packId === 'receipt';
+    var receiptChip = '<button type="button" data-ppocr-act="select" data-pack="receipt" id="ppOcrPackChip_receipt" style="flex:1 1 100%;min-width:0;padding:7px 6px;border-radius:11px;border:1.5px solid ' + (ron ? '#2E9E7E' : 'var(--line)') + ';background:' + (ron ? '#E8F6F0' : '#fff') + ';color:#17231D;font-family:inherit;cursor:pointer;text-align:center;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">'
+      + '<span style="font-size:11.5px;font-weight:900;">🧾 ' + esc(rpk.label) + '</span>'
+      + '<span style="font-size:9.5px;font-weight:800;color:#1E5B46;">' + esc(rpk.badge) + ' · CER 3.62%</span>'
+      + '<span style="font-size:9.5px;font-weight:700;color:var(--quiet);">' + fmtMB(rpk.bytes) + (rst.installed ? ' · ✓' : '') + '</span>'
+      + '</button>';
 
     var selSt = state.packs[sel.id] || {};
     var selInstalled = !!selSt.installed;
@@ -412,6 +437,7 @@
       + '</div>'
       + '<div id="ppOcrStatus" style="font-size:11.5px;font-weight:800;color:' + statusCol + ';margin-top:5px;line-height:1.45;word-break:keep-all;">' + esc(statusTxt) + '</div>'
       + '<div id="ppOcrPackChips" style="display:flex;gap:6px;margin-top:8px;">' + chips + '</div>'
+      + '<div id="ppOcrReceiptRow" style="display:flex;margin-top:6px;">' + receiptChip + '</div>'
       + '<div style="font-size:10.5px;color:var(--quiet);margin-top:5px;line-height:1.45;word-break:keep-all;">' + esc(sel.label + ' — ' + sel.note) + '</div>'
       + '<div id="ppOcrProgressWrap" style="display:' + (state.phase === 'downloading' ? 'block' : 'none') + ';margin-top:8px;background:#E3EDF8;border-radius:999px;height:8px;overflow:hidden;">'
       + '  <div id="ppOcrProgressBar" style="height:100%;width:' + pct + '%;background:#3E86CC;border-radius:999px;transition:width .2s;"></div>'
@@ -624,7 +650,8 @@
 
   window.WooriPpOcr = {
     VERSION: VERSION,
-    PACKS: PACKS, EMBED: EMBED, DEFAULT_PACK: DEFAULT_PACK,
+    PATCH: PATCH,
+    PACKS: PACKS, RECEIPT_PACK: RECEIPT_PACK, ALL_PACKS: ALL_PACKS, EMBED: EMBED, DEFAULT_PACK: DEFAULT_PACK,
     EMB_MATCH: EMB_MATCH, EMB_CANDIDATE: EMB_CANDIDATE,
     state: function () { return state; },
     onState: function (cb) { if (typeof cb === 'function') listeners.push(cb); },

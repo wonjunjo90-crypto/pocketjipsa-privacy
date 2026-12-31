@@ -2423,6 +2423,16 @@
     // 🗣️ 사투리·생활 구어체·동의어 기본 사전을 0원 파서 입력에 먼저 적용
     var rawText = normalizeDialect(rawText0);
     var noteTxt = normalizeDialect(noteTxt0);
+    // 🧾 v1.0.220 — 좌표(bbox) 기반 영수증 논리 줄 재구성(기울기 보정·접힘 짝짓기) + 단가·수량·금액 산술 검산 (0MB · 0원)
+    var layoutInfo = null;
+    try {
+      if (opts.blocks && opts.blocks.length >= 2 && window.WooriReceiptLayout && typeof window.WooriReceiptLayout.analyze === 'function') {
+        layoutInfo = window.WooriReceiptLayout.analyze(opts.blocks, { today: context.today || '' });
+        if (layoutInfo && layoutInfo.text && layoutInfo.rows && layoutInfo.rows.length >= 2) {
+          rawText = normalizeDialect(layoutInfo.text);
+        }
+      }
+    } catch (eLayout) { layoutInfo = null; }
     var combined = (rawText + '\n' + noteTxt).trim();
     var todayStr = context.today || '';
     if (!todayStr) {
@@ -2673,6 +2683,16 @@
     var textNorm = normKey(combined);
     // 영수증 구매내역 → 냉장고·팬트리 품목 자동 추출 (OCR 본문만 사용)
     var receiptItems = extractReceiptItems(splitLines(rawText));
+    // 🧾 v1.0.220 — 좌표 기반 레이아웃 파서가 품목(왼쪽 이름 ↔ 오른쪽 단가·수량·금액)을 찾았으면 그것을 우선 사용
+    if (layoutInfo && layoutInfo.items && layoutInfo.items.length) {
+      var layItems = [];
+      for (var lii = 0; lii < layoutInfo.items.length; lii++) {
+        var lit = layoutInfo.items[lii];
+        if (!lit || !lit.name) continue;
+        layItems.push({ name: lit.name, qty: Math.max(1, Number(lit.qty) || 1), amount: Number(lit.amount) || 0, unitPrice: Number(lit.unitPrice) || 0 });
+      }
+      if (layItems.length) receiptItems = layItems;
+    }
     receiptItems = (receiptItems || []).filter(function (it) { return it && !isGarbledItemName(it.name); });
     // 🚫 영수증 글자판이 아닌(회전·흐림으로 깨진) 글자에서 품목을 양산하지 않는다
     try {
@@ -2726,6 +2746,18 @@
       var _oneAmt = Number(receiptItems[0].amount) || 0;
       if (_oneAmt > parsed.amount * 2.5 + 1000) { receiptItems = []; itemArithBad = true; }
     }
+    // 🧾 v1.0.220 — 결정적 산술 검산: 단가×수량=금액 · 항목 합(할인·부가세 반영)=결제 총액 → 배지
+    var receiptVerify = null;
+    try {
+      if (window.WooriReceiptLayout && typeof window.WooriReceiptLayout.verify === 'function' && (layoutInfo || opts.blocks)) {
+        var layTotals = {};
+        if (layoutInfo && layoutInfo.totals) { for (var _tk in layoutInfo.totals) if (layoutInfo.totals.hasOwnProperty(_tk)) layTotals[_tk] = layoutInfo.totals[_tk]; }
+        if (!Number(layTotals.total) && parsed && Number(parsed.amount) > 0) layTotals.total = Number(parsed.amount) || 0;
+        var vSrc = (layoutInfo && layoutInfo.items && layoutInfo.items.length) ? layoutInfo.items : receiptItems;
+        var vItems = (vSrc || []).map(function (it) { return { name: it.name, qty: it.qty, amount: it.amount, unitPrice: Number(it.unitPrice) || 0, freeGift: !!it.freeGift }; });
+        if (vItems.length > 0 || Number(layTotals.total) > 0) receiptVerify = window.WooriReceiptLayout.verify({ items: vItems, totals: layTotals });
+      }
+    } catch (eRcv) { receiptVerify = null; }
     var receiptCounts = { total: receiptItems.length, fridge: 0, pantry: 0, other: 0 };
     receiptItems.forEach(function (it) {
       var cl = classifyReceiptItem(it.name, parsedRules);
@@ -2943,6 +2975,12 @@
       conf = Math.min(conf, 35); level = 'low'; categoryKnown = false; lowReason = 'no_text'; needsAi = false;
       summary = '사진에서 결제 정보를 찾지 못했어요. 실물 종이 영수증은 ✨ AI 정밀 분석으로 바로 읽어요.';
     }
+    // 🧾 v1.0.220 — 영수증 검산 배지(합계 검산 ✓ / ⚠️ 합계 차이 N원 확인 필요)를 요약에도 붙인다
+    if (receiptVerify && receiptVerify.status && lowReason !== 'no_text') {
+      if (receiptVerify.status === 'pass' || receiptVerify.status === 'mismatch' || receiptVerify.status === 'unit_mismatch') summary += ' · ' + receiptVerify.badge;
+    }
+    var foreignHint = null;
+    try { foreignHint = foreignScriptHint(rawText); } catch (eFh) { foreignHint = null; }
 
     return {
       ok: true,
@@ -2960,6 +2998,8 @@
       sources: [],
       ocrText: rawText,
       note: noteTxt,
+      receiptVerify: receiptVerify,
+      foreignScript: foreignHint,
       parsed: {
         amount: parsed.amount,
         merchant: parsed.merchant,
@@ -2983,6 +3023,7 @@
         learnedInstallment: learnedInst || null,
         receiptItems: receiptItems,
         receiptItemCounts: receiptCounts,
+        receiptVerify: receiptVerify,
         life: lifeItems
       }
     };
@@ -4674,7 +4715,9 @@
       }).catch(function () { return recognizeTesseract(dataUrl, onProgress, variant || 'gray'); });
     };
     var ppP = null;
-    try { ppP = Promise.resolve(P.recognize(dataUrl, { timeoutMs: 6500 })).catch(function () { return null; }); } catch (eP0) { ppP = Promise.resolve(null); }
+    // ⚡ v1.0.221 — 영수증/찰칵(crisp)은 960px 정밀, 일반·실시간은 640px 초고속 (adaptive det) + elapsedMs 계측
+    var crispNow = !!(window.__pjsLiveScanCrisp || window.__pjsLiveScanMode === 'receipt');
+    try { ppP = Promise.resolve(P.recognize(dataUrl, { timeoutMs: 6500, crisp: crispNow })).catch(function () { return null; }); } catch (eP0) { ppP = Promise.resolve(null); }
     // ML Kit 한글은 PP-OCR 과 동시에 돌려 대기 시간을 줄인다 (짧은 3.2초 타임아웃)
     var mlKoP = (plug && typeof callMlkitLang === 'function') ? callMlkitLang(plug, dataUrl, 'ko', 3200, {}) : Promise.resolve(null);
     return ppP.then(function (pp) {
@@ -4687,9 +4730,10 @@
           var out = {
             text: text, confidence: conf || 88, engine: 'ppocr', pack: pp.pack || '',
             lines: splitLines(text), blocks: (pp.blocks || []),
-            hybrid: { pp: mg.ppCount || (pp.lines || []).length, addedMl: mg.added || 0, mlUsed: !!(mk && mk.text), ppConfidence: conf }
+            elapsedMs: Number(pp.elapsedMs) || 0,
+            hybrid: { pp: mg.ppCount || (pp.lines || []).length, addedMl: mg.added || 0, mlUsed: !!(mk && mk.text), ppConfidence: conf, elapsedMs: Number(pp.elapsedMs) || 0 }
           };
-          try { if (P.noteEngine) P.noteEngine({ pack: pp.pack || '', ppLines: out.hybrid.pp, addedMl: out.hybrid.addedMl, confidence: conf }); } catch (eN1) {}
+          try { if (P.noteEngine) P.noteEngine({ pack: pp.pack || '', ppLines: out.hybrid.pp, addedMl: out.hybrid.addedMl, confidence: conf, elapsedMs: out.elapsedMs }); } catch (eN1) {}
           return out;
         });
       }
@@ -5073,7 +5117,7 @@
   /** 한 조각(또는 단일 영수증) 읽기: 기본 gray → 부족하면 회전(90/180/270) 시도까지 */
   function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
     var core = recognizeSmart(dataUrl, onProgress).then(function (ocr1) {
-      var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules });
+      var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules, blocks: ocr1.blocks });
       if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
         return { result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit' };
       }
@@ -5103,7 +5147,7 @@
               return mlkitRecognize(mp[1], 3500).then(function (mk) {
                 if (!mk || !mk.text) return;
                 mk.text = restoreNumericConfusables(mk.text);
-                var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules });
+                var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules, blocks: mk.blocks });
                 var qMk = qualityScore(resMk);
                 if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: mp[0] }; bestQ = qMk; }
               }, function () {});
@@ -5115,7 +5159,7 @@
             if (best.result && best.result.confidenceLevel === 'high' && bestQ >= 12) return;
             if (typeof onProgress === 'function') { try { onProgress({ status: 'second pass', progress: 0 }); } catch (e0) {} }
             return recognizePrepared(vr[1], onProgress).then(function (ocr2) {
-              var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules });
+              var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules, blocks: ocr2.blocks });
               var q2 = qualityScore(res2);
               if (q2 > bestQ) { best = { result: res2, confidence: ocr2.confidence, pass: vi + 2 }; bestQ = q2; }
             }, function () {});
@@ -5137,7 +5181,7 @@
           return rotateDataUrl(dataUrl, deg).then(function (rot) {
             return recognize(rot, onProgress, 'gray').then(function (ocrR) {
               if (!ocrR || !ocrR.text) return;
-              var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules });
+              var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules, blocks: ocrR.blocks });
               if (!resR || !(resR.parsed && resR.parsed.amount > 0) && !(resR.actions && resR.actions.length)) return;
               var qr = qualityScore(resR) + 2;   // 회전해서 제대로 읽힌 경우 약간 가산
               if (qr > bestQ) { best = { result: resR, confidence: ocrR.confidence, pass: 'rotate' + deg, rotated: deg }; bestQ = qr; }
@@ -5161,6 +5205,32 @@
     var latinRuns = (t.match(/[A-Za-z]{3,}/g) || []).length;
     var lines = t.split(/\n/).filter(function (x) { return x.trim().length >= 2; }).length;
     return hits * 3 + Math.min(6, commaNums) * 2 + Math.min(14, hangul) * 0.4 + Math.min(10, lines) * 0.3 - Math.min(20, latinRuns) * 0.6;
+  }
+  /** 🌏 v1.0.221 — 한글 외 문자(가나·한자·키릴·아랍·태국·라틴) 비율 자동 감지 → 다국어/외국어 패스 힌트 (0MB · 0원) */
+  function foreignScriptHint(text) {
+    var t = String(text || '');
+    if (t.replace(/\s/g, '').length < 8) return null;
+    var hangul = (t.match(/[\uAC00-\uD7A3]/g) || []).length;
+    var kana = (t.match(/[\u3040-\u30FF]/g) || []).length;
+    var hanzi = (t.match(/[\u4E00-\u9FFF]/g) || []).length;
+    var cyr = (t.match(/[\u0400-\u04FF]/g) || []).length;
+    var latin = (t.match(/[A-Za-z]/g) || []).length;
+    var arabic = (t.match(/[\u0600-\u06FF]/g) || []).length;
+    var thai = (t.match(/[\u0E00-\u0E7F]/g) || []).length;
+    var letters = hangul + kana + hanzi + cyr + latin + arabic + thai;
+    if (!letters) return null;
+    if (hangul / letters >= 0.25) return null;   // 한글 위주면 해당 없음
+    var lang = '', foreign = 0;
+    if (kana >= 2) { lang = 'ja'; foreign = kana; }
+    else if (hanzi >= 3) { lang = 'zh'; foreign = hanzi; }
+    else if (cyr >= 3) { lang = 'cyrillic'; foreign = cyr; }
+    else if (arabic >= 3) { lang = 'arabic'; foreign = arabic; }
+    else if (thai >= 3) { lang = 'th'; foreign = thai; }
+    else if (latin >= 6) { lang = 'latin'; foreign = latin; }
+    if (!lang) return null;
+    var ratio = Math.round(foreign / letters * 100) / 100;
+    if (ratio < 0.3) return null;
+    return { lang: lang, ratio: ratio, hint: '외국어 글자 비율 ' + Math.round(ratio * 100) + '% — ML Kit 외국어 패스/다국어 OCR 팩을 쓰면 더 정확해요' };
   }
   /** 방향 판별용 축소 이미지 (긴 변 900px) — 4방향 판별 비용을 줄인다 */
   function shrinkDataUrl(url, maxDim) {
@@ -5820,6 +5890,7 @@
       needsSecondPass: needsSecondPass,
       qualityScore: qualityScore,
       splitLines: splitLines,
+      foreignScriptHint: foreignScriptHint,
       normKey: normKey,
       CATEGORY_KEYWORDS: CATEGORY_KEYWORDS,
       PAY_PATTERNS: PAY_PATTERNS,

@@ -178,7 +178,102 @@
     // 🔎 v1.0.217 — 역검색·앞면 지문·보상 카운터 상태
     lastReverseAt: 0, lastFpAt: 0, fpMatch: null, lastFp: null, lastReverse: null,
     // v1.0.219 — 통합 카메라 UX: 오픈 시각·바코드 미발견 타이머·말로 입력 원문
-    openedAt: 0, noBarcode: false, voiceText: '', noBarcodeTimer: null };
+    openedAt: 0, noBarcode: false, voiceText: '', noBarcodeTimer: null,
+    // ⚡ v1.0.221 — 배터리·발열 보호 가드(프레임 해시 스킵·FPS 상한·확정 즉시 정지·저전력 힌트) + "띠~" 피드백
+    lastSig: '', lastOcrAt: 0, locked: false, paused: false, lowBattery: false, battery: null, blurSkips: 0, lastFeedbackAt: 0 };
+  var BLUR_MIN = 12;   // 이보다 흔들리면(라플라시안 분산) OCR 건너뛰기
+  var TICK_MS = 450;   // ~2.2fps 상한 (배터리·발열 보호)
+
+  /* ---------------- ⚡ v1.0.221 — "띠~" 피드백 (WebAudio + 진동 + 초록 테두리) ---------------- */
+  var _audioCtx = null;
+  function isSfxEnabled() {
+    try { return localStorage.getItem('pjs_scan_sfx_v1') !== '0'; } catch (e) { return true; }
+  }
+  function setSfxEnabled(on) {
+    try { localStorage.setItem('pjs_scan_sfx_v1', on ? '1' : '0'); } catch (e) {}
+    return !!on;
+  }
+  function beep() {
+    if (!isSfxEnabled()) return false;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      if (!_audioCtx) _audioCtx = new AC();
+      if (_audioCtx.state === 'suspended') { try { _audioCtx.resume(); } catch (eR) {} }
+      var t0 = _audioCtx.currentTime;
+      var osc = _audioCtx.createOscillator(); var g = _audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(2637, t0);   // E7 · 짧은 "띠~"
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+      osc.connect(g); g.connect(_audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.1);
+      return true;
+    } catch (e) { return false; }
+  }
+  function vibrate() {
+    try { if (navigator && typeof navigator.vibrate === 'function') { navigator.vibrate(25); return true; } } catch (e) {}
+    return false;
+  }
+  function flashGreen() {
+    try {
+      var el = document.getElementById('liveScanFlash'); if (!el) return;
+      el.style.borderColor = '#4ade80'; el.style.boxShadow = '0 0 0 3px rgba(74,222,128,.55)';
+      setTimeout(function () { try { if (el && el.parentNode) { el.style.borderColor = ''; el.style.boxShadow = ''; } } catch (e) {} }, 380);
+    } catch (e) {}
+  }
+  /** 확정 바코드/정답 순간: 짧은 비프음 + 25ms 진동 + 초록 테두리 플래시 (불가 환경은 조용히 무해 폴백) */
+  function feedbackHit() {
+    var b = beep(); var v = vibrate(); flashGreen();
+    state.lastFeedbackAt = Date.now();
+    return { beep: b, vibrate: v };
+  }
+
+  /* ---------------- ⚡ v1.0.221 — 배터리·발열 보호 가드 ---------------- */
+  function frameSignature(f) {
+    if (!f) return '';
+    var n = f.length; if (n < 64) return String(n);
+    var h = 0, step = Math.max(1, Math.floor(n / 48));
+    for (var i = 0; i < n; i += step) h = ((h * 31) + f.charCodeAt(i)) >>> 0;
+    return n + ':' + h;
+  }
+  var _sharpCanvas = null;
+  function computeSharpness(canvas) {
+    try {
+      if (!canvas || !canvas.width || !canvas.height) return null;
+      var w = 48, h = Math.max(16, Math.round(48 * canvas.height / canvas.width)); if (h > 96) h = 96;
+      var c = _sharpCanvas || (_sharpCanvas = document.createElement('canvas')); c.width = w; c.height = h;
+      var cx = c.getContext('2d'); if (!cx) return null;
+      cx.drawImage(canvas, 0, 0, w, h);
+      var d = cx.getImageData(0, 0, w, h).data; var lum = new Float32Array(w * h);
+      for (var i = 0, j = 0; i < d.length; i += 4, j++) lum[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      var sum = 0, sum2 = 0, n = 0;
+      for (var y = 1; y < h - 1; y++) {
+        for (var x = 1; x < w - 1; x++) {
+          var idx = y * w + x;
+          var lap = 4 * lum[idx] - lum[idx - 1] - lum[idx + 1] - lum[idx - w] - lum[idx + w];
+          sum += lap; sum2 += lap * lap; n++;
+        }
+      }
+      if (!n) return null;
+      var mean = sum / n; var v = sum2 / n - mean * mean;
+      return v < 0 ? 0 : v;
+    } catch (e) { return null; }
+  }
+  function checkBattery() {
+    try {
+      if (!navigator || typeof navigator.getBattery !== 'function') return;
+      navigator.getBattery().then(function (b) {
+        state.battery = { level: Number(b.level) || 0, charging: !!b.charging };
+        if (b.level <= 0.2 && !b.charging) {
+          state.lowBattery = true;
+          if (!state.closed) {
+            var h = document.getElementById('liveScanHint');
+            if (h && state.tickCount >= 0) h.textContent = '🔋 배터리 20% 이하 · 절전 모드 — 실시간 스캔 대신 [📸 찰칵] 단발 촬영을 추천해요.';
+          }
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function resetSlots() { state.slots = { expiry: '', name: '', barcode: '' }; state.slotFrame = ''; state.nameFrame = ''; state.expiryFrame = ''; state.barcodeFrame = ''; state.tickCount = 0; state.side = ''; state.nameScore = 0; state.blocks = []; state.qty = 0; state.voice = null; state.mergedCard = null; state.lastMeaningfulAt = 0; state.guideStage = 'start'; state.allDoneMsg = ''; state.eye = null; state.eyeSummary = null; state.eyeBusy = false; state.eyeAt = 0; state.lastReverseAt = 0; state.lastFpAt = 0; state.fpMatch = null; state.lastFp = null; state.lastReverse = null; _reverseKey = ''; _reverseBusy = false; hideReverseBox(); hideFpHint(); }
 
   /* ---------------- v1.0.212 — 상품 센스 + 음성 합체 도우미 ---------------- */
@@ -552,6 +647,8 @@
     state.barcodeFrame = state.lastFrame || state.slotFrame || '';
     hideReverseBox(); hideFpHint();
     refreshBadges();
+    // ⚡ v1.0.221 — 바코드 감지 순간 즉시 "띠~" + 25ms 진동 + 초록 테두리
+    try { feedbackHit(); } catch (eFb0) {}
     setPreview('🏷️ ' + raw + ' (' + (info.kind === 'store_var' ? ('점내 코드 · PLU ' + info.plu + (info.priceWon ? ' · ' + info.priceWon.toLocaleString('ko-KR') + '원' : '')) : info.kind) + ') 확인…');
     if (info.kind === 'store_var') { var sv = BR.storeVarGet(info.code, ''); setPreview(sv ? ('🏷️ ' + raw + ' → ' + sv.name) : ('🏷️ ' + raw + ' · 점내 가변 코드(가격 ' + (info.priceWon || info.weightG || '') + (info.priceWon ? '원' : 'g') + ') — 매장에서만 쓰는 코드예요')); return; }
     BR.resolveCode(raw, { store: (state.bestSt && state.bestSt.name) || '', labelText: state.merged.join('\n') }).then(function (r) {
@@ -562,6 +659,12 @@
       try { if (r.ok) rememberBarcodeMemory(r, raw); } catch (eMem) {}
       if (r.ok) setPreview('🏷️ [' + (r.badge || '확실 ✓') + '] ' + (r.info && r.info.code || raw) + ' → ' + r.item.name + (r.item.brand ? ' · ' + r.item.brand : '') + (r.source ? ' (' + r.source + ')' : ''));
       else setPreview('🏷️ [' + (r.badge || '미등록') + '] ' + raw + ' · ' + (r.summaryLine || '처음 보는 코드예요 — 앞면을 비추거나 직접 등록하면 다음부터 바로 알아봐요'));
+      // ⚡ v1.0.221 — 확실한 바코드 히트 → 중복 스캔·AI 호출 방지: 스캔 루프 즉시 정지
+      if (r.ok) {
+        state.locked = true;
+        if (state.timer) { try { clearInterval(state.timer); } catch (eTl) {} state.timer = null; }
+        if (r.confidence === 'confirmed') { try { feedbackHit(); } catch (eFb1) {} }
+      }
     });
   }
   /** 재조회(등록 직후) — 같은 raw 여도 다시 해석 */
@@ -794,12 +897,26 @@
     return hint;
   }
   function tick() {
-    if (state.closed || state.busy) return;
+    if (state.closed || state.busy || state.locked || state.paused) return;
     var v = document.getElementById('liveScanVideo'); if (!v || !v.videoWidth) return;
+    var nowT = Date.now();
+    if (state.lowBattery && nowT - (state.lastOcrAt || 0) < 1200) return;   // 저전력: OCR 간격 더 늘림
     var frame = grabFrame(v); if (!frame) return;
+    // ⚡ v1.0.221 — 같은 화면(해시 동일)이면 2.5초간 OCR 생략 (배터리·발열 절약)
+    var sig = frameSignature(frame);
+    if (sig && sig === state.lastSig && nowT - (state.lastOcrAt || 0) < 2500) return;
+    state.lastSig = sig; state.lastOcrAt = nowT;
     state.lastFrame = frame; state.busy = true; state.tickCount++;
     // 🏷️ 매 프레임 바코드 확인 (BarcodeDetector · ML Kit · 0원)
     try { detectBarcodeFromVideo(v); } catch (eBc) {}
+    // ⚡ v1.0.221 — 흔들림(블러) 사전 차단: 초점 흐린 프레임은 OCR 스킵
+    if (!window.__pjsScanNoBlur) {
+      try {
+        var cnv = document.getElementById('liveScanCanvas');
+        var sharp = computeSharpness(cnv);
+        if (sharp != null && sharp < BLUR_MIN) { state.busy = false; state.blurSkips++; var hb = document.getElementById('liveScanHint'); if (hb && !state.lowBattery) hb.textContent = '📷 화면이 흔들려요 — 폰을 잠시 고정해 주세요'; return; }
+      } catch (eSh) {}
+    }
     ocrFrame(frame).then(function (ocrOut) {
       state.busy = false; if (state.closed) return;
       var text = typeof ocrOut === 'string' ? ocrOut : (ocrOut && ocrOut.text) || '';
@@ -996,6 +1113,9 @@
     var ov = ensureOverlay();
     state.closed = false; state.autoDone = false; state.mode = ''; state.barcode = null; state.barcodeItem = null; state.bestSt = { receipt: false, strongReceipt: false, product: false, name: '', date: '', pao: 0, score: -1 }; state.bestFrame = ''; state.lastSt = null; state.merged = []; state.mergedSet = {}; state.lastFrame = ''; state.bcBusy = false; resetSlots();
     state.voiceText = ''; state.noBarcode = false; state.openedAt = Date.now();
+    // ⚡ v1.0.221 — 새 스캔 세션: 프레임 해시·정지 플래그 초기화 + 배터리 확인
+    state.lastSig = ''; state.lastOcrAt = 0; state.locked = false; state.paused = false; state.blurSkips = 0;
+    try { checkBattery(); } catch (eBt0) {}
     if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT0) {} state.noBarcodeTimer = null; }
     var b = document.getElementById('liveScanBadges'); if (b) b.innerHTML = badgesHtml(state.bestSt);
     refreshSourceBadge();
@@ -1059,18 +1179,26 @@
       var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
       handleGalleryFile(f);
     };
-    // 카메라 시작(실패하면 영상 파일 안내)
+    // 카메라 시작(실패하면 영상 파일 안내) — ⚡ v1.0.221: 백그라운드 복귀 시에도 같은 함수를 재사용
+    startCameraStream();
+  }
+
+  /** 카메라 스트림 시작 + 스캔 루프(⚡ 450ms ≈ 2.2fps 상한) */
+  function startCameraStream() {
+    if (state.closed) return;
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
         if (state.closed) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
         state.stream = stream;
         var v = document.getElementById('liveScanVideo');
+        if (!v) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
         v.srcObject = stream;
         var show = function () { try { setPlaceholder('', false); } catch (eS) {} };
         v.onloadedmetadata = show;
         var pr = null; try { pr = v.play(); } catch (e) {}
         if (pr && pr.then) pr.then(show).catch(function () { show(); }); else show();
-        state.timer = setInterval(tick, 1250);
+        if (state.timer) { try { clearInterval(state.timer); } catch (eT1) {} state.timer = null; }
+        if (!state.locked) state.timer = setInterval(tick, TICK_MS);
       }).catch(function (err) {
         var nm = (err && err.name) || '';
         var denied = nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError';
@@ -1081,6 +1209,18 @@
       setPlaceholder('이 환경에서는 카메라를 열 수 없어요', true);
       var hh2 = document.getElementById('liveScanHint'); if (hh2) hh2.textContent = '이 환경에서는 카메라를 열 수 없어요. [🖼️ 갤러리]로 사진을 골라 주세요.';
     }
+  }
+
+  /** ⚡ v1.0.221 — 배터리·발열 보호: 백그라운드 진입 시 카메라·타이머 즉시 정지, 복귀 시 재개 */
+  function onVisibilityChange() {
+    try {
+      if (document.hidden) {
+        if (!state.closed) { state.paused = true; stopCamera(); }
+      } else if (!state.closed && state.paused && document.getElementById('liveScanOverlay')) {
+        state.paused = false; state.lastSig = ''; state.lastOcrAt = 0;
+        startCameraStream();
+      }
+    } catch (e) {}
   }
   /** 짧은 영상(.mp4 등) → 0.5초 간격 프레임 추출 → 0원 OCR → 가장 좋은 프레임 하나를 AI 사진 분석으로 전달 */
   function analyzeVideoFile(file) {
@@ -1143,6 +1283,7 @@
     try { new MutationObserver(function () { injectButton(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); } catch (e) {}
     setInterval(injectButton, 900);
     injectButton();
+    try { document.addEventListener('visibilitychange', onVisibilityChange); } catch (eVc) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   document.addEventListener('click', function (e) {
@@ -1154,6 +1295,11 @@
     // v1.0.219 — 통합 카메라 UX 테스트·스크린샷용
     _captureStill: captureStill, _handleGalleryFile: handleGalleryFile, _sendStillToAi: sendStillToAi, _refreshSourceBadge: refreshSourceBadge, _sourceBadgeInfo: sourceBadgeInfo, _showNoBarcodeFallback: showNoBarcodeFallback, _openManualFromScan: openManualFromScan,
     _state: function () { return state; },
+    // ⚡ v1.0.221 — "띠~" 피드백 · 배터리/발열 보호 가드 (테스트·스크린샷용)
+    isSfxEnabled: isSfxEnabled, setSfxEnabled: setSfxEnabled,
+    _beep: beep, _vibrate: vibrate, _feedbackHit: feedbackHit,
+    _frameSignature: frameSignature, _computeSharpness: computeSharpness, _checkBattery: checkBattery,
+    _onVisibilityChange: onVisibilityChange, TICK_MS: TICK_MS, BLUR_MIN: BLUR_MIN,
     hintForSlots: hintForSlots,
     /** v1.0.212 — 말하면서 실시간 스캔 합체 (음성 1순위). 테스트·스크린샷에서도 같은 경로를 쓴다 */
     _applyVoice: applyVoiceText,
