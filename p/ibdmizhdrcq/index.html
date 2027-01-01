@@ -6039,6 +6039,21 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 <input type="file" id="gamjaDocInput" accept=".pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>
 
 <script>
+/* 🔓 v2.0.5 — 공통 스크롤 잠금 해제(resetScrollLock) + 복귀 정리(pjsReturnCleanup)
+ *  실시간 스캔·AI 모달·시트·카메라/파일 복귀 뒤 body.sheet-pulling 또는 inline overflow:hidden 이 남아
+ *  위아래 스크롤이 먹통이 되고 감자집사 [카메라·마이크·말·글] 메뉴가 열린 채 남던 버그를 원천 차단한다. */
+window.resetScrollLock = function () {
+  try { document.body.classList.remove('sheet-pulling'); } catch (e0) {}
+  try { document.body.style.overflow = ''; document.body.style.overscrollBehavior = ''; document.body.style.touchAction = ''; } catch (e1) {}
+  try { document.documentElement.style.overflow = ''; document.documentElement.style.overscrollBehavior = ''; document.documentElement.style.touchAction = ''; } catch (e2) {}
+  return true;
+};
+window.pjsReturnCleanup = function () {
+  try { window.resetScrollLock(); } catch (e0) {}
+  try { if (typeof window.closeFabMenu === 'function') window.closeFabMenu(); } catch (e1) {}
+  try { document.documentElement.classList.remove('pjs-fab-drag-touch'); } catch (e2) {}
+  return true;
+};
 (() => {
   // 구성원 이름: 가변 배열(최소 1명, 기본 ['사용자 1','사용자 2']). 메뉴 편집·내역 추가 모달에서 수정·추가·삭제한다.
   const DEFAULT_PEOPLE = ['사용자 1', '사용자 2'];
@@ -10047,6 +10062,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   };
 
   function switchHub(name) {
+    // 🔔 v2.0.5 — 오늘의 자동 알림 패널이 열린 상태에서 다른 상단 탭을 누르면 알림창을 자동으로 닫고 해당 탭으로 이동
+    try { if (smartAlertExpanded) { smartAlertExpanded = false; renderSmartAlertPanel(); } } catch (eSap) {}
     let hiddenNow = [];
     try { hiddenNow = getHubHidden(); } catch (e) {}
     if (!HUB_VIEWS[name] || hiddenNow.includes(name)) {
@@ -10089,6 +10106,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 
   document.querySelectorAll('#hubNav .hub-tab').forEach(btn => {
     btn.onclick = () => {
+      // 🔔 v2.0.5 — 상단 탭을 누르면 열려 있던 오늘의 자동 알림 패널은 자동으로 닫힌다
+      try { if (smartAlertExpanded) { smartAlertExpanded = false; renderSmartAlertPanel(); } } catch (eSap0) {}
       // 🧠 학습 규칙 · 📸 AI 사진·캡처 자동 입력 탭은 화면 전환 대신 각 모달을 연다 (상부 메뉴 수정으로 순서·이름·숨김 변경 가능)
       if (btn.dataset.hub === 'ai_rules' || btn.dataset.hub === 'ai_capture') {
         const ai = window.WooriAssistant;
@@ -22209,11 +22228,41 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     if (document.visibilityState === 'hidden') {
       sessionStorage.removeItem('asset_unlocked');
       if (activeHub === 'asset') renderAssetHub();
-    } else if (document.visibilityState === 'visible' && activeHub === 'asset') {
-      renderAssetHub();
-      fetchLiveQuotes(false);
+    } else {
+      // 🔓 v2.0.5 — 카메라·마이크 등 다른 앱에 다녀온 뒤 복귀 시 스크롤 잠금·감자 메뉴를 반드시 정리
+      try { window.pjsReturnCleanup(); } catch (eVis) {}
+      if (activeHub === 'asset') {
+        renderAssetHub();
+        fetchLiveQuotes(false);
+      }
     }
   });
+  // 🔓 v2.0.5 — 오버레이가 모두 닫히면 스크롤 잠금을 자동 해제(모든 시트·모달 닫기 경로 공통 안전망)
+  try {
+    var __pjsOverlayOpenNow = function () {
+      try {
+        return !!(document.getElementById('liveScanOverlay') || document.getElementById('quickRecordOverlay') && document.getElementById('quickRecordOverlay').classList.contains('open') || document.querySelector('.sheet-backdrop.open, #gamjaPhotoModal.open, #aiBackdrop.open, #aiConfirmDialog, #spotlightOverlay.open, #hubAllMenuBackdrop.open, #fzZoomBackdrop.open'));
+      } catch (e) { return false; }
+    };
+    var __pjsPrevOverlay = __pjsOverlayOpenNow();
+    var __pjsWatchQueued = false;
+    var __pjsOverlayWatch = function () {
+      if (__pjsWatchQueued) return;
+      __pjsWatchQueued = true;
+      setTimeout(function () {
+        __pjsWatchQueued = false;
+        var now = __pjsOverlayOpenNow();
+        if (now !== __pjsPrevOverlay) { try { if (typeof syncPjsFab === 'function') syncPjsFab(); } catch (eSf) {} }
+        if (__pjsPrevOverlay && !now) { try { window.pjsReturnCleanup(); } catch (e1) {} }
+        if (!now) { try { if (document.body.classList.contains('sheet-pulling')) document.body.classList.remove('sheet-pulling'); } catch (e2) {} }
+        __pjsPrevOverlay = now;
+      }, 20);
+    };
+    try { new MutationObserver(__pjsOverlayWatch).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); } catch (e3) {}
+    window.addEventListener('pageshow', function () { try { window.pjsReturnCleanup(); } catch (e4) {} });
+    window.addEventListener('hashchange', function () { try { window.pjsReturnCleanup(); } catch (e5) {} });
+    window.addEventListener('popstate', function () { setTimeout(function () { try { window.pjsReturnCleanup(); } catch (e6) {} }, 0); });
+  } catch (eWatch) {}
 
 
   // ---- 11. MEDICINE & SUPPLEMENTS HUB ----
@@ -26345,6 +26394,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     function closeGamjaPhotoModal() {
       try { const m = document.getElementById('gamjaPhotoModal'); if (m) m.classList.remove('open'); } catch (e) {}
     }
+    window.closeGamjaPhotoModal = closeGamjaPhotoModal;
     function openGamjaPhotoModal() {
       try { ensureGamjaPhotoModal().classList.add('open'); } catch (e) {}
     }
@@ -26403,6 +26453,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       const fm = $('pjsFabMenu');
       if (fm) { fm.setAttribute('aria-hidden', 'true'); fm.style.left = ''; fm.style.right = ''; fm.classList.remove('fab-menu-tight'); }
     }
+    window.closeFabMenu = closeFabMenu;
     function openFabMenu() {
       const fm = $('pjsFabMenu'); if (!fm) return;
       wrap.classList.add('fab-menu-open');
@@ -26472,8 +26523,9 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     }
     restoreFabPos();
     window.addEventListener('load', () => { try { restoreFabPos(); } catch (eRf0) {} });
-    window.addEventListener('pageshow', () => { try { setTimeout(() => restoreFabPos(), 60); } catch (ePs) {} });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { lockFabSquare(); } catch (eVs) {} } });
+    window.addEventListener('pageshow', () => { try { setTimeout(() => restoreFabPos(), 60); } catch (ePs) {} try { window.pjsReturnCleanup(); } catch (ePs2) {} });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { lockFabSquare(); } catch (eVs) {} try { window.pjsReturnCleanup(); } catch (eVs2) {} } });
+    window.addEventListener('hashchange', () => { try { window.pjsReturnCleanup(); } catch (eHc) {} });
     window.addEventListener('orientationchange', () => { try { setTimeout(function () { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else setFabPos(fabViewport().vw - FAB_SIZE - 16, fabViewport().vh - FAB_SIZE - 60); }, 120); } catch (eRf1) {} });
     window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null'); if (p) setFabPos(p.x, p.y); else { wrap.style.left = ''; wrap.style.top = ''; wrap.style.right = ''; wrap.style.bottom = ''; } } catch (e1) {} try { placeGamjaBubble(); } catch (ePl3) {} });
     fab.addEventListener('pointerdown', (e) => {
@@ -28709,7 +28761,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     const allBtn = $('hubAllMenuBtn');
     if (allBtn) {
       // 📋 전체 — 2026-12-28: 상단 탭 줄 맨 앞 고정(왼쪽 끝 ↔ 오른쪽 끝 이동 기능 제거). 탭 = 전체 메뉴 열기
-      allBtn.onclick = () => { try { openHubAllMenu(); } catch (e) {} };
+      // 🔔 v2.0.5 — 오늘의 자동 알림 패널이 열려 있으면 닫고 전체 메뉴를 연다
+      allBtn.onclick = () => { try { if (smartAlertExpanded) { smartAlertExpanded = false; renderSmartAlertPanel(); } } catch (eSap2) {} try { openHubAllMenu(); } catch (e) {} };
     }
     const closeAll = $('closeHubAllMenuBtn');
     if (closeAll) closeAll.onclick = closeHubAllMenu;
@@ -28807,6 +28860,48 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     methods: METHODS.map(m => m.name)
   };
   window.WooriExports = { exportBackupJSON, exportLedgerCSV, buildLedgerCSV, restoreBackupText, openLockSetup, runAppCommand, resetLedgerSearch, openViewer: null, renderTaxHub, renderCardTargets, renderRepeatSuggestion, scrollToCardTarget, renderInterestCard, scrollToInterestCard, donutMacroOf: donutMacroFor, donutMacros: () => DONUT_MACROS.map(m => ({ name: m.name, icon: m.icon, color: m.color, cats: m.cats.slice() })), donutEtcMacro: DONUT_ETC_MACRO };
+
+  /* ✏️ v2.0.5 — AI/실시간 스캔의 「직접 쓰기(고치기)」가 읽어 둔 데이터를 버리지 않고
+   *  올바른 탭(냉장고·팬트리 / 가계부)의 추가 창을 값·사진까지 미리 채워 여는 공용 진입점. */
+  window.WooriManualOpen = function (snap) {
+    snap = snap || {};
+    var target = String(snap.targetTab || 'ledger');
+    var photo = String(snap.photoDataUrl || '');
+    var barcode = String(snap.barcode || '').replace(/[^0-9A-Za-z]/g, '');
+    var name = String(snap.productName || snap.title || '').trim();
+    var expiry = String(snap.expiryDate || '').trim();
+    var noteParts = [];
+    if (snap.note) noteParts.push(String(snap.note));
+    if (barcode) noteParts.push('🏷️ 바코드 ' + barcode);
+    if (expiry && target === 'ledger') noteParts.push('소비기한 ' + expiry);
+    var note = noteParts.join(' · ');
+    if (target === 'fridge' || target === 'pantry') {
+      try { switchHub(target); } catch (eH) {}
+      try { openFridgeAddModalWithSlot(target === 'pantry' ? 'room_temp' : (snap.loc || undefined)); } catch (eF) {}
+      if ($('fNewName')) $('fNewName').value = name;
+      if ($('fNewQty') && Number(snap.qty) >= 1) $('fNewQty').value = String(Math.floor(Number(snap.qty) || 1));
+      if ($('fNewExpiry')) $('fNewExpiry').value = /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? expiry : '';
+      if ($('fNewNote')) $('fNewNote').value = note;
+      if (photo && /^data:image\//.test(photo)) {
+        if ($('fNewPhoto')) $('fNewPhoto').value = photo;
+        if ($('fNewPhotoPrev')) $('fNewPhotoPrev').innerHTML = '<img src="' + photo.replace(/"/g, '&quot;') + '" alt="사진 미리보기">';
+      }
+      try { var fi = $('fridgeAddBackdrop'); if (fi) fi.classList.add('open'); } catch (eF2) {}
+      return { target: target, opened: 'fridgeAddBackdrop' };
+    }
+    // 가계부(영수증·지출)
+    try { switchHub('ledger'); } catch (eL) {}
+    try { openSheet(null, snap.date || null); } catch (eS) {}
+    if ($('fTitle')) $('fTitle').value = name || String(snap.merchant || '').trim();
+    if (Number(snap.amount) > 0 && $('fAmount')) { try { setCommaVal($('fAmount'), Math.round(Number(snap.amount))); } catch (eA) { $('fAmount').value = String(Math.round(Number(snap.amount))); } }
+    if ($('fNote')) $('fNote').value = note;
+    if (snap.date && /^\d{4}-\d{2}-\d{2}$/.test(String(snap.date)) && $('fDate')) $('fDate').value = String(snap.date);
+    if (photo && /^data:image\//.test(photo)) {
+      try { pendingReceiptDataUrl = photo; pendingReceiptRemoved = false; showSheetReceipt(photo, 'AI가 읽은 사진 · 저장하면 기록에 첨부돼요'); } catch (eP) {}
+    }
+    try { var sb = $('sheetBackdrop'); if (sb) sb.classList.add('open'); } catch (eS2) {}
+    return { target: 'ledger', opened: 'sheetBackdrop' };
+  };
 
   initUltimateUI();
 })();
@@ -29054,6 +29149,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 <script src="rewarded-ads.js"></script>
 <script src="ai-assistant.js"></script>
 <script src="pay-dict.js"></script>
+<script src="gps-merchant.js"></script>
 <script src="notification-ledger.js"></script>
 <script src="spotlight-tour.js"></script>
 <script src="local-notifications-sync.js"></script>

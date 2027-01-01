@@ -5216,7 +5216,7 @@
   /** 한 조각(또는 단일 영수증) 읽기: 기본 gray → 부족하면 회전(90/180/270) 시도까지 */
   function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
     var core = recognizeSmart(dataUrl, onProgress).then(function (ocr1) {
-      var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules, blocks: ocr1.blocks });
+      var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules, blocks: ocr1.blocks, liveScanHint: opts && opts.liveScanHint });
       // ⚡ v2.0.1 — 1차(0°) 결과가 유효 텍스트를 확보하면 2차 패스·재회전 0회로 즉시 반환
       if (confidentFirstPass(ocr1 && ocr1.text)) return { result: res1, confidence: ocr1.confidence, pass: 1, engine: (ocr1 && ocr1.engine) || '' };
       if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
@@ -5249,7 +5249,7 @@
               return mlkitRecognize(mp[1], 3500).then(function (mk) {
                 if (!mk || !mk.text) return;
                 mk.text = restoreNumericConfusables(mk.text);
-                var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules, blocks: mk.blocks });
+                var resMk = buildResult(mk.text, note, context, { ocrConfidence: mk.confidence, rules: opts.rules, blocks: mk.blocks, liveScanHint: opts && opts.liveScanHint });
                 var qMk = qualityScore(resMk);
                 if (qMk > bestQ) { best = { result: resMk, confidence: mk.confidence, pass: mp[0] }; bestQ = qMk; }
               }, function () {});
@@ -5263,7 +5263,7 @@
             fastStats.secondPassCalls++;
             if (typeof onProgress === 'function') { try { onProgress({ status: 'second pass', progress: 0 }); } catch (e0) {} }
             return recognizePrepared(vr[1], onProgress).then(function (ocr2) {
-              var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules, blocks: ocr2.blocks });
+              var res2 = buildResult(ocr2.text, note, context, { ocrConfidence: ocr2.confidence, rules: opts.rules, blocks: ocr2.blocks, liveScanHint: opts && opts.liveScanHint });
               var q2 = qualityScore(res2);
               if (q2 > bestQ) { best = { result: res2, confidence: ocr2.confidence, pass: vi + 2 }; bestQ = q2; }
             }, function () {});
@@ -5293,7 +5293,7 @@
           var rotP = rotateDataUrl(dataUrl, deg).then(function (rot) {
             return recognize(rot, onProgress, 'gray').then(function (ocrR) {
               if (!ocrR || !ocrR.text) return;
-              var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules, blocks: ocrR.blocks });
+              var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules, blocks: ocrR.blocks, liveScanHint: opts && opts.liveScanHint });
               if (!resR || !(resR.parsed && resR.parsed.amount > 0) && !(resR.actions && resR.actions.length)) return;
               var qr = qualityScore(resR) + 2;   // 회전해서 제대로 읽힌 경우 약간 가산
               if (qr > bestQ) { best = { result: resR, confidence: ocrR.confidence, pass: 'rotate' + deg, rotated: deg }; bestQ = qr; }
@@ -5465,7 +5465,7 @@
               var allTxt = allOuts.map(function (o) { return String((o.result && o.result.ocrText) || ''); }).filter(function (x) { return x && x.trim(); }).join('\n');
               var oneTxt = String((parts[0].out.result && parts[0].out.result.ocrText) || '');
               if (allTxt && allTxt.length > oneTxt.length + 20) {
-                var combRes = buildResult(allTxt, note, context, { ocrConfidence: parts[0].out.confidence, rules: opts.rules });
+                var combRes = buildResult(allTxt, note, context, { ocrConfidence: parts[0].out.confidence, rules: opts.rules, liveScanHint: opts && opts.liveScanHint });
                 if (combRes && (((combRes.parsed && Number(combRes.parsed.amount || 0) > 0)) || (combRes.actions && combRes.actions.length))) {
                   combRes.ocrText = allTxt; combRes.mergedBlocks = allOuts.length;
                   return { result: combRes, confidence: parts[0].out.confidence, pass: 'blocks-mergedtext' };

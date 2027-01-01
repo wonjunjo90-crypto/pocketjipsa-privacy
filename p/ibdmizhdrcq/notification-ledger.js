@@ -2680,7 +2680,15 @@
       return { added: false, queued: queued, parsed: parsed };
     }
     var tx = addTxFromParsed(parsed, { note: parsed.noteDraft, postedAt: item && item.postedAt });
-    if (tx) { pushRecentAuto(parsed, combined, tx); try { rememberCardPaymentForPair(parsed, tx); } catch (eRp) {} }
+    if (tx) {
+      pushRecentAuto(parsed, combined, tx); try { rememberCardPaymentForPair(parsed, tx); } catch (eRp) {}
+      // 📍 v2.0.5 — 실험(기본 OFF): 오프라인 결제 알림일 때만 GPS 1샷 상점 매칭 (좌표는 기기 안에만 저장 · 외부 전송 0)
+      try {
+        if (window.WooriGpsMerchant && typeof window.WooriGpsMerchant.handleNotification === 'function') {
+          window.WooriGpsMerchant.handleNotification({ pkg: String((item && (item.package || item.pkg)) || ''), app: String((item && (item.app || item.applicationLabel)) || ''), title: title, text: text, merchant: tx.title || parsed.merchant || title, txId: tx.id });
+        }
+      } catch (eGps) {}
+    }
     return { added: !!tx, parsed: parsed, tx: tx };
   }
 
@@ -2911,6 +2919,8 @@
       '        <button type="button" class="btn-soft" id="notifIgnoreAddBtn" style="flex:0 0 auto;height:40px;padding:0 12px;font-size:12.5px;">추가</button>' +
       '      </div>' +
       '    </div>' +
+      // 📍 v2.0.5 — 전용판 실험(기본 OFF): 오프라인 결제 시 GPS 상점 인식 설정 카드
+      ((isPersonalEdition() && window.WooriGpsMerchant) ? window.WooriGpsMerchant.settingsCardHtml() : '') +
       '    <label class="field-label" for="notifPasteInput">문자 · 카톡 · 카드/페이 앱 알림 내용 붙여넣기</label>' +
       '    <div style="font-size:11.5px;line-height:1.45;color:var(--quiet,#5B6170);margin:-2px 0 6px;word-break:keep-all;">🍎 아이폰 등 자동 감지가 안 될 땐 알림 복사·붙여넣기</div>' +
       '    <textarea class="input" id="notifPasteInput" rows="4" placeholder="[Web발신] 신한카드(1234) 12/23 14:32 15,000원 일시불 스타벅스 승인" style="width:100%;min-height:86px;resize:vertical;line-height:1.45;margin-bottom:8px;"></textarea>' +
@@ -2976,6 +2986,8 @@
     };
     if ($('notifIgnoreAddBtn')) $('notifIgnoreAddBtn').onclick = onIgnoreAddClick;
     if ($('notifIgnoreInput')) $('notifIgnoreInput').onkeydown = function (e) { if (e && e.key === 'Enter') { e.preventDefault(); onIgnoreAddClick(); } };
+    // 📍 v2.0.5 — GPS 상점 인식 설정(토글·카카오 키·단골 목록) 바인딩
+    try { if (window.WooriGpsMerchant && typeof window.WooriGpsMerchant.bindSettings === 'function') window.WooriGpsMerchant.bindSettings(bd); } catch (eGpsBind) {}
     try { if (window.WooriUiChips && typeof window.WooriUiChips.hydrate === 'function') window.WooriUiChips.hydrate(); } catch (eH) {}
     try {
       if (!document.getElementById('notifV209Style')) {
@@ -3104,6 +3116,7 @@
     renderPayPending();
     renderRecentAuto();
     updateQueueNote();
+    try { if (window.WooriGpsMerchant && typeof window.WooriGpsMerchant.renderSettings === 'function') window.WooriGpsMerchant.renderSettings($('notifLedgerBackdrop')); } catch (eGpsRender) {}
     if (isPersonalEdition()) {
       try {
         callNative('getPendingNotifications', {}).then(function (res) {
