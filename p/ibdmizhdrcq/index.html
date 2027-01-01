@@ -3313,6 +3313,12 @@ body { overscroll-behavior-x: none; }
 #calGrid .cal-transfer-mark{font-size:7px;line-height:1;}
 /* 🛡️ v2.0.3 — 전 화면 오버레이·모달 안전 영역 보정 (Android 3버튼 내비 바·상태바 겹침 방지) */
 :root{--pjs-sysnav:0px;}
+/* 💳 v2.0.6 — 공용 수정 시트: 내용만 스크롤하고 삭제/닫기/저장 버튼은 시트 바닥에 고정
+ *   → 스크롤 경계에서 입력칸·안내 문구가 반토막 나 배경 글씨와 겹쳐 보이던 문제 원천 차단 */
+#hubEditBackdrop .sheet{overflow:hidden;max-height:calc(100dvh - 24px - var(--pjs-sysnav,0px));}
+#hubEditBackdrop #hubEditFields{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:12px;padding-bottom:2px;}
+#hubEditBackdrop #paySheetTabs{position:sticky;top:0;z-index:3;background:var(--card);padding:2px 0 4px;}
+#hubEditBackdrop [data-hef="note"]{text-overflow:ellipsis;}
 .sheet-backdrop{padding-bottom:calc(12px + var(--pjs-sysnav, 0px)) !important;overscroll-behavior:contain;}
 .fz-zoom-backdrop{padding-bottom:calc(12px + var(--pjs-sysnav, 0px)) !important;overscroll-behavior:contain;}
 #quickRecordOverlay{padding-bottom:var(--pjs-sysnav, 0px);overscroll-behavior:contain;}
@@ -5493,7 +5499,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Silero VAD (silero_vad.int8.onnx · 208KB) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 1 전 기종 공통 음성 VAD 사양 · 기본 번들 0MB · Tier 1 실제 동작은 Web Audio 에너지 VAD 필터</div></div>
           <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">k2-fsa/sherpa-onnx — GTCRN · Speaker Verification · Silero VAD v5 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 2~3 선택형 Wi-Fi 팩 카탈로그(기본 번들 0MB · arm64-v8a) · 주변 잡음/TV 제거 · 3초 목소리 지문 화자 구분 · VAD v5 2.22MB</div></div>
           <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ZXing-C++ Android 3.1.1 · CameraX 1.4.1 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">초고속 바코드(전 기종 공통) · 1280×720 KEEP_ONLY_LATEST · 기본 번들 0MB 모델</div></div>
-          <div class="oss-row oss-row-v202" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">pocketjipsa_eye.tflite + labels.txt (1,360개 한국 상품명 NFC) <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">1차 번들 눈 모델 1,944,760 bytes · SHA 5232fb20…5ca0 · 원본 이미지·CSV 미포함 · 디저트·면류·유제품·의약외품·통조림_안주·홈클린</div></div>
+          <div class="oss-row oss-row-v202" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">pocketjipsa_eye.tflite + labels.txt (2,798개 한국 상품명 NFC · 2차 모델) <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">2차 번들 눈 모델 2,796,056 bytes · SHA 9b710076…b5227 · 원본 이미지·CSV 미포함 · 한국 상품명 2,798종</div></div>
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ko-chrono · eonje · korean-numbers · docscan (원칙/reimplemented) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">한국어 날짜·시간·한글 숫자·문서 흔들림/빛반사/어두움 체크 — 모델 0MB 순수 JS 재구현</div></div>
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">aijacob/uncrinkle (방식) · idiolect-core · semCache · smart-ai-cache (방식) <span style="font-weight:800;color:#1E5B46;">· Apache-2.0 / MIT</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">문서 평탄화 전처리(모델 0MB 순수 JS) · Confirmed-Only 음운 개인사전 · 4단 캐시 — 전부 순수 JS 재구현</div></div>
         </div>
@@ -9067,6 +9073,7 @@ window.pjsReturnCleanup = function () {
   function openSheet(tx = null, defaultDate = null) {
     clearRequiredFieldHighlight();
     deleteConfirm = false;
+    try { var _moOld = document.getElementById('manualOcrDetails'); if (_moOld && _moOld.parentNode) _moOld.parentNode.removeChild(_moOld); } catch (eMo) {}
     $('deleteTxBtn').classList.remove('confirming');
     $('deleteTxBtn').textContent = '삭제';
 
@@ -12309,6 +12316,7 @@ window.pjsReturnCleanup = function () {
     });
   })();
   function openFridgeAddModalWithSlot(presetSlot) {
+    try { var _moOldF = document.getElementById('manualOcrDetails'); if (_moOldF && _moOldF.parentNode) _moOldF.parentNode.removeChild(_moOldF); } catch (eMoF) {}
     const prev = (presetSlot && FRIDGE_ZONE_SLOTS[presetSlot]) ? presetSlot : (($('fNewLoc') && $('fNewLoc').value) || '');
     fridgeAddManualLoc = !!presetSlot;
     const sel = renderFridgeLocChips($('fNewLocChips'), prev && FRIDGE_ZONE_SLOTS[prev] ? prev : defaultFridgeSlot(), prev);
@@ -16160,9 +16168,9 @@ window.pjsReturnCleanup = function () {
         const _rawv = String(f.value ?? '');
         const _num = Math.round(parseCommaNum(_rawv));
         const _disp = _rawv === '' ? '' : (_num > 0 ? commaFormatDigits(String(_num)) : '0');
-        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
+        return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="${esc(f.placeholder || '')}" value="${esc(_disp)}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div>${f.hint ? `<div class="hef-field-hint" style="font-size:11px;color:var(--quiet);font-weight:600;line-height:1.4;margin-top:4px;">${esc(f.hint)}</div>` : ''}</div>`;
       }
-      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div></div>`;
+      return `<div><div style="font-size:11.5px;color:var(--quiet);margin-bottom:4px;">${esc(hefCleanLabel(f.label))}</div><div style="display:flex;gap:6px;align-items:center;"><input class="input" data-hef="${esc(f.key)}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${esc(f.placeholder || '')}" value="${esc(String(f.value ?? ''))}" style="flex:1;min-width:0;height:42px;"><button type="button" class="ghost-btn" data-hef-clear="${esc(f.key)}" aria-label="입력 지우기" title="지우기" style="flex:0 0 auto;height:42px;padding:0 10px;font-size:13px;color:var(--quiet);">✕</button></div>${f.hint ? `<div class="hef-field-hint" style="font-size:11px;color:var(--quiet);font-weight:600;line-height:1.4;margin-top:4px;">${esc(f.hint)}</div>` : ''}</div>`;
     }).join('');
     const _hefPresetHtml = _hefPresets.length ? ('<div class="hef-preset-box" data-hef-preset-box>' +
       '<div class="hef-preset-label">기본 선택지 — 하나만 누르면 바로 채워져요</div>' +
@@ -19613,10 +19621,10 @@ window.pjsReturnCleanup = function () {
 
   // 충전 페이·선불카드 범용 기본값 — 특정 지역명 대신 '지역화폐'로 두고 ✏️ 수정으로 원하는 지역화폐 이름으로 바꿔 쓴다.
   const DEFAULT_PAY_WALLETS = [
-    { name: '지역화폐', discountPct: 10, defaultTopup: 100000 },
-    { name: '네이버페이 머니', discountPct: 0, defaultTopup: 100000 },
-    { name: '카카오페이 머니', discountPct: 0, defaultTopup: 100000 },
-    { name: '토스페이', discountPct: 0, defaultTopup: 100000 }
+    { name: '지역화폐', discountPct: 10, defaultTopup: 0 },
+    { name: '네이버페이 머니', discountPct: 0, defaultTopup: 0 },
+    { name: '카카오페이 머니', discountPct: 0, defaultTopup: 0 },
+    { name: '토스페이', discountPct: 0, defaultTopup: 0 }
   ];
 
   function loadPayWallets() {
@@ -19638,6 +19646,43 @@ window.pjsReturnCleanup = function () {
     arr.forEach(w => { w._ord = orderIdx.has(w._key) ? orderIdx.get(w._key) : 100000; });
     return arr.sort((a, b) => (a._ord - b._ord) || (a.name || '').localeCompare(b.name || '', 'ko'));
   }
+
+  /* 💳 v2.0.6 — 본인 폰(앱 소유자) 기본 사용자 · 실제 충전 내역 기반 '자주 충전하는 금액'
+   *   · 본인 폰 캡처/알림으로 만든 지갑이 '공동'으로 오선택되지 않게 기기 주인을 기본값으로 쓴다
+   *   · 100,000원 같은 지어낸 기본값 대신 실제 충전 내역(history)의 최근 충전 금액을 제안한다 */
+  function payDefaultOwner() {
+    try { if (window.WooriNotificationLedger && typeof WooriNotificationLedger.deviceOwner === 'function') { const d = String(WooriNotificationLedger.deviceOwner() || '').trim(); if (d) return d; } } catch (e) {}
+    try { const d2 = String(localStorage.getItem('notif_owner_v1') || localStorage.getItem('ledger_me') || '').trim(); if (d2) return d2; } catch (e2) {}
+    return (typeof PEOPLE !== 'undefined' && PEOPLE[0]) || '원준';
+  }
+  function pwSuggestedTopup(w) {
+    try {
+      const h = (w && Array.isArray(w.history)) ? w.history : [];
+      for (let i = h.length - 1; i >= 0; i--) {
+        const x = h[i]; if (!x) continue;
+        if ((x.kind === 'topup' || /충전/.test(String(x.label || ''))) && Number(x.delta) > 0) return Math.round(Number(x.delta));
+      }
+    } catch (e) {}
+    return 0;
+  }
+  function pwActiveTopup(w, suggested) {
+    const dt = Math.round(Number(w && w.defaultTopup) || 0);
+    if (dt > 0 && (dt !== 100000 || (w && w.topupEdited))) return dt;
+    return Math.round(Number(suggested) || 0);
+  }
+  function pwTopupChipOpts(activeVal, suggested) {
+    const opts = [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }];
+    const av = String(activeVal || '');
+    const manLabel = (v) => { const n = Number(v) || 0; return n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : n.toLocaleString('ko-KR'); };
+    if (suggested && String(suggested) === av) {
+      opts.unshift({ value: String(suggested), label: manLabel(suggested) + ' (실제 충전)' });
+    } else {
+      if (av && av !== '0' && !opts.some(o => o.value === av)) opts.unshift({ value: av, label: manLabel(av) });
+      if (suggested && String(suggested) !== av && !opts.some(o => o.value === String(suggested))) opts.unshift({ value: String(suggested), label: manLabel(suggested) + ' (실제 충전)' });
+    }
+    return opts;
+  }
+  const LEGACY_PAY_NOTE_RE = /^(기본 충전 페이|잔액 확인 후 수정|충전식 페이)$/;
 
   function getWalletOwnerOptions(current) {
     const arr = ['공동'];
@@ -19855,7 +19900,7 @@ window.pjsReturnCleanup = function () {
     if (target) target = pwFreshWallet(target._key);
     if (!target) {
       const id = 'pay_wallet_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10).toString(36);
-      const nw = { id, name: fresh.name, owner: targetOwner, balance: 0, defaultTopup: Number(fresh.defaultTopup) || 100000, discountPct: Number(fresh.discountPct) || 0, discountType: fresh.discountType || 'none', auto: false, note: fresh.note || '' };
+      const nw = { id, name: fresh.name, owner: targetOwner, balance: 0, defaultTopup: Number(fresh.defaultTopup) || 0, discountPct: Number(fresh.discountPct) || 0, discountType: fresh.discountType || 'none', auto: false, note: fresh.note || '' };
       localStorage.setItem(id, JSON.stringify(nw));
       target = Object.assign({ _key: id }, nw);
     }
@@ -20073,10 +20118,10 @@ window.pjsReturnCleanup = function () {
     const curKey = dt0 === 'post' ? ('post:' + (pct0 || 5)) : (dt0 === 'pre' && pct0 > 0 ? ('pre:' + pct0) : 'none:0');
     openHubEditModal('➕ 충전 페이 · 선불카드 추가', [
       { key: 'name', label: '페이 · 카드명', value: pf.name || '', placeholder: '예: 섬섬여수페이, 네이버페이 머니' },
-      { key: 'owner', label: '사용자', type: 'chips', value: PEOPLE[0] || P_A, options: getWalletOwnerOptions(PEOPLE[0] || P_A) },
+      { key: 'owner', label: '사용자', type: 'chips', value: payDefaultOwner(), options: getWalletOwnerOptions(payDefaultOwner()) },
       { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: '0', placeholder: '📷 페이 화면 캡처로 읽을 수도 있어요' },
-      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'defaultTopup', value: '100000', options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
-      { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: '100000' },
+      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭 · 선택)', type: 'chips', target: 'defaultTopup', value: '', options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
+      { key: 'defaultTopup', label: '자주 충전하는 금액 (원 · 모르면 비워두기)', type: 'number', value: '', placeholder: '실제 충전하면 그 금액으로 채워져요' },
       { key: 'discSel', label: '할인 방식 (1탭)', type: 'chips', sets: { discountType: null, discountPct: null }, value: curKey, options: discChips.map(c => ({ value: c.value, label: c.label })) },
       { key: 'discountType', label: '할인 유형 (pre 선할인 · post 후할인/캐시백 · none 없음)', type: 'select', value: dt0, options: [{ value: 'none', label: '할인 없음' }, { value: 'pre', label: '선할인 (충전 시 할인)' }, { value: 'post', label: '후할인 · 캐시백 (쓸 때 적립)' }] },
       { key: 'discountPct', label: '할인율 (%)', type: 'number', value: String(pct0) },
@@ -20087,10 +20132,12 @@ window.pjsReturnCleanup = function () {
       const id = 'pay_wallet_' + Date.now().toString(36);
       const dType = v.discountType || 'none';
       const dPct = dType === 'none' ? 0 : Math.max(0, Math.min(100, Number(v.discountPct || 0)));
+      const rawTopup = String(v.defaultTopup == null ? '' : v.defaultTopup).replace(/,/g, '').trim();
+      const topupVal = rawTopup === '' ? 0 : Math.max(0, Math.round(Number(rawTopup) || 0));
       localStorage.setItem(id, JSON.stringify({
-        id, name, owner: (v.owner || '').trim() || '공동',
+        id, name, owner: (v.owner || '').trim() || payDefaultOwner(),
         balance: Math.max(0, Math.round(Number(v.balance || 0))),
-        defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
+        defaultTopup: topupVal, topupEdited: rawTopup !== '',
         discountPct: dPct, discountType: dType, auto: false,
         note: (v.note || '').trim()
       }));
@@ -20140,9 +20187,11 @@ window.pjsReturnCleanup = function () {
     if (tab === 'charge') {
       const defDisc = Number(cur.discountPct || 0); const dt = payDiscTypeOf(cur);
       const opts = getWalletOwnerOptions(cur.owner || '공동');
+      const sugTopup = pwSuggestedTopup(cur);
+      const activeTopup = pwActiveTopup(cur, sugTopup);
       openHubEditModal(`💳 ${cur.name} (${cur.owner || '공동'}) · 충전`, [
-        { key: 'amtQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'amt', value: String(cur.defaultTopup || 100000), options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
-        { key: 'amt', label: '페이 충전 금액 (원 · 페이에 더해질 금액)', type: 'number', value: '', placeholder: '예: ' + Number(cur.defaultTopup || 100000).toLocaleString('ko-KR') + '원 (자주 충전하는 금액)' },
+        { key: 'amtQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'amt', value: activeTopup ? String(activeTopup) : '', options: pwTopupChipOpts(activeTopup, sugTopup) },
+        { key: 'amt', label: '페이 충전 금액 (원 · 페이에 더해질 금액)', type: 'number', value: '', placeholder: sugTopup > 0 ? ('예: ' + sugTopup.toLocaleString('ko-KR') + '원 (최근 충전)') : '예: 100,000원' },
         { key: 'discountPct', label: '할인율 (% · ' + (dt === 'post' ? '후할인 캐시백' : '선할인') + ')', type: 'number', value: String(defDisc) },
         { key: 'cashAmt', label: '실제 현금 출금액 (가계부 반영 · 수동 수정 가능)', type: 'number', value: '' },
         { key: 'recordTx', label: '가계부에 지출 내역 함께 기록', type: 'select', value: 'yes', options: [
@@ -20228,27 +20277,36 @@ window.pjsReturnCleanup = function () {
     // ⚙️ 설정 탭
     const dt0 = payDiscTypeOf(cur), pct0 = Number(cur.discountPct || 0);
     const curKey = dt0 === 'post' ? ('post:' + (pct0 || 5)) : (dt0 === 'pre' && pct0 > 0 ? ('pre:' + pct0) : 'none:0');
-    const oldMemo = /^(기본 충전 페이|잔액 확인 후 수정|충전식 페이)$/.test(String(cur.note || '').trim()) ? '' : (cur.note || '');
-    const ownerOpts = getWalletOwnerOptions(cur.owner || '공동');
+    const rawOldNote = String(cur.note || '').trim();
+    const legacyNote = LEGACY_PAY_NOTE_RE.test(rawOldNote);
+    const oldMemo = legacyNote ? '' : (cur.note || '');
+    // 🆕 v2.0.6 — 캡처·알림으로 자동 생성된 지갑의 '공동' 오선택을 기기 주인 기본값으로 바로잡는다 (사용자가 바꿔 저장하면 그 값 유지)
+    let ownerInit = String(cur.owner || '').trim() || '공동';
+    if (ownerInit === '공동' && (cur.auto || cur.autoSync || legacyNote || cur.source === 'capture' || cur.ownerAutoDefault)) ownerInit = payDefaultOwner();
+    const ownerOpts = getWalletOwnerOptions(ownerInit);
+    const sugTopup = pwSuggestedTopup(cur);
+    const activeTopup = pwActiveTopup(cur, sugTopup);
     openHubEditModal(`💳 ${cur.name} · 설정`, [
       { key: 'name', label: '페이 · 카드명', value: cur.name || '' },
-      { key: 'owner', label: '사용자 (1탭)', type: 'chips', value: cur.owner || '공동', options: ownerOpts },
+      { key: 'owner', label: '사용자 (1탭)', type: 'chips', value: ownerInit, options: ownerOpts },
       { key: 'balance', label: '현재 잔액 (원)', type: 'number', value: String(cur.balance || 0), placeholder: '📷 아래 캡처 버튼으로 읽을 수 있어요' },
-      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'defaultTopup', value: String(cur.defaultTopup || 100000), options: [{ value: '50000', label: '5만' }, { value: '100000', label: '10만' }, { value: '200000', label: '20만' }, { value: '300000', label: '30만' }] },
-      { key: 'defaultTopup', label: '자주 충전하는 금액 (원)', type: 'number', value: String(cur.defaultTopup || 100000) },
+      { key: 'topupQuick', label: '자주 충전하는 금액 (1탭)', type: 'chips', target: 'defaultTopup', value: activeTopup ? String(activeTopup) : '', options: pwTopupChipOpts(activeTopup, sugTopup) },
+      { key: 'defaultTopup', label: '자주 충전하는 금액 (원 · 모르면 비워두기)', type: 'number', value: activeTopup ? String(activeTopup) : '', placeholder: sugTopup > 0 ? ('최근 충전 ' + sugTopup.toLocaleString('ko-KR') + '원') : '실제 충전하면 그 금액으로 채워져요' },
       { key: 'discSel', label: '할인 방식 (1탭)', type: 'chips', value: curKey, options: [
         { value: 'none:0', label: '없음' }, { value: 'pre:7', label: '선할인 7%' }, { value: 'pre:10', label: '선할인 10%' }, { value: 'post:5', label: '후할인·캐시백' }
       ] },
       { key: 'discountType', label: '할인 유형 (pre 선할인 · post 후할인/캐시백 · none 없음)', type: 'select', value: dt0, options: [{ value: 'none', label: '할인 없음' }, { value: 'pre', label: '선할인 (충전 시 할인)' }, { value: 'post', label: '후할인 · 캐시백 (쓸 때 적립)' }] },
       { key: 'discountPct', label: '할인율 (%)', type: 'number', value: String(pct0) },
-      { key: 'note', label: '메모 (선택)', value: oldMemo, placeholder: /잔액 확인 후 수정|기본 충전 페이/.test(String(cur.note || '')) ? String(cur.note) + ' (예전 안내 문구 — 새 메모를 적어 주세요)' : '예: 여수 지역화폐 · 월 최대 3만원 할인' }
+      { key: 'note', label: '메모 (선택)', value: oldMemo, placeholder: '예: 여수 지역화폐 · 월 최대 3만원 할인', hint: legacyNote ? '예전 자동 안내 문구는 비웠어요 — 새 메모를 적어 주세요' : '' }
     ], (v) => {
       const dType = v.discountType || 'none';
       const dPct = dType === 'none' ? 0 : Math.max(0, Math.min(100, Number(v.discountPct || 0)));
+      const rawTopupV = String(v.defaultTopup == null ? '' : v.defaultTopup).replace(/,/g, '').trim();
+      const topupVal = rawTopupV === '' ? (sugTopup || 0) : Math.max(0, Math.round(Number(rawTopupV) || 0));
       const nxt = {
-        ...cur, name: (v.name || '').trim() || cur.name, owner: (v.owner || '').trim() || '공동',
+        ...cur, name: (v.name || '').trim() || cur.name, owner: (v.owner || '').trim() || payDefaultOwner(),
         balance: Math.max(0, Math.round(Number(v.balance || 0))),
-        defaultTopup: Math.max(0, Math.round(Number(v.defaultTopup || 100000))),
+        defaultTopup: topupVal, topupEdited: (rawTopupV !== '' || !!cur.topupEdited),
         discountPct: dPct, discountType: dType, note: (v.note || '').trim()
       };
       { const prevBal = Number(cur.balance) || 0; const diff = Math.round(nxt.balance) - prevBal; if (diff !== 0) pwHistPush(nxt, { at: Date.now(), date: pwNowLabel(), label: '잔액 직접 수정', delta: diff, balance: nxt.balance, src: 'manual', kind: 'adjust', beforeBalance: prevBal, afterBalance: nxt.balance }); }
@@ -20511,8 +20569,8 @@ window.pjsReturnCleanup = function () {
           if (!def) return;
           const id = 'pay_wallet_' + Date.now().toString(36);
           localStorage.setItem(id, JSON.stringify({
-            id, name: def.name, owner: PEOPLE[0] || P_A,
-            balance: 0, defaultTopup: def.defaultTopup || 100000,
+            id, name: def.name, owner: payDefaultOwner(),
+            balance: 0, defaultTopup: 0,
             discountPct: def.discountPct || 0, discountType: def.discountPct ? 'pre' : 'none', auto: false,
             note: ''
           }));
@@ -28863,6 +28921,20 @@ window.pjsReturnCleanup = function () {
 
   /* ✏️ v2.0.5 — AI/실시간 스캔의 「직접 쓰기(고치기)」가 읽어 둔 데이터를 버리지 않고
    *  올바른 탭(냉장고·팬트리 / 가계부)의 추가 창을 값·사진까지 미리 채워 여는 공용 진입점. */
+  /* 📄 v2.0.6 — 추가 창 안에 '📄 읽어낸 글자 보기' 1줄(접기/펼치기)을 항상 유지 (모든 신호등 상태 공통) */
+  function injectManualOcrDetails(backdropId, rawText) {
+    var bd = document.getElementById(backdropId); if (!bd) return;
+    var old = bd.querySelector('#manualOcrDetails'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var txt = String(rawText || '').trim(); if (!txt) return;
+    var sheet = bd.querySelector('.sheet'); if (!sheet) return;
+    var d = document.createElement('details'); d.id = 'manualOcrDetails'; d.className = 'ai-ocr-details';
+    var sum = document.createElement('summary'); sum.textContent = '📄 읽어낸 글자 보기';
+    sum.style.cssText = 'font-size:12px;font-weight:800;cursor:pointer;';
+    var box = document.createElement('div'); box.className = 'ai-ocr-box'; box.textContent = txt;
+    d.appendChild(sum); d.appendChild(box);
+    var head = sheet.querySelector('.sheet-head');
+    if (head && head.parentNode === sheet) sheet.insertBefore(d, head.nextSibling); else sheet.insertBefore(d, sheet.firstChild);
+  }
   window.WooriManualOpen = function (snap) {
     snap = snap || {};
     var target = String(snap.targetTab || 'ledger');
@@ -28886,6 +28958,7 @@ window.pjsReturnCleanup = function () {
         if ($('fNewPhoto')) $('fNewPhoto').value = photo;
         if ($('fNewPhotoPrev')) $('fNewPhotoPrev').innerHTML = '<img src="' + photo.replace(/"/g, '&quot;') + '" alt="사진 미리보기">';
       }
+      try { injectManualOcrDetails('fridgeAddBackdrop', snap.rawText); } catch (eMo3) {}
       try { var fi = $('fridgeAddBackdrop'); if (fi) fi.classList.add('open'); } catch (eF2) {}
       return { target: target, opened: 'fridgeAddBackdrop' };
     }
@@ -28899,6 +28972,7 @@ window.pjsReturnCleanup = function () {
     if (photo && /^data:image\//.test(photo)) {
       try { pendingReceiptDataUrl = photo; pendingReceiptRemoved = false; showSheetReceipt(photo, 'AI가 읽은 사진 · 저장하면 기록에 첨부돼요'); } catch (eP) {}
     }
+    try { injectManualOcrDetails('sheetBackdrop', snap.rawText); } catch (eMo4) {}
     try { var sb = $('sheetBackdrop'); if (sb) sb.classList.add('open'); } catch (eS2) {}
     return { target: 'ledger', opened: 'sheetBackdrop' };
   };

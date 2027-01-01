@@ -18,7 +18,7 @@
    * 한국어 가맹점 키워드 사전 (무료 규칙 분류용)
    * ------------------------------------------------------------ */
   var CATEGORY_KEYWORDS = [
-    ['식비', ['식당', '분식', '김밥', '국밥', '백반', '한식', '중식', '중화', '일식', '라멘', '초밥', '스시', '고기', '갈비', '삼겹', '뷔페', '푸드코트', '순대', '칼국수', '냉면', '국수', '마라탕', '삼계탕', '해장국', '곰탕', '설렁탕', '육회', '수산시장', '정육식당', '아웃백', '빕스', '반점', '만두', '돈까스', '카레', '덮밥', '비빔밥', '레스토랑', '다이닝', '키친', '한정식', '쌈밥', '보리밥', '비빔국수', '잔치국수', '우동', '돌솥', '불고기', '제육', '보쌈정식', '순두부', '부대찌개', '김치찌개', '된장찌개', '찌개', '탕', '죽', '영양죽', '전복죽']],
+    ['식비', ['식당', '분식', '김밥', '국밥', '백반', '한식', '중식', '중화', '일식', '라멘', '초밥', '스시', '고기', '갈비', '삼겹', '뷔페', '푸드코트', '순대', '칼국수', '냉면', '국수', '마라탕', '삼계탕', '해장국', '곰탕', '설렁탕', '육회', '수산시장', '정육식당', '아웃백', '빕스', '반점', '만두', '돈까스', '카레', '덮밥', '비빔밥', '레스토랑', '다이닝', '키친', '한정식', '쌈밥', '보리밥', '비빔국수', '잔치국수', '우동', '돌솥', '솥밥', '솔솥', '불고기', '제육', '보쌈정식', '순두부', '부대찌개', '김치찌개', '된장찌개', '찌개', '탕', '죽', '영양죽', '전복죽']],
     ['카페·간식', ['스타벅스', '투썸플레이스', '투썸', '이디야', '메가커피', '컴포즈커피', '컴포즈', '빽다방', '커피빈', '폴바셋', '할리스', '탐앤탐스', '매머드', '파스쿠찌', '엔제리너스', '더벤티', '공차', '커피', '카페', '아메리카노', '아이스아메리카노', '카페라떼', '라떼', '주스', '스무디', '텐퍼센트', '샐러디', '와카페', '요거트', '아이스크림', '배스킨', '베라', '젤라또', '빙수', '커피에반하다', '카페베네', '탐탐', '커피숍', '블루보틀', '스타벅스카드', '커피전문점', '음료', '에이드', '밀크티']],
     ['배달·외식', ['배달의민족', '배달', '배민', '요기요', '쿠팡이츠', '외식', '치킨', '치맥', '닭강정', '찜닭', '족발', '보쌈', '떡볶이', '피자', '맥도날드', '롯데리아', '버거킹', '맘스터치', '서브웨이', '토스트', '교촌', '교촌치킨', '비비큐', 'BBQ', '굽네', '도미노', '파파존스', '페리카나', 'bhc', '버거', '햄버거', '배달비', '배달앱', '배민배달', '쿠팡이츠배달', '푸라닭', '네네치킨', '처갓집', '호식이', '60계', '자담치킨', '멕시카나', '신전떡볶이', '죠스떡볶이', '엽기떡볶이', '불닭', '닭발']],
     ['편의점', ['편의점', 'GS25', '지에스25', 'CU', '씨유', '세븐일레븐', '이마트24', '미니스톱', '미니스탑', '바이더웨이', '스토리웨이', 'CU편의점', 'GS편의점', 'emart24', '편의점택배']],
@@ -200,12 +200,12 @@
   var NEGATIVE_AMOUNT_RE = /(잔액|포인트|적립|한도|잔여|누적|캐시백|할인금액|상품권|수수료|부가세|공급가액|봉사료|거스름|주문금액|배달비|쿠폰|미사용|가용)/;
   var POSITIVE_AMOUNT_RE = /(승인금액|승인|결제금액|결제\s*금액|사용금액|최종\s*결제|총\s*결제|합계|총액|받을금액|출금|차감|금액|매출)/;
   /* 총결제금액 후보를 고르는 라벨 규칙 — 금액 바로 앞(같은 줄) 라벨을 본다 */
-  var TOTAL_LABEL_RE = /(실\s*결제(?:\s*금액)?|최종\s*결제(?:\s*금액)?|총\s*결제\s*금액|총\s*결제|결제\s*금액|총\s*합계|합계\s*금액|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제(?:\s*금액)?|신용\s*카드\s*결제|현금\s*결제|구매\s*합계|영수\s*금액|총\s*수납(?:\s*금액)?|총\s*매출|(^|[^가-힣])합계)/;
+  var TOTAL_LABEL_RE = /(실\s*결제(?:\s*금액)?|최종\s*결제(?:\s*금액)?|총\s*결제\s*금액|총\s*결제|결제\s*금액|총\s*합계|합계\s*금액|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제(?:\s*금액)?|신용\s*카드\s*결제|현금\s*결제|구매\s*합계|영수\s*금액|총\s*수납(?:\s*금액)?|총\s*매출|매출\s*합계(?:\s*\([^)]*\))?|총\s*매출\s*합계|합계\s*\(\s*(?:카드|현금|신용|체크|카드\s*결제)\s*\)|\[?\s*결제\s*금액\s*\]?|(^|[^가-힣])합계)/;
   // 🧾 합계줄 최우선 — 실결제·최종결제·총결제·합계·카드결제 등은 부가세·과세표준·할인·거스름돈보다 항상 위
-  var STRONG_TOTAL_LABEL_RE = /(실\s*결제|최종\s*결제|총\s*결제|결제\s*금액|합계|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제|신용\s*카드\s*결제|영수\s*금액|총\s*수납)/;
+  var STRONG_TOTAL_LABEL_RE = /(실\s*결제|최종\s*결제|총\s*결제|결제\s*금액|매출\s*합계|총\s*매출|합계\s*\([^)]*\)|합계|총\s*액|받을\s*금액|받으실\s*금액|결제\s*총액|카드\s*결제|신용\s*카드\s*결제|영수\s*금액|총\s*수납)/;
   var PAY_LABEL_RE = /(승인\s*금액|사용\s*금액|결제\s*금액|출금|차감|매출|금액|승인|신용\s*카드\s*(?:지불|결제|승인)?|체크\s*카드\s*(?:지불|결제|승인)?|카드\s*(?:지불|결제|승인)|일시불|받을\s*금액|총\s*결제|합계|총\s*액)/; 
   /* 중간 소계·세금·할인 줄은 총결제금액 후보에서 배제한다 */
-  var SUBTOTAL_LABEL_RE = /(과세\s*물품\s*가액|과세\s*표준|면세\s*품?\s*가액|면세\s*금액|면세\s*물품|면세\s*품|과세\s*가액|공급\s*가액|공급가|부가\s*세|세액|할인\s*금액|할인|에누리|배송비|배송료|봉사료|수수료|잔액|포인트|적립|한도|잔여|누적|캐시백|상품권|거스름\s*돈?|주문금액|미사용|가용|예치금|선결제|현금\s*잔액)/;
+  var SUBTOTAL_LABEL_RE = /(과세\s*물품\s*가액|과세\s*표준|면세\s*품?\s*가액|면세\s*금액|면세\s*물품|면세\s*품|과세\s*가액|공급\s*가액|공급가|부가\s*세|세액|할인\s*금액|할인|에누리|배송비|배송료|봉사료|수수료|잔액|포인트|적립|한도|잔여|누적|캐시백|상품권|거스름\s*돈?|주문금액|미사용|가용|예치금|선결제|현금\s*잔액|소\s*계|순\s*매출|공급\s*대가)/;
 
   /* 🚫 승인취소·환불·-금액 — 새 지출로 자동 등록하지 않는다 (문자 붙여넣기·영수증 캡처 OCR) */
   var CANCEL_STRONG_RE = /(승인\s*취소|결제\s*취소|매입\s*취소|취소\s*완료|승인취소|결제취소|부분\s*취소|부분취소|취소\s*되었|결제가?\s*취소|환불\s*완료|환불\s*되었|환불\s*처리|환불됨|환불\s*예정|환불\s*요청|환불\s*신청|반품\s*완료|반품\s*접수)/;
@@ -357,8 +357,42 @@
     return { y: +m[1], m: +m[2], d: +m[3] };
   }
   /* 실제 거래일(승인·결제·거래·사용 일시)을 발급·출력·주문일보다 우선한다 */
-  var DATE_STRONG_LABEL_RE = /(승인\s*일시|결제\s*일시|거래\s*일시|사용\s*일시|구매\s*일시|이용\s*일시|승인\s*날짜|결제\s*날짜|거래\s*날짜|승인\s*일(?!\s*시)|결제\s*일(?!\s*시)|거래\s*일(?!\s*시)|사용\s*일(?!\s*시))/;
-  var DATE_WEAK_LABEL_RE = /(발급\s*일시|발급\s*일|출력\s*일시|출력\s*일|주문\s*일시|주문\s*일|발행\s*일|접수\s*일|등록\s*일|주문\s*번호|발급\s*번호|인쇄\s*일|환불)/;
+  var DATE_STRONG_LABEL_RE = /(승인\s*일시|결제\s*일시|거래\s*일시|사용\s*일시|구매\s*일시|이용\s*일시|계산\s*일\s*시|계산\s*일\s*자|계산\s*일(?!\s*시)|결제\s*일\s*시|결제\s*일\s*자|거래\s*일\s*시|거래\s*일\s*자|승인\s*날짜|결제\s*날짜|거래\s*날짜|승인\s*일(?!\s*시)|결제\s*일(?!\s*시)|거래\s*일(?!\s*시)|사용\s*일(?!\s*시))/;
+  var DATE_WEAK_LABEL_RE = /(발급\s*일시|발급\s*일|출력\s*일시|출력\s*일|주문\s*일시|주문\s*일|발행\s*일|접수\s*일|등록\s*일|주문\s*번호|발급\s*번호|인쇄\s*일\s*자?|환불)/;
+  /* 🧾 POS 영수증 시간(HH:MM:SS) — '시간: 13:30:13' 또는 같은 줄의 시각을 읽는다 (인쇄 시각은 보조) */
+  function extractTimeFromLine(line) {
+    var l = String(line || '');
+    var m = /(?:시간|시각|TIME)\s*[:：]?\s*(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?/i.exec(l);
+    if (!m) m = /(?:^|[^\d])(\d{1,2}):(\d{2}):(\d{2})(?!\d)/.exec(l);
+    if (!m) return '';
+    var hh = Number(m[1]), mm = Number(m[2]);
+    var ss = (m[3] != null && m[3] !== '') ? Number(m[3]) : null;
+    if (!(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59)) return '';
+    if (ss != null && !(ss >= 0 && ss <= 59)) ss = null;
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + (ss != null ? ':' + (ss < 10 ? '0' : '') + ss : '');
+  }
+  /* 🧾 대괄호 KV 범용 파서 — [카드사명] 비씨카드 · [결제금액] 32,000 · [할부개월] 0 · [승인번호] 76029844 */
+  function extractBracketKV(text) {
+    var out = {};
+    var s = String(text || '');
+    var re = /\[([^\[\]\n]{1,18})\]\s*[:：]?\s*([^\n]+)/g, m;
+    while ((m = re.exec(s))) {
+      var k = String(m[1] || '').replace(/\s+/g, '').trim();
+      var v = String(m[2] || '').replace(/^[\s:：]+/, '').trim();
+      if (!k || !v) continue;
+      if (!(k in out)) out[k] = v;
+    }
+    return out;
+  }
+  function kvFirst(kv, keys) {
+    for (var i = 0; i < keys.length; i++) { if (kv && kv[keys[i]] != null && String(kv[keys[i]]).trim()) return String(kv[keys[i]]).trim(); }
+    for (var k in (kv || {})) {
+      if (!Object.prototype.hasOwnProperty.call(kv, k)) continue;
+      var kn = String(k).replace(/\s+/g, '');
+      for (var j = 0; j < keys.length; j++) { if (kn === String(keys[j]).replace(/\s+/g, '')) return String(kv[k]).trim(); }
+    }
+    return '';
+  }
 
   function lineDateCandidates(line, td, todayNum) {
     var out = [];
@@ -412,11 +446,13 @@
       if (DATE_STRONG_LABEL_RE.test(line)) base = 10;
       else if (DATE_WEAK_LABEL_RE.test(line)) base = 1;
       else if (LIFE_EXPIRY_RE.test(line) && !LIFE_PURCHASE_RE.test(line)) base = 1;   // 유통기한·~까지·예정일 줄은 거래일보다 우선하지 않는다
+      var tLine = extractTimeFromLine(line);
+      if (!tLine && li + 1 < lines.length && /(?:시간|시각|TIME)/i.test(lines[li + 1])) tLine = extractTimeFromLine(lines[li + 1]);
       for (var ci = 0; ci < lc.length; ci++) {
-        cands.push({ ymd: lc[ci].ymd, pri: base * 10 + lc[ci].pri });
+        cands.push({ ymd: lc[ci].ymd, pri: base * 10 + lc[ci].pri, time: tLine, timeBase: base });
       }
     }
-    if (!cands.length) return { ymd: '', hasDate: false };
+    if (!cands.length) return { ymd: '', hasDate: false, time: '' };
     cands.sort(function (a, b) {
       if (b.pri !== a.pri) return b.pri - a.pri;
       var an = Number(a.ymd.replace(/-/g, '')), bn = Number(b.ymd.replace(/-/g, ''));
@@ -424,7 +460,12 @@
       if (aPast !== bPast) return bPast - aPast;
       return bn - an;
     });
-    return { ymd: cands[0].ymd, hasDate: true };
+    var timeOut = cands[0].time || '';
+    if (!timeOut) {
+      var withTime = cands.filter(function (c) { return !!c.time; }).sort(function (a, b) { return (b.timeBase || 0) - (a.timeBase || 0) || b.pri - a.pri; });
+      if (withTime.length) timeOut = withTime[0].time;
+    }
+    return { ymd: cands[0].ymd, hasDate: true, time: timeOut || '' };
   }
 
   function isAmountLine(line) {
@@ -471,7 +512,31 @@
 
   var NON_MERCHANT_RE = /(환불|배송|품절|주문\s*(번호|상세|상품)|결제\s*(정보|수단|금액|내역)|영수증|장바구니|카테고리|시장보기|검색하세요|수령\s*위치|출입\s*방법|포장\s*방식|추가\s*정보|감사|맡니|부탁|이용해|환영|오세요|계산원|관리자|캐셔)/;
 
+  /* 🧾 v2.0.6 — 한국 POS 영수증 명시적 상호 라벨 최우선 (상호·가맹점·매장명·업소명·점포명 — 콜론/대괄호/공백 모두) */
+  function extractExplicitMerchant(lines) {
+    var LBL = '(?:상호명|상호|가맹점명|가맹점|매장명|매장|업소명|업소|점포명|점포)';
+    var reColon = new RegExp('(?:^|[\\s\-|·•*])\\[?\\s*' + LBL + '\\s*\\]?\\s*[:：]\\s*(.+)$');
+    var reBracket = new RegExp('^\\s*\\[\\s*' + LBL + '\\s*\\]\\s*(.+)$');
+    var reSpace = new RegExp('^\\s*' + LBL + '\\s+(.+)$');
+    for (var i = 0; i < lines.length; i++) {
+      var line = String(lines[i] || '').trim();
+      if (!line) continue;
+      var m = reColon.exec(line) || reBracket.exec(line) || reSpace.exec(line);
+      if (!m) continue;
+      var v = cleanMerchantCandidate(m[1]);
+      // 사업자번호·전화·주소가 같은 줄에 이어 붙은 경우 상호 부분만 남긴다
+      v = v.replace(/\s+\d{3}-\d{2}-\d{5}.*$/, '').replace(/\s+(?:TEL|Tel|tel|전화)[).:\s].*$/, '').trim();
+      if (!v || v.length < 2 || v.length > 40) continue;
+      if (/^[\d\s.,:\-\/()]+$/.test(v)) continue;
+      if (!/[가-힣A-Za-z]/.test(v)) continue;
+      if (/^(?:\d{3}-\d{2}-\d{5}|TEL|전화|주소|대표)/i.test(v)) continue;
+      return v;
+    }
+    return '';
+  }
   function extractMerchant(lines) {
+    var explicitM = extractExplicitMerchant(lines);
+    if (explicitM) return explicitM;
     var best = null;
     function consider(cand, score, idx) {
       if (score < 25) return;
@@ -715,7 +780,7 @@
   function parseReceiptItemLine(line) {
     var l = normText(line || '').trim();
     if (!l) return null;
-    if (/(구매\s*합계|면세|과세|공급가|부가세|세액|할인|쿠폰|배송비|배송료|적립|포인트|합계|소계|총액|결제|승인|주문번호|발급|판매자|상품명|영수증|사은품|증정)/.test(l)) return null;
+    if (/(구매\s*합계|면세|과세|공급가|공급대가|부가세|세액|할인|쿠폰|배송비|배송료|적립|포인트|합계|소\s*계|총액|결제|승인|주문번호|발급|판매자|상품명|영수증|사은품|증정|순\s*매출|매출\s*합계|봉사료|수량|단가|품명)/.test(l)) return null;
     // 🧾 자간이 벌어진 합계·세액 줄("총 구 매 액 4 9,300", "부 가 세 845", "★ 결 제 금 액 9,300")은 품목이 아니다
     var _l2 = l.replace(/\s+/g, '');
     if (/(총구매액|구매액|결제금액|결제내역|과세물품|면세물품|부가세|공급가액|받을금액|받은금액|거스름돈|신용카드|체크카드|카드번호|카드회사|할부개월|승인번호|발생포인트|사용가능포인트|사용가능|포인트|적립|합계금액|총합계|총액|소계|봉투\d|담당|객층|영수증번호)/.test(_l2)) return null;
@@ -832,7 +897,7 @@
         for (var pi = posHeader + 1; pi < lines.length; pi++) {
           var pL = normText(lines[pi]).trim();
           if (!pL) continue;
-          if (/^(?:합계|총\s*합계|총\s*액|받을\s*금액|과세\s*물|면세\s*물|부가\s*세|세액|신용\s*카드|체크\s*카드|카드\s*승인|현금|결제|거스름|받은\s*포인트|적립\s*포인트|고\s*객)/.test(pL)) break;
+          if (/^(?:합\s*계|소\s*계|순\s*매출|매출\s*합계|총\s*매출|총\s*합계|총\s*액|받을\s*금액|과세\s*물|면세\s*물|부가\s*세|세액|봉사료|신용\s*카드|체크\s*카드|카드\s*승인|현금|결제|거스름|받은\s*포인트|적립\s*포인트|고\s*객)/.test(pL)) break;
           if (/(할인|쿠폰|적립|포인트|사은품|증정)/.test(pL)) continue;
           var codeN = /^\d{2,4}\s+(.+)$/.exec(pL);
           var nmCand = codeN ? codeN[1].trim() : pL;
@@ -916,7 +981,7 @@
       for (var si = 0; si < lines.length; si++) {
         var sl = normText(lines[si]).trim();
         if (!sl) continue;
-        if (/(영수증|합계|총\s*액|받을\s*금액|과세|면세|부가\s*세|카드|승인|포인트|적립|잔액|사업자|전화|판매일|결제일|계산대|상품명.*단가|품명.*수량)/.test(sl)) continue;
+        if (/(영수증|합계|소\s*계|순\s*매출|매출\s*합계|총\s*액|받을\s*금액|과세|면세|부가\s*세|봉사료|카드|승인|포인트|적립|잔액|사업자|전화|판매일|결제일|계산대|상품명.*단가|품명.*수량)/.test(sl)) continue;
         if (/(총구매액|구매액|결제금액|결제내역|과세물품|면세물품|부가세|공급가액|받을금액|카드번호|카드회사|할부개월|승인번호|포인트|적립|합계금액|총합계|담당|객층|영수증번호|TEL|전화)/.test(sl.replace(/\s+/g, ''))) continue;
         var scCode = /^\d{2,4}\s+(.+)$/.exec(sl);
         var scBody = scCode ? scCode[1].trim() : sl;
@@ -1372,9 +1437,13 @@
     var lines = splitLines(text);
     var today = opts.today || '';
     var amounts = extractAmounts(lines);
+    var kv = extractBracketKV(text);
+    var kvAmtRaw = kvFirst(kv, ['결제금액', '결제 금액', '승인금액', '승인 금액', '매출합계(카드)', '매출합계', '매출 합계', '합계(카드)', '총매출', '총 결제 금액', '실결제금액', '받을금액']);
+    var kvAmt = kvAmtRaw ? toInt((/[\d][\d,]*/.exec(kvAmtRaw) || [''])[0]) : 0;
     var bestAmt = amounts.length ? amounts[0] : null;
     var amount = bestAmt ? bestAmt.value : 0;
     var amountScore = bestAmt ? bestAmt.score : 0;
+    if (kvAmt >= 100) { amount = kvAmt; amountScore = 185; }
     // 💸 프로모션 할인·즉시할인·캐시백·포인트 차감이 있으면 실제 결제(차감) 금액 우선
     var discAdj = discountAdjustedAmount(text);
     if (discAdj && discAdj.amount > 0) { amount = discAdj.amount; amountScore = 200; }
@@ -1382,8 +1451,17 @@
     var dateInfo = extractDate(text, today);
     var merchant = refineMerchant(extractMerchant(lines), text);
     var pay = detectPayment(text, opts.wallets || [], opts.people || []);
+    var kvCard = kvFirst(kv, ['카드사명', '카드회사', '카드종류', '매입사명', '발급사명']);
+    if (kvCard && /[가-힣A-Za-z]{2,}/.test(kvCard)) { kvCard = kvCard.replace(/\s+/g, ''); if (!/카드$/.test(kvCard)) kvCard += '카드'; }
     var who = detectWho(text, opts.people || []);
     var instInfo = detectInstallment(text);
+    var kvInstRaw = kvFirst(kv, ['할부개월', '할부개월수', '할부']);
+    var kvInst = kvInstRaw ? (/(\d{1,3})/.exec(kvInstRaw) || [])[1] : '';
+    if (kvInst !== '') {
+      var kvMonths = Number(kvInst) || 0;
+      if (kvMonths >= 2) instInfo = Object.assign({}, instInfo || {}, { months: Math.min(120, kvMonths), interestFree: !!(instInfo && instInfo.interestFree) });
+      else instInfo = { months: 1, interestFree: false, monthly: 0, total: 0 };
+    }
     // 🔁 "월 50만원 × 60개월" — 뽑힌 금액이 월 납부액이면 총액 = 월 납부액 × 개월로 계산
     if (instInfo && instInfo.months >= 2) {
       if (instInfo.monthly > 0) {
@@ -1412,9 +1490,12 @@
       merchant: merchant,
       date: dateInfo.ymd,
       hasDate: dateInfo.hasDate,
+      time: dateInfo.time || '',
+      kv: kv,
       method: pay.method,
       payName: pay.payName,
-      cardName: pay.cardName,
+      cardName: kvCard || pay.cardName,
+      cardCompany: kvCard || pay.cardName || '',
       wallet: pay.wallet,
       paymentDetected: pay.detected,
       who: who,
@@ -2250,11 +2331,18 @@
   function receiptMetaParts(rawText, parsed) {
     var t = String(rawText || ''); var out = [];
     try {
-      var tm = /(?:^|[^\d])(\d{1,2}:\d{2}):\d{2}(?!\d)/.exec(t);
-      if (tm) out.push('결제시각 ' + tm[1].padStart(5, '0'));
+      var tm = null;
+      if (parsed && /^\d{1,2}:\d{2}(?::\d{2})?$/.test(String(parsed.time || ''))) tm = [null, String(parsed.time)];
+      if (!tm) tm = /(?:^|[^\d])(\d{1,2}:\d{2}):\d{2}(?!\d)/.exec(t);
+      if (!tm && parsed && parsed.time) tm = [null, String(parsed.time)];
+      if (tm) {
+        var tShort = String(tm[1]).replace(/(\d{1,2}:\d{2}):\d{2}/, '$1');
+        if (tShort.length === 4) tShort = '0' + tShort;
+        out.push('결제시각 ' + tShort);
+      }
       var cn = String((parsed && parsed.cardName) || '').trim();
       var l4 = '';
-      var m4 = /(\d{4})\s*\*{3,}/.exec(t) || /(\d{3,4})\s*\*(?=\s|$|\n)/m.exec(t) || /끝\s*4?\s*자리\s*\(?\s*(\d{2,4})/.exec(t) || /\(\s*(\d{4})\s*\)\s*(?:승인|결제|카드)/.exec(t);
+      var m4 = /(?:^|[^\d])(\d{4})\s*\*{3,}/.exec(t) || /(\d{3,4})\s*\*(?=\s|$|\n)/m.exec(t) || /끝\s*4?\s*자리\s*\(?\s*(\d{2,4})/.exec(t) || /\(\s*(\d{4})\s*\)\s*(?:승인|결제|카드)/.exec(t);
       if (m4) l4 = m4[1];
       if (!cn) { var mc = /(NH\s*체크|신한\s*체크|KB\s*국민|국민카드|신한카드|삼성카드|현대카드|롯데카드|하나카드|우리카드|BC\s*카드|카카오뱅크|토스뱅크)/.exec(t); if (mc) cn = mc[1].replace(/\s+/g, ''); }
       var payName = String((parsed && parsed.payName) || '');
@@ -2276,6 +2364,68 @@
       if (/주문\s*확정서/.test(t) && !/결제\s*완료|승인번호/.test(t)) out.push('주문확정서 (결제 전)');
     } catch (e) {}
     return out;
+  }
+
+  /* ============================================================
+   * 🧾 v2.0.6 — POS 라벨 패턴 + 상호/품목 정규화 익명 로컬 학습 큐
+   *   · 개인신상(이름·카드번호·승인번호·전화·주소) 100% 제외 — 숫자·마스킹은 담지 않는다
+   *   · 같은 POS 영수증을 다음에 또 받으면 🟢 확신 높음으로 처리한다
+   * ============================================================ */
+  function posLabelPatterns(text) {
+    var s = String(text || '');
+    var out = [];
+    function add(name, re) { if (re.test(s) && out.indexOf(name) < 0) out.push(name); }
+    add('상호', /(?:^|\s)\[?\s*상호명?\s*\]?\s*[:：\s]/);
+    add('가맹점', /가맹점/); add('매장명', /매장\s*명/); add('업소명', /업소\s*명/); add('점포명', /점포\s*명/);
+    add('계산일자', /계산\s*일\s*자?/); add('계산일시', /계산\s*일\s*시/); add('결제일자', /결제\s*일\s*자?/); add('거래일자', /거래\s*일\s*자?/); add('인쇄일자', /인쇄\s*일\s*자?/);
+    add('매출합계', /매출\s*합계/); add('합계(카드)', /합계\s*\(\s*카드\s*\)/); add('총매출', /총\s*매출/); add('결제금액', /\[?\s*결제\s*금액\s*\]?/);
+    add('[카드사명]', /\[\s*카드사명\s*\]/); add('[결제금액]', /\[\s*결제\s*금액\s*\]/); add('[할부개월]', /\[\s*할부\s*개월\s*\]/); add('[승인번호]', /\[\s*승인\s*번호\s*\]/); add('[카드번호]', /\[\s*카드\s*번호\s*\]/);
+    add('시간', /시간\s*[:：]/); add('소계', /소\s*계/); add('순매출', /순\s*매출/); add('부가세', /부가\s*세/); add('봉사료', /봉사\s*료/);
+    return out;
+  }
+  function anonNormName(s) {
+    var t = String(s == null ? '' : s).normalize('NFKC').trim().toLowerCase();
+    t = t.replace(/[\d*#@]+/g, ' ');   // 숫자·마스킹 제거 → 카드번호·승인번호·전화·주소·계좌 전부 차단
+    t = t.replace(/(?:tel|전화|휴대폰|연락처|주소|승인\s*번호|카드\s*번호|계좌\s*번호)/gi, ' ');
+    t = t.replace(/[^0-9a-z가-힣\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return t.slice(0, 40);
+  }
+  function posAnonEntry(rawText, merchant, items, extra) {
+    var ent = { v: 1, at: Date.now(), labels: posLabelPatterns(rawText), merchant: anonNormName(merchant || ''), items: [] };
+    (items || []).forEach(function (it) {
+      var n = anonNormName(it && (it.name || it));
+      if (n && n.length >= 2 && ent.items.indexOf(n) < 0 && ent.items.length < 12) ent.items.push(n);
+    });
+    ent.corrected = !!(extra && extra.corrected); ent.signal = (extra && extra.signal) || '';
+    return ent;
+  }
+  function readAnonQueue() { try { var a = JSON.parse(window.localStorage.getItem('pjs_pos_anon_learning_v1') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function recordAnonLearning(data) {
+    try {
+      data = data || {};
+      var ent = posAnonEntry(String(data.rawText || ''), data.merchant || '', data.items || [], { corrected: data.corrected, signal: data.signal });
+      if (!ent.labels.length && !ent.merchant && !ent.items.length) return null;
+      var q = readAnonQueue();
+      var key = ent.labels.slice().sort().join('|') + '#' + ent.merchant + '#' + ent.items.join('|');
+      q = q.filter(function (x) { var k = (x.labels || []).slice().sort().join('|') + '#' + (x.merchant || '') + '#' + (x.items || []).join('|'); return k !== key; });
+      q.push(ent);
+      window.localStorage.setItem('pjs_pos_anon_learning_v1', JSON.stringify(q.slice(-200)));
+      return ent;
+    } catch (e) { return null; }
+  }
+  function posAnonBoost(rawText, merchant, items) {
+    var q = readAnonQueue(); if (!q.length) return false;
+    var text = String(rawText || ''); var mN = anonNormName(merchant || '');
+    var iN = (items || []).map(function (it) { return anonNormName(it && (it.name || it)); }).filter(Boolean);
+    for (var i = q.length - 1; i >= 0; i--) {
+      var e = q[i]; if (!e) continue;
+      var hits = (e.labels || []).filter(function (l) { var base = String(l).replace(/[\[\]]/g, ''); return text.indexOf(base) >= 0 || text.indexOf(String(l)) >= 0; }).length;
+      if (hits < 2) continue;
+      var mOk = !!(e.merchant && mN && (e.merchant === mN || e.merchant.indexOf(mN) >= 0 || mN.indexOf(e.merchant) >= 0));
+      var iOk = (e.items || []).some(function (x) { return iN.indexOf(x) >= 0; }) || iN.some(function (x) { return (e.items || []).some(function (y) { return x.indexOf(y) >= 0 || y.indexOf(x) >= 0; }); });
+      if (mOk || iOk) return true;
+    }
+    return false;
   }
 
   /* ============================================================
@@ -2810,13 +2960,17 @@
     if (!parsed.amount || !parsed.merchant) conf = Math.min(conf, 40);
     conf = Math.max(0, Math.min(99, Math.round(conf)));
     var level = (parsed.amount > 0 && parsed.merchant && categoryKnown && conf >= 65) ? 'high' : 'low';
+    // 🧾 v2.0.6 — 익명 로컬 POS 학습(라벨 패턴 + 상호/품목 정규화)이 맞으면 같은 POS 영수증은 🟢 확신 높음
+    var anonBoosted = false;
+    try { anonBoosted = posAnonBoost(combined, parsed.merchant, receiptItems); } catch (eAb) { anonBoosted = false; }
+    if (anonBoosted && parsed.amount > 0 && parsed.merchant) { conf = Math.max(conf, 88); level = 'high'; categoryKnown = true; }
 
     var actions = [];
     if (parsed.amount > 0 && parsed.merchant) {
       var noteParts = receiptMetaParts(combined, parsed);
       if (parsed.payName) noteParts.push(parsed.payName);
-      else if (parsed.cardName) noteParts.push(parsed.cardName);
-      else noteParts.push(method);
+      else if (parsed.cardName && noteParts.indexOf(parsed.cardName) < 0) noteParts.push(parsed.cardName);
+      else if (!parsed.payName && !parsed.cardName) noteParts.push(method);
       if (parsed.discountInfo && parsed.discountInfo.discount > 0) noteParts.push('할인 ' + Number(parsed.discountInfo.discount).toLocaleString('ko-KR') + '원' + (parsed.discountInfo.base ? ' (총 ' + Number(parsed.discountInfo.base).toLocaleString('ko-KR') + '원)' : ''));
       if (instMonths >= 2) noteParts.push('🔁 ' + instMonths + '개월 할부' + (instMonthly > 0 ? (' · 월 ' + Number(instMonthly).toLocaleString('ko-KR') + '원') : '') + (instFree ? ' (무이자)' : ''));
       for (var tg0 = 0; tg0 < txTags.length; tg0++) noteParts.push('#' + txTags[tg0]);
@@ -2831,6 +2985,7 @@
           title: parsed.merchant,
           amount: parsed.amount,
           who: who,
+          time: parsed.time || '',
           note: txNote,
           installmentMonths: instMonths,
           instFree: instFree,
@@ -3005,6 +3160,8 @@
         merchant: parsed.merchant,
         date: parsed.date,
         hasDate: parsed.hasDate,
+        time: parsed.time || '',
+        kv: parsed.kv || {},
         method: method,
         payName: parsed.payName,
         cardName: parsed.cardName,
@@ -6121,9 +6278,19 @@
     addMonthsIso: addMonthsIso,
     DEFAULT_PET_VACCINE_RULES: DEFAULT_PET_VACCINE_RULES,
     keywordHits: keywordHits,
+    parseRuleObjects: parseRuleObjects,
+    extractBracketKV: extractBracketKV,
+    posLabelPatterns: posLabelPatterns,
+    recordAnonLearning: recordAnonLearning,
+    readAnonQueue: readAnonQueue,
+    anonNormName: anonNormName,
+    posAnonBoost: posAnonBoost,
     _internals: {
       extractAmounts: extractAmounts,
       extractDate: extractDate,
+      extractTimeFromLine: extractTimeFromLine,
+      extractBracketKV: extractBracketKV,
+      extractExplicitMerchant: extractExplicitMerchant,
       extractMerchant: extractMerchant,
       refineMerchant: refineMerchant,
       detectPayment: detectPayment,
