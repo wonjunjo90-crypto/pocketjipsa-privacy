@@ -128,13 +128,18 @@
   function listMistakes() { var a = readJSON(K_MISTAKES, []); return Array.isArray(a) ? a.slice() : []; }
 
   // ② 충전·이체·결제취소 뻥튀기 방지
+  //    v2.0.9 — '위약금·취소수수료' 같은 정상 지출 카테고리가 '취소' 단어 때문에 지출 집계에서 빠지지 않도록
+  //    취소 판정은 결제취소·승인취소·환불완료 같은 실제 취소 문구와 refund/ledgerKind 로만 한다.
   function ledgerKindOf(tx) {
     var t = tx || {};
-    var text = [t.title, t.merchant, t.note, t.category, t.kind, t.meta && t.meta.ledgerKind].filter(Boolean).join(' ');
-    if (t.type === '이체' || /이체/.test(String(t.category || ''))) return 'transfer';
-    if (t.type === '수입' || /^(수입|부수입)/.test(String(t.category || ''))) return 'income';
-    if (/(충전|topup|선불\s*충전|페이\s*충전)/i.test(text) || (t.meta && t.meta.ledgerKind === 'topup')) return 'topup';
-    if (/(결제\s*취소|취소|환불|반품|refund|cancel)/i.test(text) || t.refund || (t.meta && t.meta.ledgerKind === 'cancel')) return 'cancel';
+    var mk = t.meta && t.meta.ledgerKind;
+    if (mk === 'transfer' || mk === 'income' || mk === 'topup' || mk === 'cancel' || mk === 'spend') return mk;
+    var text = [t.title, t.merchant, t.note, t.kind].filter(Boolean).join(' ');
+    if (t.type === '이체' || t.type === '저축·투자' || /^(이체|계좌이동\/투자|연금 납입)$/.test(String(t.category || ''))) return 'transfer';
+    if (t.type === '수입' || /^(수입|부수입|급여)/.test(String(t.category || ''))) return 'income';
+    if ((t.meta && t.meta.ledgerKind === 'topup') || /(?:페이|머니)\s*충전|선불\s*충전|topup/i.test(text)) return 'topup';
+    if (t.refund || (t.meta && t.meta.ledgerKind === 'cancel')) return 'cancel';
+    if (/(결제\s*취소|승인\s*취소|매입\s*취소|부분\s*취소|결제취소|승인취소|환불\s*(?:완료|처리|되었|됨)|반품\s*(?:완료|접수))/i.test(text)) return 'cancel';
     return 'spend';
   }
   function isNonSpend(tx) { return ledgerKindOf(tx) !== 'spend'; }
@@ -309,15 +314,23 @@
   }
 
   // ⑦ 이상치(오인식) 자동 경고 — 갑작스러운 마이너스 잔액 / 평소 대비 10배↑ 금액
+  //    v2.0.9 — 조건 보완: 100만 원↑ 또는 월 예산 30%↑ 또는 남은 변동 예산 < 0 또는 동일 금액 출금·입금 동시 발생
   function anomalyCheck(tx, ctx) {
     ctx = ctx || {};
     var amt = Math.abs(roundWon(tx && (tx.amount != null ? tx.amount : tx.delta)));
     var avg = Number(ctx.avgAmount) || 0;
     var bal = (ctx.balanceAfter != null) ? Number(ctx.balanceAfter) : null;
+    var monthBudget = Number(ctx.monthBudget) || 0;
+    var remainAfter = (ctx.remainAfter != null) ? Number(ctx.remainAfter) : null;
     var flags = [];
     if (bal != null && bal < 0) flags.push({ code: 'negative_balance', message: '잔액이 마이너스가 돼요 — 한 번 더 확인해 주세요' });
     if (avg > 0 && amt >= avg * 10) flags.push({ code: 'amount_10x', message: '평소(' + avg.toLocaleString('ko-KR') + '원)보다 10배 넘게 커요 — 오인식이 아닌가요?' });
     if (amt >= 1000000 && avg > 0 && amt >= avg * 5) flags.push({ code: 'amount_jump', message: '금액이 갑자기 커요 — 확인해 주세요' });
+    // v2.0.9 조건 보완 — 평균이 없던 월초 첫 큰 거래도 100만 원↑ 이면 경고
+    if (amt >= 1000000 && !flags.some(function (f) { return f.code === 'amount_jump'; })) flags.push({ code: 'amount_1m', message: '100만 원이 넘는 큰 금액이에요 — 맞는 기록인지 확인해 주세요' });
+    if (monthBudget > 0 && amt >= monthBudget * 0.3) flags.push({ code: 'budget_30pct', message: '월 예산 ' + monthBudget.toLocaleString('ko-KR') + '원의 30%가 넘는 금액이에요 — 확인해 주세요' });
+    if (remainAfter != null && remainAfter < 0) flags.push({ code: 'remain_negative', message: '이 기록으로 이번 달 남은 변동 예산이 ' + Math.abs(remainAfter).toLocaleString('ko-KR') + '원 마이너스가 됐어요' });
+    if (ctx.sameAmountPair) flags.push({ code: 'same_amount_pair', message: '같은 금액의 출금·입금이 함께 들어왔어요 — 내 계좌 간 이체인가요?' });
     return { warn: flags.length > 0, flags: flags, message: flags.length ? ('⚠️ ' + flags[0].message) : '' };
   }
 

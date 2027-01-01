@@ -517,6 +517,11 @@
       var bad4 = /^(잔액|잔고|출금|입금|이체|송금|완료|되었습니다|님|에게|한테|으로|에서)$/;
       if (hm4 && !bad4.test(hm4[1])) holder = hm4[1];
     }
+    // v2.0.9 — 카카오뱅크 등 "입금 4,300,000원 · 조원준 → 입출금통장(0424)" 형식: 화살표(→) 앞 송금인을 holder 로
+    if (!holder) {
+      var hmArr = /(?:^|\s|·)([가-힣]{2,5})\s*(?:→|->)/.exec(s);
+      if (hmArr && !/^(입금|출금|이체|송금|잔액|잔고|계좌|통장)$/.test(hmArr[1])) holder = hmArr[1];
+    }
     // 금액 — 잔액을 뺀 문장에서 첫 100원 이상 금액 (계좌번호·전화번호 제외)
     var amt = 0;
     var noTime = noBal.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ').replace(/\d{2,4}-\d{2,4}-\d{2,6}/g, ' ');
@@ -652,7 +657,9 @@
       return {
         kind: 'woori', amount: parseInt(String(wooriM[3]).replace(/[^0-9]/g, ''), 10) || 0,
         merchant: cleanNotifMerchant(wooriM[2]), payName: '', method: '계좌이체', bankName: '우리은행',
-        direction: wDir, noteBrand: '우리은행 ' + (wDir === '수입' ? '계좌입금' : '계좌출금')
+        direction: wDir, noteBrand: '우리은행 ' + (wDir === '수입' ? '계좌입금' : '계좌출금'),
+        // v2.0.9 — 우리WON뱅킹 알림도 마스킹 계좌·계좌 잔액을 별도 필드로 분리(같은 은행 다중 계좌 구별·잔액 연속성 검산용)
+        accountMasked: extractMaskedAccount(flat), bankBalance: extractBankBalance(flat)
       };
     }
     // 5) 🏦 전 은행 입출금·이체 알림 (카카오뱅크·토스뱅크·국민·신한·하나·농협·기업·케이뱅크 등)
@@ -1025,6 +1032,14 @@
       }
     }
     // 🔁 계좌 간 이체 목적 자동 분류 (코인/증권·ISA/연금저축·IRP) — 키워드 + 학습 별칭
+    // 🧠 v2.0.9 — 오답노트 재조회 (WooriTrustV202.lookupCorrection 실연결): 사용자가 고친 가맹점 이름을 다시 만나면 그 교정값으로
+    try {
+      var T9lc = window.WooriTrustV202;
+      if (T9lc && typeof T9lc.lookupCorrection === 'function' && merchant) {
+        var lc9 = T9lc.lookupCorrection(merchant, 'tx.title');
+        if (lc9 && lc9.corrected) merchant = lc9.corrected;
+      }
+    } catch (eLc9) {}
     if (isTransfer && !isCancel) {
       try {
         var tcp = classifyTransferPurpose(text + ' ' + (result.bankAccount || '') + ' ' + (result.bankHolder || '') + ' ' + (transferRecipient || ''), result.bankHolder || transferRecipient || '');
@@ -1124,6 +1139,15 @@
     var transferTitle = transferRecipient ? (transferRecipient + '에게 이체') : (result.transferPurpose ? (((result.transferTarget || '') + ' ' + (result.transferPurposeLabel || '계좌이체')).trim()) : (merchant || '계좌이체'));
     result.amount = amountOut;
     result.amountScore = amountScore;
+    // 🛡️ v2.0.9 — 확신 없는 값은 추측하지 않고 1줄 되묻기 (WooriTrustV202.uncertainField 실연결)
+    try {
+      var T9uf = window.WooriTrustV202;
+      if (T9uf && typeof T9uf.uncertainField === 'function') {
+        // amountScore 척도는 0~200 — 10 이상이면 금액을 제대로 찾은 것으로 보고 확신 1, 그 미만만 불확실로 본다
+        result.fieldTrust = T9uf.uncertainField('금액', amountOut, (Number(amountScore) || 0) >= 10 ? 1 : (Number(amountScore) || 0) / 20);
+        if (result.fieldTrust && result.fieldTrust.ok === false) result.uncertainAsk = result.fieldTrust.ask;
+      }
+    } catch (eUf9) {}
     result.merchant = merchant;
     result.title = isTransfer ? transferTitle : (merchant || (isDeposit ? '입금' : ''));
     result.date = date || today;
@@ -1210,6 +1234,25 @@
         if (dirOk && sameMerchantCore(x.m, pCore)) return true;
       }
     }
+    // 🛡️ v2.0.9 — 10분 이내 동일 금액·가맹점 기존 기록 차단 (WooriTrustV202.isWithin10MinDup 실연결)
+    try {
+      var T9d = window.WooriTrustV202;
+      if (T9d && typeof T9d.isWithin10MinDup === 'function' && pAmt > 0) {
+        var pOcc9 = Number(p.__occurredAtMs) || 0;
+        var pObj9 = { amount: pAmt, title: p.merchant || p.title || '', date: p.date || '', occurredAtMs: pOcc9, meta: { merchantNorm: p.merchant || p.title || '' } };
+        for (var di9 = 0; di9 < localStorage.length; di9++) {
+          var dk9 = localStorage.key(di9);
+          if (!dk9 || dk9.indexOf('tx_') !== 0) continue;
+          var dt9 = null; try { dt9 = JSON.parse(localStorage.getItem(dk9)); } catch (eDt9) { continue; }
+          if (!dt9 || dt9.deleted) continue;
+          var dm9 = (dt9.meta && typeof dt9.meta === 'object') ? dt9.meta : {};
+          if (dm9.internalTransfer || !dm9.occurredAtMs) continue;
+          if (String(dt9.type || '') !== String(p.type || '지출')) continue;
+          if (!pOcc9) { if (String(dt9.date || '') === String(p.date || '') && T9d.isWithin10MinDup(Object.assign({}, dt9, { occurredAtMs: dm9.occurredAtMs }), Object.assign({}, pObj9, { occurredAtMs: dm9.occurredAtMs }))) return true; continue; }
+          if (T9d.isWithin10MinDup(Object.assign({}, dt9, { occurredAtMs: dm9.occurredAtMs }), pObj9)) return true;
+        }
+      }
+    } catch (eDup9) {}
     return false;
   }
   function markSeen(p, nowMs) {
@@ -1454,24 +1497,60 @@
     var arr = readRecentAuto();
     if (!arr.length) { box.style.display = 'none'; list.innerHTML = ''; return; }
     box.style.display = '';
+    // 🧹 v2.0.9 — 10분 이내 동일 금액·가맹점 중복 알림은 표시에서 1건으로 합쳐 보여 준다 (WooriTrustV202.dedupeTransactions 실연결)
+    var arrView = arr;
+    try {
+      var T9r = window.WooriTrustV202;
+      if (T9r && typeof T9r.dedupeTransactions === 'function' && arr.length > 1) {
+        var wrapped = arr.map(function (r) { return { __r: r, amount: Number(r.amount) || 0, title: r.title || '', date: r.date || '', ts: Number(r.ts) || 0 }; });
+        var dd = T9r.dedupeTransactions(wrapped);
+        arrView = dd.map(function (w) { var r = w.__r; if (w._dupCount > 1) r._dupCount = w._dupCount; return r; });
+      }
+    } catch (eDd9) { arrView = arr; }
     // 📱 기본은 최근 3건만 · [▼ 더보기]를 누르면 최대 10건 안에서 펼침 (모달이 한눈에 들어오게)
-    var shown = recentExpanded ? arr : arr.slice(0, RECENT_SHOW);
+    var shown = recentExpanded ? arrView : arrView.slice(0, RECENT_SHOW);
     list.innerHTML = shown.map(function (r) {
       var lbl = r.isAccount ? '이 통장 자동등록 안 함' : '이 알림 자동등록 안 함';
+      var dupTxt = (r._dupCount > 1) ? ' <span style="font-size:10.5px;font-weight:800;color:var(--quiet,#5B6170);">×' + r._dupCount + ' 합침</span>' : '';
       return '<div class="notif-recent-item" data-notif-recent="' + esc(r.id) + '">' +
-        '<div class="notif-pending-title">' + esc(r.label || r.title || '') + '</div>' +
+        '<div class="notif-pending-title">' + esc(r.label || r.title || '') + dupTxt + '</div>' +
         '<button type="button" class="btn-soft danger" data-recent-block="' + esc(r.id) + '" data-block-kw="' + esc(r.blockKw || '') + '" title="결제가 아닌 알림이면 앞으로 자동 기입하지 않고 이 내역도 지워요">🚫 결제 아님</button>' +
       '</div>';
     }).join('');
-    if (arr.length > RECENT_SHOW) {
+    if (arrView.length > RECENT_SHOW) {
       var more = document.createElement('button');
       more.type = 'button'; more.id = 'notifRecentMoreBtn';
       more.className = 'btn-soft';
       more.style.cssText = 'align-self:center;height:34px;padding:0 14px;font-size:12px;font-weight:800;border-radius:999px;margin-top:2px;';
-      more.textContent = recentExpanded ? '▲ 접기' : '▼ 더보기 (' + (arr.length - RECENT_SHOW) + '건)';
+      more.textContent = recentExpanded ? '▲ 접기' : '▼ 더보기 (' + (arrView.length - RECENT_SHOW) + '건)';
       more.onclick = function () { recentExpanded = !recentExpanded; renderRecentAuto(); };
       list.appendChild(more);
     }
+    // 🛟 v2.0.9 — 자동 기입 직전 복구점으로 되돌리기 (WooriTrustV202.listSnapshots/restoreSnapshot 실연결)
+    try {
+      var T9s = window.WooriTrustV202;
+      if (T9s && typeof T9s.listSnapshots === 'function' && typeof T9s.restoreSnapshot === 'function') {
+        var snaps = T9s.listSnapshots();
+        if (snaps && snaps.length) {
+          var lastS = snaps[snaps.length - 1];
+          var rb = document.createElement('button');
+          rb.type = 'button'; rb.id = 'notifRestoreSnapshotBtn'; rb.className = 'btn-soft';
+          rb.style.cssText = 'align-self:stretch;height:34px;padding:0 12px;font-size:12px;font-weight:800;border-radius:10px;margin-top:4px;';
+          rb.textContent = '🛟 직전 복구점으로 되돌리기 (' + (snaps.length) + '개 · ' + (lastS.reason || '자동 복구점') + ')';
+          var armed = false;
+          rb.onclick = function () {
+            if (!armed) { armed = true; rb.textContent = '한 번 더 누르면 되돌려요 — ' + (lastS.reason || '자동 복구점'); return; }
+            try {
+              if (window.WooriTrust209 && typeof window.WooriTrust209.restoreLatestSnapshot === 'function') window.WooriTrust209.restoreLatestSnapshot();
+              else T9s.restoreSnapshot(lastS.id);
+            } catch (eRs) {}
+            renderRecentAuto();
+            try { showToast('🛟 직전 복구점으로 되돌렸어요'); } catch (eT) {}
+          };
+          list.appendChild(rb);
+        }
+      }
+    } catch (eSn9) {}
     list.querySelectorAll('[data-recent-block]').forEach(function (b) {
       b.onclick = function () { onRecentBlock(b.getAttribute('data-recent-block'), b.getAttribute('data-block-kw')); };
     });
@@ -1487,8 +1566,12 @@
       if (isDuplicate(p)) { showToast('이미 10분 안에 등록한 같은 결제예요'); }
       else {
         var pendN0 = readPayPending().length;
+        try { if (window.WooriTrust209 && typeof window.WooriTrust209.beforeAutoEntry === 'function') window.WooriTrust209.beforeAutoEntry(p); } catch (eSn0) {}
         var tx = addTxFromParsed(p, { note: p.noteDraft });
-        if (tx) { pushRecentAuto(p, it.text || '', tx); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p)); }
+        if (tx) {
+          pushRecentAuto(p, it.text || '', tx); showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p));
+          try { if (window.WooriTrust209 && typeof window.WooriTrust209.afterAutoEntry === 'function') window.WooriTrust209.afterAutoEntry(tx, p, it.text || '', null); } catch (eAn0) {}
+        }
         else if (readPayPending().length > pendN0) { showToast('❓ 누구 페이인지 1탭으로 골라 주세요: ' + shareConfirmLabel(p)); }
         else { showToast('가계부에 등록하지 못했어요'); return; }
       }
@@ -2248,6 +2331,8 @@
     return false;
   }
   function renderPayPending() {
+    // 🔁 v2.0.9 — 내 계좌 간 이체 후보 카드도 같은 타이밍에 그린다
+    try { if (window.WooriTrust209 && typeof window.WooriTrust209.renderPendingBox === 'function') window.WooriTrust209.renderPendingBox(); } catch (eXp9) {}
     // 이 폰 주인 1탭 선택 (지갑 주인 매칭 1순위)
     try {
       var ob = $('notifOwnerChips');
@@ -2598,6 +2683,24 @@
       id: id, type: type, fixed: false, date: date, category: category, method: method,
       title: title, amount: amount, who: who, note: note
     };
+    // 🛡️ v2.0.9 — 숨은 meta(occurredAtMs·은행 통장·알림 종류) 보존 — 내 계좌 간 이체 짝맞춤·이상치 경고·1원 교차 검산의 근거
+    try {
+      var T9m = window.WooriTrustV202;
+      var occMs9 = Number(parsed && parsed.__occurredAtMs) || Number(opts.postedAt) || Date.now();
+      if (T9m && typeof T9m.buildMeta === 'function') {
+        tx = T9m.buildMeta(tx, { source: 'alert', occurredAt: (parsed && parsed.__occurredAtIso) || '', merchantNorm: (parsed && (parsed.merchant || parsed.title)) || title });
+      }
+      var m9 = (tx.meta && typeof tx.meta === 'object') ? tx.meta : {};
+      m9.occurredAtMs = occMs9;
+      if (parsed) {
+        if (parsed.notifKind) m9.notifKind = parsed.notifKind;
+        if (parsed.bankName) m9.bankName = parsed.bankName;
+        if (parsed.bankAccount || parsed.accountMasked) m9.bankAccount = parsed.bankAccount || parsed.accountMasked;
+        if (parsed.bankBalance != null) m9.bankBalance = Number(parsed.bankBalance) || 0;
+        if (parsed.bankHolder) m9.bankHolder = parsed.bankHolder;
+      }
+      tx.meta = m9;
+    } catch (eM9) {}
     var instMonths = (type === '지출') ? Math.max(1, Math.min(120, Math.round(Number(opts.installmentMonths != null ? opts.installmentMonths : parsed.installmentMonths) || 1))) : 1;
     var txTags = (window.WooriTxUtil && typeof window.WooriTxUtil.mergeTags === 'function')
       ? window.WooriTxUtil.mergeTags(opts.tags || (parsed && parsed.tags) || [], window.WooriTxUtil.extractTags(note), window.WooriTxUtil.extractTags(title))
@@ -2727,6 +2830,16 @@
     var combined = (title ? title + '\n' : '') + text;
     var parsed = parsePaymentMessage(combined, { source: '알림 자동 기입' });
     if (parsed.billingNotice) { try { recordCardBillingUpcoming(parsed); } catch (eBb) {} }
+    // 🔁 v2.0.9 — trust-v209 실연결: 결제 취소 짝맞춤 · 내 계좌 간 이체 자동 짝맞춤(±5분·동일 금액) · 본인 이름 이체 후보 카드
+    try {
+      if (window.WooriTrust209 && typeof window.WooriTrust209.beforeQueueItem === 'function') {
+        var t209 = window.WooriTrust209.beforeQueueItem(parsed, {
+          title: title, text: text, combined: combined, item: item,
+          hooks: { addTxFromParsed: addTxFromParsed, isDuplicate: isDuplicate, markSeen: markSeen, showToast: showToast, getAutoMode: getAutoMode, queueForReview: queueForReview, pushRecentAuto: pushRecentAuto, rememberCardPaymentForPair: rememberCardPaymentForPair, reloadApp: reloadApp }
+        });
+        if (t209 && t209.__handled) return t209.result;
+      }
+    } catch (e209) {}
     if (!parsed.canAutoAdd) return { added: false, skipped: true, parsed: parsed };
     // ✋ v2.0.2 — 문구에 페이 이름이 있으면 파서가 비워도 지갑 이름으로 찾아 수동 지갑 0건 무시 판정
     if (!parsed.payName) { try { var dpn = detectPayNameFromText(combined); if (dpn) parsed.payName = dpn; } catch (eDpn) {} }
@@ -2741,14 +2854,23 @@
       }
     } catch (eMgP) {}
     if (isDuplicate(parsed)) return { added: false, dup: true, parsed: parsed };
+    // 🛟 v2.0.9 — 자동 기입 직전 복구점 스냅샷 (WooriTrustV202.takeSnapshot 실연결)
+    try { if (window.WooriTrust209 && typeof window.WooriTrust209.beforeAutoEntry === 'function') window.WooriTrust209.beforeAutoEntry(parsed); } catch (eSnap9) {}
     // 🖐 확인 후 기입 모드 — 바로 가계부에 넣지 않고 대기함에 담아 둔다
     if (getAutoMode() === 'confirm') {
       var queued = queueForReview(parsed, combined);
       return { added: false, queued: queued, parsed: parsed };
     }
+    // 🛡️ v2.0.9 — 확신 없는 금액(저신뢰)은 추측해서 바로 저장하지 않고 확인 대기함으로 (uncertainField)
+    if (parsed.fieldTrust && parsed.fieldTrust.ok === false && !parsed.payTopup && !parsed.notifKind) {
+      var queuedU = queueForReview(parsed, combined);
+      return { added: false, queued: queuedU, uncertain: true, parsed: parsed };
+    }
     var tx = addTxFromParsed(parsed, { note: parsed.noteDraft, postedAt: item && item.postedAt });
     if (tx) {
       pushRecentAuto(parsed, combined, tx); try { rememberCardPaymentForPair(parsed, tx); } catch (eRp) {}
+      // ⚠️ v2.0.9 — 알림 기입 직후 이상치 경고(anomalyCheck) → 감자집사 말풍선 [이체로 바꾸기]/[맞아요, 지출]
+      try { if (window.WooriTrust209 && typeof window.WooriTrust209.afterAutoEntry === 'function') window.WooriTrust209.afterAutoEntry(tx, parsed, combined, item); } catch (eAn9) {}
       // 📍 v2.0.5 — 실험(기본 OFF): 오프라인 결제 알림일 때만 GPS 1샷 상점 매칭 (좌표는 기기 안에만 저장 · 외부 전송 0)
       try {
         if (window.WooriGpsMerchant && typeof window.WooriGpsMerchant.handleNotification === 'function') {
@@ -2879,7 +3001,10 @@
       var p = cur.parsed;
       if (!isDuplicate(p)) {
         var pendS0 = readPayPending().length;
-        try { addTxFromParsed(p, { note: p.noteDraft }); } catch (e) {}
+        try { if (window.WooriTrust209 && typeof window.WooriTrust209.beforeAutoEntry === 'function') window.WooriTrust209.beforeAutoEntry(p); } catch (eSn1) {}
+        var txSh = null;
+        try { txSh = addTxFromParsed(p, { note: p.noteDraft }); } catch (e) {}
+        if (txSh) { try { if (window.WooriTrust209 && typeof window.WooriTrust209.afterAutoEntry === 'function') window.WooriTrust209.afterAutoEntry(txSh, p, cur.text || '', null); } catch (eAn1) {} }
         // ❓ v2.0.1 — 공유 문구도 페이 소유자가 애매하면 1탭 확인 대기로 넘어간다(잘못된 '등록' 토스트 금지)
         if (readPayPending().length > pendS0) showToast('❓ 누구 페이인지 1탭으로 골라 주세요: ' + shareConfirmLabel(p));
         else showToast('✅ 가계부에 등록했어요: ' + shareConfirmLabel(p));
@@ -2969,6 +3094,10 @@
       '    <div id="notifPayPendingBox" style="display:none;border:1px solid rgb(37 99 235 / .25);background:rgb(37 99 235 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
       '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">💳 지갑 주인 · 제휴카드 확인 (1탭 선택)</div>' +
       '      <div id="notifPayPendingList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+      '    </div>' +
+      '    <div id="notifTransferPendingBox" style="display:none;border:1px solid rgb(23 107 72 / .25);background:rgb(23 107 72 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
+      '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">🔁 내 계좌 간 이체 확인 (1탭 선택)</div>' +
+      '      <div id="notifTransferPendingList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
       '    </div>' +
       '    <div id="notifPendingBox" style="display:none;border:1px solid rgb(217 119 6 / .25);background:rgb(217 119 6 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
       '      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">확인 후 기입 대기함 <span id="notifPendingCount" style="font-weight:700;color:var(--quiet,#5B6170);"></span></div>' +

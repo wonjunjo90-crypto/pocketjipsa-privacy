@@ -2344,6 +2344,20 @@
       var flat = (S.actions || []).filter(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item'); }).map(function (a) { return { name: a.data.name || '', expiry: a.data.expiry || '', qty: a.data.qty || 1, ts: Date.now() }; });
       var lis = items[0].map(function (it) { return { name: it.name || '', qty: it.qty || 1, amount: it.amount || 0, ts: Date.now() }; });
       if (!lis.length) lis = flat;
+      // 🛡️ v2.0.9 — WooriTrustV202.mergeReceiptIntoAlert 실연결: 4키가 맞은 알림 결제 1건에 영수증 품목·사진·meta 를 합체(새 지출 0건)
+      try {
+        if (T && typeof T.mergeReceiptIntoAlert === 'function') {
+          var rec9 = { id: (S.result && S.result.parsed && S.result.parsed.receiptId) || ('rcpt_' + Date.now().toString(36)), merchant: o.title || '', paidAt: (o.date || '') + ' 12:00', total: Number(o.amount) || 0, items: lis, image: (S.result && S.result.image) || '' };
+          var alert9 = Object.assign({}, o, { id: o.id || key, amount: Number(o.amount) || 0, title: o.title || '', meta: Object.assign({}, o.meta || {}, { source: 'alert', occurredAt: (o.date || '') + ' 12:00', merchantNorm: o.title || '' }) });
+          var mg9 = T.mergeReceiptIntoAlert(alert9, rec9);
+          if (mg9 && mg9.merged) {
+            o.meta = Object.assign({}, o.meta || {}, mg9.merged.meta || {});
+            if (Array.isArray(mg9.merged.receiptItems)) o.receiptItems = mg9.merged.receiptItems;
+            if (mg9.merged.receiptImage) o.receiptImage = mg9.merged.receiptImage;
+            if (mg9.merged.itemCount != null) o.itemCount = mg9.merged.itemCount;
+          }
+        }
+      } catch (eMg9) {}
       o.ledgerItems = Array.isArray(o.ledgerItems) ? o.ledgerItems : [];
       lis.forEach(function (x) { if (x && x.name) o.ledgerItems.push(x); });
       o.receiptMerged = true;

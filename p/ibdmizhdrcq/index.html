@@ -5169,10 +5169,10 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
       </button>
     </div>
     <p style="margin:0 0 12px;font-size:13px;color:var(--quiet);line-height:1.5;">
-      매달 나가는 통신비·대출이자·보험료·구독료 예정액을 적어 두면, 월초부터 월 소비 예산에서 미리 차감해 남은 변동 예산을 보여 드려요. (실제 고정비 지출이 예정액보다 커지면 실제 지출액 기준으로 자동 차감됩니다.)
+      고정지출 탭과 <b>같은 합계</b>예요. 아래 예정 항목을 추가·수정하면 이번 달 총 필수 고정비 예정액과 월 소비 예산의 남은 변동 예산에 바로 반영돼요. (실제 고정비 지출이 예정액보다 커지면 실제 지출액 기준으로 자동 차감됩니다.)
     </p>
     <div class="field-group">
-      <label class="field-label" for="fFixedBudget">이번 달 총 필수 고정비 예정액 (원)</label>
+      <label class="field-label" for="fFixedBudget">이번 달 총 필수 고정비 예정액 (원 · 고정지출 탭 합계 자동)</label>
       <input class="input" id="fFixedBudget" type="text" inputmode="numeric" data-comma="1" autocomplete="off" placeholder="예: 1580000">
       <div id="fixedFormulaHint" style="font-size:11px;color:var(--quiet);margin-top:4px;"></div>
     </div>
@@ -6810,6 +6810,22 @@ window.pjsReturnCleanup = function () {
     return t.fixed === true || (t.fixed === undefined && t.category === '고정비');
   }
 
+  /** 🛡️ v2.0.9 — 지출 집계 단일 판정: WooriTrustV202.shouldCountAsExpense·isNonSpend 실연결
+   *  (환불·결제취소 짝맞춤된 원거래 · 충전 · 이체 · 수입은 지출 합계에서 빠진다) */
+  function txCountsAsSpend(t) {
+    const T = window.WooriTrustV202;
+    if (T && typeof T.shouldCountAsExpense === 'function') {
+      try {
+        if (typeof T.isNonSpend === 'function' && T.isNonSpend(t)) return false;
+        if (!T.shouldCountAsExpense(t)) return false;
+        const m = (typeof T.getMeta === 'function') ? T.getMeta(t) : ((t && t.meta) || {});
+        if (m && m.refunded) return false;
+        return true;
+      } catch (e) {}
+    }
+    return txType(t) === '지출';
+  }
+
   // ---- 🔄 이체: 표시 문구·계좌/페이 잔액 연동 도우미 ----
   function txTransferMeta(t) {
     return (t && t.transferMeta && typeof t.transferMeta === 'object') ? t.transferMeta : null;
@@ -6982,6 +6998,16 @@ window.pjsReturnCleanup = function () {
     return sum;
   }
 
+  /** 🎯 v2.0.9 — 고정지출 탭(loadFixedPlans)과 가계부 '필수 고정비 예정액'이 공유하는 단일 소스 합계 */
+  function computeFixedPlanTotal(ym) {
+    try {
+      if (typeof loadFixedPlans !== 'function') return 0;
+      return loadFixedPlans(ym).filter(p => p && !p.preview2027).reduce((s, p) => s + Number(p.amount || 0), 0);
+    } catch (e) { return 0; }
+  }
+  function syncFixedBudgetStorage() {
+    try { const ym9 = ymStr(currentYear, currentMonth); const tot9 = computeFixedPlanTotal(ym9); localStorage.setItem(`fixed_budget_${ym9}`, String(tot9)); } catch (e) {}
+  }
   function getFixedBudgetInfo(all, y, m) {
     const ym = ymStr(y, m);
     const monthVal = Number(localStorage.getItem(`fixed_budget_${ym}`) || 0);
@@ -6993,7 +7019,13 @@ window.pjsReturnCleanup = function () {
       .reduce((s, t) => s + t.amount, 0);
     const prevFixedSum = prevFixedTxs.reduce((s, t) => s + t.amount, 0);
     const efundAdd = ym >= '2027-01' ? (getEventFundMonthly(ym) + getCarInsMonthly()) : 0;
-
+    // 🎯 v2.0.9 — 단일 소스 통일: 고정지출 탭 '이번 달 고정지출 예정 합계'와 같은 loadFixedPlans(ym) 합계를 쓴다.
+    //   (예전엔 수동 저장값 fixed_budget_ym 과 탭 합계가 따로 놀아 2,621,085 vs 3,221,085 600,000원 불일치가 났다)
+    const planTotal = ym >= '2027-01' ? computeFixedPlanTotal(ym) : 0;
+    if (planTotal > 0) {
+      try { if (monthVal !== planTotal) localStorage.setItem(`fixed_budget_${ym}`, String(planTotal)); } catch (e) {}
+      return { planned: planTotal, source: 'plans', planTotal, prevYm, prevFixedTxs, prevFixedSum };
+    }
     if (monthVal > 0) {
       return { planned: monthVal, source: 'manual', prevYm, prevFixedTxs, prevFixedSum };
     }
@@ -7050,7 +7082,7 @@ window.pjsReturnCleanup = function () {
       const iso = `${ym}-${String(d).padStart(2, '0')}`;
       const dow = (firstDow + d - 1) % 7;
       const txs = dayMap[iso] || [];
-      const daySpend = txs.filter(t => txType(t) === '지출').reduce((s, t) => s + t.amount, 0);
+      const daySpend = txs.filter(t => txCountsAsSpend(t)).reduce((s, t) => s + t.amount, 0);
       const hasInc = txs.some(t => txType(t) === '수입');
       const hasSave = txs.some(t => txType(t) === '저축·투자');
       const hasFixed = txs.some(t => txFixed(t));
@@ -8371,9 +8403,12 @@ window.pjsReturnCleanup = function () {
     $('monthLabel').textContent = `${currentYear}년 ${currentMonth}월` + cycTag;
 
     const all = loadAllTx();
+    // 🛡️ v2.0.9 — trust-v202 1원 교차 검산·10분 중복 감사 실연결 (결과는 window.__pjsCrossCheck / __pjsDupAudit)
+    try { if (window.WooriTrust209 && typeof WooriTrust209.crossCheck === 'function') WooriTrust209.crossCheck(all); } catch (eCc9) {}
+    try { if (window.WooriTrust209 && typeof WooriTrust209.auditDuplicates === 'function') WooriTrust209.auditDuplicates(all); } catch (eDd9r) {}
     // 📅 월급날(매월 시작일) 설정이 있으면 ‘설정일 ~ 다음 달 설정일 전날’ 주기로 집계 (기본 1일이면 기존 달력 월과 같다)
     const monthAll = cycleSd > 1 ? all.filter(t => t.date >= cycleR.from && t.date <= cycleR.to) : all.filter(t => t.date.startsWith(ym));
-    const monthTx = monthAll.filter(t => txType(t) === '지출');
+    const monthTx = monthAll.filter(t => txCountsAsSpend(t));
     const monthFixedTx = monthTx.filter(t => txFixed(t));
     const monthVarTx = monthTx.filter(t => !txFixed(t));
     const monthInc = monthAll.filter(t => txType(t) === '수입');
@@ -8900,7 +8935,7 @@ window.pjsReturnCleanup = function () {
     const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
     for (const d of dates) {
       const items = byDate[d];
-      const daySum = items.filter(t => txType(t) !== '이체').reduce((s, t) => s + t.amount, 0);
+      const daySum = items.filter(t => txType(t) !== '이체' && !(t.meta && t.meta.refunded)).reduce((s, t) => s + t.amount, 0);
       const dayTransferCount = items.filter(t => txType(t) === '이체').length;
       const dateCollapsed = ledgerCollapsedDates.has(d);
 
@@ -8976,6 +9011,16 @@ window.pjsReturnCleanup = function () {
             detailText = txDetailText(t, '');
           } else {
             title.textContent = t.title || '지출';
+            // ↩️ v2.0.9 — 결제 취소와 짝맞춤된 원거래 표시 (WooriTrustV202.pairCancel 실연결)
+            try {
+              if (window.WooriTrustV202 && typeof WooriTrustV202.getMeta === 'function' && WooriTrustV202.getMeta(t).refunded) {
+                const rb2 = document.createElement('span');
+                rb2.className = 'tx-cancel-badge';
+                rb2.style.cssText = 'margin-left:5px;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:#FEE2E2;color:#B91C1C;white-space:nowrap;';
+                rb2.textContent = '↩️ 취소됨';
+                title.appendChild(rb2);
+              }
+            } catch (eRfz) {}
             const whoSpan = document.createElement('span');
             whoSpan.className = 'who-tag';
             const wDot = document.createElement('span');
@@ -9019,6 +9064,7 @@ window.pjsReturnCleanup = function () {
             amt.style.color = 'var(--p1)';
           } else {
             amt.textContent = `${fmt(t.amount)}원`;
+            try { if (window.WooriTrustV202 && typeof WooriTrustV202.getMeta === 'function' && WooriTrustV202.getMeta(t).refunded) { amt.style.color = 'var(--quiet)'; amt.style.textDecoration = 'line-through'; } } catch (eRfz2) {}
           }
 
           const itemChev = document.createElement('span');
@@ -9665,6 +9711,13 @@ window.pjsReturnCleanup = function () {
       obj = { id, type: selectedType, fixed: selectedType === '지출' ? selectedFixed : false, date, category, method, title, amount, who: selectedWho, note };
     }
     if (tags.length) obj.tags = tags;
+    // 🧠 v2.0.9 — 사용자가 고친 제목을 통합 오답노트에 기록 (WooriTrustV202.noteCorrection 실연결 → 다음 알림 파싱 때 lookupCorrection 이 재사용)
+    try {
+      if (prevObj && prevObj.title && title && prevObj.title !== title) {
+        const T9n = window.WooriTrustV202;
+        if (T9n && typeof T9n.noteCorrection === 'function') T9n.noteCorrection(prevObj.title, title, 'tx.title');
+      }
+    } catch (eNc9) {}
 
     if (inGroup) {
       // 🔁 할부 그룹의 한 회차를 수정 — 순번·그룹 정보는 유지하고 이 회차만 바꿔요
@@ -9732,6 +9785,8 @@ window.pjsReturnCleanup = function () {
     try {
       const oldTx = JSON.parse(localStorage.getItem(editingId) || 'null');
       if (oldTx && oldTx.transferMeta) revertTransferMeta(oldTx.transferMeta);
+      // 🏥 v2.0.9 — 병원비 적립 기록을 지우면 연결된 통장 1줄도 함께 지운다(양방향 1:1)
+      try { if (oldTx) syncVetFundFromTx(null, oldTx); } catch (eVfD) {}
       // 🧾 영수증 — 이 기록에만 붙은 사진이면 같이 지운다
       if (window.WooriReceipts) {
         const rk = window.WooriReceipts.keyOf(oldTx || { id: editingId });
@@ -9844,10 +9899,12 @@ window.pjsReturnCleanup = function () {
     const plans = loadFixedPlans().filter(p => !p.preview2027);
     const planSum = plans.reduce((s, p) => s + Number(p.amount || 0), 0);
     $('fplanSumLabel').textContent = `${fmt(planSum)}원`;
-    $('fixedFormulaHint').textContent = `이번 달 이미 나간 고정비 ${fmt(monthFixedSpent)}원 + 추가 예정 ${fmt(planSum)}원 = 합계 ${fmt(monthFixedSpent + planSum)}원`;
+    // 🎯 v2.0.9 — 고정지출 탭과 같은 단일 소스 합계 (예전엔 '이미 나간 고정비 + 추가 예정'이라 납부한 항목을 두 번 더해 600,000원 불일치)
+    $('fixedFormulaHint').textContent = `고정지출 탭과 같은 합계예요 · 예정 ${fmt(planSum)}원 · 이번 달 납부 ${fmt(monthFixedSpent)}원`;
+    try { const fi9 = $('fFixedBudget'); if (fi9) { fi9.readOnly = true; fi9.title = '고정지출 탭의 예정 항목 합계로 자동 계산돼요'; } } catch (eFb9) {}
 
     if (recalcTotal) {
-      setCommaVal($('fFixedBudget'), monthFixedSpent + planSum);
+      setCommaVal($('fFixedBudget'), planSum);
     }
 
     const listEl = $('fplanList');
@@ -9872,14 +9929,31 @@ window.pjsReturnCleanup = function () {
       titleIn.className = 'input';
       titleIn.type = 'text';
       titleIn.value = p.title;
-      titleIn.style.flex = '1.3';
+      titleIn.title = p.title;
+      // v2.0.9 — 행마다 붙던 중복 🎤 제거(항목명 잘림 해결) · 제목 칸을 넓게
+      titleIn.setAttribute('data-vi-skip', '1');
+      titleIn.style.flex = '1 1 0%';
+      titleIn.style.minWidth = '0';
       titleIn.style.height = '38px';
       titleIn.style.fontSize = '13px';
+      const saveFplanObj = (pp) => {
+        if (pp.virtual || String(pp.id).startsWith('vplan_')) {
+          const clean = { ...pp }; delete clean._period; delete clean.preview2027; delete clean._waitStart; delete clean._key;
+          localStorage.setItem('vplan_override_' + pp.id, JSON.stringify(clean));
+        } else {
+          const clean = { ...pp }; delete clean._period; delete clean._waitStart; delete clean._key;
+          localStorage.setItem(pp.id, JSON.stringify(clean));
+        }
+        // 🎯 v2.0.9 — 단일 소스 합계 저장 + 고정지출 탭·가계부 즉시 동기화
+        try { const tot9 = computeFixedPlanTotal(ym); localStorage.setItem(`fixed_budget_${ym}`, String(tot9)); } catch (eT9) {}
+        try { render(); } catch (eR9) {}
+        try { renderSubsHub(); } catch (eS9) {}
+      };
       titleIn.onchange = () => {
         const t = titleIn.value.trim();
         if (!t) return;
         p.title = t;
-        localStorage.setItem(p.id, JSON.stringify(p));
+        saveFplanObj(p);
         renderFixedBudgetModal(false);
       };
 
@@ -9888,13 +9962,15 @@ window.pjsReturnCleanup = function () {
       amtIn.type = 'number';
       amtIn.inputMode = 'numeric';
       amtIn.value = p.amount;
-      amtIn.style.flex = '0.9';
+      amtIn.style.flex = '0 0 76px';
+      amtIn.style.width = '76px';
+      amtIn.style.padding = '0 6px';
       amtIn.style.height = '38px';
       amtIn.style.fontSize = '13px';
       amtIn.style.textAlign = 'right';
       amtIn.onchange = () => {
         p.amount = Math.max(0, Number(amtIn.value || 0));
-        localStorage.setItem(p.id, JSON.stringify(p));
+        saveFplanObj(p);
         renderFixedBudgetModal(true);
       };
 
@@ -9902,9 +9978,13 @@ window.pjsReturnCleanup = function () {
       delBtn.type = 'button';
       delBtn.textContent = '×';
       delBtn.setAttribute('aria-label', `${p.title} 삭제`);
-      delBtn.style.cssText = 'appearance:none;border:0;width:36px;height:38px;border-radius:10px;background:var(--fill);color:var(--red);font-size:16px;font-weight:700;cursor:pointer;flex-shrink:0;';
+      delBtn.style.cssText = 'appearance:none;border:0;width:30px;height:38px;border-radius:10px;background:var(--fill);color:var(--red);font-size:16px;font-weight:700;cursor:pointer;flex-shrink:0;';
       delBtn.onclick = () => {
-        localStorage.removeItem(p.id);
+        if (p.virtual || String(p.id).startsWith('vplan_')) localStorage.setItem('vplan_override_' + p.id, JSON.stringify({ id: p.id, deleted: true }));
+        else localStorage.removeItem(p.id);
+        try { const tot9 = computeFixedPlanTotal(ym); localStorage.setItem(`fixed_budget_${ym}`, String(tot9)); } catch (eT9) {}
+        try { render(); } catch (eR9) {}
+        try { renderSubsHub(); } catch (eS9) {}
         renderFixedBudgetModal(true);
       };
 
@@ -9914,7 +9994,7 @@ window.pjsReturnCleanup = function () {
       const paidNow = matchFixedPlanTx(p, all.filter(t => t.date.startsWith(ym) && txType(t) === '지출')).length > 0;
       payBtn.textContent = paidNow ? '납부됨 ✓' : '✅ 냈어요';
       payBtn.title = paidNow ? '이번 달 납부 완료 — 이번 달 내역에 기록돼 있어요' : '이번 달 냈어요 — 가계부에 바로 기록';
-      payBtn.style.cssText = 'flex:0 0 auto;height:38px;padding:0 8px;font-size:11px;font-weight:800;white-space:nowrap;';
+      payBtn.style.cssText = 'flex:0 0 auto;height:38px;padding:0 6px;font-size:10.5px;font-weight:800;white-space:nowrap;';
       payBtn.disabled = paidNow;
       payBtn.onclick = () => {
         if (paidNow) return;
@@ -10075,11 +10155,14 @@ window.pjsReturnCleanup = function () {
     if (val > 0) {
       localStorage.setItem(`fixed_budget_${ym}`, String(val));
       localStorage.setItem('fixed_budget_default', String(val));
-    } else {
-      localStorage.removeItem(`fixed_budget_${ym}`);
+    } else if (val === 0) {
+      // 입력칸이 비면 합계를 다시 계산해 채운다(수동 0 저장으로 예정액이 사라지지 않게)
+      const info9 = getFixedBudgetInfo(loadAllTx(), currentYear, currentMonth);
+      if (info9 && info9.planned > 0) localStorage.setItem(`fixed_budget_${ym}`, String(info9.planned));
     }
     $('fixedBudgetBackdrop').classList.remove('open');
     render();
+    try { renderSubsHub(); } catch (eSub9) {}
   };
   $('resetFixedBudgetBtn').onclick = () => {
     const ym = ymStr(currentYear, currentMonth);
@@ -10088,6 +10171,16 @@ window.pjsReturnCleanup = function () {
     $('fixedBudgetBackdrop').classList.remove('open');
     render();
   };
+  // v2.0.9 — 예정액 항목을 추가·수정·삭제하면 단일 소스 합계를 고정지출 탭·가계부에 바로 반영
+  try {
+    const origAddFplan = $('addFplanBtn').onclick;
+    $('addFplanBtn').onclick = () => {
+      const before9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth));
+      origAddFplan();
+      const after9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth));
+      if (after9 !== before9) { try { localStorage.setItem(`fixed_budget_${ymStr(currentYear, currentMonth)}`, String(after9)); } catch (e) {} try { render(); } catch (e2) {} try { renderSubsHub(); } catch (e3) {} }
+    };
+  } catch (eAf9) {}
 
   preloadHeroCatMoods();
   render();
@@ -13181,6 +13274,8 @@ window.pjsReturnCleanup = function () {
       : (gRemain >= 0 ? `${gRemain.toLocaleString('ko-KR')}원 남음` : `${Math.abs(gRemain).toLocaleString('ko-KR')}원 초과`);
 
     // Vet savings fund
+    // 🏥 v2.0.9 — 가계부 고정 지출 ↔ 병원비 통장(gfund_) 1:1 동기화 후 집계 (상단 baseRow 제거 · 중복 합산 0건)
+    try { (allTx || []).filter(isVetFundTx).forEach(t => syncVetFundFromTx(t, null)); } catch (eRec) {}
     const vetFunds = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -13188,9 +13283,9 @@ window.pjsReturnCleanup = function () {
         try { vetFunds.push(JSON.parse(localStorage.getItem(k))); } catch {}
       }
     }
-    // Include 2026-12-10 fixed vet savings from ledger if exists
-    const ledgerVet = allTx.filter(t => /병원비/.test(t.title || '') && txFixed(t) && /반려|동물|병원비/.test(t.title || '')).reduce((s, t) => s + t.amount, 0);
-    const fundBalance = ledgerVet + vetFunds.reduce((s, f) => s + (f.type === 'out' ? -f.amount : f.amount), 0);
+    // 단일 소스: 병원비 통장(gfund_) 1줄 목록 합계만 사용 — 가계부 원거래는 txId 로 같은 1줄에 연결돼 있어 따로 더하지 않는다
+    const ledgerVet = 0;
+    const fundBalance = vetFunds.reduce((s, f) => s + (f.type === 'out' ? -f.amount : f.amount), 0);
     $('gamjaVetBalance').textContent = fundBalance.toLocaleString('ko-KR');
     // 🏥 병원비 적립 · 🛡️ 펫보험 — 별도 모드 칩 없이 실제 등록된 내용(고정지출 포함)에 맞춰 자동 표시
     try {
@@ -13251,20 +13346,25 @@ window.pjsReturnCleanup = function () {
       return (Number(b.ts) || 0) - (Number(a.ts) || 0);
     });
     const fundList = $('gamjaFundList');
-    const baseRow = ledgerVet > 0 ? `<div class="hub-row"><div class="hub-row-main"><div class="hub-row-title">반려동물 병원비 적립 (가계부)</div><div class="hub-row-sub">매달 고정 적립</div></div><strong style="color:var(--green);">+${ledgerVet.toLocaleString('ko-KR')}원</strong></div>` : '';
-    fundList.innerHTML = baseRow + vetFunds.map(f => `
+    const baseRow = '';
+    fundList.innerHTML = vetFunds.length ? vetFunds.map(f => `
       <div class="hub-row">
         <div class="hub-row-main">
           <div class="hub-row-title">${esc(f.title)}</div>
-          <div class="hub-row-sub">${f.date || ''}</div>
+          <div class="hub-row-sub">${f.date || ''}${f.txId ? ' · 가계부 고정 지출 연결' : ''}</div>
         </div>
-        <strong style="color:${f.type === 'out' ? 'var(--red)' : 'var(--green)'};">${f.type === 'out' ? '-' : '+'}${f.amount.toLocaleString('ko-KR')}원</strong>
+        <strong style="color:${f.type === 'out' ? 'var(--red)' : 'var(--green)'};">${f.type === 'out' ? '-' : '+'}${Number(f.amount || 0).toLocaleString('ko-KR')}원</strong>
         <button type="button" class="btn-soft" style="flex:0 0 auto;height:30px;font-size:11px;padding:0 8px;" data-gfund-edit="${esc(f.id)}">✏️</button>
         <button type="button" class="btn-soft danger" style="flex:0 0 auto;height:30px;font-size:11px;" data-gfund-del="${f.id}">🗑️</button>
       </div>
-    `).join('');
+    `).join('') : '<div style="font-size:12.5px;color:var(--quiet);line-height:1.5;padding:6px 2px;">아직 병원비 적립 내역이 없어요. 고정지출에서 <b>✅ 냈어요</b>를 누르면 그 날짜로 <b>“{달}월 적립”</b> 1줄이 여기에 자동으로 생겨요.</div>';
     fundList.querySelectorAll('[data-gfund-del]').forEach(b => {
-      b.onclick = () => { localStorage.removeItem(b.dataset.gfundDel); renderGamjaHub(); };
+      b.onclick = () => {
+        const linked = deleteGfundWithLink(b.dataset.gfundDel);
+        try { render(); } catch (e0) {}
+        renderGamjaHub();
+        try { pocketBackShowToast(linked ? '🗑️ 적립 1줄과 연결된 가계부 기록을 함께 지웠어요' : '🗑️ 적립 1줄을 지웠어요'); } catch (e1) {}
+      };
     });
 
     // Supplies — 저장된 gsup_* 항목을 [용품·소모품 주기]와 [건강 케어 주기(심장사상충·외부구충 등)]로 분리
@@ -13568,6 +13668,16 @@ window.pjsReturnCleanup = function () {
     if ($('addTopFplanBtn')) {
       $('addTopFplanBtn').onclick = () => {
         openHubEditModal('📌 고정비 예정 항목 추가', [
+          { key: 'group', label: '넣을 그룹 (선택한 그룹 본가에 바로 추가)', type: 'select', value: '', options: [
+            { value: '', label: '자동 분류 (제목 보고 알아서)' },
+            { value: 'top_housing', label: '🏠 주거' },
+            { value: 'top_insurance', label: '🛡️ 보험' },
+            { value: 'top_pet', label: '🐾 반려동물' },
+            { value: 'top_event_2027', label: '🎁 명절·생신·환갑칠순' },
+            { value: 'top_saving', label: '🏦 적금' },
+            { value: 'top_tax', label: '🏛️ 세금' },
+            { value: 'top_etc', label: '📌 기타' }
+          ] },
           { key: 'title', label: '항목 이름 (예: 월세, ○○보험, 적립)', value: '' },
           { key: 'amount', label: '예정 금액 (원)', type: 'number', value: '' },
           ...fplanPeriodFields({})
@@ -13578,7 +13688,10 @@ window.pjsReturnCleanup = function () {
           const sm = normFplanYm(v.startMonth), em = normFplanYm(v.endMonth);
           if (sm && em && sm > em) return focusHubEditField('endMonth', '종료월은 시작월보다 늦어야 해요');
           const id = 'fplan_' + Date.now().toString(36);
-          localStorage.setItem(id, JSON.stringify({ id, title, amount, day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em }));
+          const grp9 = (v.group && v.group !== 'top_etc') ? v.group : '';
+          localStorage.setItem(id, JSON.stringify({ id, title, amount, day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em, group: grp9 }));
+          // 🎯 v2.0.9 — 단일 소스 합계 즉시 반영 (고정지출 탭·가계부 합계 동시 동기화)
+          try { const tot9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth)); localStorage.setItem(`fixed_budget_${ymStr(currentYear, currentMonth)}`, String(tot9)); } catch (eTg8) {}
           renderSubsHub();
           render();
         });
@@ -13604,6 +13717,7 @@ window.pjsReturnCleanup = function () {
             const id = 'fplan_' + Date.now().toString(36);
             const finalTitle = /멤버십|구독|렌탈|정수기/.test(title) ? title : `${title} 구독`;
             localStorage.setItem(id, JSON.stringify({ id, title: finalTitle, amount, day: dt }));
+            try { const tot9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth)); localStorage.setItem(`fixed_budget_${ymStr(currentYear, currentMonth)}`, String(tot9)); } catch (eTg7) {}
           } else {
             const id = 'tx_' + Date.now().toString(36);
             const finalTitle = v.kind === 'tx_telecom'
@@ -13695,6 +13809,7 @@ window.pjsReturnCleanup = function () {
         } else {
           localStorage.setItem(p.id, JSON.stringify(next));
         }
+        try { syncFixedBudgetStorage(); } catch (eT5) {}
         renderSubsHub();
         render();
       }, () => {
@@ -13703,6 +13818,7 @@ window.pjsReturnCleanup = function () {
         } else {
           localStorage.setItem(p.id, JSON.stringify({ id: p.id, deleted: true }));
         }
+        try { syncFixedBudgetStorage(); } catch (eT6) {}
         renderSubsHub();
         render();
       });
@@ -13774,12 +13890,19 @@ window.pjsReturnCleanup = function () {
     };
 
     const topGroups = [
-      { key: 'top_housing', label: getSubLabel('top_housing', '🏠 주거 (월세·관리비·가스비)'), items: [] },
+      { key: 'top_housing', label: getSubLabel('top_housing', '🏠 주거'), items: [] },
       { key: 'top_insurance', label: getSubLabel('top_insurance', '🛡️ 보험'), items: [] },
       { key: 'top_pet', label: getSubLabel('top_pet', '🐾 반려동물'), items: [] },
-      { key: 'top_event_2027', label: getSubLabel('top_event_2027', ym < '2027-01' ? '🎁 명절 · 생신 · 환갑칠순 (27.01~)' : '🎁 명절 · 생신 · 환갑칠순'), items: [] },
-      { key: 'top_saving_etc', label: getSubLabel('top_saving_etc', '📌 기타'), items: [] }
+      { key: 'top_event_2027', label: getSubLabel('top_event_2027', '🎁 명절·생신·환갑칠순'), items: [] },
+      { key: 'top_saving', label: getSubLabel('top_saving', '🏦 적금'), items: [] },
+      { key: 'top_tax', label: getSubLabel('top_tax', '🏛️ 세금'), items: [] },
+      { key: 'top_etc', label: getSubLabel('top_etc', '📌 기타'), items: [] }
     ];
+    // 🎯 v2.0.9 — 그룹 통일 이모지: 🏠 주거 · 🛡️ 보험 · 🐾 반려동물 · 🎁 명절·생신·환갑칠순 · 🏦 적금 · 🏛️ 세금
+    //   (수동으로 고른 그룹 p.group 이 있으면 키워드보다 우선 → "[+ 추가] 선택한 그룹 본가에 즉시 추가")
+    const SAVING_GROUP_RE = /적금|적립|저축|비상금|청약|예금|투자|연금|노후/;
+    const TAX_GROUP_RE = /세금|자동차세|재산세|주민세|소득세|등록세|취득세|연납|건강보험료|국민연금|고용보험|산재보험|과태료|법무|등기|부가세|지방세/;
+    const GROUP_IDX = { top_housing: 0, top_insurance: 1, top_pet: 2, top_event_2027: 3, top_saving: 4, top_tax: 5, top_etc: 6 };
     // 🛡️ 보험 키워드 정밀화 — '무)종합건강…'·자동차보험·펫보험·실비·암보험 등 미래 예정(27.01~)이어도 성격대로 분류
     const INS_GROUP_RE = /보험|실손|실비|라이프|화재|손해|종합건|종합보|암보|펫보|운전자보|저축보|변액|연금보|어린이보|치아보|주택보|전세보/;
     const HOUSING_GROUP_RE = /월세|관리비|가스|수도|전기|주거|난방|공과금/;
@@ -13787,14 +13910,19 @@ window.pjsReturnCleanup = function () {
     const PET_GROUP_RE = /반려|펫|동물|감자|사료|고양이|강아지|병원비\s*적립|예방접종|캣타워|모래|배변|펫보/;
     topPlans.forEach(p => {
       const t = p.title || '';
-      // 아이콘/앞머리 제거 후 판정 — 🐾 반려동물(전용판 감자 포함) → 🛡️ 보험 → 🏠 주거 → 🎁 이벤트 → 📌 기타
       const tc = t.replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
+      if (p.group && topGroups[GROUP_IDX[p.group]]) { topGroups[GROUP_IDX[p.group]].items.push(p); return; }
+      // 🏛️ 세금 — 자동차 연납(자동차세 연납·자동차보험 연납 가상 적립 포함)
+      if (p.id === 'vplan_car_ins') { topGroups[5].items.push(p); return; }
       if (PET_GROUP_RE.test(tc)) topGroups[2].items.push(p);
       else if (INS_GROUP_RE.test(tc)) topGroups[1].items.push(p);
       else if (HOUSING_GROUP_RE.test(tc)) topGroups[0].items.push(p);
       else if ((p.id && p.id.startsWith('vplan_')) || EVENT_GROUP_RE.test(tc)) topGroups[3].items.push(p);
-      else topGroups[4].items.push(p);
+      else if (TAX_GROUP_RE.test(tc)) topGroups[5].items.push(p);
+      else if (SAVING_GROUP_RE.test(tc)) topGroups[4].items.push(p);
+      else topGroups[6].items.push(p);
     });
+    const ADD_GRP_LABEL = { top_housing: '주거비', top_insurance: '보험', top_pet: '반려동물', top_event_2027: '명절·생신·환갑칠순', top_saving: '적금', top_tax: '세금', top_etc: '기타' };
 
     $('subsFplanList').innerHTML = topGroups.filter(g => g.items.length > 0 && (g.key !== 'top_pet' || petUiVisible())).map(g => {
       const isFutureOnly = g.items.every(p => p.preview2027);
@@ -13817,7 +13945,7 @@ window.pjsReturnCleanup = function () {
           </div>
           ${isOpen ? `<div style="padding:8px;display:grid;gap:6px;background:var(--surface);">
             ${g.items.map(p => renderFplanRow(p)).join('')}
-            <button type="button" data-add-top-grp="${g.key}" class="btn-soft" style="width:100%;height:34px;font-size:12px;">+ ${g.key === 'top_housing' ? '주거비' : (g.key === 'top_insurance' ? '보험' : '적립·기타')} 항목 추가</button>
+            <button type="button" data-add-top-grp="${g.key}" class="btn-soft" style="width:100%;height:34px;font-size:12px;">+ ${ADD_GRP_LABEL[g.key] || '기타'} 항목 추가</button>
           </div>` : ''}
         </div>
       `;
@@ -13856,6 +13984,7 @@ window.pjsReturnCleanup = function () {
           if (!p) return;
           if (p.virtual || String(p.id).startsWith('vplan_')) localStorage.setItem('vplan_override_' + p.id, JSON.stringify({ id: p.id, deleted: true }));
           else localStorage.setItem(p.id, JSON.stringify({ id: p.id, deleted: true }));
+          try { syncFixedBudgetStorage(); } catch (eT4) {}
           renderSubsHub();
           render();
         };
@@ -13870,12 +13999,15 @@ window.pjsReturnCleanup = function () {
             top_housing: ['tab_home','tool_fund','zone_kitchen','tool_supply','tab_car','tool_receipt','tool_lock','zone_bath'],
             top_insurance: ['tab_ins','tab_med','tool_hospital','tab_car','tab_home','tool_fund','tool_lock','tool_profile'],
             top_pet: ['pet_paw','pet_cat','pet_dog','tool_hospital','tool_supply','tool_cart','tool_fund','tab_gamja'],
+            top_saving: ['tab_asset','tool_fund','tool_lock','tab_gamja','tab_home','tab_car','tool_receipt','tab_profile'],
+            top_tax: ['tool_receipt','tab_home','tab_car','tab_asset','tool_fund','tab_profile','tool_lock','tab_ins'],
             top_saving_etc: ['tab_gamja','tool_fund','tab_asset','tool_cart','tab_subs','tool_profile','tool_lock','tab_ledger'],
+            top_etc: ['tab_gamja','tool_fund','tab_asset','tool_cart','tab_subs','tool_profile','tool_lock','tab_ledger'],
             top_event_2027: ['tab_events','tab_home','tab_gamja','tool_fund','tab_car','tab_asset','tool_receipt','tool_lock']
           };
-          const ICON_KEYS = ICON_MAP[k] || ICON_MAP.top_saving_etc;
+          const ICON_KEYS = ICON_MAP[k] || ICON_MAP.top_etc;
           // 기본 아이콘 추정 (지정 없을 때)
-          const defIcon = k === 'top_housing' ? 'tab_home' : (k === 'top_insurance' ? 'tab_ins' : (k === 'top_pet' ? 'pet_paw' : (k === 'top_event_2027' ? 'tab_events' : 'tab_gamja')));
+          const defIcon = k === 'top_housing' ? 'tab_home' : (k === 'top_insurance' ? 'tab_ins' : (k === 'top_pet' ? 'pet_paw' : (k === 'top_event_2027' ? 'tab_events' : (k === 'top_tax' ? 'tool_receipt' : (k === 'top_saving' ? 'tab_asset' : 'tab_gamja')))));
           openHubEditModal('🏷️ 묶음 이름 수정', [
             { key: 'icon', label: '🎨 아이콘 (1탭 선택 · 글자와 따로 바뀌어요)', type: 'chips', value: subgrpIcons[k] || defIcon, options: ICON_KEYS.map(ik => ({ value: ik, label: '', html: WooriUiChips.icon(ik, { size: 20 }) })) },
             { key: 'label', label: '새 이름 (글자만 — 아이콘은 위에서 따로 선택)', value: curPure }
@@ -13893,8 +14025,8 @@ window.pjsReturnCleanup = function () {
       root.querySelectorAll('[data-add-top-grp]').forEach(btn => {
         btn.onclick = () => {
           const gk = btn.dataset.addTopGrp;
-          const labelMap = { top_housing: '🏠 주거비', top_insurance: '🛡️ 보험', top_pet: '🐾 반려동물', top_event_2027: '🎁 명절·생신·환갑칠순', top_saving_etc: '📌 기타' };
-          const hintMap = { top_housing: '예: 수도세, 월세', top_insurance: '예: 실손보험료', top_pet: '예: 사료, 병원비 적립, 펫보험', top_event_2027: '예: 어머니 생신 적립', top_saving_etc: '예: 비상금 적립' };
+          const labelMap = { top_housing: '🏠 주거비', top_insurance: '🛡️ 보험', top_pet: '🐾 반려동물', top_event_2027: '🎁 명절·생신·환갑칠순', top_saving: '🏦 적금', top_tax: '🏛️ 세금', top_etc: '📌 기타' };
+          const hintMap = { top_housing: '예: 수도세, 월세', top_insurance: '예: 실손보험료', top_pet: '예: 사료, 병원비 적립, 펫보험', top_event_2027: '예: 어머니 생신 적립', top_saving: '예: 적금, 비상금 적립', top_tax: '예: 자동차세 연납, 재산세', top_etc: '예: 기타 고정비' };
           openHubEditModal(`${labelMap[gk] || '고정비'} 항목 추가`, [
             { key: 'title', label: `항목 이름 (${hintMap[gk] || ''})`, value: '' },
             { key: 'amount', label: '예정 금액 (원)', type: 'number', value: '' },
@@ -13908,7 +14040,10 @@ window.pjsReturnCleanup = function () {
             const sm = normFplanYm(v.startMonth), em = normFplanYm(v.endMonth);
             if (sm && em && sm > em) return focusHubEditField('endMonth', '종료월은 시작월보다 늦어야 해요');
             const id = 'fplan_' + Date.now().toString(36);
-            localStorage.setItem(id, JSON.stringify({ id, title, amount: Math.max(0, Number(v.amount || 0)), day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em }));
+            // 🎯 v2.0.9 — 선택한 그룹 본가를 group 으로 못박아 둔다(제목 키워드와 상관없이 그 그룹에 즉시 추가)
+            const grp9 = (gk && gk !== 'top_etc') ? gk : '';
+            localStorage.setItem(id, JSON.stringify({ id, title, amount: Math.max(0, Number(v.amount || 0)), day: normalizeFplanDay(v.day), startMonth: sm, endMonth: em, group: grp9 }));
+            try { const tot9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth)); localStorage.setItem(`fixed_budget_${ymStr(currentYear, currentMonth)}`, String(tot9)); } catch (eTg9) {}
             renderSubsHub();
             render();
           });
@@ -13954,6 +14089,7 @@ window.pjsReturnCleanup = function () {
                 const id = 'fplan_' + Date.now().toString(36);
                 const dn = normalizeFplanDay(Number(dt.slice(8, 10)) + '일');
                 localStorage.setItem(id, JSON.stringify({ id, title, amount: amt, day: dn || dt }));
+                try { const tot9 = computeFixedPlanTotal(ymStr(currentYear, currentMonth)); localStorage.setItem(`fixed_budget_${ymStr(currentYear, currentMonth)}`, String(tot9)); } catch (eTg6) {}
               } else {
                 const id = 'tx_' + Date.now().toString(36);
                 localStorage.setItem(id, JSON.stringify({
@@ -15125,14 +15261,123 @@ window.pjsReturnCleanup = function () {
     });
   }
 
+  // 🎯 v2.0.9 — 환갑·칠순 목표 추가: 가족 생신 등록자가 1명↑이면 기본 선택지 대신 다중 체크박스(☑) + [+ 직접 추가] 1개만,
+  //   체크한 목표의 남은 개월 수 기준 월 목표 적립액을 실시간 자동 합산한다.
+  function injectMgoalParentChecks(cands) {
+    const box = $('hubEditFields');
+    if (!box || box.querySelector('#mgoalParentChips')) return;
+    const baseY = currentYear >= 2027 ? currentYear : 2027;
+    const baseM = currentYear >= 2027 ? currentMonth : 1;
+    // 수동 입력칸(title·targetDate·targetAmount)을 접어 두고 [+ 직접 추가]로만 열어 준다
+    const manual = document.createElement('div');
+    manual.id = 'mgoalManualFields';
+    manual.style.display = 'none';
+    Array.from(box.children).forEach(ch => { if (ch && ch.nodeType === 1 && !ch.classList.contains('hef-preset-box')) manual.appendChild(ch); });
+    box.appendChild(manual);
+    const wrap = document.createElement('div');
+    wrap.id = 'mgoalParentChips';
+    const rows = cands.map((c, i) => {
+      const [ty, tm] = String(c.targetDate || '').split('-').map(Number);
+      const monthsLeft = (ty && tm) ? ((ty - baseY) * 12 + (tm - baseM)) : 0;
+      const active = monthsLeft > 0;
+      return '<div style="display:flex;align-items:center;gap:6px;padding:8px 9px;border:1px solid var(--line,#DDE7E2);border-radius:10px;background:var(--surface,#fff);">' +
+        '<label style="display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer;">' +
+          '<input type="checkbox" data-mgoal-check="' + i + '" data-name="' + esc(c.role + ' ' + c.label) + '" data-date="' + esc(c.targetDate) + '" data-months="' + monthsLeft + '" data-parent-id="' + esc(c.parentId || '') + '" style="width:18px;height:18px;flex:0 0 auto;">' +
+          '<span style="min-width:0;font-size:12.5px;font-weight:800;line-height:1.3;word-break:keep-all;">' + esc(c.role) + ' ' + esc(c.label) + ' <span style="font-weight:600;color:var(--quiet,#5B6170);font-size:11px;">' + esc(c.targetDate) + ' · ' + (active ? monthsLeft + '개월 남음' : '도달/지남') + '</span></span>' +
+        '</label>' +
+        '<input type="text" inputmode="numeric" data-mgoal-amt="' + i + '" value="1,000,000" aria-label="' + esc(c.role + ' ' + c.label) + ' 목표 금액" style="width:82px;flex:0 0 auto;height:34px;text-align:right;font-size:12px;border:1px solid var(--line,#DDE7E2);border-radius:8px;padding:0 6px;font-family:inherit;">' +
+        '<span data-mgoal-per="' + i + '" style="flex:0 0 auto;width:70px;text-align:right;font-size:11px;font-weight:800;color:#1C6B49;">월 …</span>' +
+      '</div>';
+    }).join('');
+    wrap.innerHTML = '<div style="font-size:11.5px;color:var(--quiet,#5B6170);margin-bottom:6px;line-height:1.45;">🎂 가족 생신에서 불러오기 — ☑ 체크하면 여러 목표를 한 번에 추가하고, 남은 개월 수로 <b>월 목표 적립액을 실시간 합산</b>해요.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;">' + rows + '</div>' +
+      '<div id="mgoalMultiSum" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#EAF4EF;border:1px solid #BBDCCE;font-size:12px;font-weight:800;color:#14513A;line-height:1.45;">선택 0개 · 목표 0원 · 매월 0원</div>' +
+      '<div style="margin-top:8px;"><button type="button" class="pill-chip" id="mgoalDirectAddBtn" style="padding:5px 10px;font-size:12px;font-weight:800;">＋ 직접 추가</button></div>';
+    box.insertBefore(wrap, box.firstElementChild);
+    const fmtN = (n) => Number(n || 0).toLocaleString('ko-KR');
+    const numOf = (s) => Math.max(0, Math.round(Number(String(s || '').replace(/[^0-9]/g, '')) || 0));
+    const recalc = () => {
+      let cnt = 0, total = 0, monthly = 0;
+      wrap.querySelectorAll('[data-mgoal-check]').forEach(ch => {
+        const i = ch.getAttribute('data-mgoal-check');
+        const amtEl = wrap.querySelector('[data-mgoal-amt="' + i + '"]');
+        const perEl = wrap.querySelector('[data-mgoal-per="' + i + '"]');
+        const months = Number(ch.getAttribute('data-months')) || 0;
+        const amt = numOf(amtEl && amtEl.value);
+        const per = months > 0 ? Math.ceil(amt / months) : 0;
+        if (perEl) perEl.textContent = months > 0 ? ('월 ' + fmtN(per) + '원') : '완료';
+        if (ch.checked) { cnt++; total += amt; monthly += per; }
+      });
+      const sum = $('mgoalMultiSum');
+      if (sum) sum.textContent = '선택 ' + cnt + '개 · 목표 ' + fmtN(total) + '원 · 매월 ' + fmtN(monthly) + '원';
+      try { window.__mgoalMultiSum = { count: cnt, total: total, monthly: monthly }; } catch (e) {}
+      return { count: cnt, total: total, monthly: monthly };
+    };
+    wrap.querySelectorAll('[data-mgoal-check]').forEach(ch => { ch.onchange = recalc; });
+    wrap.querySelectorAll('[data-mgoal-amt]').forEach(inp => {
+      inp.addEventListener('input', () => { try { const raw = String(inp.value || '').replace(/[^0-9]/g, ''); inp.value = raw ? Number(raw).toLocaleString('ko-KR') : ''; } catch (e) {} recalc(); });
+    });
+    const dirBtn = wrap.querySelector('#mgoalDirectAddBtn');
+    if (dirBtn) dirBtn.onclick = () => {
+      manual.style.display = '';
+      const t = manual.querySelector('[data-hef="title"]'); if (t) { try { t.focus(); } catch (e) {} }
+      try { dirBtn.textContent = '직접 입력 중 — 아래 목표 이름·목표일·목표 금액을 채워 주세요'; } catch (e2) {}
+    };
+    recalc();
+  }
+
   function openMgoalModal(existing) {
     const isNew = !existing;
     const g = existing || { id: 'mgoal_' + Date.now().toString(36), title: '', targetDate: '', targetAmount: 1000000 };
+    let cands = [];
+    if (isNew) {
+      loadParentsForMilestone().forEach(p => {
+        const ms = upcomingMilestonesForParent(p);
+        if (ms) cands.push({ parentId: p.id || p._key || '', role: parentRoleOf(p), label: ms.label, year: ms.year, targetDate: ms.targetDate, lunar: ms.lunar });
+      });
+      cands.sort((a, b) => a.targetDate.localeCompare(b.targetDate));
+    }
     openHubEditModal(isNew ? '🎯 환갑·칠순 목표 추가' : '✏️ 환갑·칠순 목표 수정', [
       { key: 'title', label: '목표 이름 (예: 어머니 환갑)', value: g.title || '' },
       { key: 'targetDate', label: '목표일 (YYYY-MM-DD)', type: 'date', value: g.targetDate || '' },
       { key: 'targetAmount', label: '목표 금액 (원)', type: 'number', value: String(g.targetAmount || 0) }
     ], (v) => {
+      // 🎯 v2.0.9 — 체크박스 다중 선택이면 선택한 목표를 한 번에 저장
+      if (isNew) {
+        const box9 = $('hubEditFields') || document;
+        const checked = Array.from(box9.querySelectorAll('[data-mgoal-check]:checked'));
+        const mf9 = box9.querySelector('#mgoalManualFields');
+        const manualOpen = !!(mf9 && mf9.style.display !== 'none');
+        if (checked.length) {
+          let added = 0, monthly = 0;
+          checked.forEach(ch => {
+            const i = ch.getAttribute('data-mgoal-check');
+            const amtEl = box9.querySelector('[data-mgoal-amt="' + i + '"]');
+            const amt = Math.max(0, Math.round(Number(String((amtEl && amtEl.value) || '0').replace(/[^0-9]/g, '')) || 0));
+            if (!(amt > 0)) return;
+            const months = Number(ch.getAttribute('data-months')) || 0;
+            const title = ch.getAttribute('data-name') || '환갑·칠순 목표';
+            const targetDate = ch.getAttribute('data-date') || '';
+            const gid = 'mgoal_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10).toString(36);
+            localStorage.setItem(gid, JSON.stringify({ id: gid, title: title, targetDate: targetDate, targetAmount: amt, fromParentId: ch.getAttribute('data-parent-id') || '' }));
+            added++; if (months > 0) monthly += Math.ceil(amt / months);
+          });
+          if (added) {
+            renderMilestoneFund();
+            $('hubEditBackdrop').classList.remove('open');
+            try { render(); } catch (e0) {}
+            try { pocketBackShowToast('✈️ 환갑·칠순 목표 ' + added + '개를 추가했어요 · 이번 달 권장 적립 합계 월 ' + monthly.toLocaleString('ko-KR') + '원'); } catch (e1) {}
+            return 'pending';
+          }
+          return focusHubEditField('targetAmount', '목표 금액을 1원 이상 입력해 주세요');
+        }
+        if (!manualOpen) {
+          if (mf9) mf9.style.display = '';
+          try { pocketBackShowToast('☑ 추가할 목표를 체크하거나 [＋ 직접 추가]로 직접 입력해 주세요'); } catch (e2) {}
+          const t = box9.querySelector('[data-hef="title"]'); if (t && t.focus) { try { t.focus(); } catch (e3) {} }
+          return false;
+        }
+      }
       const title = (v.title || '').trim();
       const targetDate = (v.targetDate || '').trim();
       if (!title) return focusHubEditField('title', '목표 이름을 입력해 주세요');
@@ -15140,11 +15385,12 @@ window.pjsReturnCleanup = function () {
       const saved = { id: g.id, title, targetDate, targetAmount: Math.max(0, Number(v.targetAmount || 0)) };
       localStorage.setItem(g.id, JSON.stringify(saved));
       renderMilestoneFund();
+      try { render(); } catch (e4) {}
       }, isNew ? null : () => {
       localStorage.removeItem(g.id);
       renderMilestoneFund();
-    });
-    if (isNew) injectMgoalParentChips();
+    }, (isNew && cands.length) ? { presets: [] } : undefined);
+    if (isNew && cands.length) injectMgoalParentChecks(cands);
   }
 
   function renderMilestoneFund() {
@@ -16123,6 +16369,8 @@ window.pjsReturnCleanup = function () {
     if (/🛡️ 보험 항목 추가/.test(T)) return [P('실손보험', { title: '실손보험' }), P('종합건강보험', { title: '종합건강보험' }), P('자동차보험', { title: '자동차보험' }), P('운전자보험', { title: '운전자보험' }), P('펫보험', { title: '펫보험' })];
     if (/반려동물 항목 추가/.test(T)) return [P('🍚 사료', { title: '사료' }), P('🧺 모래·배변패드', { title: '모래·배변패드' }), P('🍬 간식', { title: '간식' }), P('💊 심장사상충·외부구충', { title: '심장사상충·외부구충' }), P('💉 예방접종', { title: '예방접종' }), P('🏥 병원비 적립', { title: '병원비 적립' }), P('🛡️ 펫보험', { title: '펫보험' })];
     if (/명절·생신·환갑칠순 항목 추가/.test(T)) return [P('🧧 명절 대비 적립', { title: '명절 대비 적립' }), P('🎂 생신 대비 적립', { title: '생신 대비 적립' }), P('✈️ 환갑·칠순 여행 적립', { title: '환갑·칠순 여행 적립' }), P('🎁 축의·조의 준비', { title: '축의·조의 준비' })];
+    if (/🏦 적금 항목 추가/.test(T)) return [P('🏦 정기적금', { title: '정기적금' }), P('🛟 비상금 적립', { title: '비상금 적립' }), P('✈️ 여행 적립', { title: '여행 적립' }), P('🏠 내집마련 적립', { title: '내집마련 적립' })];
+    if (/🏛️ 세금 항목 추가/.test(T)) return [P('🏛️ 자동차세 연납', { title: '자동차세 연납' }), P('🏛️ 재산세', { title: '재산세' }), P('🏛️ 건강보험료', { title: '건강보험료' }), P('🏛️ 종합소득세', { title: '종합소득세' })];
     if (/📌 기타 항목 추가/.test(T)) return [P('🛟 비상금 적립', { title: '비상금 적립' }), P('✈️ 여행 적립', { title: '여행 적립' }), P('🚗 자동차보험 연납 적립', { title: '자동차보험 연납 적립' }), P('📺 구독·멤버십', { title: '구독·멤버십 정기결제' })];
     if (/📱 통신비 추가/.test(T)) return [P('SKT 휴대폰', { title: 'SKT 휴대폰' }), P('KT 휴대폰', { title: 'KT 휴대폰' }), P('LG U+ 휴대폰', { title: 'LG U+ 휴대폰' }), P('인터넷', { title: '인터넷' })];
     if (/🔁 구독·멤버십·렌탈 추가/.test(T)) return [P('넷플릭스', { title: '넷플릭스' }), P('유튜브 프리미엄', { title: '유튜브 프리미엄' }), P('쿠팡 와우', { title: '쿠팡 와우' }), P('정수기 렌탈', { title: '정수기 렌탈' }), P('멤론', { title: '멜론' })];
@@ -16604,10 +16852,13 @@ window.pjsReturnCleanup = function () {
         { key: 'type', label: '구분', type: 'select', value: obj.type || 'in', options: [{ value: 'in', label: '+입금' }, { value: 'out', label: '-사용' }] },
         { key: 'date', label: '날짜', type: 'date', value: obj.date || '' }
       ], (v) => {
-        localStorage.setItem(id, JSON.stringify({
+        const next = {
           ...obj, title: (v.title || '').trim() || obj.title, amount: Math.max(0, Number(v.amount || 0)),
           type: v.type || obj.type, date: v.date || obj.date
-        }));
+        };
+        localStorage.setItem(id, JSON.stringify(next));
+        // 🏥 v2.0.9 — 병원비 적립 1줄을 고치면 연결된 가계부 고정 지출 금액·날짜도 즉시 맞춘다 (양방향 1:1)
+        try { syncTxFromGfundEdit(next); if (next.txId) { render(); } } catch (eSync9) {}
         renderGamjaHub();
       });
     });
@@ -26195,6 +26446,8 @@ window.pjsReturnCleanup = function () {
       if (key === 'bigfont-on') { try { const on = localStorage.getItem('pjs_big_font_v1') === '1'; if (window.WooriGamjaPlus && WooriGamjaPlus.plusExecute) WooriGamjaPlus.plusExecute({ op: 'bigfont', on: !on }); } catch (eBf) {} return; }
       if (key === 'undo-now') { try { const ur = window.WooriGamjaBrain && WooriGamjaBrain.undoLast ? WooriGamjaBrain.undoLast() : null; if (ur) showResult({ icon: '↩️', title: ur.message || '되돌렸어요', lines: [] }); } catch (eUn) {} return; }
       if (key.indexOf('g1230:') === 0) { try { const r5 = (window.WooriGamja1230 && WooriGamja1230.pick) ? WooriGamja1230.pick(key, res) : null; if (r5) { showResult(r5); refreshBrief(); } } catch (e12) {} return; }
+      // 🛡️ v2.0.9 — trust-v202 실연결(anomalyCheck 등) 말풍선 1탭 버튼: [이체로 바꾸기] / [맞아요, 지출]
+      if (key.indexOf('trust209:') === 0) { try { const r6 = (window.WooriTrust209 && typeof WooriTrust209.pick === 'function') ? WooriTrust209.pick(key, res) : null; if (r6) { showResult(r6); refreshBrief(); } } catch (e209) {} return; }
       if (key === 'order-mode') { closeBubble(true, true); try { if (WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); const b = document.getElementById('cardReorderToggleBtn'); if (b) b.click(); } catch (eOm) {} return; }
       if (key === 'share-create') return doShareCreate();
       if (key === 'share-copy') {
@@ -27009,6 +27262,21 @@ window.pjsReturnCleanup = function () {
       },
       handleText: handleVoiceText,
       showResult: showResult,
+      /** 🛡️ v2.0.9 — 알림 이상치·내 계좌 간 이체 등 감자가 먼저 알려 주는 말풍선(듣기 없이 결과+1탭 버튼만 연다) */
+      showNotice: function (res) {
+        try {
+          closeFabMenu();
+          wrap.classList.add('open');
+          fab.setAttribute('aria-expanded', 'true');
+          if (bubble) bubble.setAttribute('aria-hidden', 'false');
+          refreshBrief();
+          setListeningUi(false);
+          if (liveEl) liveEl.hidden = true;
+          setHead((res && res.icon ? res.icon + ' ' : '') + ((res && res.lead) || '감자'), '알려 드릴 게 있어요');
+          showResult(res || {});
+          try { placeGamjaBubble(); } catch (ePl2) {}
+        } catch (eN) {}
+      },
       refreshStrip: function () { try { renderGamjaTodayStrip(); } catch (e) {} },
       /** 🧊 가족 공유 방에서 다른 구성원이 냉장고·팬트리에 새로 채운 재료만 조용히 한 줄 알림 (가계부는 절대 알리지 않음) */
       familyFillNotice: function (items) {
@@ -28024,9 +28292,91 @@ window.pjsReturnCleanup = function () {
       return hits.join(', ');
     } catch (e) { return ''; }
   }
+  /* 🏥 v2.0.9 — 반려동물 병원비 적립: 가계부 고정 지출 ↔ 병원비 통장(gfund_) 1:1 양방향 연동
+   *   · 상단 뭉뚱그린 baseRow 제거 · 가계부/고정지출 ✅ 냈어요 → 그 날짜 + "{M}월 적립" + 금액 딱 1줄 자동 생성(txId 연결)
+   *   · 어느 한쪽에서 ✏️ 수정·🗑️ 삭제해도 반대쪽 즉시 동기화 · 같은 달·같은 금액 중복 합산 0건 */
+  function isVetFundTx(t) {
+    if (!t || txType(t) !== '지출' || !txFixed(t)) return false;
+    const ttl = String(t.title || '') + ' ' + String(t.category || '');
+    return /병원비/.test(ttl) && /반려|동물|병원비|감자|펫|적립/.test(ttl);
+  }
+  function vetFundMonthTitle(dateIso) {
+    const mm = Number(String(dateIso || '').slice(5, 7)) || (new Date().getMonth() + 1);
+    return mm + '월 적립';
+  }
+  function readAllGfund() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('gfund_')) continue;
+      try { const o = JSON.parse(localStorage.getItem(k)); if (o && o.id) { o._key = k; out.push(o); } } catch (e) {}
+    }
+    return out;
+  }
+  function syncVetFundFromTx(tx, prevTx) {
+    try {
+      const gfs = readAllGfund();
+      if (!tx || !isVetFundTx(tx)) {
+        if (prevTx) gfs.filter(g => g.txId === prevTx.id).forEach(g => localStorage.removeItem(g._key || g.id));
+        return;
+      }
+      const amt = Math.max(0, Number(tx.amount) || 0);
+      if (!(amt > 0)) return;
+      let g = gfs.find(x => x.txId === tx.id);
+      if (!g) {
+        // 같은 달·같은 금액의 txId 없는 기존 수동 1줄(예: "12월 적립")이 있으면 새로 만들지 않고 연결 (중복 0건)
+        const ym = String(tx.date || '').slice(0, 7);
+        g = gfs.find(x => !x.txId && x.type !== 'out' && Math.max(0, Number(x.amount) || 0) === amt && String(x.date || '').slice(0, 7) === ym) || null;
+      }
+      let gid, gkey;
+      if (!g) {
+        gid = 'gfund_' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10).toString(36);
+        gkey = gid;
+        g = { id: gid, title: vetFundMonthTitle(tx.date), amount: amt, type: 'in', date: tx.date, ts: Date.now(), txId: tx.id, auto: true };
+      } else {
+        gkey = g._key || g.id;
+        gid = g.id;
+        g.txId = tx.id; g.amount = amt; g.date = tx.date; g.type = 'in'; g.title = vetFundMonthTitle(tx.date); g.auto = true;
+        delete g._key;
+      }
+      localStorage.setItem(gkey, JSON.stringify(g));
+      try {
+        const cur = JSON.parse(localStorage.getItem(tx.id) || 'null');
+        if (cur && !(cur.meta && cur.meta.vetFundId === gid)) { cur.meta = Object.assign({}, cur.meta || {}, { vetFundId: gid }); localStorage.setItem(tx.id, JSON.stringify(cur)); }
+      } catch (e2) {}
+    } catch (e) {}
+  }
+  /** 병원비 통장 1줄을 지울 때 — 연결된 가계부 고정 지출(txId)도 함께 지운다 */
+  function deleteGfundWithLink(gid) {
+    try {
+      const key = 'gfund_' + String(gid || '').replace(/^gfund_/, '');
+      const raw = localStorage.getItem(key);
+      const obj = raw ? JSON.parse(raw) : null;
+      const txId = obj && obj.txId;
+      localStorage.removeItem(key);
+      if (txId) { try { localStorage.removeItem(txId); } catch (e) {} }
+      return !!txId;
+    } catch (e) { return false; }
+  }
+  /** 병원비 통장 1줄을 ✏️ 수정했을 때 — 연결된 가계부 tx 금액·날짜도 맞춘다 (구분을 -사용으로 바꿔면 연결을 끊고 생성 tx 를 지운다) */
+  function syncTxFromGfundEdit(g) {
+    try {
+      if (!g || !g.txId) return;
+      const raw = localStorage.getItem(g.txId);
+      if (!raw) return;
+      const tx = JSON.parse(raw);
+      if (!tx) return;
+      if (g.type === 'out') { localStorage.removeItem(g.txId); return; }
+      tx.amount = Math.max(0, Number(g.amount) || 0);
+      if (g.date) tx.date = g.date;
+      localStorage.setItem(g.txId, JSON.stringify(tx));
+    } catch (e) {}
+  }
   function fanOutAfterTxSave(tx, prevTx) {
     const touched = [];
     if (!tx) return touched;
+    // 🏥 v2.0.9 — 반려동물 병원비 적립 고정 지출 ↔ 병원비 통장(gfund_) 1:1 양방향 연동 (중복 합산 0건)
+    try { syncVetFundFromTx(tx, prevTx); try { if (activeHub === 'gamja') renderGamjaHub(); } catch (eRg9) {} } catch (eVf9) {}
     // 🔁 이체 목적 자동 분류 (코인 거래소 / 증권·ISA / 연금저축·IRP) → 자산 예수금·연금 계좌 + 연말정산 연동
     try {
       if (tx.type === '이체' && window.WooriNotificationLedger && typeof WooriNotificationLedger.classifyTransferPurpose === 'function' && !prevTx) {
@@ -28734,7 +29084,7 @@ window.pjsReturnCleanup = function () {
     const ym = ymStr(currentYear, currentMonth);
     const all = loadAllTx();
     const monthAll = all.filter(t => String(t.date || '').startsWith(ym));
-    const monthTx = monthAll.filter(t => txType(t) === '지출');
+    const monthTx = monthAll.filter(t => txCountsAsSpend(t));
     const monthFixedTx = monthTx.filter(t => txFixed(t));
     const monthVarTx = monthTx.filter(t => !txFixed(t));
     const total = monthTx.reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -28985,8 +29335,11 @@ window.pjsReturnCleanup = function () {
   }
   async function shareHouseReport() {
     if (!lastHouseReport) return;
+    const _rptToast = (m) => { try { if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast(m); } catch (e) {} };
+    const _rptErrLine = (e) => String((e && (e.message || e.errorMessage || e.error || e)) || '알 수 없는 이유').replace(/\s+/g, ' ').trim().slice(0, 90);
     // 1) 📤 안드로이드 네이티브 공유 시트 (Capacitor WooriShare · FileProvider image/png URI · ACTION_SEND)
     //    WebView 에서 navigator.share({ files }) 가 막히는 기기에서도 카카오톡·인스타·X·문자가 실제로 뜬다.
+    //    v2.0.9 — 네이티브 실패를 조용히 삼키고 갤러리 저장으로 빠지지 않는다: 실제 원인 1줄 토스트를 보여 주고 끝낸다.
     try {
       const cap = window.Capacitor;
       const isNative = !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) || (typeof cap.getPlatform === 'function' && String(cap.getPlatform()) === 'android') || cap.platform === 'android'));
@@ -28996,13 +29349,23 @@ window.pjsReturnCleanup = function () {
           try {
             const r = await plug.shareImage({ dataUrl: lastHouseReport.dataUrl, fileName: lastHouseReport.asciiName || lastHouseReport.fileName, title: '이번 달 살림 성적표', text: '포켓집사 이번 달 살림 성적표예요' });
             if (r && r.ok) {
-              if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast('공유 시트를 열었어요');
+              if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast('공유 시트를 열었어요' + (r && r.bytes ? ' · ' + Math.round(Number(r.bytes) / 1024) + 'KB' : ''));
               return;
             }
-          } catch (eNat) { /* 웹 공유로 폴백 */ }
+            _rptToast('⚠️ 공유 시트를 열지 못했어요: ' + _rptErrLine(r && (r.message || r.error) || '앱이 ok 응답을 주지 않았어요'));
+            return;
+          } catch (eNat) {
+            _rptToast('⚠️ 공유 시트를 열지 못했어요: ' + _rptErrLine(eNat));
+            return;
+          }
         }
+        _rptToast('⚠️ 이 기기에서 공유 기능(WooriShare)을 찾지 못했어요 — 앱을 최신 버전으로 업데이트해 주세요');
+        return;
       }
-    } catch (eCap) {}
+    } catch (eCap) {
+      _rptToast('⚠️ 공유를 시작하지 못했어요: ' + _rptErrLine(eCap));
+      return;
+    }
     // 2) 웹/아이폰 PWA: Web Share API (파일 공유 지원 시)
     try {
       const file = lastHouseReport.blob ? new File([lastHouseReport.blob], lastHouseReport.fileName, { type: 'image/png' }) : null;
@@ -29156,6 +29519,23 @@ window.pjsReturnCleanup = function () {
     get people() { return getPeople(); },
     syncInsOwnersOnPeopleRename: syncInsOwnersOnPeopleRename,
     getInsOwners: getInsOwners,
+    getBudgetState: () => {
+      try {
+        const all = loadAllTx();
+        const ym = ymStr(currentYear, currentMonth);
+        const csd = getCycleStartDay();
+        const cr = ledgerCycleRange(currentYear, currentMonth, csd);
+        const mAll = csd > 1 ? all.filter(t => t.date >= cr.from && t.date <= cr.to) : all.filter(t => t.date.startsWith(ym));
+        const mTx = mAll.filter(t => txCountsAsSpend(t));
+        const fx = mTx.filter(t => txFixed(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
+        const vs = mTx.filter(t => !txFixed(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
+        const fi = getFixedBudgetInfo(all, currentYear, currentMonth);
+        const deducted = Math.max(Number(fi.planned) || 0, fx);
+        const varBudget = Math.max(0, TOTAL_SPEND_BUDGET - deducted);
+        return { ym, total: TOTAL_SPEND_BUDGET, varBudget, varSpent: vs, fixedSpent: fx, fixedPlanned: Number(fi.planned) || 0, fixedSource: fi.source || '', remain: varBudget - vs };
+      } catch (e) { return null; }
+    },
+    crossCheck: () => { try { return (window.WooriTrust209 && WooriTrust209.crossCheck) ? WooriTrust209.crossCheck(loadAllTx()) : null; } catch (e) { return null; } },
     categories: CATEGORIES.map(c => c.name),
     methods: METHODS.map(m => m.name)
   };
@@ -29489,6 +29869,7 @@ window.pjsReturnCleanup = function () {
 <script src="advanced-packs.js"></script>
 <script src="device-tier.js"></script>
 <script src="trust-v202.js"></script>
+<script src="trust-v209.js"></script>
 <script src="sdft-logger-v202.js"></script>
 <script src="nlu-v202.js"></script>
 <script src="ko-core-v202.js"></script>
