@@ -75,87 +75,99 @@
     if (ov) return ov;
     ov = document.createElement('div');
     ov.id = 'liveScanOverlay';
-    // v2.0.3 — 안전 영역 안에 100% 고정(스크롤 0): 100dvh + overflow hidden + flex:1 뷰파인더
-    ov.style.cssText = 'position:fixed;inset:0;height:100dvh;z-index:2147483000;background:#0d1512;color:#fff;display:flex;flex-direction:column;align-items:center;padding:max(10px, env(safe-area-inset-top, 0px)) 10px calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--ls-navpad, 0px));gap:7px;overflow:hidden;overscroll-behavior:none;touch-action:none;box-sizing:border-box;';
+    // 🎨 v2.0.11 (#33) — 시안 A(크림 #F5F8F4 + 소프트 세이지 민트 #1E6B55/#E1F2EB + 둥근 흰색 카드) + 시안 B(민트 코너 브래킷·가로 스캔 라인·톡! 초점 멘트)
+    ov.style.cssText = 'position:fixed;inset:0;height:100dvh;z-index:2147483000;background:#F5F8F4;color:#173328;display:flex;flex-direction:column;align-items:center;padding:max(10px, env(safe-area-inset-top, 0px)) 10px calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--ls-navpad, 0px));gap:6px;overflow:hidden;overscroll-behavior:none;touch-action:none;box-sizing:border-box;';
     ov.innerHTML = ''
-      // ── v2.0.2 다이어트: 상단 1줄 안내 + [자동|상품|영수증|문서] 칩 + [✕ 닫기] ──
-      + '<div id="liveScanTop" style="width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex:0 0 auto;">'
-      + '  <div id="liveScanGuide" style="flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;line-height:1.3;background:rgba(9,18,34,.86);border:1px solid rgba(120,160,220,.46);border-radius:999px;padding:8px 12px;color:#e8f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;">바코드·영수증·문서 아무거나 비춰 주세요</div>'
-      + '  <button type="button" id="liveScanClose" style="border:0;background:#243044;color:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:800;flex:0 0 auto;cursor:pointer;">✕ 닫기</button>'
+      // ── ① v2.0.11 — 둥근 흰색 가이드 필 + 원형 닫기 × ──
+      + '<div id="liveScanTop" style="width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;">'
+      + '  <div id="liveScanGuidePill" style="flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;background:#FFFFFF;border:1px solid #DCEAE2;border-radius:999px;padding:0 14px;color:#173328;box-shadow:0 2px 10px rgba(30,107,85,.08);box-sizing:border-box;overflow:hidden;">'
+      + '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E6B55" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="9.2"/><path d="M12 10.6v5.6"/><circle cx="12" cy="7.7" r=".9" fill="#1E6B55" stroke="none"/></svg>'
+      + '    <span id="liveScanGuide" style="flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;line-height:1.3;color:#173328;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;">바코드·영수증·문서 아무거나 비춰 주세요</span>'
+      + '  </div>'
+      + '  <button type="button" id="liveScanClose" aria-label="닫기" style="flex:0 0 auto;width:42px;height:42px;border:1px solid #DCEAE2;background:#FFFFFF;color:#1E6B55;border-radius:999px;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 2px 10px rgba(30,107,85,.08);padding:0;line-height:1;">✕</button>'
       + '</div>'
-      + '<div id="liveScanModeChips" role="tablist" aria-label="스캔 모드" style="width:100%;max-width:460px;display:flex;gap:5px;flex:0 0 auto;">'
-      + '  <button type="button" class="ls-mode-chip active" data-ls-mode="auto" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:#2E9E7E;color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">자동</button>'
-      + '  <button type="button" class="ls-mode-chip" data-ls-mode="product" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:rgba(24,36,58,.86);color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">상품</button>'
-      + '  <button type="button" class="ls-mode-chip" data-ls-mode="receipt" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:rgba(24,36,58,.86);color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">영수증</button>'
-      + '  <button type="button" class="ls-mode-chip" data-ls-mode="doc" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:rgba(24,36,58,.86);color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">문서</button>'
+      // ── ② 부드러운 세그먼트 모드 바 [자동 · 상품 · 영수증 · 문서] ──
+      + '<div id="liveScanModeChips" role="tablist" aria-label="스캔 모드" style="width:100%;max-width:460px;display:flex;gap:2px;flex:0 0 auto;background:#E1F2EB;border:1px solid #CFE6DA;border-radius:999px;padding:4px;box-sizing:border-box;">'
+      + '  <button type="button" class="ls-mode-chip active" data-ls-mode="auto" style="flex:1 1 0;height:34px;border-radius:999px;border:0;background:#1E6B55;color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">자동</button>'
+      + '  <button type="button" class="ls-mode-chip" data-ls-mode="product" style="flex:1 1 0;height:34px;border-radius:999px;border:0;background:transparent;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">상품</button>'
+      + '  <button type="button" class="ls-mode-chip" data-ls-mode="receipt" style="flex:1 1 0;height:34px;border-radius:999px;border:0;background:transparent;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">영수증</button>'
+      + '  <button type="button" class="ls-mode-chip" data-ls-mode="doc" style="flex:1 1 0;height:34px;border-radius:999px;border:0;background:transparent;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">문서</button>'
       + '</div>'
-      // 🧾 v2.0.10 (#24) — 처음 열었을 때 영수증 여부 3버튼: [🧾 지금 찍기] · [나중에 다시 묻기] · [없어요]
-      + '<div id="liveScanReceiptAsk" style="width:100%;max-width:460px;flex:0 0 auto;display:flex;gap:4px;align-items:center;background:rgba(9,18,34,.9);border:1px solid rgba(120,160,220,.46);border-radius:12px;padding:5px 6px;box-sizing:border-box;">'
-      + '  <span style="font-size:11px;font-weight:900;color:#e8f4ff;white-space:nowrap;flex:0 0 auto;">🧾 영수증도?</span>'
-      + '  <button type="button" id="lsAskNow" style="flex:1 1 0;min-width:0;height:30px;border-radius:999px;border:0;background:#2E9E7E;color:#fff;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">🧾 지금 찍기</button>'
-      + '  <button type="button" id="lsAskLater" style="flex:1.3 1 0;min-width:0;height:30px;border-radius:999px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">나중에 다시 묻기</button>'
-      + '  <button type="button" id="lsAskNo" style="flex:0.8 1 0;min-width:0;height:30px;border-radius:999px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">없어요</button>'
-      + '</div>'
-      // ❄️🥬📦 v2.0.10 (#26 · 복구 태그 pre-scan-zone-order) — 연속 스캔 보관 위치 1줄 스위치(직전 선택값 자동 유지)
-      + '<div id="liveScanZoneRow" style="width:100%;max-width:460px;flex:0 0 auto;display:flex;gap:4px;align-items:center;">'
-      + '  <button type="button" class="ls-zone-chip" data-ls-zone="freezer" aria-pressed="false" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:#1b2740;color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">❄️ 냉동</button>'
-      + '  <button type="button" class="ls-zone-chip" data-ls-zone="fridge" aria-pressed="false" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:#1b2740;color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">🥬 냉장</button>'
-      + '  <button type="button" class="ls-zone-chip" data-ls-zone="room" aria-pressed="false" style="flex:1 1 0;height:32px;border-radius:999px;border:1.5px solid rgba(120,160,220,.5);background:#1b2740;color:#e2ecf8;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">📦 상온</button>'
-      + '</div>'
-      + '<div id="liveScanZoneTip" style="display:none;width:100%;max-width:460px;flex:0 0 auto;align-items:center;gap:6px;background:rgba(9,18,34,.9);border:1px solid rgba(120,160,220,.46);border-radius:10px;padding:5px 8px;box-sizing:border-box;font-size:11px;font-weight:800;color:#e8f4ff;line-height:1.35;">'
-      + '  <span style="flex:1 1 auto;min-width:0;">💡 ❄️ 냉동 → 🥬 신선냉장 → 📦 상온 순서로 찍으면 음식도 안 녹고 칸 선택도 편해요!</span>'
-      + '  <button type="button" id="liveScanZoneTipClose" aria-label="팁 닫기" style="flex:0 0 auto;width:24px;height:24px;border-radius:999px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:0;">×</button>'
+      // 🧾 v2.0.10 (#24) — 처음 열었을 때 영수증 여부 3버튼: [🧾 지금 찍기] · [나중에 다시 묻기] · [없어요] (시안 A 크림·민트 톤으로 정돈)
+      + '<div id="liveScanReceiptAsk" style="width:100%;max-width:460px;flex:0 0 auto;display:flex;gap:4px;align-items:center;background:#FFFFFF;border:1px solid #DCEAE2;border-radius:999px;padding:4px 5px 4px 12px;box-sizing:border-box;box-shadow:0 2px 10px rgba(30,107,85,.06);">'
+      + '  <span style="font-size:11px;font-weight:900;color:#1E6B55;white-space:nowrap;flex:0 0 auto;">🧾 영수증도?</span>'
+      + '  <button type="button" id="lsAskNow" style="flex:1 1 0;min-width:0;height:30px;border-radius:999px;border:0;background:#1E6B55;color:#fff;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">🧾 지금 찍기</button>'
+      + '  <button type="button" id="lsAskLater" style="flex:1.3 1 0;min-width:0;height:30px;border-radius:999px;border:1px solid #BFDDD0;background:#E1F2EB;color:#1E6B55;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">나중에 다시 묻기</button>'
+      + '  <button type="button" id="lsAskNo" style="flex:0.8 1 0;min-width:0;height:30px;border-radius:999px;border:1px solid #CFE3D8;background:#FFFFFF;color:#3F5B4F;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">없어요</button>'
       + '</div>'
       // 🧾 v2.0.5 — 영수증 연속 상품 스캔: 영수증 품목 체크리스트 (연속 스캔 때만 표시)
-      + '<div id="liveScanContinueBox" style="display:none;width:100%;max-width:460px;flex:0 0 auto;background:rgba(9,18,34,.9);border:1px solid rgba(120,160,220,.46);border-radius:12px;padding:6px 8px;box-sizing:border-box;">'
-      + '  <div id="liveScanContinueTitle" style="font-size:11.5px;font-weight:900;color:#e8f4ff;margin-bottom:4px;">🧾 영수증 품목 — 바코드·앞면을 비춰 주세요</div>'
+      + '<div id="liveScanContinueBox" style="display:none;width:100%;max-width:460px;flex:0 0 auto;background:#FFFFFF;border:1px solid #DCEAE2;border-radius:16px;padding:7px 9px;box-sizing:border-box;box-shadow:0 2px 10px rgba(30,107,85,.06);">'
+      + '  <div id="liveScanContinueTitle" style="font-size:11.5px;font-weight:900;color:#1E6B55;margin-bottom:4px;">🧾 영수증 품목 — 바코드·앞면을 비춰 주세요</div>'
       + '  <div id="liveScanContinueList" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;"></div>'
       + '</div>'
-      // 📷 v2.0.2 — 화면의 75~80% 시원한 풀스크린 뷰파인더 (360×800 → 76vh=608px)
-      + '<div id="liveScanStage" style="width:100%;max-width:460px;position:relative;flex:1 1 auto;min-height:120px;border-radius:20px;overflow:hidden;background:#0d1512;box-sizing:border-box;">'
-      + '  <video id="liveScanVideo" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;background:#0d1512;"></video>'
-      + '  <div id="liveScanPlaceholder" style="position:absolute;inset:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;color:#b8c6c0;font-size:12.5px;font-weight:800;text-align:center;padding:18px;line-height:1.3;z-index:1;"><span style="font-size:16px;line-height:1;flex:0 0 auto;">📷</span><span id="liveScanPlaceholderText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">카메라 준비 중…</span></div>'
+      // 📷 v2.0.11 — 크림 배경 위 둥근 뷰파인더 (360×800 → 화면 대부분을 시원하게)
+      + '<div id="liveScanStage" style="width:100%;max-width:460px;position:relative;flex:1 1 auto;min-height:120px;border-radius:22px;overflow:hidden;background:#E7EFE9;box-shadow:0 6px 22px rgba(23,51,40,.14);box-sizing:border-box;">'
+      + '  <video id="liveScanVideo" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;background:#E7EFE9;"></video>'
+      + '  <div id="liveScanPlaceholder" style="position:absolute;inset:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;color:#5C7266;font-size:12.5px;font-weight:800;text-align:center;padding:18px;line-height:1.3;z-index:1;"><span style="font-size:16px;line-height:1;flex:0 0 auto;">📷</span><span id="liveScanPlaceholderText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">카메라 준비 중…</span></div>'
       + '  <canvas id="liveScanCanvas" style="display:none;"></canvas>'
-      + '  <div id="liveScanFlash" style="position:absolute;inset:0;border:4px solid transparent;pointer-events:none;border-radius:20px;z-index:2;"></div>'
-      + '  <div id="liveScanGuideFrame" style="position:absolute;left:14%;right:14%;top:34%;height:28%;border:2px solid rgba(226,243,255,.5);border-radius:14px;box-shadow:0 0 0 9999px rgba(4,10,22,.14);pointer-events:none;z-index:2;transition:opacity .2s ease;"></div>'
-      // 🎯 v2.0.10 (#9) — 탭 초점 노란 사각형 피드백 · 🔦 플래시 · 🔍 소비기한 2배 확대 · 바코드 없어요(보이는 버튼)
-      + '  <div id="liveScanFocusBox" style="position:absolute;width:64px;height:64px;border:2.5px solid #facc15;border-radius:8px;display:none;pointer-events:none;z-index:5;box-shadow:0 0 0 2px rgba(250,204,21,.25);"></div>'
-      + '  <div id="liveScanCamTools" style="position:absolute;right:8px;top:52px;display:flex;flex-direction:column;gap:6px;z-index:5;">'
-      + '    <button type="button" id="liveScanFlashBtn" aria-label="플래시" aria-pressed="false" title="플래시" style="width:40px;height:40px;border-radius:999px;border:1px solid rgba(148,163,184,.55);background:rgba(15,23,42,.72);color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:0;">🔦</button>'
-      + '    <button type="button" id="liveScanZoomBtn" aria-label="소비기한 2배 확대" aria-pressed="false" title="소비기한 2배 확대" style="width:40px;min-height:40px;height:auto;border-radius:14px;border:1px solid rgba(148,163,184,.55);background:rgba(15,23,42,.72);color:#fff;font-family:inherit;font-size:10px;font-weight:900;line-height:1.15;cursor:pointer;padding:2px 0;">🔍<br>2배</button>'
+      + '  <div id="liveScanFlash" style="position:absolute;inset:0;border:4px solid transparent;pointer-events:none;border-radius:22px;z-index:2;"></div>'
+      // ── ③ 시안 B — 민트 코너 브래킷 + 가로 스캔 라인 (투명 안내선일 뿐! 실제 인식은 카메라 전체 화면 · 단계에 맞춰 부드럽게 확장) ──
+      + '  <div id="liveScanGuideFrame" style="position:absolute;left:14%;right:14%;top:34%;height:28%;border:0;border-radius:18px;box-shadow:none;pointer-events:none;z-index:2;transition:left .38s ease,right .38s ease,top .38s ease,height .38s ease,opacity .25s ease;">'
+      + '    <span class="ls-corner ls-corner-tl"></span><span class="ls-corner ls-corner-tr"></span><span class="ls-corner ls-corner-bl"></span><span class="ls-corner ls-corner-br"></span>'
+      + '    <div id="liveScanScanLine"></div>'
       + '  </div>'
-      + '  <button type="button" id="liveScanNoBarcodeChip" style="position:absolute;left:8px;top:52px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 11px;border-radius:999px;border:1px solid #b45309;background:rgba(180,83,9,.9);color:#fff;font-family:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">바코드 없어요</button>'
+      // ── 가이드 안쪽 심플 1줄 멘트: "안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요" (2.8초 미인식·흐림·어두움 시 표시 · 인식/탭 즉시 숨김) ──
+      + '  <div id="liveScanScanTip" data-dark="0" aria-live="polite" style="position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) translateY(4px);max-width:94%;display:none;flex-direction:column;align-items:center;gap:5px;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;">'
+      + '    <div style="background:rgba(255,255,255,.94);color:#173328;border:1px solid rgba(30,107,85,.16);border-radius:999px;padding:8px 13px;font-size:11.5px;font-weight:800;line-height:1.3;text-align:center;box-shadow:0 4px 14px rgba(23,51,40,.16);white-space:nowrap;">안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요</div>'
+      + '    <div id="liveScanScanTipNext" style="display:none;background:rgba(225,242,235,.96);color:#1E6B55;border:1px solid #BFDDD0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:800;line-height:1.3;box-shadow:0 3px 10px rgba(23,51,40,.10);white-space:nowrap;">🔍 2배 · 🎙️ 말로 채우기</div>'
+      + '  </div>'
+      // 🎯 v2.0.10 (#9) — 탭 초점 노란 사각형 피드백 · 🔦 플래시 · 🔍 소비기한 2배 확대 · 바코드 없어요(떠 있는 흰색 칩)
+      + '  <div id="liveScanFocusBox" style="position:absolute;width:64px;height:64px;border:2.5px solid #facc15;border-radius:10px;display:none;pointer-events:none;z-index:5;box-shadow:0 0 0 2px rgba(250,204,21,.25);"></div>'
+      + '  <div id="liveScanCamTools" style="position:absolute;right:10px;top:56px;display:flex;flex-direction:column;gap:8px;z-index:5;">'
+      + '    <button type="button" id="liveScanFlashBtn" aria-label="플래시" aria-pressed="false" title="플래시" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(30,107,85,.14);background:rgba(255,255,255,.95);color:#1E6B55;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;padding:0;box-shadow:0 4px 12px rgba(23,51,40,.18);">🔦</button>'
+      + '    <button type="button" id="liveScanZoomBtn" aria-label="소비기한 2배 확대" aria-pressed="false" title="소비기한 2배 확대" style="width:42px;min-height:42px;height:auto;border-radius:999px;border:1px solid rgba(30,107,85,.14);background:rgba(255,255,255,.95);color:#1E6B55;font-family:inherit;font-size:10px;font-weight:900;line-height:1.15;cursor:pointer;padding:2px 0;box-shadow:0 4px 12px rgba(23,51,40,.18);">🔍<br>2배</button>'
+      + '  </div>'
+      + '  <button type="button" id="liveScanNoBarcodeChip" style="position:absolute;left:10px;top:56px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid rgba(30,107,85,.14);background:rgba(255,255,255,.95);color:#173328;font-family:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px rgba(23,51,40,.16);">바코드 없어요</button>'
       // 👁️ v2.0.3 — 방금 실제로 읽힌 값 1줄 미리보기 칩 (탭 → 직접 수정·↻ 초기화)
-      + '  <button type="button" id="liveScanReadChip" aria-label="방금 읽힌 값 — 탭하면 직접 수정·초기화" style="position:absolute;left:8px;right:8px;top:8px;display:none;align-items:center;gap:6px;z-index:4;border:1px solid rgba(160,190,180,.45);background:rgba(8,14,12,.84);color:#e8f3ee;border-radius:12px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;box-sizing:border-box;line-height:1.2;">'
-      + '    <span style="flex:0 0 auto;">👁️</span><span id="liveScanReadChipText" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">…</span><span style="flex:0 0 auto;font-size:10.5px;opacity:.82;">✏️ 수정</span>'
+      + '  <button type="button" id="liveScanReadChip" aria-label="방금 읽힌 값 — 탭하면 직접 수정·초기화" style="position:absolute;left:10px;right:10px;top:8px;display:none;align-items:center;gap:6px;z-index:4;border:1px solid #CFE3D8;background:rgba(255,255,255,.95);color:#173328;border-radius:999px;padding:7px 12px;font-family:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;box-sizing:border-box;line-height:1.2;box-shadow:0 3px 10px rgba(23,51,40,.12);">'
+      + '    <span style="flex:0 0 auto;">👁️</span><span id="liveScanReadChipText" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">…</span><span style="flex:0 0 auto;font-size:10.5px;color:#1E6B55;font-weight:800;">✏️ 수정</span>'
       + '  </button>'
-      + '  <div id="liveScanReadEdit" style="position:absolute;left:8px;right:8px;top:8px;display:none;flex-direction:column;gap:6px;z-index:6;border:1px solid rgba(160,190,180,.45);background:rgba(8,14,12,.95);color:#e8f3ee;border-radius:14px;padding:9px 10px;box-sizing:border-box;touch-action:manipulation;">'
-      + '    <div style="font-size:11.5px;font-weight:900;color:#cfe5da;">✏️ 읽힌 값 직접 고치기</div>'
-      + '    <input id="liveScanEditName" type="text" placeholder="상품명" aria-label="상품명 직접 수정" style="width:100%;height:36px;border-radius:10px;border:1px solid rgba(148,163,184,.5);background:#101a17;color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;padding:0 10px;box-sizing:border-box;">'
+      + '  <div id="liveScanReadEdit" style="position:absolute;left:10px;right:10px;top:8px;display:none;flex-direction:column;gap:6px;z-index:6;border:1px solid #CFE3D8;background:rgba(255,255,255,.98);color:#173328;border-radius:16px;padding:9px 10px;box-sizing:border-box;touch-action:manipulation;box-shadow:0 6px 18px rgba(23,51,40,.16);">'
+      + '    <div style="font-size:11.5px;font-weight:900;color:#1E6B55;">✏️ 읽힌 값 직접 고치기</div>'
+      + '    <input id="liveScanEditName" type="text" placeholder="상품명" aria-label="상품명 직접 수정" style="width:100%;height:36px;border-radius:10px;border:1px solid #CFE3D8;background:#F5F8F4;color:#173328;font-family:inherit;font-size:12.5px;font-weight:800;padding:0 10px;box-sizing:border-box;">'
       + '    <div style="display:flex;gap:5px;align-items:center;">'
-      + '      <input id="liveScanEditExpiry" type="text" inputmode="numeric" placeholder="소비기한 YYYY-MM-DD" aria-label="소비기한 직접 수정" style="flex:1 1 auto;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.5);background:#101a17;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;box-sizing:border-box;">'
-      + '      <button type="button" id="liveScanEditReset" title="읽힌 값 초기화 후 다시 읽기" style="flex:0 0 auto;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;cursor:pointer;white-space:nowrap;">↻ 초기화</button>'
-      + '      <button type="button" id="liveScanEditSave" style="flex:0 0 auto;height:34px;border-radius:10px;border:0;background:#2E9E7E;color:#fff;font-family:inherit;font-size:12px;font-weight:900;padding:0 11px;cursor:pointer;white-space:nowrap;">저장</button>'
-      + '      <button type="button" id="liveScanEditClose" aria-label="닫기" style="flex:0 0 auto;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;cursor:pointer;">✕</button>'
+      + '      <input id="liveScanEditExpiry" type="text" inputmode="numeric" placeholder="소비기한 YYYY-MM-DD" aria-label="소비기한 직접 수정" style="flex:1 1 auto;min-width:0;height:34px;border-radius:10px;border:1px solid #CFE3D8;background:#F5F8F4;color:#173328;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;box-sizing:border-box;">'
+      + '      <button type="button" id="liveScanEditReset" title="읽힌 값 초기화 후 다시 읽기" style="flex:0 0 auto;height:34px;border-radius:10px;border:1px solid #BFDDD0;background:#E1F2EB;color:#1E6B55;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;cursor:pointer;white-space:nowrap;">↻ 초기화</button>'
+      + '      <button type="button" id="liveScanEditSave" style="flex:0 0 auto;height:34px;border-radius:10px;border:0;background:#1E6B55;color:#fff;font-family:inherit;font-size:12px;font-weight:900;padding:0 11px;cursor:pointer;white-space:nowrap;">저장</button>'
+      + '      <button type="button" id="liveScanEditClose" aria-label="닫기" style="flex:0 0 auto;height:34px;border-radius:10px;border:1px solid #BFDDD0;background:#E1F2EB;color:#1E6B55;font-family:inherit;font-size:12px;font-weight:800;padding:0 9px;cursor:pointer;">✕</button>'
       + '    </div>'
       + '  </div>'
-      // 하단 1줄 상태 칩 (바코드 · 상품명 · 소비기한 · 영수증 서랍) — 중복 읽는 중 바 없음
-      + '  <div id="liveScanStatusChips" style="position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:4px;flex-wrap:nowrap;align-items:center;z-index:3;pointer-events:none;">'
+      // 하단 1줄 상태 칩 (바코드 · 상품명 · 소비기한 · 영수증 서랍)
+      + '  <div id="liveScanStatusChips" style="position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:4px;flex-wrap:nowrap;align-items:center;z-index:3;pointer-events:none;">'
       + '    <span class="ls-chip" data-ls-chip="barcode" id="lsChipBarcode">바코드</span>'
       + '    <span class="ls-chip" data-ls-chip="name" id="lsChipName">상품명</span>'
       + '    <span class="ls-chip" data-ls-chip="expiry" id="lsChipExpiry">소비기한</span>'
       + '    <span class="ls-chip" data-ls-chip="receipt" id="lsChipReceipt">🧾 영수증 서랍 0</span>'
       + '  </div>'
       // 🎙️ v2.0.10 (#9) — 3초↑ 미인식 칸 옆 1탭 [🎙️ 말로 채우기] 칩 (기존 #liveScanMicBtn 과 같은 startVoice)
-      + '  <button type="button" id="liveScanMicChip" style="position:absolute;left:8px;bottom:42px;display:none;align-items:center;justify-content:center;height:30px;padding:0 11px;border-radius:999px;border:1px solid #2E9E7E;background:rgba(18,53,44,.94);color:#d7fbe9;font-family:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;z-index:5;">🎙️ 말로 채우기</button>'
+      + '  <button type="button" id="liveScanMicChip" style="position:absolute;left:10px;bottom:42px;display:none;align-items:center;justify-content:center;height:32px;padding:0 13px;border-radius:999px;border:1px solid #BFDDD0;background:rgba(255,255,255,.96);color:#1E6B55;font-family:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;z-index:5;box-shadow:0 3px 10px rgba(23,51,40,.14);">🎙️ 말로 채우기</button>'
       + '  <div id="liveScanSourceBadge" data-source="none" style="display:none;"></div>'
       + '</div>'
-      // 하단 1줄 버튼: [📸 찰칵] [+ 새 상품] [✅ 완료] + 갤러리(작게)
-      + '<div id="liveScanControls" style="width:100%;max-width:460px;display:flex;gap:6px;align-items:center;flex:0 0 auto;">'
-      + '  <button type="button" id="liveScanShot" style="flex:1 1 0;min-width:0;height:48px;border:0;border-radius:14px;background:#3E86CC;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">📸 찰칵</button>'
-      + '  <button type="button" id="liveScanNext" style="flex:1 1 0;min-width:0;height:48px;border:0;border-radius:14px;background:#243044;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;">+ 새 상품</button>'
-      + '  <button type="button" id="liveScanDone" style="flex:1 1 0;min-width:0;height:48px;border:0;border-radius:14px;background:#2E9E7E;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 4px;"><span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;">지금까지 모은 내용으로 완료</span>✅ 완료</button>'
-      + '  <button type="button" id="liveScanFileBtn" aria-label="갤러리" style="flex:0 0 auto;width:44px;height:48px;border:0;border-radius:14px;background:#243044;color:#fff;font-size:16px;font-weight:800;cursor:pointer;">🖼️</button>'
+      // ── ④ 하단 보관칸 스위치(1백 기능 유지) + ⑤ 둥근 액션 도크(📸 찰칵 · + 새 상품 · ✅ 완료 · 🖼️) ──
+      + '<div id="liveScanZoneRow" style="width:100%;max-width:460px;flex:0 0 auto;display:flex;gap:6px;align-items:center;">'
+      + '  <button type="button" class="ls-zone-chip" data-ls-zone="freezer" aria-pressed="false" style="flex:1 1 0;height:36px;border-radius:999px;border:1px solid #CFE3D8;background:#FFFFFF;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(23,51,40,.05);">❄️ 냉동</button>'
+      + '  <button type="button" class="ls-zone-chip" data-ls-zone="fridge" aria-pressed="false" style="flex:1 1 0;height:36px;border-radius:999px;border:1px solid #CFE3D8;background:#FFFFFF;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(23,51,40,.05);">🥬 냉장</button>'
+      + '  <button type="button" class="ls-zone-chip" data-ls-zone="room" aria-pressed="false" style="flex:1 1 0;height:36px;border-radius:999px;border:1px solid #CFE3D8;background:#FFFFFF;color:#3F5B4F;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(23,51,40,.05);">📦 상온</button>'
+      + '</div>'
+      + '<div id="liveScanZoneTip" style="display:none;width:100%;max-width:460px;flex:0 0 auto;align-items:center;gap:6px;background:#FFFFFF;border:1px solid #DCEAE2;border-radius:12px;padding:5px 8px;box-sizing:border-box;font-size:11px;font-weight:800;color:#3F5B4F;line-height:1.35;">'
+      + '  <span style="flex:1 1 auto;min-width:0;">💡 ❄️ 냉동 → 🥬 신선냉장 → 📦 상온 순서로 찍으면 음식도 안 녹고 칸 선택도 편해요!</span>'
+      + '  <button type="button" id="liveScanZoneTipClose" aria-label="팁 닫기" style="flex:0 0 auto;width:24px;height:24px;border-radius:999px;border:1px solid #CFE3D8;background:#E1F2EB;color:#1E6B55;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:0;">×</button>'
+      + '</div>'
+      + '<div id="liveScanControls" style="width:100%;max-width:460px;display:flex;gap:5px;align-items:center;flex:0 0 auto;background:rgba(255,255,255,.86);border:1px solid #DCEAE2;border-radius:22px;padding:5px;box-sizing:border-box;box-shadow:0 4px 14px rgba(23,51,40,.10);">'
+      + '  <button type="button" id="liveScanShot" style="flex:1 1 0;min-width:0;height:48px;border:1px solid #A9D6C4;border-radius:17px;background:#CDEEE1;color:#174C3A;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 2px;">📸 찰칵</button>'
+      + '  <button type="button" id="liveScanNext" style="flex:1 1 0;min-width:0;height:48px;border:1px solid #CFE3D8;border-radius:17px;background:#FFFFFF;color:#1E6B55;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 2px;">+ 새 상품</button>'
+      + '  <button type="button" id="liveScanDone" style="flex:1 1 0;min-width:0;height:48px;border:0;border-radius:17px;background:#1E6B55;color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;padding:0 2px;"><span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;">지금까지 모은 내용으로 완료</span>✅ 완료</button>'
+      + '  <button type="button" id="liveScanFileBtn" aria-label="갤러리" style="flex:0 0 auto;width:46px;height:48px;border:1px solid #CFE3D8;border-radius:17px;background:#FFFFFF;color:#1E6B55;font-size:17px;font-weight:800;cursor:pointer;">🖼️</button>'
       + '  <input type="file" id="liveScanFileInput" accept="image/*,video/*" hidden>'
       + '</div>'
       // (숨김) 기존 보조 UI — 기능 코드가 그대로 동작하도록 DOM 만 숨겨 둔다. 화면엔 보이지 않는다.
@@ -172,8 +184,20 @@
       + '  <div id="liveScanAiRow"><button type="button" id="liveScanAiBtn">✨ AI로 정확히 분석</button><button type="button" id="liveScanManualBtn">✏️ 직접 입력</button></div>'
       + '  <div id="liveScanVoiceBtn" style="display:none;"></div>'
       + '</div>'
-      // v2.0.3 — 가계부 검색 칩(.ls-chip, min-height:36px)과 이름이 겹쳐 세로로 찌그러지던 원인 제거: 실시간 스캔 칩은 #liveScanStatusChips 안에서만 납작 알약(28px)으로 강제
-      + '<style id="liveScanV202Style">#liveScanStatusChips .ls-chip{display:inline-flex;align-items:center;justify-content:center;height:28px;min-height:0;max-height:28px;padding:0 10px;line-height:1;font-family:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;border-radius:999px;background:rgba(15,23,42,.74);color:#94a3b8;border:1px solid rgba(148,163,184,.35);box-shadow:none;box-sizing:border-box;flex:0 0 auto;}#liveScanStatusChips .ls-chip.on{background:#176B48;color:#fff;border-color:#2E9E7E;}#liveScanStatusChips .ls-chip.receipt-on{background:#B45309;color:#fff;border-color:#F59E0B;}</style>';
+      + '<style id="liveScanV202Style">'
+      + '#liveScanStatusChips .ls-chip{display:inline-flex;align-items:center;justify-content:center;height:28px;min-height:0;max-height:28px;padding:0 10px;line-height:1;font-family:inherit;font-size:11px;font-weight:800;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.88);color:#5C7266;border:1px solid rgba(30,107,85,.16);box-shadow:none;box-sizing:border-box;flex:0 0 auto;}'
+      + '#liveScanStatusChips .ls-chip.on{background:#1E6B55;color:#fff;border-color:#1E6B55;}'
+      + '#liveScanStatusChips .ls-chip.receipt-on{background:#B45309;color:#fff;border-color:#F59E0B;}'
+      + '#liveScanGuideFrame .ls-corner{position:absolute;width:26px;height:26px;border:3.5px solid #4ED9A8;pointer-events:none;filter:drop-shadow(0 1px 4px rgba(30,107,85,.35));box-sizing:border-box;}'
+      + '#liveScanGuideFrame .ls-corner-tl{left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:14px;}'
+      + '#liveScanGuideFrame .ls-corner-tr{right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:14px;}'
+      + '#liveScanGuideFrame .ls-corner-bl{left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:14px;}'
+      + '#liveScanGuideFrame .ls-corner-br{right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:14px;}'
+      + '#liveScanScanLine{position:absolute;left:7%;right:7%;top:50%;height:2px;border-radius:999px;background:linear-gradient(90deg,rgba(78,217,168,0),rgba(78,217,168,.95),rgba(78,217,168,0));box-shadow:0 0 8px rgba(78,217,168,.75);animation:lsScanLine 2.2s ease-in-out infinite;}'
+      + '@keyframes lsScanLine{0%,100%{top:14%;opacity:.35;}50%{top:84%;opacity:1;}}'
+      + '#liveScanFlashBtn.ls-dark-hint{animation:lsDarkHint 1s ease-in-out infinite;border-color:#F59E0B !important;box-shadow:0 0 0 5px rgba(245,158,11,.35) !important;}'
+      + '@keyframes lsDarkHint{0%,100%{box-shadow:0 0 0 2px rgba(245,158,11,.28);}50%{box-shadow:0 0 0 7px rgba(245,158,11,.12);}}'
+      + '</style>';
     document.body.appendChild(ov);
     // 동적 안내 영역(#liveScanInfo)은 보이는 자식이 있을 때만 flex 로 표시
     try {
@@ -264,7 +288,9 @@
     // 🪜 v2.0.1 — 2단계 안내(① 바코드 먼저 → ② 상품명·소비기한 여유롭게) · 자동 닫힘 없음
     stage: 1, stageReason: '', noBarcodeChosen: false, bcLocked: false, doneMs: 0,
     // 🛡️ v2.0.10 (#11·#29·#9·#24·#26) — 바코드 전 상품명 확정 금지 · [+ 새 상품] 빠진 칸 채우기 · 영수증 3버튼 · 보관칸 스위치
-    fillMissing: false, stage2At: 0, frontFrame: '', receiptAsk: '', zoneChoice: '', zoom2x: false, torch: false, lastFocusAt: 0, stage3Shown: false };
+    fillMissing: false, stage2At: 0, frontFrame: '', receiptAsk: '', zoneChoice: '', zoom2x: false, torch: false, lastFocusAt: 0, stage3Shown: false,
+    // 🎨 v2.0.11 (#33) — 시안 A+B 가이드: 2.8초 미인식·흐림·어두움 → "안 읽히면 화면을 톡!" 멘트 · 인식/탭 즉시 숨김 · 탭 후 3초↑ → 🔍2배·🎙️말로 채우기
+    stageStartAt: 0, lastRecognizedAt: 0, focusTapAt: 0, lastSharp: null, lastLuma: null, lastStatsAt: 0, tipShown: false, tipNextShown: false, lastRecSource: '', _tipTimer: null };
   // 🛡️ v2.0.10 — [소비기한] 단계에서 이만큼 기다려도 소비기한이 안 잡히면 [제품 앞면] 단계로 넘어간다
   var EXPIRY_WAIT_MS = 5000;
   var ZONE_ORDER = { freezer: 0, fridge: 1, pantry: 2, room: 2, med: 3 };
@@ -287,6 +313,8 @@
     return 'fridge';
   }
   var BLUR_MIN = 12;   // 이보다 흔들리면(라플라시안 분산) OCR 건너뛰기
+  var TIP_DELAY_MS = 2800;   // 🎨 v2.0.11 (#33) — 현재 단계에서 2.5~3초 동안 미인식 시 "안 읽히면 화면을 톡!" 멘트 스르륵
+  var DARK_LUMA = 55;        // 이보다 어두우면 즉시 멘트 + 🔦 강조
   var TICK_MS = 450;   // ~2.2fps 상한 (배터리·발열 보호)
   var startVoiceRef = null;   // v2.0.10 — 🎙️ 말로 채우기 칩에서도 기존 startVoice 를 그대로 호출
 
@@ -343,7 +371,8 @@
     return n + ':' + h;
   }
   var _sharpCanvas = null;
-  function computeSharpness(canvas) {
+  /** 🎨 v2.0.11 (#33) — 한 프레임의 선명도(라플라시안 분산)와 평균 밝기(luma 0~255)를 같이 잰다 · 흐림/어두움 즉시 멘트용 */
+  function computeFrameStats(canvas) {
     try {
       if (!canvas || !canvas.width || !canvas.height) return null;
       var w = 48, h = Math.max(16, Math.round(48 * canvas.height / canvas.width)); if (h > 96) h = 96;
@@ -352,7 +381,7 @@
       cx.drawImage(canvas, 0, 0, w, h);
       var d = cx.getImageData(0, 0, w, h).data; var lum = new Float32Array(w * h);
       for (var i = 0, j = 0; i < d.length; i += 4, j++) lum[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      var sum = 0, sum2 = 0, n = 0;
+      var sum = 0, sum2 = 0, n = 0, lsum = 0, ln = 0;
       for (var y = 1; y < h - 1; y++) {
         for (var x = 1; x < w - 1; x++) {
           var idx = y * w + x;
@@ -360,10 +389,89 @@
           sum += lap; sum2 += lap * lap; n++;
         }
       }
+      for (var k = 0; k < lum.length; k++) { lsum += lum[k]; ln++; }
       if (!n) return null;
       var mean = sum / n; var v = sum2 / n - mean * mean;
-      return v < 0 ? 0 : v;
+      return { sharp: v < 0 ? 0 : v, luma: ln ? (lsum / ln) : 0 };
     } catch (e) { return null; }
+  }
+  function computeSharpness(canvas) {
+    var st = computeFrameStats(canvas);
+    return st ? st.sharp : null;
+  }
+
+  /* ================================================================
+   * 🎨 v2.0.11 (#33) — 시안 B 가이드 안쪽 1줄 멘트: "안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요"
+   *   · 노출: ① 현재 단계에서 2.8초(2.5~3초) 동안 미인식 시 스르륵 (바로 찍히면 미노출)
+   *           ② 흐림(선명도 < BLUR_MIN) / 어두움(luma < DARK_LUMA) 감지 시 즉시 (어두우면 🔦 살짝 강조)
+   *   · 숨김: 인식 성공 또는 화면 탭 초점 순간 즉시
+   *   · 탭 후에도 3초↑ 미인식이면 → "🔍 2배 · 🎙️ 말로 채우기" 로 자연스럽게 바톤 터치
+   * ================================================================ */
+  function hideScanTip() {
+    var tip = document.getElementById('liveScanScanTip');
+    state.tipShown = false; state.tipNextShown = false;
+    if (tip) {
+      tip.style.opacity = '0'; tip.style.transform = 'translate(-50%,-50%) translateY(4px)';
+      tip.style.display = 'none'; tip.setAttribute('data-dark', '0');
+      var nx0 = document.getElementById('liveScanScanTipNext'); if (nx0) nx0.style.display = 'none';
+    }
+    var fb0 = document.getElementById('liveScanFlashBtn'); if (fb0) { try { fb0.classList.remove('ls-dark-hint'); } catch (eF0) {} }
+    return false;
+  }
+  /** 인식 성공 순간 — 멘트 즉시 숨김 + 이 단계의 미인식 시계 리셋 */
+  function noteRecognition(src) {
+    state.lastRecognizedAt = Date.now();
+    state.lastRecSource = src || '';
+    state.focusTapAt = 0;
+    try { hideScanTip(); } catch (eH) {}
+    return state.lastRecognizedAt;
+  }
+  function showScanTip(next) {
+    var tip = document.getElementById('liveScanScanTip'); if (!tip) return false;
+    var nx = document.getElementById('liveScanScanTipNext'); if (nx) nx.style.display = next ? 'flex' : 'none';
+    tip.style.display = 'flex';
+    try { var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); }; raf(function () { try { tip.style.opacity = '1'; tip.style.transform = 'translate(-50%,-50%)'; } catch (e0) {} }); } catch (e1) { tip.style.opacity = '1'; }
+    state.tipShown = true; state.tipNextShown = !!next;
+    var nowS = Date.now();
+    var dark = (state.lastLuma != null && state.lastLuma < DARK_LUMA && (nowS - (state.lastStatsAt || 0) < 6000));
+    tip.setAttribute('data-dark', dark ? '1' : '0');
+    var fb = document.getElementById('liveScanFlashBtn'); if (fb) { try { fb.classList.toggle('ls-dark-hint', !!dark); } catch (e2) {} }
+    return true;
+  }
+  /** 250ms 감시 + tick 마다 호출 — 지금 멘트를 보여야 하는지 판단 */
+  function updateScanTip() {
+    if (state.closed) {
+      if (state._tipTimer) { try { clearInterval(state._tipTimer); } catch (eC) {} state._tipTimer = null; }
+      hideScanTip();
+      return null;
+    }
+    var tip = document.getElementById('liveScanScanTip'); if (!tip) return null;
+    var now = Date.now();
+    var freshStats = (now - (state.lastStatsAt || 0)) < 6000;
+    var luma = state.lastLuma, sharp = state.lastSharp;
+    var blurry = freshStats && sharp != null && sharp < BLUR_MIN && !window.__pjsScanNoBlur;
+    var dark = freshStats && luma != null && luma < DARK_LUMA;
+    var info = { shown: state.tipShown, next: state.tipNextShown, blurry: !!blurry, dark: !!dark, sharp: sharp, luma: luma, reason: '' };
+    // ① 인식 성공 직후 → 즉시 숨김 (가장 우선)
+    if (state.lastRecognizedAt && now - state.lastRecognizedAt < 600) { hideScanTip(); info.reason = 'recognized'; info.shown = false; info.next = false; return info; }
+    // ② 흐림/어두움 감지 → 즉시 표시 (어두우면 🔦 강조)
+    if (blurry || dark) {
+      var nextByFocus = !!(state.focusTapAt && now - state.focusTapAt >= 3000);
+      showScanTip(nextByFocus);
+      info.shown = true; info.next = nextByFocus; info.reason = dark ? 'dark' : 'blur';
+      return info;
+    }
+    // ③ 화면 탭 초점 후 — 탭 순간 숨김, 3초↑ 미인식이면 "🔍 2배 · 🎙️ 말로 채우기" 바톤
+    if (state.focusTapAt) {
+      if (now - state.focusTapAt >= 3000) { showScanTip(true); info.shown = true; info.next = true; info.reason = 'focus_next'; return info; }
+      hideScanTip(); info.shown = false; info.next = false; info.reason = 'focus'; return info;
+    }
+    // ④ 현재 단계에서 2.8초 동안 미인식 → 스르륵 표시 (인식되면 그 시점부터 다시 2.8초)
+    var baseSince = Math.max(state.stageStartAt || state.openedAt || 0, state.lastRecognizedAt || 0);
+    info.quietMs = now - baseSince;
+    if (baseSince && (now - baseSince) >= TIP_DELAY_MS) { showScanTip(false); info.shown = true; info.next = false; info.reason = 'timeout'; return info; }
+    hideScanTip(); info.shown = false; info.next = false; info.reason = 'idle';
+    return info;
   }
   function checkBattery() {
     try {
@@ -417,9 +525,9 @@
     chips.forEach(function (b) {
       var on = b.getAttribute('data-ls-mode') === mode;
       b.classList.toggle('active', on);
-      b.style.background = on ? '#2E9E7E' : 'rgba(24,36,58,.86)';
-      b.style.color = '#fff';
-      b.style.borderColor = on ? '#2E9E7E' : 'rgba(120,160,220,.5)';
+      b.style.background = on ? '#1E6B55' : 'transparent';
+      b.style.color = on ? '#fff' : '#3F5B4F';
+      b.style.borderColor = 'transparent';
     });
     updateGuide();
     return mode;
@@ -510,7 +618,7 @@
     var ti = document.getElementById('liveScanContinueTitle');
     if (ti) ti.textContent = '🧾 영수증 품목 ' + c.items.length + '개 · 남은 ' + remain + '개 — 바코드·앞면을 비춰 주세요';
     list.innerHTML = c.items.map(function (it, i) {
-      return '<button type="button" data-lsc-idx="' + i + '" aria-pressed="' + (it.checked ? 'true' : 'false') + '" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:1px solid ' + (it.checked ? '#2E9E7E' : 'rgba(148,163,184,.5)') + ';background:' + (it.checked ? '#176B48' : '#1b2740') + ';color:#fff;font-family:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">' + (it.checked ? '☑' : '☐') + ' ' + esc(((it.zoneLabel || '') + ' ' + (it.matchedName || it.name) + (it.matchedBarcode ? ' · ' + it.matchedBarcode : '') + (it.expiry ? ' · ' + it.expiry : '')).trim()) + '</button>';
+      return '<button type="button" data-lsc-idx="' + i + '" aria-pressed="' + (it.checked ? 'true' : 'false') + '" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:1px solid ' + (it.checked ? '#1E6B55' : '#CFE3D8') + ';background:' + (it.checked ? '#1E6B55' : '#FFFFFF') + ';color:' + (it.checked ? '#fff' : '#3F5B4F') + ';font-family:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">' + (it.checked ? '☑' : '☐') + ' ' + esc(((it.zoneLabel || '') + ' ' + (it.matchedName || it.name) + (it.matchedBarcode ? ' · ' + it.matchedBarcode : '') + (it.matchedPrice ? ' · ' + Number(it.matchedPrice).toLocaleString('ko-KR') + '원' : '') + (it.expiry ? ' · ' + it.expiry : '')).trim()) + '</button>';
     }).join('');
     list.querySelectorAll('[data-lsc-idx]').forEach(function (b) {
       b.onclick = function (ev) { try { ev.stopPropagation(); } catch (e0) {} var i = Number(b.getAttribute('data-lsc-idx')); var it = c.items[i]; if (!it) return; it.checked = !it.checked; renderContinueBox(); };
@@ -528,10 +636,13 @@
       if (pname && (String(it.name).indexOf(pname) >= 0 || String(pname).indexOf(String(it.name)) >= 0)) sim = Math.max(sim, 0.9);
       if (sim > best) { best = sim; target = it; }
     }
+    var confident = !!(target && best >= 0.5);
     if (!target || best < 0.35) { target = c.items.filter(function (x) { return !x.checked; })[0] || null; }
     if (!target) return null;
     target.matchedBarcode = code || '';
     if (pname) target.matchedName = pname;
+    // 🧾 v2.0.11 (#32) — 영수증 줄과 확실히 짝맞춘 경우에만 그 줄의 실제 금액을 단가로 (애매하면 추측 금지)
+    if (confident && Number(target.price) > 0) target.matchedPrice = Number(target.price);
     target.checked = true;
     try { renderContinueBox(); } catch (eRc) {}
     return target;
@@ -560,8 +671,9 @@
     if (reason === 'skip') state.noBarcodeChosen = true;
     if (state.stage === 1) {
       state.stage = 2; state.stageReason = reason || ''; state.stage2At = Date.now(); state.stage3Shown = false;
+      state.stageStartAt = Date.now(); state.lastRecognizedAt = 0; state.focusTapAt = 0; try { hideScanTip(); } catch (eT2) {}
       var fr = document.getElementById('liveScanGuideFrame');
-      if (fr) { fr.style.left = '8%'; fr.style.right = '8%'; fr.style.top = '30%'; fr.style.height = '40%'; }
+      if (fr) { fr.style.left = '8%'; fr.style.right = '8%'; fr.style.top = '29%'; fr.style.height = '42%'; }
       var h = document.getElementById('liveScanHint');
       if (h && reason === 'skip') h.textContent = '바코드 없이 소비기한 → 제품 앞면(상품명)을 비춰 주세요 — 다 찍으면 [✅ 완료]를 눌러 주세요.';
     }
@@ -573,8 +685,9 @@
     if (state.stage === 1) { if (!enterStage2(state.noBarcodeChosen ? 'skip' : 'barcode')) return false; }
     if (state.stage < 3) {
       state.stage = 3; state.stage3Shown = true; state.stageReason = reason || state.stageReason || '';
+      state.stageStartAt = Date.now(); state.lastRecognizedAt = 0; state.focusTapAt = 0; try { hideScanTip(); } catch (eT3) {}
       var fr = document.getElementById('liveScanGuideFrame');
-      if (fr) { fr.style.left = '10%'; fr.style.right = '10%'; fr.style.top = '30%'; fr.style.height = '40%'; }
+      if (fr) { fr.style.left = '7%'; fr.style.right = '7%'; fr.style.top = '26%'; fr.style.height = '48%'; }
       var h = document.getElementById('liveScanHint');
       if (h) h.textContent = reason === 'expiry' ? '✅ 소비기한 확인! 이제 제품 앞면(상품명)을 비춰 주세요.' : '③ 제품 앞면(제품명)을 비춰 주세요 — 소비기한을 못 찾았으면 그대로 [✅ 완료]를 눌러 주세요.';
     }
@@ -676,6 +789,7 @@
     if (card.pao && !state.slots.pao) state.slots.pao = card.pao;
     if (!state.slotFrame) state.slotFrame = state.lastFrame || '';
     state.lastMeaningfulAt = Date.now();
+    try { noteRecognition('voice'); } catch (eNrV) {}
     refreshBadges(); updateVoiceInfo(card); refreshEyeBadge();
     var g = updateGuide();
     var hint = document.getElementById('liveScanHint');
@@ -937,6 +1051,7 @@
     hideReverseBox(); hideFpHint();
     // 🪜 v2.0.1 — 바코드 확보(띠~) → 2단계 안내로 전환(자동 닫힘·강제 점프 없음). OCR 은 계속 화면 전체를 읽는다
     state.noBarcode = false;
+    try { noteRecognition('barcode'); } catch (eNrB) {}
     enterStage2('barcode');
     if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eNbT) {} state.noBarcodeTimer = null; }
     refreshBadges();
@@ -1213,14 +1328,15 @@
     state.lastFrame = frame; state.busy = true; state.tickCount++;
     // 🏷️ 매 프레임 바코드 확인 (BarcodeDetector · ML Kit · 0원) — 바코드 확보 후에는 감지만 멈춤
     if (!state.locked) { try { detectBarcodeFromVideo(v); } catch (eBc) {} }
-    // ⚡ v1.0.221 — 흔들림(블러) 사전 차단: 초점 흐린 프레임은 OCR 스킵
-    if (!window.__pjsScanNoBlur) {
-      try {
-        var cnv = document.getElementById('liveScanCanvas');
-        var sharp = computeSharpness(cnv);
-        if (sharp != null && sharp < BLUR_MIN) { state.busy = false; state.blurSkips++; var hb = document.getElementById('liveScanHint'); if (hb && !state.lowBattery) hb.textContent = '📷 화면이 흔들려요 — 폰을 잠시 고정해 주세요'; return; }
-      } catch (eSh) {}
-    }
+    // ⚡ v1.0.221 — 흔들림(블러) 사전 차단 + 🎨 v2.0.11 (#33) 선명도·밝기 기록(흐림/어두움 즉시 톡! 멘트)
+    try {
+      var cnv = document.getElementById('liveScanCanvas');
+      var sharp = computeSharpness(cnv);
+      var fsT = computeFrameStats(cnv);
+      if (fsT) { state.lastSharp = fsT.sharp; state.lastLuma = fsT.luma; state.lastStatsAt = Date.now(); } else if (sharp != null) { state.lastSharp = sharp; state.lastStatsAt = Date.now(); }
+      if (!window.__pjsScanNoBlur && sharp != null && sharp < BLUR_MIN) { state.busy = false; state.blurSkips++; var hb = document.getElementById('liveScanHint'); if (hb && !state.lowBattery) hb.textContent = '📷 화면이 흔들려요 — 폰을 잠시 고정해 주세요'; try { updateScanTip(); } catch (eTipB) {} return; }
+      try { updateScanTip(); } catch (eTipA) {}
+    } catch (eSh) {}
     ocrFrame(frame).then(function (ocrOut) {
       state.busy = false; if (state.closed) return;
       var text = typeof ocrOut === 'string' ? ocrOut : (ocrOut && ocrOut.text) || '';
@@ -1229,6 +1345,8 @@
       var st = detectText(state.merged.join('\n'));
       if (st.score > state.bestSt.score) { state.bestSt = st; state.bestFrame = frame; }
       state.lastSt = st;
+      // 🎨 v2.0.11 (#33) — 이번 프레임에서 뭔가 읽혔으면 "안 읽히면 화면을 톡!" 멘트 즉시 숨김
+      try { var recogT = !!(st.date || st.strongReceipt || st.pao || (st.name && st.name.length >= 2 && !isNoiseLine(st.name) && !isGarbageName(st.name) && canAcceptName())); if (recogT) noteRecognition('ocr'); } catch (eRcT) {}
       // 🧠 v1.0.212 — 상품 센스(면 판별·글자 크기/위치 가중치)로 상품명 슬롯 갱신
       var an = null; if (!st.strongReceipt) { try { an = senseFrame(blocks, text, frame); } catch (eAn) {} }
       // 🧩 v1.0.210 — 슬롯 누적: 소비기한·상품명·바코드를 프레임이 바뀌어도 계속 기억한다
@@ -1277,6 +1395,7 @@
         if (state.scanMode === 'receipt') { state.scanMode = 'auto'; try { setScanMode('auto'); } catch (eRm2) {} }
         // ⛔ v2.0.10 (#29) — 기존 `(hasBc || hasName) → stage=2` 조기 전환 제거 (바코드 전 상품명 '포대' 오인식으로 단계가 넘어가던 버그)
       }
+      try { updateScanTip(); } catch (eTipF) {}
     });
   }
   function finishWithFrame(frameOrFlag, modeOverride) {
@@ -1323,7 +1442,7 @@
       hintOut.receiptAsk = state.receiptAsk || '';
       hintOut.bundles = bundlesOut.map(function (b) { return { name: b.name || '', date: b.expiry || '', barcode: b.barcode || '', pao: b.pao || 0, barcodeItem: b.barcodeItem || null, zoneChoice: b.zoneChoice || '' }; });
       if (mode === 'continue' && state.continue && state.continue.items) {
-        hintOut.continueItems = state.continue.items.map(function (it) { return { name: it.matchedName || it.name, receiptName: it.name, qty: it.qty || 1, barcode: it.matchedBarcode || '', expiry: it.expiry || '', checked: !!it.checked, zone: it.zone || '' }; });
+        hintOut.continueItems = state.continue.items.map(function (it) { return { name: it.matchedName || it.name, receiptName: it.receiptName || it.name, qty: it.qty || 1, price: it.matchedPrice || 0, barcode: it.matchedBarcode || '', expiry: it.expiry || '', checked: !!it.checked, zone: it.zone || '' }; });
       }
       window.__pjsLiveScanHint = hintOut;
     } catch (e0) {}
@@ -1449,6 +1568,8 @@
     stopCamera();
     state.closed = true;
     state.continue = null;
+    if (state._tipTimer) { try { clearInterval(state._tipTimer); } catch (eTipC) {} state._tipTimer = null; }
+    try { hideScanTip(); } catch (eTipH) {}
     if (state.noBarcodeTimer) { try { clearTimeout(state.noBarcodeTimer); } catch (eT) {} state.noBarcodeTimer = null; }
     unlockBodyScroll();
     try { if (state._onResize) { window.removeEventListener('resize', state._onResize); window.removeEventListener('orientationchange', state._onResize); state._onResize = null; } } catch (eR0) {}
@@ -1588,6 +1709,7 @@
     // 🖼️ v2.0.10 (#11) — 대표 썸네일은 '마지막 프레임'이 아니라 상품명이 가장 잘 보인 '제품 앞면' 프레임
     if (source === 'ocr' || source === 'eye' || source === 'reverse' || source === 'fp') state.frontFrame = frame || state.nameFrame || state.lastFrame || '';
     state.lastMeaningfulAt = Date.now();
+    try { noteRecognition(source || 'name'); } catch (eNrN) {}
     try { updateReadChip(); renderScanChips(); updateGuide(); } catch (e) {}
     return true;
   }
@@ -1635,9 +1757,9 @@
       var on = b.getAttribute('data-ls-zone') === zone;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.style.background = on ? '#2E9E7E' : '#1b2740';
-      b.style.borderColor = on ? '#2E9E7E' : 'rgba(120,160,220,.5)';
-      b.style.color = '#fff';
+      b.style.background = on ? '#1E6B55' : '#FFFFFF';
+      b.style.borderColor = on ? '#1E6B55' : '#CFE3D8';
+      b.style.color = on ? '#fff' : '#3F5B4F';
     });
     if (zone) { try { lsToast((ZONE_LABEL[zone] || '') + ' 순서로 연속 스캔할게요'); } catch (e2) {} }
     return zone;
@@ -1659,7 +1781,7 @@
     var track = null; try { track = (v && v.srcObject && v.srcObject.getVideoTracks) ? v.srcObject.getVideoTracks()[0] : null; } catch (e0) {}
     var btn = document.getElementById('liveScanFlashBtn');
     function sync() {
-      if (btn) { btn.setAttribute('aria-pressed', state.torch ? 'true' : 'false'); btn.style.background = state.torch ? '#b45309' : 'rgba(15,23,42,.72)'; btn.style.borderColor = state.torch ? '#f59e0b' : 'rgba(148,163,184,.55)'; }
+      if (btn) { btn.setAttribute('aria-pressed', state.torch ? 'true' : 'false'); btn.style.background = state.torch ? '#FDE68A' : 'rgba(255,255,255,.95)'; btn.style.borderColor = state.torch ? '#F59E0B' : 'rgba(30,107,85,.14)'; btn.style.color = state.torch ? '#92400E' : '#1E6B55'; }
     }
     try { var cap = (track && typeof track.getCapabilities === 'function') ? track.getCapabilities() : null; if (!track || !cap || cap.torch === undefined) { try { lsToast('이 기기에서는 플래시를 켤 수 없어요 — 화면을 밝게 하거나 밝은 곳에서 비춰 주세요'); } catch (eT) {} return { ok: false, reason: 'unsupported' }; }
       return Promise.resolve(track.applyConstraints({ advanced: [{ torch: want }] })).then(function () { state.torch = want; sync(); return { ok: true, torch: state.torch }; }).catch(function () { try { lsToast('플래시를 켜지 못했어요 — 이 기기에서는 지원하지 않을 수 있어요'); } catch (eT2) {} return { ok: false, reason: 'rejected' }; });
@@ -1670,7 +1792,7 @@
     state.zoom2x = (force === undefined) ? !state.zoom2x : !!force;
     var v = document.getElementById('liveScanVideo'); if (v) { v.style.transform = state.zoom2x ? 'scale(2)' : ''; v.style.transformOrigin = 'center center'; }
     var btn = document.getElementById('liveScanZoomBtn');
-    if (btn) { btn.setAttribute('aria-pressed', state.zoom2x ? 'true' : 'false'); btn.style.background = state.zoom2x ? '#1d4ed8' : 'rgba(15,23,42,.72)'; btn.style.borderColor = state.zoom2x ? '#60a5fa' : 'rgba(148,163,184,.55)'; }
+    if (btn) { btn.setAttribute('aria-pressed', state.zoom2x ? 'true' : 'false'); btn.style.background = state.zoom2x ? '#1E6B55' : 'rgba(255,255,255,.95)'; btn.style.borderColor = state.zoom2x ? '#1E6B55' : 'rgba(30,107,85,.14)'; btn.style.color = state.zoom2x ? '#fff' : '#1E6B55'; }
     state.lastSig = ''; state.lastOcrAt = 0;
     try { lsToast(state.zoom2x ? '🔍 2배 확대 — 소비기한 날짜가 잘 읽히게 보여요' : '🔍 2배 확대 끔'); } catch (e) {}
     return state.zoom2x;
@@ -1688,6 +1810,8 @@
       try { clearTimeout(state._focusBoxTimer); state._focusBoxTimer = setTimeout(function () { try { if (box) { box.style.opacity = '0'; setTimeout(function () { if (box && box.style.opacity === '0') box.style.display = 'none'; }, 260); } } catch (e0) {} }, 900); } catch (e1) {}
     }
     state.lastFocusAt = Date.now();
+    state.focusTapAt = Date.now();
+    try { hideScanTip(); } catch (eFt) {}
     var done = false;
     try {
       var v = document.getElementById('liveScanVideo');
@@ -1730,7 +1854,7 @@
     try {
       var csIn = window.__pjsContinueScan; window.__pjsContinueScan = null;
       if (csIn && Array.isArray(csIn.items) && csIn.items.length) {
-        var cItems = csIn.items.map(function (x, i) { var nm = String(x.name || ''); var zn = zoneOfName(nm); return { id: x.id || ('ci' + i), name: nm, qty: Math.max(1, Math.floor(Number(x.qty) || 1)), checked: false, matchedBarcode: '', matchedName: '', expiry: '', zone: zn, zoneLabel: (ZONE_LABEL[zn] || '') }; });
+        var cItems = csIn.items.map(function (x, i) { var nm = String(x.name || ''); var zn = zoneOfName(nm); return { id: x.id || ('ci' + i), name: nm, receiptName: String(x.receiptName || x.name || ''), qty: Math.max(1, Math.floor(Number(x.qty) || 1)), price: Math.max(0, Math.round(Number(x.price) || 0)), matchedPrice: 0, checked: false, matchedBarcode: '', matchedName: '', expiry: '', zone: zn, zoneLabel: (ZONE_LABEL[zn] || '') }; });
         // ❄️ v2.0.10 (#26) — 영수증 선등록 체크리스트를 ❄️ 냉동 → 🥬 냉장 → 📦 상온 순으로 자동 정렬
         cItems = cItems.map(function (it, i) { return { it: it, i: i }; }).sort(function (a, b) { var oa = ZONE_ORDER[a.it.zone] == null ? 9 : ZONE_ORDER[a.it.zone], ob = ZONE_ORDER[b.it.zone] == null ? 9 : ZONE_ORDER[b.it.zone]; return (oa - ob) || (a.i - b.i); }).map(function (x) { return x.it; });
         state.continue = { items: cItems };
@@ -1740,7 +1864,12 @@
     lockBodyScroll();
     applyOverlayLayout();
     try { state._onResize = function () { applyOverlayLayout(); }; window.addEventListener('resize', state._onResize); window.addEventListener('orientationchange', state._onResize); } catch (eRs) {}
-    var gfr0 = document.getElementById('liveScanGuideFrame'); if (gfr0) { gfr0.style.left = '14%'; gfr0.style.right = '14%'; gfr0.style.top = '34%'; gfr0.style.height = '28%'; }
+    var gfr0 = document.getElementById('liveScanGuideFrame'); if (gfr0) { gfr0.style.left = '14%'; gfr0.style.right = '14%'; gfr0.style.top = '34%'; gfr0.style.height = '28%'; gfr0.style.opacity = '1'; }
+    // 🎨 v2.0.11 (#33) — "안 읽히면 화면을 톡!" 멘트 상태 초기화 + 250ms 감시(카메라 프레임이 없어도 2.8초 뒤 스르륵)
+    state.stageStartAt = Date.now(); state.lastRecognizedAt = 0; state.focusTapAt = 0; state.lastSharp = null; state.lastLuma = null; state.lastStatsAt = 0;
+    try { hideScanTip(); } catch (eT0h) {}
+    if (state._tipTimer) { try { clearInterval(state._tipTimer); } catch (eTt0) {} state._tipTimer = null; }
+    state._tipTimer = setInterval(function () { try { updateScanTip(); } catch (eUt) {} }, 250);
     // ⚡ v1.0.221 — 새 스캔 세션: 프레임 해시·정지 플래그 초기화 + 배터리 확인
     state.lastSig = ''; state.lastOcrAt = 0; state.locked = false; state.paused = false; state.blurSkips = 0;
     try { checkBattery(); } catch (eBt0) {}
@@ -1821,8 +1950,8 @@
         try { setZoneChoice(state.zoneChoice || ''); } catch (eZ0) {}
         try { zoneTipShow(); } catch (eZt) {}
         var ztC = document.getElementById('liveScanZoneTipClose'); if (ztC) ztC.onclick = function (ev) { try { ev.stopPropagation(); } catch (e0) {} zoneTipClose(); };
-        var flB = document.getElementById('liveScanFlashBtn'); if (flB) { flB.setAttribute('aria-pressed', 'false'); flB.style.background = 'rgba(15,23,42,.72)'; flB.onclick = function (ev) { try { ev.stopPropagation(); } catch (e1) {} toggleTorch(); }; }
-        var zmB = document.getElementById('liveScanZoomBtn'); if (zmB) { zmB.setAttribute('aria-pressed', 'false'); zmB.style.background = 'rgba(15,23,42,.72)'; zmB.onclick = function (ev) { try { ev.stopPropagation(); } catch (e2) {} toggleZoom2x(); }; }
+        var flB = document.getElementById('liveScanFlashBtn'); if (flB) { flB.setAttribute('aria-pressed', 'false'); flB.style.background = 'rgba(255,255,255,.95)'; flB.style.color = '#1E6B55'; flB.classList.remove('ls-dark-hint'); flB.onclick = function (ev) { try { ev.stopPropagation(); } catch (e1) {} toggleTorch(); }; }
+        var zmB = document.getElementById('liveScanZoomBtn'); if (zmB) { zmB.setAttribute('aria-pressed', 'false'); zmB.style.background = 'rgba(255,255,255,.95)'; zmB.style.color = '#1E6B55'; zmB.onclick = function (ev) { try { ev.stopPropagation(); } catch (e2) {} toggleZoom2x(); }; }
         var vEl0 = document.getElementById('liveScanVideo'); if (vEl0) { vEl0.style.transform = ''; }
         var nbcChip = document.getElementById('liveScanNoBarcodeChip'); if (nbcChip) nbcChip.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e3) {} skipBarcode(); };
         var micChip = document.getElementById('liveScanMicChip'); if (micChip) micChip.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e4) {} if (typeof startVoiceRef === 'function') startVoiceRef(); };
@@ -1979,6 +2108,12 @@
     _enterStage3: enterStage3, _canAcceptName: canAcceptName, _applyReceiptAsk: applyReceiptAsk, _setZoneChoice: setZoneChoice,
     _zoneOrder: ZONE_ORDER, _zoneLabel: ZONE_LABEL, _zoneOfName: zoneOfName, _zoneTipShow: zoneTipShow, _zoneTipClose: zoneTipClose,
     _toggleTorch: toggleTorch, _toggleZoom2x: toggleZoom2x, _requestFocusAt: requestFocusAt, _refreshMicChip: refreshMicChip,
+    // 🎨 v2.0.11 (#33) — A+B 하이브리드 가이드(민트 브래킷·스캔 라인·톡! 초점 멘트) 테스트·스크린샷용
+    _updateScanTip: updateScanTip, _hideScanTip: hideScanTip, _showScanTip: showScanTip, _noteRecognition: noteRecognition,
+    _setFrameStats: function (sharp, luma) { state.lastSharp = (sharp == null ? null : Number(sharp)); state.lastLuma = (luma == null ? null : Number(luma)); state.lastStatsAt = Date.now(); },
+    _scanTipInfo: function () { var t = document.getElementById('liveScanScanTip'); return { shown: state.tipShown, next: state.tipNextShown, display: t ? t.style.display : '', opacity: t ? t.style.opacity : '', dark: t ? t.getAttribute('data-dark') : '', text: t ? t.innerText : '', focusTapAt: state.focusTapAt || 0, lastRecognizedAt: state.lastRecognizedAt || 0, stageStartAt: state.stageStartAt || 0 }; },
+    TIP_DELAY_MS: TIP_DELAY_MS, DARK_LUMA: DARK_LUMA,
+    _computeFrameStats: computeFrameStats,
     _grabFrame: grabFrame, EXPIRY_WAIT_MS: EXPIRY_WAIT_MS,
     // 🆕 v2.0.2 — 풀스크린 다이어트 · 1상품=1묶음 · 영수증 별도 서랍 · 모드
     _setScanMode: setScanMode, _nextBundle: nextBundle, _finalizeBundle: finalizeCurrentBundle,

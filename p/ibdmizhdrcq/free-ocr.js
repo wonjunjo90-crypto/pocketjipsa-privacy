@@ -2555,6 +2555,16 @@
     } catch (eZc210) {}
     r.ocrText = String(hint.mergedText || r.ocrText || '');
     if (code) { r.barcode = code; (r.actions || []).forEach(function (a) { if (a && a.data) a.data.barcode = code; }); if (r.labelInfo) r.labelInfo.barcode = code; }
+    // 🧾 v2.0.11 (#32) — 영수증에서 짝맞춘 실제 금액만 상품에 반영 (가격은 바코드에 고정하지 않음 · 없으면 0 유지)
+    var rPrice210 = Math.max(0, Math.round(Number(hint.price) || 0));
+    if (rPrice210 > 0) {
+      (r.actions || []).forEach(function (a) {
+        if (a && a.data && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item')) {
+          a.data.price = rPrice210; a._priceSource = 'receipt';
+          if (String(a.data.note || '').indexOf('🧾 영수증 금액') < 0) a.data.note = (String(a.data.note || '').trim() ? String(a.data.note).trim() + ' · ' : '') + '🧾 영수증 금액 ' + rPrice210.toLocaleString('ko-KR') + '원';
+        }
+      });
+    }
     if (date) {
       try {
         var dd0 = new Date(date + 'T12:00:00'), tt0 = new Date((todayStr || '') + 'T12:00:00');

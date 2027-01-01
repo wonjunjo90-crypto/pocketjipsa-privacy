@@ -238,8 +238,91 @@
   function draftClear() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
   function draftCount() { var d = draftLoad(); return d ? d.items.length : 0; }
 
+  /* ============================================================
+   * 🧾 v2.0.11 (#32) — 영수증 선등록 금액 매칭 + 단골 칩 이름 정제
+   *   · 오늘 등록한 영수증(결제 합계·품목 줄·금액)만 저장한다 — 가격은 절대 바코드에 고정하지 않는다
+   *   · 상품 사진/이름을 영수증 품목 줄과 브랜드·키워드·자모 유사도로 매칭: 확실(≥0.8)만 자동, 애매하면 추측 금지 → 1탭 후보 고르기
+   * ============================================================ */
+  var TODAY_RECEIPT_KEY = 'pjs_today_receipt_v1';
+  function todayReceiptSet(rec) {
+    try {
+      if (!rec || !Array.isArray(rec.items)) return null;
+      var out = {
+        date: String(rec.date || todayIso()), at: Date.now(), merchant: String(rec.merchant || ''),
+        total: Math.max(0, Math.round(Number(rec.total) || 0)),
+        items: rec.items.map(function (it) {
+          return { name: String((it && it.name) || '').replace(/\s+/g, ' ').trim(), qty: Math.max(1, Math.floor(Number(it && it.qty) || 1)), amount: Math.max(0, Math.round(Number(it && (it.amount != null ? it.amount : it.price)) || 0)) };
+        }).filter(function (it) { return it.name; })
+      };
+      try { localStorage.setItem(TODAY_RECEIPT_KEY, JSON.stringify(out)); } catch (e0) {}
+      return out;
+    } catch (e) { return null; }
+  }
+  function todayReceiptGet() {
+    try {
+      var r = JSON.parse(localStorage.getItem(TODAY_RECEIPT_KEY) || 'null');
+      if (!r || !r.items || !r.items.length) return null;
+      if (String(r.date || '') !== todayIso()) return null;
+      return r;
+    } catch (e) { return null; }
+  }
+  function todayReceiptClear() { try { localStorage.removeItem(TODAY_RECEIPT_KEY); } catch (e) {} }
+  function receiptNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, ''); }
+  function receiptLineScore(name, itName) {
+    var a = receiptNorm(name), b = receiptNorm(itName);
+    if (!a || !b || b.length < 2) return 0;
+    if (a === b) return 1;
+    var ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+    var best = 0;
+    // 1) 영수증 품목 토막(브랜드·키워드)이 말한 이름에 통째로 들어 있음 — 예: "콕콕 치즈볶이" ⊃ "치즈볶이"
+    var bt = String(itName || '').split(/[^0-9A-Za-z가-힣]+/).map(receiptNorm).filter(function (t) { return t.length >= 2; });
+    for (var i = 0; i < bt.length; i++) {
+      if (bt[i] === a) best = Math.max(best, 0.92);
+      else if (a.indexOf(bt[i]) >= 0) best = Math.max(best, ratio >= 0.5 ? 0.86 : 0.66);
+    }
+    // 2) 포함 관계 — 짧은 말("치즈")이 긴 품목명("콕!콕!콕! 치즈볶이")에 들어 있으면 애매(0.68)로만
+    if (a.indexOf(b) >= 0 || b.indexOf(a) >= 0) best = Math.max(best, ratio >= 0.6 ? 0.9 : 0.68);
+    // 3) 자모 유사도 — 길이 차가 너무 크면(짧은 말 vs 긴 품목명) 확실(≥0.8)로 치지 않는다
+    try {
+      if (window.WooriProductSense && typeof WooriProductSense.jamoSim === 'function') {
+        var j = Number(WooriProductSense.jamoSim(name, itName)) || 0;
+        if (ratio >= 0.5) best = Math.max(best, j);
+        else if (j >= 0.6) best = Math.max(best, Math.min(0.7, j));
+      }
+    } catch (e) {}
+    return best;
+  }
+  /** 오늘 영수증 품목 줄과 상품명 매칭 — 확실(≥0.8) 1줄 / 애매(0.45~0.8) 후보(추측 금지·1탭 선택) / 없음 */
+  function matchReceiptLine(name, rec) {
+    rec = rec || todayReceiptGet();
+    if (!rec || !rec.items || !rec.items.length) return { status: 'none', rec: null, line: null, candidates: [] };
+    var scored = rec.items.map(function (it) { return { line: it, score: receiptLineScore(name, it.name) }; }).filter(function (x) { return x.score >= 0.3; }).sort(function (a, b) { return b.score - a.score; });
+    if (scored.length && scored[0].score >= 0.8) return { status: 'match', rec: rec, line: scored[0].line, candidates: scored.slice(0, 4).map(function (x) { return x.line; }) };
+    if (scored.length && scored[0].score >= 0.45) return { status: 'ambiguous', rec: rec, line: null, candidates: scored.slice(0, 4).map(function (x) { return x.line; }) };
+    return { status: 'none', rec: rec, line: null, candidates: [] };
+  }
+  /** 단골 3칩 이름 정제 — 알림 원문 찌꺼기("LG구독(6*2* 누적금액", "원준(신한라이프생명보험(주))") 제거 */
+  function cleanMerchantTitle(raw) {
+    var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    t = t.replace(/\s*(누적\s*금액|사용\s*금액|승인\s*금액|결제\s*금액|카드\s*승인|승인\s*완료|결제\s*완료)\s*/g, ' ');
+    t = t.replace(/\d+\s*\*\s*\d+\s*\*?/g, ' ');
+    t = t.replace(/\(\s*주\s*\)|㈜/g, '').replace(/주식회사/g, '');
+    // 짝 없는 여는 괄호 이후(예: "(6*2* 누적금액")는 버린다
+    var op = t.indexOf('(');
+    if (op >= 0 && t.indexOf(')', op) < 0) t = t.slice(0, op);
+    // person(company) 형태 → 보험·카드·은행 회사명만
+    var pm = /^([가-힣]{2,5})\s*\(([^()]{2,30})\)$/.exec(t.trim());
+    if (pm && /(생명|화재|보험|카드|은행|증권|캐피탈|저축)/.test(pm[2])) t = pm[2];
+    t = t.replace(/\(\s*\)/g, '').replace(/\)/g, function (m, idx, str) { return str.indexOf('(') >= 0 ? m : ''; }).replace(/\s*\(\s*$/g, '');
+    if (t.indexOf('(') >= 0 && t.indexOf(')') < 0) t = t.slice(0, t.indexOf('('));
+    t = t.replace(/\s{2,}/g, ' ').trim();
+    if (t.length > 24) t = t.slice(0, 24).trim();
+    return t || String(raw == null ? '' : raw).trim().slice(0, 24);
+  }
+
   window.WooriScanGuard = {
-    version: '2.0.10',
+    version: '2.0.11',
     COMMON_SYL: COMMON_SYL,
     naturalness: naturalness,
     mixedLatinGarbage: mixedLatinGarbage,
@@ -254,6 +337,9 @@
     askGet: askGet, askSet: askSet,
     draftLoad: draftLoad, draftSaveActions: draftSaveActions, draftWrite: draftWrite, draftClear: draftClear, draftCount: draftCount,
     snapshotActions: snapshotActions,
+    todayReceiptSet: todayReceiptSet, todayReceiptGet: todayReceiptGet, todayReceiptClear: todayReceiptClear,
+    matchReceiptLine: matchReceiptLine, receiptLineScore: receiptLineScore, cleanMerchantTitle: cleanMerchantTitle,
+    TODAY_RECEIPT_KEY: TODAY_RECEIPT_KEY,
     DRAFT_KEY: DRAFT_KEY, DRAFT_TTL: DRAFT_TTL, ASK_KEY: ASK_KEY
   };
 })();

@@ -119,7 +119,23 @@
       '.vi-modal-ask-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;}',
       '.vi-modal-ask-btn{appearance:none;-webkit-appearance:none;min-height:40px;min-width:0;width:100%;padding:6px 8px;border-radius:11px;border:1px solid #E2CF86;background:linear-gradient(180deg,#FFFFFF,#FFF8E4);color:#3D2F00;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.25;cursor:pointer;box-shadow:0 2px 0 #E2CF86;transition:transform 110ms ease-out,box-shadow 110ms ease-out,filter 110ms ease-out;word-break:keep-all;-webkit-tap-highlight-color:transparent;}',
       '.vi-modal-ask-btn:active,.vi-modal-ask-btn.is-pressed{transform:translateY(2px) scale(.985);box-shadow:0 0 0 #E2CF86;filter:brightness(.97);}',
-      '.vi-modal-filled{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;transition:box-shadow .2s;}'
+      '.vi-modal-filled{box-shadow:0 0 0 2.5px #1C6B49 !important;border-color:#1C6B49 !important;border-radius:12px !important;transition:box-shadow .2s;}',
+      /* 🎤 v2.0.11 (#32) — 전 모달 하단 sticky [🎤 말로 고치기] · 정중한 안내 · 후보/이상치/되돌리기 칩 */
+      '.vi-fix-bar{position:sticky;bottom:-1px;z-index:7;display:flex;flex-direction:column;gap:6px;margin:2px -4px -6px;padding:8px 8px 7px;border-radius:16px;background:rgba(255,255,255,.97);border:1px solid #CDE5D9;box-shadow:0 -6px 16px rgb(18 56 44 / .10);box-sizing:border-box;}',
+      '.vi-fix-note{display:none;font-size:11.5px;font-weight:800;color:#5A4500;background:#FFF8E4;border:1px solid #E8D48A;border-radius:10px;padding:6px 9px;line-height:1.45;word-break:keep-all;}',
+      '.vi-fix-note.on{display:block;}',
+      '.vi-fix-row{display:flex;align-items:center;gap:6px;min-width:0;}',
+      '.vi-fix-mic{appearance:none;-webkit-appearance:none;flex:1 1 auto;min-width:0;height:44px;border-radius:13px;border:0;background:linear-gradient(180deg,#2C8A6C 0%,#1E6B55 100%);color:#fff;font-family:inherit;font-size:14px;font-weight:900;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 10px;box-shadow:0 3px 0 #14513A,0 4px 10px rgb(28 107 73 / .12);transition:transform 120ms ease-out,box-shadow 120ms ease-out,filter 120ms ease-out;-webkit-tap-highlight-color:transparent;}',
+      '.vi-fix-mic:active,.vi-fix-mic.is-pressed{transform:translateY(2px) scale(.99);box-shadow:0 1px 0 #14513A;filter:brightness(.97);}',
+      '.vi-fix-mic.vi-listening{background:linear-gradient(180deg,#FFF1F1,#FFE1E1);color:#B42325;box-shadow:0 3px 0 #E8A4A4;animation:viPulse 1.05s ease-in-out infinite;}',
+      '.vi-fix-chips{display:none;flex-wrap:wrap;gap:5px;align-items:center;}',
+      '.vi-fix-chips.on{display:flex;}',
+      '.vi-fix-chip{appearance:none;-webkit-appearance:none;height:32px;padding:0 11px;border-radius:999px;border:1px solid #BFDDD0;background:#F2FAF6;color:#14513A;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;}',
+      '.vi-fix-chip:active{transform:scale(.97);}',
+      '.vi-fix-chip.cand{border-color:#8FD0B5;background:#E1F2EB;color:#14513A;}',
+      '.vi-fix-chip.warn{border-color:#F59E0B;background:#FFF8E4;color:#7C4A03;cursor:default;}',
+      '.vi-fix-chip.primary{border-color:#1E6B55;background:#1E6B55;color:#fff;}',
+      '.vi-voice-fixed{box-shadow:0 0 0 2.5px #F59E0B !important;border-color:#F59E0B !important;border-radius:12px !important;transition:box-shadow .2s;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -1285,7 +1301,10 @@
       var best = null, second = 0;
       for (var v = 0; v < STT_FUZZY_VOCAB.length; v++) {
         var w = STT_FUZZY_VOCAB[v]; if (Math.abs(w.length - clean.length) > 2) continue;
-        var sc = PS.jamoSim(clean, w.replace(/\s+/g, ''));
+        var wNorm0 = w.replace(/\s+/g, '');
+        // 🛠️ v2.0.11 (#32) — 말한 이름이 어휘 안에 그대로 들어 있으면(예: "치즈볶이" ⊂ "짜장치즈볶이") 더 긴 이름으로 늘리지 않는다
+        if (wNorm0 !== clean && wNorm0.indexOf(clean) >= 0) continue;
+        var sc = PS.jamoSim(clean, wNorm0);
         if (!best || sc > best.score) { second = best ? best.score : 0; best = { w: w, score: sc }; }
         else if (sc > second) second = sc;
       }
@@ -2501,6 +2520,7 @@
     }
     var hintEl = bar.querySelector('[data-vi-modal-hint]');
     if (hintEl) hintEl.textContent = modalMicHint(modal);
+    try { ensureFixBar(modal); } catch (eFb0) {}
   }
   function removeModalMic(modal) {
     var bar = modal.querySelector('[data-vi-modal-bar="1"]');
@@ -2552,6 +2572,362 @@
     return bar;
   }
 
+  /* ============================================================
+   * 🎤 v2.0.11 (#32) — 전 모달 하단 sticky [🎤 말로 고치기] · 오인식 즉시 덮어쓰기 · 1탭 되돌리기
+   *   · 정중한 안내: "제품명이 다르게 읽힌 것 같아요. 마이크 버튼을 눌러 말씀해 주시면 바로 고쳐 드릴게요."
+   *   · [🎤 말로 고치기] 를 누르고 말하면 "이미 채워진 칸은 덮어쓰지 않는다" 제한을 풀고 즉시 새 값으로 덮어쓴다
+   *     (외계어/저신뢰 값이거나 명시적으로 [🎤 말로 고치기] 를 누른 경우) + ↩️ 되돌리기 1탭 + 바뀐 칸 테두리 강조
+   *   · 음성 인식 오류 보완 4종: ① 비슷한 발음 후보 1탭 칩 ② [✕ 비우기]·[↩️ 이전 값]
+   *     ③ 개인 음성 오인식 사전 자동 학습(learnPronunciation) ④ 자릿수·날짜 이상치 1탭 확인
+   *   · 말로 고친 제품명은 즉시 WooriBarcodeMemory(개인 바코드 기억)에 학습
+   * ============================================================ */
+  var FIX_NOTE_TEXT = '제품명이 다르게 읽힌 것 같아요. 마이크 버튼을 눌러 말씀해 주시면 바로 고쳐 드릴게요.';
+  var FIX_CAND_BUILTIN = ['불닭떡볶이', '치즈볶이', '컵라면', '서울우유', '두부', '계란', '김치', '우유', '요거트', '라면', '만두', '스팸', '참치캔', '식빵', '바나나', '사과', '양파', '대파', '간장', '된장', '고추장', '쌀', '물티슈', '세제', '휴지', '생수', '콜라', '사이다', '커피', '초콜릿', '과자', '빵', '삼각김밥', '도시락', '아이스크림', '샴푸', '치약'];
+
+  function ensureFixBar(modal) {
+    var sheet = modal && (modal.querySelector('.sheet') || modal.firstElementChild);
+    if (!sheet) return null;
+    var bar = sheet.querySelector('[data-vi-fix-bar="1"]');
+    if (!bar) {
+      injectStyles();
+      bar = document.createElement('div');
+      bar.className = 'vi-fix-bar';
+      bar.setAttribute('data-vi-fix-bar', '1');
+      bar.innerHTML = '<div class="vi-fix-note" data-vi-fix-note="1"></div>'
+        + '<div class="vi-fix-row">'
+        + '  <button type="button" class="vi-fix-mic" data-vi-modal-mic="1" data-vi-fix-mic="1" aria-label="말로 고치기" title="말로 고치기 — 틀린 칸을 말로 바로 고쳐요"><span aria-hidden="true">🎤</span><span>말로 고치기</span></button>'
+        + '</div>'
+        + '<div class="vi-fix-chips" data-vi-fix-chips="1"></div>';
+      var fixBtn = bar.querySelector('[data-vi-fix-mic]');
+      fixBtn.addEventListener('pointerdown', function (ev) { try { ev.preventDefault(); } catch (e) {} fixBtn.classList.add('is-pressed'); setTimeout(function () { try { fixBtn.classList.remove('is-pressed'); } catch (e2) {} }, 135); }, { passive: false });
+      fixBtn.addEventListener('mousedown', function (ev) { try { ev.preventDefault(); } catch (e) {} });
+      fixBtn.addEventListener('click', function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} onMicClick(fixBtn, fixBtn, true); });
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (t) { fixBtn.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) {} }, { passive: true }); });
+      var chipsEl = bar.querySelector('[data-vi-fix-chips]');
+      chipsEl.addEventListener('click', function (ev) { onFixChipClick(modal, ev); });
+      // [저장하기] 바로 위 sticky — .sheet-actions / hubEdit 저장 줄 앞
+      var actions = sheet.querySelector('.sheet-actions');
+      if (actions && actions.parentElement === sheet) sheet.insertBefore(bar, actions);
+      else {
+        var saveHub = sheet.querySelector('#saveHubEditBtn');
+        var row = saveHub ? saveHub.parentElement : null;
+        if (row && row.parentElement === sheet) sheet.insertBefore(bar, row);
+        else sheet.appendChild(bar);
+      }
+    }
+    return bar;
+  }
+  function looksMisreadValue(v) {
+    var t = String(v == null ? '' : v).trim();
+    if (t.length < 2) return false;
+    try { var G = window.WooriScanGuard; if (G && typeof G.isGarbageName === 'function' && G.isGarbageName(t)) return true; } catch (e) {}
+    if (/[\u3131-\u318E]{2,}/.test(t)) return true;                 // 자모 깨짐
+    if (/(.)\1{3,}/.test(t)) return true;                           // 같은 글자 4번+
+    if (/[가-힣]/.test(t) && /[a-zA-Z]{3,}/.test(t) && /[가-힣][a-zA-Z]{3,}|[a-zA-Z]{3,}[가-힣]/.test(t)) return true;
+    return false;
+  }
+  /** 정중한 안내 멘트 — 외계어/저신뢰 값이거나 스캔에서 자동으로 넘어온 모달이면 표시 */
+  function refreshFixNote(modal) {
+    var bar = modal && modal.querySelector ? modal.querySelector('[data-vi-fix-bar="1"]') : null;
+    if (!bar) return false;
+    var note = bar.querySelector('[data-vi-fix-note]');
+    if (!note) return false;
+    var show = false;
+    try {
+      if (bar.getAttribute('data-vi-misread') === '1') show = true;
+      var fields = collectModalFields(modal);
+      var fixedKeys = modal.__viFixedKeys || {};
+      if (!show) {
+        for (var i = 0; i < fields.length; i++) {
+          var f = fields[i];
+          if (f.type !== 'text' && f.type !== 'chips') continue;
+          if (fixedKeys[f.key]) continue;               // 방금 말로 고친 칸은 낡은 안내를 다시 띄우지 않는다
+          if (looksMisreadValue(viGetFieldValue(f))) { show = true; break; }
+        }
+      }
+      if (!show && !modal.__viFixDone) {
+        var kind = getModalKind(modal);
+        var snap = null; try { snap = window.__pjsManualSnapshot || null; } catch (eS0) {}
+        var fromScan = !!(snap && (Date.now() - (Number(snap.scannedAt) || 0)) < 15 * 60 * 1000);
+        if (fromScan && (kind === 'fridgeAdd' || kind === 'fridgeEdit' || kind === 'tx')) {
+          if (fields.some(function (x) { return x.type === 'text' && String(viGetFieldValue(x) || '').trim().length >= 2; })) show = true;
+        }
+      }
+    } catch (e) {}
+    if (note.textContent !== FIX_NOTE_TEXT) note.textContent = FIX_NOTE_TEXT;
+    note.classList.toggle('on', !!show);
+    bar.setAttribute('data-note', show ? '1' : '0');
+    return show;
+  }
+  function markVoiceFixed(f) {
+    try {
+      var target = (f && f.type === 'chips') ? (f.scope === 'fridgeAdd' ? f.chipsWrap : (f.modal ? f.modal.querySelector('#hubEditFields [data-hef-chips="' + f.key + '"]') : null)) : (f && f.el);
+      if (!target || !target.classList) return;
+      target.classList.add('vi-voice-fixed');
+      try { clearTimeout(target.__viFixedTimer); target.__viFixedTimer = setTimeout(function () { try { target.classList.remove('vi-voice-fixed'); } catch (e) {} }, 4200); } catch (eT) {}
+    } catch (e) {}
+  }
+  /** 값 직접 쓰기 (학습 스냅샷 없이) — 되돌리기·후보·비우기·이상치 공용 */
+  function applyVoiceFixValue(f, val, opts) {
+    opts = opts || {};
+    if (!f || !f.el) return false;
+    try {
+      if (f.type === 'chips') { viSetFieldValue(f, val); }
+      else {
+        clearVoiceSnap(f.el);
+        f.el.value = (val == null ? '' : String(val));
+        try { f.el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e1) {}
+        try { f.el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e2) {}
+      }
+    } catch (e) { return false; }
+    if (opts.highlight !== false) markVoiceFixed(f);
+    if (opts.learn && opts.heard && val && String(opts.heard) !== String(val)) {
+      try { if (window.WooriProductSense && typeof WooriProductSense.learnPronunciation === 'function') WooriProductSense.learnPronunciation(opts.heard, val, { src: 'voice_fix' }); } catch (e3) {}
+    }
+    return true;
+  }
+  function viShowUndo(entries, msg) {
+    if (!entries || !entries.length) return false;
+    var undo = function () {
+      var modal = lastFixModal; if (!modal) return;
+      var fields = collectModalFields(modal);
+      entries.forEach(function (en) { var f = fieldByKey(fields, en.key); if (!f) return; applyVoiceFixValue(f, en.prev == null ? '' : en.prev, { learn: false, highlight: false }); });
+      try { renderFixChips(modal, null); } catch (e) {}
+      try { refreshFixNote(modal); } catch (e1) {}
+      toast('↩️ 되돌렸어요');
+    };
+    try {
+      if (window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') { WooriAppHooks.undoToast(msg, undo, 7000, '↩️ 되돌리기'); return true; }
+    } catch (e) {}
+    toast(msg + ' · ↩️ 되돌리기');
+    return false;
+  }
+  var lastFixModal = null;
+  function voiceCandidatePool() {
+    var out = [], seen = {};
+    function add(w) { var t = String(w == null ? '' : w).replace(/\s+/g, ' ').trim(); var k = t.replace(/\s/g, '').toLowerCase(); if (t.length < 2 || t.length > 26 || !k || seen[k]) return; seen[k] = 1; out.push(t); }
+    try { var P = window.WooriProductSense; if (P) { if (P.collectRecentWords) (P.collectRecentWords(90) || []).forEach(add); if (P.collectStapleWords) (P.collectStapleWords() || []).forEach(add); } } catch (e) {}
+    try {
+      var my = JSON.parse(localStorage.getItem('pjs_my_barcodes') || '{}'); Object.keys(my).forEach(function (k) { if (my[k] && my[k].name) add(my[k].name); });
+      var bc = JSON.parse(localStorage.getItem('bc_cache_v1') || '{}'); Object.keys(bc).forEach(function (k) { if (bc[k] && bc[k].name) add(bc[k].name); });
+    } catch (e2) {}
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('tx_') !== 0) continue;
+        var o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.title && !o.deleted) add(o.title);
+      }
+    } catch (e3) {}
+    FIX_CAND_BUILTIN.forEach(add);
+    return out;
+  }
+  /** ① 비슷한 발음 후보 1탭 칩 2~3개 — 바코드 DB·내장 사전·최근 구매 내역 기반 (예: "불당떡볶이" → [불닭떡볶이]) */
+  function voiceNameCandidates(text) {
+    var q = String(text || '').replace(/\s+/g, ' ').trim(); if (q.length < 2) return [];
+    var P = window.WooriProductSense; var qk = candNorm(q); if (!qk) return [];
+    var pool = voiceCandidatePool(); var scored = [];
+    pool.forEach(function (c) {
+      var ck = candNorm(c); if (!ck || ck === qk) return;
+      // 포함 관계(컵라면↔라면)는 발음 오인식이 아니라 잘라 말한 것 → 후보로 올리지 않는다
+      if (qk.indexOf(ck) >= 0 || ck.indexOf(qk) >= 0) return;
+      var sim = 0;
+      try { sim = (P && P.jamoSim) ? Number(P.jamoSim(q, c)) : 0; } catch (e) {}
+      if (!sim) { var same = 0; var n = Math.min(ck.length, qk.length); for (var i = 0; i < n; i++) if (ck.charAt(i) === qk.charAt(i)) same++; sim = (2 * same) / (ck.length + qk.length); }
+      // 한 글자만 다른 이름(같은 길이)만 후보로 — 날짜·일반어가 엉뚱하게 걸리지 않게 엄격히
+      if (sim >= 0.72 || (ck.length === qk.length && sim >= 0.62)) scored.push({ name: c, score: sim });
+    });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var out = []; for (var j = 0; j < scored.length && out.length < 3; j++) if (out.indexOf(scored[j].name) < 0) out.push(scored[j].name);
+    return out;
+  }
+  function lastKnownPriceOf(nameVal) {
+    var P = 0;
+    try { var code = ''; if (window.__pjsManualSnapshot) code = String(window.__pjsManualSnapshot.barcode || '').replace(/\D/g, ''); if (code && window.WooriBarcodeRules && WooriBarcodeRules.priceHistOf) { var h = WooriBarcodeRules.priceHistOf(code); if (h && h.length) P = Number(h[h.length - 1].price) || 0; } } catch (e1) {}
+    if (P || !nameVal) return P;
+    try {
+      var bestD = '', nm = String(nameVal).trim();
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('tx_') !== 0) continue;
+        var o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o || o.deleted || !o.title || !(Number(o.amount) > 0)) continue;
+        if (o.type === '수입' || o.type === '이체') continue;
+        var sim = 0; try { sim = window.WooriProductSense ? WooriProductSense.jamoSim(nm, o.title) : 0; } catch (e2) {}
+        var match = (String(o.title).trim() === nm) || sim >= 0.82 || (nm.length >= 2 && String(nm).indexOf(String(o.title).trim()) >= 0) || (String(o.title).length >= 2 && String(o.title).indexOf(nm) >= 0);
+        if (!match) continue;
+        var dk = String(o.date || '') + '|' + k; if (dk > bestD) { bestD = dk; P = Number(o.amount) || 0; }
+      }
+    } catch (e3) {}
+    return P;
+  }
+  /** ④ 자릿수·날짜 이상치 1탭 확인 — 예: 컵라면 15,000원 → "15,000원 맞나요? (1,500원?)" */
+  function detectVoiceOutlier(modal, state) {
+    var kind = state.kind || getModalKind(modal);
+    var fields = state.fields || [];
+    var moneyF = null, dateF = null;
+    fields.forEach(function (f) { if (f.type === 'money' && !moneyF) moneyF = f; if (f.type === 'date' && !dateF) dateF = f; });
+    var nameF = fields.filter(function (f) { return f.type === 'text' && /^(fTitle|fNewName|name|title)$/.test(f.key); })[0] || fields.filter(function (f) { return f.type === 'text'; })[0];
+    var nameVal = nameF ? viGetFieldValue(nameF) : '';
+    if (moneyF && state.filled.some(function (x) { return x.key === moneyF.key; })) {
+      var valueStr = String(viGetFieldValue(moneyF) || '');
+      var A = Number(valueStr.replace(/[^0-9.]/g, ''));
+      if (A >= 1000) {
+        var P = lastKnownPriceOf(nameVal);
+        if (P >= 100) {
+          var sug = 0;
+          if (A === P * 10) sug = P; else if (A === P * 100) sug = P * 10; else if (A % 1000 === 0 && Math.round(A / 10) === P) sug = P;
+          if (sug > 0 && sug !== A) return { kind: 'money', key: moneyF.key, value: A, valueStr: valueStr, suggestion: sug, suggestionLabel: viComma(sug) + '원으로', label: viComma(A) + '원 맞나요? (' + viComma(sug) + '원?)' };
+        }
+      }
+    }
+    if (dateF && /fridge/i.test(String(kind)) && state.filled.some(function (x) { return x.key === dateF.key; })) {
+      var dv = String(viGetFieldValue(dateF) || '');
+      var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dv);
+      if (dm) {
+        var y = Number(dm[1]); var nowY = new Date().getFullYear();
+        if (y > nowY + 3 || y < nowY - 2) return { kind: 'date', key: dateF.key, value: dv, valueStr: dv, suggestion: null, suggestionLabel: '', label: dv + ' 맞나요? (날짜를 다시 확인해 주세요)' };
+      }
+    }
+    return null;
+  }
+  /** 말로 고친 제품명을 즉시 WooriBarcodeMemory(개인 바코드 기억) + 개인 발음 사전에 학습 */
+  function learnVoiceProductName(modal, name, prev) {
+    var out = { name: String(name || ''), prev: String(prev || ''), barcode: '', learned: false, at: Date.now() };
+    if (!out.name || out.name.length < 2) return out;
+    var code = '';
+    try { if (window.__pjsManualSnapshot && String(window.__pjsManualSnapshot.barcode || '')) code = String(window.__pjsManualSnapshot.barcode).replace(/[^0-9]/g, ''); } catch (e0) {}
+    if (!code) { try { var nf = document.getElementById('fNewNote') || document.getElementById('fNote'); var mm = nf ? /바코드\s*([0-9]{6,})/.exec(nf.value || '') : null; if (mm) code = mm[1]; } catch (e1) {} }
+    if (code) {
+      out.barcode = code;
+      try {
+        var BR = window.WooriBarcodeRules;
+        if (BR) {
+          if (BR.rememberTriple) BR.rememberTriple(code, { name: out.name });
+          else if (BR.myBarcodePut) BR.myBarcodePut(code, { name: out.name });
+          if (BR.cachePut) BR.cachePut(code, { name: out.name, src: 'voice-fix' });
+        }
+      } catch (e2) {}
+      out.learned = true;
+    }
+    if (out.prev && out.prev !== out.name) {
+      try { if (window.WooriProductSense && typeof WooriProductSense.learnPronunciation === 'function') WooriProductSense.learnPronunciation(out.prev, out.name, { src: 'voice_fix' }); } catch (e3) {}
+      out.learned = true;
+    }
+    try { window.__pjsLastVoiceFix = out; } catch (e4) {}
+    window.__pjsLastVoiceFix = out;
+    return out;
+  }
+  function renderFixChips(modal, info) {
+    var bar = modal && modal.querySelector ? modal.querySelector('[data-vi-fix-bar="1"]') : null;
+    if (!bar) return false;
+    var chips = bar.querySelector('[data-vi-fix-chips]'); if (!chips) return false;
+    var parts = [];
+    if (info && info.outlier) {
+      parts.push('<span class="vi-fix-chip warn" data-vi-outlier-label="1">⚠️ ' + viEscHtml(info.outlier.label) + '</span>');
+      if (info.outlier.suggestion) parts.push('<button type="button" class="vi-fix-chip primary" data-vi-outlier-fix="1">' + viEscHtml(info.outlier.suggestionLabel) + '</button>');
+      parts.push('<button type="button" class="vi-fix-chip" data-vi-outlier-ok="1">맞아요</button>');
+    }
+    if (info && info.cands && info.cands.length) {
+      info.cands.forEach(function (c) { parts.push('<button type="button" class="vi-fix-chip cand" data-vi-cand="' + viEscHtml(c) + '">' + viEscHtml(c) + '</button>'); });
+    }
+    if (info && info.lastKey) {
+      if (info.lastPrev) parts.push('<button type="button" class="vi-fix-chip" data-vi-fix-prev="1">↩️ 이전 값</button>');
+      parts.push('<button type="button" class="vi-fix-chip" data-vi-fix-clear="1">✕ 비우기</button>');
+    }
+    if (!parts.length) { chips.classList.remove('on'); chips.innerHTML = ''; modal.__viFixState = null; return false; }
+    chips.innerHTML = parts.join('');
+    chips.classList.add('on');
+    modal.__viFixState = info;
+    return true;
+  }
+  function onFixChipClick(modal, ev) {
+    try {
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-vi-cand],[data-vi-fix-prev],[data-vi-fix-clear],[data-vi-outlier-fix],[data-vi-outlier-ok]') : null;
+      if (!t) return;
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {}
+      lastFixModal = modal;
+      var st = modal.__viFixState || {}; var fields = collectModalFields(modal);
+      var f = fieldByKey(fields, st.lastKey);
+      if (t.hasAttribute('data-vi-cand')) {
+        var cand = t.getAttribute('data-vi-cand');
+        if (!f) return;
+        var heard = viGetFieldValue(f); var prev = (st.entries && st.entries[st.lastKey]) ? st.entries[st.lastKey].prev : '';
+        applyVoiceFixValue(f, cand, { learn: true, heard: heard });
+        try { if (window.WooriProductSense && WooriProductSense.learnPronunciation && heard && heard !== cand) WooriProductSense.learnPronunciation(heard, cand, { src: 'voice_fix' }); } catch (eL) {}
+        try { learnVoiceProductName(modal, cand, prev); } catch (eLp) {}
+        viShowUndo([{ key: st.lastKey, prev: heard }], '🎤 “' + trimPreview(cand, 20) + '”로 고쳤어요');
+        refreshFixNote(modal); renderFixChips(modal, null);
+        return;
+      }
+      if (t.hasAttribute('data-vi-fix-prev')) {
+        var en = (st.entries && st.entries[st.lastKey]) || {};
+        if (f && en.prev != null) { applyVoiceFixValue(f, en.prev, { learn: false, highlight: false }); toast('↩️ 이전 값으로 되돌렸어요'); renderFixChips(modal, null); }
+        return;
+      }
+      if (t.hasAttribute('data-vi-fix-clear')) {
+        if (f) { applyVoiceFixValue(f, '', { learn: false, highlight: false }); toast('✕ 비웠어요 — 🎤 말로 다시 채워 보세요'); }
+        return;
+      }
+      if (t.hasAttribute('data-vi-outlier-fix')) {
+        var o = st.outlier; var of = o ? fieldByKey(fields, o.key) : null;
+        if (of && o && o.suggestion) {
+          var nv = (of.type === 'money') ? viComma(o.suggestion) : String(o.suggestion);
+          applyVoiceFixValue(of, nv, { learn: false });
+          viShowUndo([{ key: o.key, prev: o.valueStr }], '✅ ' + o.suggestionLabel + ' 바꿨어요');
+          renderFixChips(modal, null);
+        }
+        return;
+      }
+      if (t.hasAttribute('data-vi-outlier-ok')) { toast('✅ 그대로 둘게요'); renderFixChips(modal, null); }
+    } catch (e) {}
+  }
+  /** 말로 채운 결과 → 바뀐 칸 강조 + ↩️ 되돌리기 + 후보/이상치/이전 값 칩 + 제품명 학습 */
+  function applyVoiceFixFeedback(modal, state, beforeVals) {
+    var bar = modal.querySelector('[data-vi-fix-bar="1"]'); if (!bar) return null;
+    lastFixModal = modal;
+    var changed = [];
+    (state.filled || []).forEach(function (x) {
+      var f = x.field || fieldByKey(state.fields, x.key); if (!f) return;
+      var prev = beforeVals ? beforeVals[x.key] : null; var cur = viGetFieldValue(f);
+      if (prev != null && String(prev).trim() !== '' && String(prev).trim() !== String(cur).trim()) changed.push({ key: x.key, field: f, prev: String(prev), next: String(cur) });
+      else if (cur && state.overwrite) markVoiceFixed(f);
+    });
+    changed.forEach(function (ch) { markVoiceFixed(ch.field); });
+    var lastText = null;
+    for (var i = (state.filled || []).length - 1; i >= 0; i--) { var x = state.filled[i]; var f = x.field || fieldByKey(state.fields, x.key); if (f && (f.type === 'text' || f.type === 'chips')) { lastText = { key: x.key, field: f, prev: beforeVals ? (beforeVals[x.key] || '') : '', next: viGetFieldValue(f) }; break; } }
+    var cands = [];
+    try {
+      if (lastText && lastText.field.type === 'text' && lastText.next) cands = voiceNameCandidates(lastText.next);
+      // 들린 원문 토막(예: "불당떡볶이")에서도 후보를 찾는다 — 자동 보정됐거나 뭉개진 발음이면 [불닭떡볶이] 1탭 칩
+      if (state.voiceRaw) {
+        String(state.voiceRaw).split(/\s+/).forEach(function (tk) {
+          var cl = tk.replace(/[^가-힣A-Za-z0-9]/g, '');
+          if (cl.length < 2 || !/[가-힣]/.test(cl) || /[0-9]/.test(cl)) return;
+          if (/^(오늘|내일|모레|글피|어제|아침|점심|저녁|밤|오전|오후|매일|내년|올해|까지|원|개|냉장|냉동|상온|카드|현금)$/.test(cl)) return;
+          try { voiceNameCandidates(cl).forEach(function (c) { if (cands.indexOf(c) < 0) cands.push(c); }); } catch (eCt) {}
+        });
+      }
+      cands = cands.slice(0, 3);
+    } catch (eC) { cands = []; }
+    var outlier = null; try { outlier = detectVoiceOutlier(modal, state); } catch (eO) {}
+    var entries = {}; (state.filled || []).forEach(function (x) { entries[x.key] = { prev: beforeVals ? (beforeVals[x.key] || '') : '', next: String(viGetFieldValue(x.field || fieldByKey(state.fields, x.key))) }; });
+    var undoEntries = Object.keys(entries).map(function (k) { return { key: k, prev: entries[k].prev }; });
+    var lastKey = lastText ? lastText.key : (changed[0] ? changed[0].key : (undoEntries[0] ? undoEntries[0].key : null));
+    var info = { at: Date.now(), entries: entries, lastKey: lastKey, lastPrev: lastKey && entries[lastKey] ? entries[lastKey].prev : '', outlier: outlier, cands: cands, viaFix: !!state.viaFix, overwrite: !!state.overwrite };
+    if (state.overwrite || state.viaFix || changed.length) { try { modal.__viFixDone = Date.now(); modal.__viFixedKeys = Object.assign({}, modal.__viFixedKeys || {}, Object.keys(entries).reduce(function (acc, k) { acc[k] = 1; return acc; }, {})); bar.setAttribute('data-vi-misread', '0'); } catch (eFd) {} }
+    renderFixChips(modal, info);
+    if (changed.length || undoEntries.length) {
+      var msg = '🎤 ' + (changed.length || undoEntries.length) + '칸을 말한 값으로 고쳤어요';
+      viShowUndo(undoEntries, msg);
+    }
+    try {
+      if (lastText && lastText.next && lastText.field.type === 'text') {
+        var kindV = state.kind || getModalKind(modal);
+        var isNameField = /^(fNewName|fTitle|name|title)$/.test(lastText.key) || /품목|이름|제목|내용|사용처/.test(lastText.field.label || '');
+        if (isNameField && (kindV === 'fridgeAdd' || kindV === 'fridgeEdit' || kindV === 'tx')) learnVoiceProductName(modal, lastText.next, lastText.prev);
+      }
+    } catch (eL) {}
+    try { refreshFixNote(modal); } catch (eN) {}
+    return info;
+  }
+
   /* ---------------- 모달 열림/닫힘 감시 ---------------- */
   function syncManagedModals() {
     var modals = document.querySelectorAll(MANAGED_MODAL_SEL);
@@ -2559,12 +2935,21 @@
       var m = modals[i];
       var open = m.classList.contains('open');
       if (open) {
+        var justOpened = m.dataset.viWasOpen !== '1';
         m.dataset.viWasOpen = '1';
         var fields = [];
         try { fields = collectModalFields(m); } catch (e0) { fields = []; }
         var multi = fields.length >= 2;
         m.classList.toggle('vi-modal-multi', multi);
         if (multi) ensureModalMic(m); else removeModalMic(m);
+        // 🎤 v2.0.11 (#32) — 직접 입력/직접 기록 포함 전 모달에 하단 sticky [🎤 말로 고치기] 바 + 정중한 안내 멘트
+        if (fields.length >= 1) {
+          try {
+            ensureFixBar(m);
+            if (justOpened) { m.__viFixState = null; delete m.__viFixDone; delete m.__viFixedKeys; renderFixChips(m, null); var b0 = m.querySelector('[data-vi-fix-bar="1"]'); if (b0) b0.setAttribute('data-vi-misread', '0'); }
+            refreshFixNote(m);
+          } catch (eFb1) {}
+        }
         var sig = fields.map(function (f) { return f.key; }).join(',');
         if (m.__viFieldsSig && m.__viFieldsSig !== sig) { m.__viFillSnap = null; hideAskBar(m); }
         m.__viFieldsSig = sig;
@@ -2574,6 +2959,7 @@
           try { onManagedModalClosed(m); } catch (e1) {}
         }
         hideAskBar(m);
+        if (m.__viFixDone || m.__viFixState) { try { delete m.__viFixDone; delete m.__viFixedKeys; renderFixChips(m, null); } catch (eFr) {} }
       }
     }
   }
@@ -2975,6 +3361,10 @@
     if (priceF) {
       var mHit = viExtractMoney(state.remaining);
       if (mHit) { viCut(state, mHit.start, mHit.end); viRouteSet(state, priceF, String(mHit.value), { from: 'price' }); }
+    } else {
+      // 🎤 v2.0.11 (#32) — 냉장고 추가에는 가격 칸이 없어도 "치즈볶이 1,500원"의 금액이 품목명에 섞이지 않게 떼어 메모로
+      var mHitAdd = viExtractMoney(state.remaining);
+      if (mHitAdd) { viCut(state, mHitAdd.start, mHitAdd.end); state.voicePrice = mHitAdd.value; }
     }
     if (qtyF) {
       var qHit = viExtractQuantity(state.remaining);
@@ -2988,6 +3378,10 @@
     if (isAdd && noteF && !(state.filled.some(function (x) { return x.key === noteF.key; }))) {
       var gLoc = viExtractGeneralLoc(state.remaining);
       if (gLoc) { viCut(state, gLoc.start, gLoc.end); viRouteSet(state, noteF, gLoc.text, { from: 'loc_word' }); }
+    }
+    // 🎤 v2.0.11 (#32) — 방금 뗀 금액은 메모에 "1,500원"으로 남긴다 (품목명은 깨끗하게)
+    if (isAdd && noteF && state.voicePrice && !(state.filled.some(function (x) { return x.key === noteF.key; }))) {
+      viRouteSet(state, noteF, viComma(state.voicePrice) + '원', { from: 'price_memo' });
     }
     state.primaryField = nameF || null;
   }
@@ -3106,6 +3500,20 @@
     }
     // 금액 반영
     if (amountVal > 0 && amountF) viRouteSet(state, amountF, String(amountVal), { from: 'amount' });
+    // 🎤 v2.0.11 (#32) — 수량("치즈볶이 2개")은 가계부 시트에 칸이 없어 메모에 남긴다 (내용/사용처에 섞이지 않게)
+    if (noteF) {
+      var qHit = viMatchPatterns(state.remaining, ['(\\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\\s*(개|입|봉|팩|병|캔|박스|모)(?![가-힣])']);
+      if (qHit) {
+        var qNumTxt = (qHit.text.match(/\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열/) || [''])[0];
+        var qn = parseSpokenNumber(qNumTxt, false); var qu = (qHit.text.match(/(개|입|봉|팩|병|캔|박스|모)/) || [''])[0];
+        if (qn > 0 && qu) {
+          viCut(state, qHit.start, qHit.end);
+          var qtyTxt = '수량 ' + qn + qu;
+          var curN0 = String(noteF.el.value || '').trim();
+          if (curN0.indexOf(qtyTxt) < 0) viRouteSet(state, noteF, curN0 ? (curN0 + ' · ' + qtyTxt) : qtyTxt, { from: 'qty' });
+        }
+      }
+    }
     // 할부 반영 (#fInst + 할부 버튼 동기화)
     if (instSel && instMonths >= 2) {
       instSel.value = String(Math.min(120, instMonths));
@@ -3491,21 +3899,35 @@
   }
 
   /* ---------------- 통합 마이크 결과 → 자동 분배 ---------------- */
-  function smartFillModalFields(modal, rawText) {
+  function smartFillModalFields(modal, rawText, opts) {
     if (!modal) return null;
+    opts = opts || {};
     var text = viNorm(rawText);
     if (!text) return null;
     hideAskBar(modal);
     var kind = getModalKind(modal);
     var fields = collectModalFields(modal);
     if (!fields.length) { toast('🎙️ 채울 입력 칸이 없어요'); return null; }
+    // 🎤 v2.0.11 (#32) — 덮어쓰기 세션([🎤 말로 고치기] 또는 외계어/저신뢰 값) 판정 + 바뀐 칸 추적용 이전 값 스냅샷
+    var overwrite = !!opts.overwrite;
+    var beforeVals = {};
+    fields.forEach(function (f) { beforeVals[f.key] = viGetFieldValue(f); });
+    if (!overwrite) {
+      try {
+        for (var oi = 0; oi < fields.length; oi++) {
+          var of0 = fields[oi];
+          if (of0.type === 'text' && looksMisreadValue(beforeVals[of0.key])) { overwrite = true; break; }
+        }
+      } catch (eOv) {}
+    }
     // 문장 전체 손질 — 금액·수량·말 표기 (이미 pickBestSpeechCandidate 에서 postProcessSpeech 를 거쳤지만 직접 호출에도 대비)
     var proc = text;
     try { proc = postProcessSpeech(text) || text; } catch (e0) { proc = text; }
     var state = {
-      modal: modal, kind: kind, fields: fields, filled: [], remaining: proc, orig: proc,
+      modal: modal, kind: kind, fields: fields, filled: [], remaining: proc, orig: proc, voiceRaw: text, voiceProc: proc,
       emptyBeforeKeys: fields.filter(viIsFieldEmpty).map(function (f) { return f.key; }),
-      primaryField: null, blankAuto: null, asked: false
+      primaryField: null, blankAuto: null, asked: false,
+      overwrite: overwrite, viaFix: !!opts.viaFix, beforeVals: beforeVals
     };
     try { applyLearnedFieldRoutes(state); } catch (e1) {}
     try {
@@ -3516,6 +3938,9 @@
       else routeGeneric(state);
     } catch (e2) {}
     viFinalizeModalFill(state);
+    // 🎤 v2.0.11 (#32) — 바뀐 칸 테두리 강조 · ↩️ 되돌리기 · 발음 후보/이상치/이전 값 칩 · 말로 고친 제품명 즉시 학습
+    var fixInfo = null;
+    try { fixInfo = applyVoiceFixFeedback(modal, state, beforeVals); } catch (eFixFb) {}
     // 칸 이동 학습용 스냅샷 (통합 마이크가 채운 내용)
     try {
       if (state.filled.length) {
@@ -3526,19 +3951,30 @@
         };
       }
     } catch (e3) {}
-    return { kind: kind, filled: state.filled.map(function (x) { return { key: x.key, label: x.label, value: x.value }; }), remaining: state.remaining, asked: state.asked, blankAuto: state.blankAuto ? state.blankAuto.key : null };
+    return { kind: kind, filled: state.filled.map(function (x) { return { key: x.key, label: x.label, value: x.value }; }), remaining: state.remaining, asked: state.asked, blankAuto: state.blankAuto ? state.blankAuto.key : null, overwrite: overwrite, viaFix: !!opts.viaFix, fix: fixInfo };
   }
   function viFinalizeModalFill(state) {
     var modal = state.modal;
     var text = viCleanLeftover(state.remaining);
     state.remaining = text;
     var primary = state.primaryField;
-    if (text && primary && primary.type === 'text' && viIsFieldEmpty(primary) && !state.filled.some(function (x) { return x.key === primary.key; })) {
-      viRouteSet(state, primary, text, { from: 'primary' });
+    // 🎤 v2.0.11 (#32) — [🎤 말로 고치기](overwrite) 세션이면 이미 채워진 대표 글자 칸(외계어·오인식 포함)도 즉시 새 값으로 덮어쓴다
+    var primaryOverwritable = !!(state.overwrite && primary && primary.type === 'text' && !state.filled.some(function (x) { return x.key === primary.key; }));
+    if (text && primary && primary.type === 'text' && (viIsFieldEmpty(primary) || primaryOverwritable) && !state.filled.some(function (x) { return x.key === primary.key; })) {
+      viRouteSet(state, primary, text, { from: primaryOverwritable ? 'overwrite' : 'primary' });
       text = '';
       state.remaining = '';
     }
     if (!text) { viShowFillToast(state); return state; }
+    // 남은 말이 있는데 대표 글자 칸이 이미 이번에 채워졌다면, overwrite 세션에서만 다른 글자 칸을 덮어쓴다
+    if (text && state.overwrite) {
+      var owF = null;
+      for (var oi = 0; oi < state.fields.length; oi++) {
+        var of0 = state.fields[oi];
+        if (of0.type === 'text' && !state.filled.some(function (x) { return x.key === of0.key; })) { owF = of0; break; }
+      }
+      if (owF && viRouteSet(state, owF, text, { from: 'overwrite' })) { text = ''; state.remaining = ''; viShowFillToast(state); return state; }
+    }
     // 남은 말 → 비어 있는 글자 칸
     var emptyText = state.fields.filter(function (f) {
       return f.type === 'text' && viIsFieldEmpty(f) && !state.filled.some(function (x) { return x.key === f.key; });
@@ -3590,7 +4026,8 @@
     }
     if (isModalMic(el)) {
       var modal = modalOfMic(el);
-      if (modal) { try { return smartFillModalFields(modal, text); } catch (e) { toast('🎙️ 나누는 중 문제가 생겼어요. 다시 말해 주세요'); return null; } }
+      var viaFix = !!(el && el.getAttribute && el.getAttribute('data-vi-fix-mic') === '1');
+      if (modal) { try { return smartFillModalFields(modal, text, viaFix ? { overwrite: true, viaFix: true } : null); } catch (e) { toast('🎙️ 나누는 중 문제가 생겼어요. 다시 말해 주세요'); return null; } }
     }
     return applyResult(el, text);
   }
@@ -3649,6 +4086,14 @@
     syncManagedModals: syncManagedModals,
     onAskPick: viOnAskPick,
     detectMovedFills: viDetectMovedFills,
+    // 🎤 v2.0.11 (#32) — 하단 [🎤 말로 고치기] · 후보/이상치/되돌리기 · 말로 고친 제품명 학습 테스트용
+    ensureFixBar: ensureFixBar, refreshFixNote: refreshFixNote, voiceNameCandidates: voiceNameCandidates,
+    detectVoiceOutlier: detectVoiceOutlier, learnVoiceProductName: learnVoiceProductName,
+    applyVoiceFixValue: applyVoiceFixValue, looksMisreadValue: looksMisreadValue,
+    FIX_NOTE_TEXT: FIX_NOTE_TEXT,
+    _deliverSpeechResult: deliverSpeechResult,
+    _lastFixState: function (modal) { return modal && modal.__viFixState ? modal.__viFixState : null; },
+    _lastVoiceFix: function () { return window.__pjsLastVoiceFix || null; },
     extractMedTimes: viExtractMedTimes,
     extractMedUsage: viExtractMedUsage,
     resolveContextualHomophones: resolveContextualHomophones,

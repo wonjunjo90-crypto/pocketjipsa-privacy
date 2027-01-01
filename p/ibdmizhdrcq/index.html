@@ -5068,6 +5068,10 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
       </div>
     </div>
 
+    <!-- 🧾 v2.0.11 (#32) — 영수증 선등록 금액 매칭(오늘 영수증만 · 품목 줄 자동/1탭 후보) · 지난번 가격은 참고 1줄만 -->
+    <div id="receiptMatchBox" style="display:none;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#E1F2EB;border:1px solid #BFDDD0;"></div>
+    <div id="lastPriceHint" style="display:none;font-size:10.5px;font-weight:700;color:var(--quiet);line-height:1.4;margin-top:-6px;"></div>
+
     <div class="field-group">
       <label class="field-label" for="fNote">메모 (선택)</label>
       <input class="input" id="fNote" type="text" placeholder="잔액, 할부, 세부 메모 등">
@@ -5242,6 +5246,8 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
       <input class="input" id="fNewName" type="text" placeholder="예: 두부 1모, 물티슈, 세탁세제">
     </div>
     <div id="fNewFoodTip" class="fz-food-tip" style="display:none;"></div>
+    <!-- 🧾 v2.0.11 (#32) — 영수증 품목 줄 매칭(확실하면 단가 자동 · 애매하면 1탭 후보 고르기) -->
+    <div id="fridgeReceiptMatchBox" style="display:none;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#E1F2EB;border:1px solid #BFDDD0;"></div>
     <div class="field-group">
       <label class="field-label">📍 보관 위치 (1탭 선택)</label>
       <div class="fz-loc-chips" id="fNewLocChips"></div>
@@ -9158,6 +9164,114 @@ window.pjsReturnCleanup = function () {
     return `${m}월 ${d}일 (${days[dt.getDay()]})`;
   }
 
+  /* ============================================================
+   * 🧾 v2.0.11 (#32) — 영수증 선등록 금액 매칭
+   *   ① 오늘 영수증이 있으면 가계부 금액(원) = 결제 합계 100% 자동 채움
+   *   ② 품목 줄과 브랜드·키워드·자모 유사도 매칭되면 그 줄의 실제 금액 자동 채움
+   *   ③ 애매하면 추측 금지 → "영수증 후보 줄 1탭 고르기" 칩
+   *   ④ 가격은 절대 바코드에 고정하지 않음 — 오늘 영수증이 없으면 빈 칸 + "지난번 가격" 참고 1줄만
+   * ============================================================ */
+  function receiptMatchReset() {
+    var box = $('receiptMatchBox'); if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+    var fbox = $('fridgeReceiptMatchBox'); if (fbox) { fbox.style.display = 'none'; fbox.innerHTML = ''; }
+    var hint = $('lastPriceHint'); if (hint) { hint.style.display = 'none'; hint.textContent = ''; hint.__dk = ''; }
+  }
+  function receiptMatchApplyLine(line) {
+    if (!line) return false;
+    if ($('fTitle')) {
+      var curT = String($('fTitle').value || '').trim();
+      // 비어 있거나 말한 이름 조각("치즈")을 골랐으면 그 영수증 품목명 전체로 채운다 (직접 적은 다른 이름은 보존)
+      if (!curT || line.name.indexOf(curT) >= 0 || curT.indexOf(line.name) >= 0) $('fTitle').value = line.name;
+    }
+    if (Number(line.amount) > 0 && $('fAmount')) { try { setCommaVal($('fAmount'), Math.round(Number(line.amount))); } catch (e) { $('fAmount').value = String(Math.round(Number(line.amount))); } }
+    try { if ($('fNote')) { var cur = String($('fNote').value || ''); if (cur.indexOf('영수증 품목: ' + line.name) < 0) $('fNote').value = (cur ? cur + ' · ' : '') + '🧾 영수증 품목: ' + line.name; } } catch (e2) {}
+    receiptMatchReset();
+    try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('🧾 영수증 품목 “' + line.name + '” ' + fmt(Math.round(Number(line.amount) || 0)) + '원 적용했어요'); } catch (e3) {}
+    return true;
+  }
+  function receiptMatchPrefill(name, opts) {
+    opts = opts || {};
+    var G = window.WooriScanGuard; if (!G || typeof G.todayReceiptGet !== 'function') return null;
+    var rec = null; try { rec = G.todayReceiptGet(); } catch (e) { rec = null; }
+    receiptMatchReset();
+    if (!rec) { try { renderLastPriceHint(name); } catch (e0) {} return null; }
+    var box = $('receiptMatchBox'); var amountField = $('fAmount');
+    var curAmt = amountField ? Number(String(amountField.value || '').replace(/[^0-9]/g, '')) || 0 : 0;
+    var canSetAmt = !opts.keepAmount || curAmt === 0 || curAmt === Number(rec.total || 0);
+    var nm = String(name != null ? name : ($('fTitle') ? $('fTitle').value : '') || '').trim();
+    var m = nm ? G.matchReceiptLine(nm, rec) : { status: 'none', rec: rec, line: null, candidates: [] };
+    var html = '';
+    if (m.status === 'match' && m.line) {
+      if (canSetAmt && Number(m.line.amount) > 0 && amountField) { try { setCommaVal(amountField, Math.round(Number(m.line.amount))); } catch (e4) { amountField.value = String(Math.round(Number(m.line.amount))); } }
+      html = '<div style="font-size:11px;font-weight:800;color:#14513A;line-height:1.4;">🧾 오늘 영수증 ' + esc(rec.merchant || '') + ' · ' + fmt(rec.total) + '원 — 품목 “' + esc(m.line.name) + '” ' + fmt(Math.round(Number(m.line.amount) || 0)) + '원 자동 입력</div>';
+    } else {
+      if (canSetAmt && Number(rec.total) > 0 && amountField) { try { setCommaVal(amountField, Math.round(Number(rec.total))); } catch (e5) { amountField.value = String(Math.round(Number(rec.total))); } }
+      html = '<div style="font-size:11px;font-weight:800;color:#14513A;line-height:1.4;">🧾 오늘 영수증 ' + esc(rec.merchant || '') + ' 결제 합계 ' + fmt(rec.total) + '원 — 금액 자동 입력</div>';
+      if (m.status === 'ambiguous' && m.candidates && m.candidates.length) {
+        html += '<div style="font-size:10.5px;font-weight:700;color:#5C7266;line-height:1.4;">어느 줄인지 애매하면 추측하지 않아요 — 맞는 영수증 줄을 1탭 골라 주세요</div><div style="display:flex;flex-wrap:wrap;gap:5px;">';
+        m.candidates.forEach(function (c, i) { html += '<button type="button" class="pill-chip" data-rm-line="' + i + '">' + esc(c.name) + ' · ' + fmt(Math.round(Number(c.amount) || 0)) + '원</button>'; });
+        html += '</div>';
+      }
+    }
+    if (box) {
+      box.innerHTML = html; box.style.display = 'flex';
+      box.querySelectorAll('[data-rm-line]').forEach(function (b) { b.onclick = function () { var c = (m.candidates || [])[Number(b.getAttribute('data-rm-line'))]; receiptMatchApplyLine(c); }; });
+    }
+    return { status: m.status, line: m.line, candidates: m.candidates || [], rec: rec };
+  }
+  function renderLastPriceHint(name) {
+    var hint = $('lastPriceHint'); if (!hint) return;
+    var amtEl = $('fAmount'); var amt = amtEl ? Number(String(amtEl.value || '').replace(/[^0-9]/g, '')) || 0 : 0;
+    var G = window.WooriScanGuard; var rec = null; try { rec = G && G.todayReceiptGet ? G.todayReceiptGet() : null; } catch (e) {}
+    var nm = String(name != null ? name : ($('fTitle') ? $('fTitle').value : '') || '').trim();
+    if (!nm || rec || amt > 0) { hint.style.display = 'none'; hint.textContent = ''; return; }
+    var last = 0, bestD = '';
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('tx_') !== 0) continue;
+        var o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o || o.deleted || !o.title || !(Number(o.amount) > 0)) continue;
+        if (o.type === '수입' || o.type === '이체') continue;
+        var t = String(o.title).trim(); if (t !== nm && t.indexOf(nm) < 0 && nm.indexOf(t) < 0) continue;
+        var dk = String(o.date || '') + '|' + k;
+        if (dk > bestD) { bestD = dk; last = Number(o.amount) || 0; }
+      }
+    } catch (e2) {}
+    if (last > 0) { hint.textContent = '💰 지난번 가격 ' + fmt(last) + '원 (참고용 · 자동 입력 안 함)'; hint.style.display = 'block'; }
+    else { hint.style.display = 'none'; hint.textContent = ''; }
+  }
+  /** 🧊 냉장고 추가 모달 — 영수증 품목 줄 매칭: 확실하면 메모에 단가 기록, 애매하면 1탭 후보 고르기 */
+  function fridgeReceiptMatchPrefill(name) {
+    var box = $('fridgeReceiptMatchBox'); if (!box) return null;
+    box.style.display = 'none'; box.innerHTML = '';
+    var G = window.WooriScanGuard; var rec = null; try { rec = G && G.todayReceiptGet ? G.todayReceiptGet() : null; } catch (e) { rec = null; }
+    var nm = String(name != null ? name : ($('fNewName') ? $('fNewName').value : '') || '').trim();
+    if (!rec || !nm) return null;
+    var m = G.matchReceiptLine(nm, rec);
+    var html = '';
+    if (m.status === 'match' && m.line && Number(m.line.amount) > 0) {
+      var tag = '🧾 영수증 ' + m.line.name + ' ' + fmt(Math.round(Number(m.line.amount) || 0)) + '원';
+      try { if ($('fNewNote')) { var cur = String($('fNewNote').value || ''); if (cur.indexOf('🧾 영수증') < 0) $('fNewNote').value = cur ? (cur + ' · ' + tag) : tag; } } catch (e2) {}
+      window.__pjsReceiptMatchedPrice = { name: m.line.name, amount: Number(m.line.amount) || 0 };
+      html = '<div style="font-size:11px;font-weight:800;color:#14513A;line-height:1.4;">🧾 오늘 영수증 ‘' + esc(m.line.name) + '’ ' + fmt(Math.round(Number(m.line.amount) || 0)) + '원 — 단가 자동 기록</div>';
+    } else if (m.status === 'ambiguous' && m.candidates && m.candidates.length) {
+      html = '<div style="font-size:10.5px;font-weight:700;color:#5C7266;line-height:1.4;">영수증에서 어느 줄인지 애매해요 — 추측하지 않고 기다릴게요. 맞는 줄을 1탭 골라 주세요</div><div style="display:flex;flex-wrap:wrap;gap:5px;">';
+      m.candidates.forEach(function (c, i) { html += '<button type="button" class="pill-chip" data-frm-line="' + i + '">' + esc(c.name) + ' · ' + fmt(Math.round(Number(c.amount) || 0)) + '원</button>'; });
+      html += '</div>';
+    }
+    if (!html) return m;
+    box.innerHTML = html; box.style.display = 'flex';
+    box.querySelectorAll('[data-frm-line]').forEach(function (b) {
+      b.onclick = function () {
+        var c = (m.candidates || [])[Number(b.getAttribute('data-frm-line'))]; if (!c) return;
+        var tag = '🧾 영수증 ' + c.name + ' ' + fmt(Math.round(Number(c.amount) || 0)) + '원';
+        if ($('fNewNote')) { var cur = String($('fNewNote').value || ''); if (cur.indexOf('🧾 영수증') < 0) $('fNewNote').value = cur ? (cur + ' · ' + tag) : tag; }
+        window.__pjsReceiptMatchedPrice = { name: c.name, amount: Number(c.amount) || 0 };
+        box.innerHTML = '<div style="font-size:11px;font-weight:800;color:#14513A;line-height:1.4;">🧾 ‘' + esc(c.name) + '’ ' + fmt(Math.round(Number(c.amount) || 0)) + '원 — 영수증 줄을 골랐어요</div>';
+      };
+    });
+    return m;
+  }
+
   function openSheet(tx = null, defaultDate = null) {
     clearRequiredFieldHighlight();
     deleteConfirm = false;
@@ -9233,18 +9347,27 @@ window.pjsReturnCleanup = function () {
     syncWhoBtns();
     try { syncInstUI(); refreshSheetTagChips(); } catch (eSheet) {}
     try { renderFrequentChips(!!tx); } catch (eFq) {}
+    // 🧾 v2.0.11 (#32) — 영수증 선등록 금액 매칭: 새 내역이면 오늘 영수증 합계/품목 줄 자동, 수정이면 매칭 줄 숨김
+    try { if (tx) receiptMatchReset(); else receiptMatchPrefill(''); } catch (eRm0) {}
     $('sheetBackdrop').classList.add('open');
+    try { var sh0 = document.querySelector('#sheetBackdrop .sheet'); if (sh0) sh0.scrollTop = 0; } catch (eSh0) {}
   }
 
   /* ---------- ⚡ 자주 쓰는 단골 3칩 (최근 지출에서 반복된 상호+카테고리+결제수단 TOP 3 · 1탭 자동 채움+저장) ---------- */
   let frequentList = [];
+  /* 🏷️ v2.0.11 (#32) — 단골 3칩 이름 정제: "LG구독(6*2* 누적금액"·"원준(신한라이프생명보험(주))" 같은 알림 원문 찌꺼기 제거 */
+  function cleanFrequentTitle(raw) {
+    try { const G = window.WooriScanGuard; if (G && typeof G.cleanMerchantTitle === 'function') return G.cleanMerchantTitle(raw); } catch (e) {}
+    return String(raw || '').replace(/\s+/g, ' ').trim();
+  }
   function frequentCandidates() {
     const all = loadAllTx().filter(t => txType(t) === '지출' && !t.deleted && t.title && Number(t.amount) > 0);
     all.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
     const recent = all.slice(0, 150);
     const map = new Map();
     recent.forEach((t, idx) => {
-      const title = String(t.title || '').trim();
+      const title = cleanFrequentTitle(t.title);
+      if (!title) return;
       const key = title + '|' + String(t.category || '') + '|' + txMethod(t);
       if (!map.has(key)) map.set(key, { key, title, category: t.category || '기타', method: txMethod(t), amount: Number(t.amount) || 0, who: t.who || P_A, fixed: txFixed(t), count: 0, lastRank: idx });
       map.get(key).count++;
@@ -12428,6 +12551,9 @@ window.pjsReturnCleanup = function () {
     }
   }
   if ($('fNewName')) $('fNewName').addEventListener('input', () => { refreshFridgeAddSuggestion(); });
+  // 🧾 v2.0.11 (#32) — 품목명/내용을 입력·수정하면 오늘 영수증 품목 줄과 다시 매칭 (없으면 "지난번 가격" 참고 1줄만)
+  if ($('fNewName')) $('fNewName').addEventListener('change', () => { try { fridgeReceiptMatchPrefill($('fNewName').value); } catch (eRmN) {} });
+  if ($('fTitle')) $('fTitle').addEventListener('change', () => { try { receiptMatchPrefill($('fTitle').value, { keepAmount: true }); } catch (eRmT) {} });
   // 🧊 냉장고 새 식재료 — 대표 기본 선택지 칩(누르면 품목명+보관 칸 자동) → 목록에 없으면 [+ 기타]로 직접·🎤
   (function initFridgeAddPresets() {
     const box = $('fridgeAddPresetChips'); if (!box) return;
@@ -29641,6 +29767,8 @@ window.pjsReturnCleanup = function () {
       if ($('fNewQty') && Number(snap.qty) >= 1) $('fNewQty').value = String(Math.floor(Number(snap.qty) || 1));
       if ($('fNewExpiry')) $('fNewExpiry').value = /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? expiry : '';
       if ($('fNewNote')) $('fNewNote').value = note;
+      // 🧾 v2.0.11 (#32) — 오늘 영수증 품목 줄과 맞으면 단가 자동 기록 · 애매하면 1탭 후보
+      try { if (typeof fridgeReceiptMatchPrefill === 'function') fridgeReceiptMatchPrefill(name); } catch (eRmf) {}
       if (photo && /^data:image\//.test(photo)) {
         if ($('fNewPhoto')) $('fNewPhoto').value = photo;
         if ($('fNewPhotoPrev')) $('fNewPhotoPrev').innerHTML = '<img src="' + photo.replace(/"/g, '&quot;') + '" alt="사진 미리보기">';
@@ -29655,6 +29783,11 @@ window.pjsReturnCleanup = function () {
     if ($('fTitle')) $('fTitle').value = name || String(snap.merchant || '').trim();
     if (Number(snap.amount) > 0 && $('fAmount')) { try { setCommaVal($('fAmount'), Math.round(Number(snap.amount))); } catch (eA) { $('fAmount').value = String(Math.round(Number(snap.amount))); } }
     if ($('fNote')) $('fNote').value = note;
+    // 🧾 v2.0.11 (#32) — 영수증 선등록 금액 매칭: 오늘 영수증 합계 100% 자동 · 품목 줄 매칭 시 그 줄 실제 금액 · 없으면 "지난번 가격" 참고 1줄만
+    try {
+      if (typeof receiptMatchPrefill === 'function') receiptMatchPrefill($('fTitle') ? $('fTitle').value : name, { keepAmount: false });
+      else if (typeof renderLastPriceHint === 'function') renderLastPriceHint(name);
+    } catch (eRml) {}
     if (snap.date && /^\d{4}-\d{2}-\d{2}$/.test(String(snap.date)) && $('fDate')) $('fDate').value = String(snap.date);
     if (photo && /^data:image\//.test(photo)) {
       try { pendingReceiptDataUrl = photo; pendingReceiptRemoved = false; showSheetReceipt(photo, 'AI가 읽은 사진 · 저장하면 기록에 첨부돼요'); } catch (eP) {}

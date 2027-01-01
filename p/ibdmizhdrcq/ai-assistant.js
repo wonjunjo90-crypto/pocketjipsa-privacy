@@ -1112,12 +1112,15 @@
       ctx = buildContext();
       var cActs = [];
       hint.continueItems.forEach(function (it, i) {
-        var h2 = { name: it.name || it.receiptName || ('상품 ' + (i + 1)), date: it.expiry || '', barcode: it.barcode || '', noteTag: (it.barcode ? '🏷️ 바코드 ' + it.barcode : '🧾 영수증 연속 스캔') + (it.receiptName && it.receiptName !== it.name ? ' · 영수증 품목: ' + it.receiptName : ''), summaryPrefix: '' };
+        var rPrice = Math.max(0, Math.round(Number(it.price) || 0));
+        var h2 = { name: it.name || it.receiptName || ('상품 ' + (i + 1)), date: it.expiry || '', barcode: it.barcode || '', price: rPrice, noteTag: (it.barcode ? '🏷️ 바코드 ' + it.barcode : '🧾 영수증 연속 스캔') + (it.receiptName && it.receiptName !== it.name ? ' · 영수증 품목: ' + it.receiptName : ''), summaryPrefix: '' };
         var r2 = null; try { r2 = F.buildLiveScanProductResult(h2, '', ctx, todayIsoLocal()); } catch (e1) {}
         if (r2 && r2.actions && r2.actions[0]) {
           var a = r2.actions[0]; a._include = (it.checked !== false); a._fromReceiptContinue = true; a._receiptItemName = it.receiptName || it.name;
           if (it.barcode && a.data) a.data.barcode = it.barcode;
           if (it.expiry && a.data) a.data.expiry = it.expiry;
+          // 🧾 v2.0.11 (#32) — 오늘 영수증 줄과 짝맞춘 실제 단가만 반영 (바코드에 가격 고정 금지)
+          if (rPrice > 0 && a.data) { a.data.price = rPrice; a._priceSource = 'receipt'; if (String(a.data.note || '').indexOf('🧾 영수증 금액') < 0) a.data.note = (a.data.note ? a.data.note + ' · ' : '') + '🧾 영수증 금액 ' + rPrice.toLocaleString('ko-KR') + '원'; }
           cActs.push(a);
         }
       });
@@ -2602,6 +2605,17 @@
     if (barcode || (a0 && (a0.kind === 'fridge_item' || a0.kind === 'pantry_item' || a0.kind === 'med_item' || a0.tab === 'fridge' || a0.tab === 'pantry' || a0.tab === 'med')) || res.labelInfo || (hint && hint.productOnly)) isFood = true;
     if (res.cancel) isFood = false;
     var isExpense = (a0 && a0.kind === 'tx') || amount > 0 || !!p.merchant;
+    // 🍜 v2.0.11 (#32) — 식료품(컵라면·치즈볶이 같은 포장 식품) 스캔이 가계부 '내역 추가'가 아니라 냉장고로 가야 한다
+    //   ① 라이브 스캔이 상품(productOnly)으로 읽었고 영수증이 아니면 AI가 tx로 잘못 분류했어도 냉장고로 ② 소비기한이 함께 읽힌 상품 이름이면 식료품
+    if (!res.cancel) {
+      var hintReceipt = !!(hint && hint.receiptOnly);
+      if (hint && hint.productOnly && !hintReceipt) isFood = true;
+      if (!isFood && !hintReceipt && productName && expiryDate && !(amount > 0 && p.merchant)) isFood = true;
+      if (isFood && !(hint && (hint.productOnly || hint.barcode))) {
+        // 영수증 지출(a0.kind tx + 금액·가맹점)은 식료품으로 덮지 않는다
+        if (a0 && a0.kind === 'tx' && (amount > 0 || p.merchant)) isFood = false;
+      }
+    }
     var targetTab = String(override.targetTab || '');
     if (!targetTab) targetTab = isFood ? ((a0 && a0.kind === 'pantry_item') ? 'pantry' : 'fridge') : (isExpense ? 'ledger' : (prep && prep.targetTab) || 'ledger');
     if (targetTab === 'med') targetTab = 'fridge';
@@ -6115,13 +6129,16 @@
       var rItems = p.receiptItems || [];
       var isReceipt = !!(resR.liveScanReceipt || rItems.length > 0 || (p.receiptItemCounts && p.receiptItemCounts.total > 0) || (resR.actions || []).some(function (x) { return x && (x.kind === 'fridge_item' || x.kind === 'pantry_item'); }));
       if (!isReceipt) return null;
-      var items = rItems.map(function (it) { return { name: String(it.name || ''), qty: Math.max(1, Math.floor(Number(it.qty) || 1)) }; }).filter(function (x) { return x.name; });
+      // 🧾 v2.0.11 (#32) — 영수증 품목 줄의 실제 금액(amount)을 함께 넘긴다 (상품 짝맞춤 단가 자동 · 추측 아님)
+      var rTotal = Number(p.amount) || 0;
+      var items = rItems.map(function (it) { return { name: String(it.name || ''), qty: Math.max(1, Math.floor(Number(it.qty) || 1)), price: Math.max(0, Math.round(Number(it.amount) || 0)), receiptName: String(it.name || '') }; }).filter(function (x) { return x.name; });
+      if (items.length && !rTotal) { try { rTotal = items.reduce(function (s0, x0) { return s0 + (Number(x0.price) || 0) * (Number(x0.qty) || 1); }, 0); } catch (e0) {} }
       if (!items.length) {
         (resR.actions || []).forEach(function (x2) { if (x2 && (x2.kind === 'fridge_item' || x2.kind === 'pantry_item') && x2.data && x2.data.name) items.push({ name: String(x2.data.name), qty: Number(x2.data.qty) || 1 }); });
       }
       if (!items.length) (applied || []).forEach(function (it3) { if (it3 && it3.kind !== 'tx' && it3.title) items.push({ name: String(it3.title), qty: 1 }); });
       if (!items.length) return null;
-      return { items: items };
+      return { items: items, merchant: String(p.merchant || ''), total: rTotal };
     } catch (e) { return null; }
   }
   /** 🧾 v2.0.6 — 수정·저장 시 POS 라벨 패턴 + 상호/품목 정규화만 로컬 익명 학습 큐에 저장 (개인신상 100% 제외) */
@@ -6264,6 +6281,18 @@
       } catch (e1) {}
       try { if (window.HouseSync && typeof window.HouseSync.push === 'function') window.HouseSync.push(); } catch (e2) {}
       S.applied = { items: applied, rules: savedRules, ruleCommands: ruleCmdOut, firstTab: applied.length ? applied[0].tab : 'ledger' };
+      // 🧾 v2.0.11 (#32) — 오늘 영수증 선등록 저장소: 결제 합계 + 품목 줄 실제 금액 (가격은 바코드에 고정하지 않고 '오늘 찍은 이 영수증'만 반영)
+      try {
+        var Grcpt = window.WooriScanGuard;
+        var pRc = (S.result && S.result.parsed) || {};
+        var txRc = (S.actions || []).filter(function (a) { return a && a.kind === 'tx' && a.data; })[0] || null;
+        if (Grcpt && typeof Grcpt.todayReceiptSet === 'function' && txRc && Number(txRc.data.amount) > 0 && pRc.receiptItems && pRc.receiptItems.length) {
+          Grcpt.todayReceiptSet({
+            date: txRc.data.date || Grcpt.todayIso(), merchant: txRc.data.title || pRc.merchant || '', total: Number(txRc.data.amount) || 0,
+            items: pRc.receiptItems.map(function (it) { return { name: it && it.name, qty: Number(it && it.qty) || 1, amount: Number(it && it.amount) || 0 }; })
+          });
+        }
+      } catch (eRcptStore) {}
       // 🧾 v2.0.5 — 영수증 저장 직후 "방금 산 상품들, 바코드·앞면 찍어 냉장고에도 이어서 넣을까요?" 1탭 제안
       try { S.receiptContinueOffer = buildReceiptContinueOffer(applied); } catch (eOff) { S.receiptContinueOffer = null; }
       // 🧾 v2.0.10 (#24) — [나중에 다시 묻기]를 골랐으면 상품 저장 직후 "영수증도 등록하실 건가요?" 1회 재질문
