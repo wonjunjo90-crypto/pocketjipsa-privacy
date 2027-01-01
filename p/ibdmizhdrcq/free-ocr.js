@@ -4650,13 +4650,34 @@
    *   ① 안드로이드 네이티브에서는 tesseract.js 절대 호출 금지(웹/아이폰 PWA에서만 사용)
    *   ② 입구 1회 리사이즈(maxEdge 1280px · 아주 긴 영수증 1600px)
    *   ③ 0° 1차 결과가 유효 텍스트(한글/숫자 4자+ 또는 금액·긴 숫자)면 재회전·2차 패스 0회 */
-  var fastStats = { shrinkCalls: 0, tesseractCalls: 0, tesseractBlocked: 0, secondPassCalls: 0, rotateCalls: 0, barcodeCalls: 0, nativeOcrCalls: 0 };
-  function confidentFirstPass(text) {
+  var fastStats = { shrinkCalls: 0, tesseractCalls: 0, tesseractBlocked: 0, secondPassCalls: 0, rotateCalls: 0, barcodeCalls: 0, nativeOcrCalls: 0, earlyExitCalls: 0, orientSkipped: 0, lastTiming: null, timings: [] };
+  /** ⚡ v2.0.7 — 고속 1차 컷 판정: 한글/숫자 유효 길이 또는 OCR 신뢰도 80+ · 금액·긴 숫자 */
+  function confidentFirstPass(text, ocrConf) {
     var raw = String(text || '');
     var t = raw.replace(/\s+/g, '');
-    if (t.length >= 4 && /[가-힣A-Za-z0-9]/.test(t)) return true;
-    if (/\d{1,3}(?:,\d{3})+|\d{4,}/.test(raw)) return true;
+    var alnum = (t.match(/[가-힣A-Za-z0-9]/g) || []).length;
+    var hd = (t.match(/[가-힣0-9]/g) || []).length;
+    if (alnum >= 4 && (hd >= 2 || alnum >= 6)) return true;      // 한글/숫자 유효 길이 (영문 4글자 잡음은 제외)
+    if (Number(ocrConf) >= 80 && alnum >= 4) return true;         // OCR 신뢰도 80 이상
+    if (/\d{1,3}(?:,\d{3})+|\d{4,}/.test(raw)) return true;       // 금액·긴 숫자
     return false;
+  }
+  /** ⚡ v2.0.7 — 1차 패스 성공 판정: 결과 신뢰도 high 또는 한글/숫자 유효 길이 충족 */
+  function firstPassConfident(ocr, res) {
+    try {
+      if (!ocr || !String(ocr.text || '').trim()) return false;
+      if (res && res.confidenceLevel === 'high') return true;
+      return confidentFirstPass(ocr.text, ocr.confidence);
+    } catch (e) { return false; }
+  }
+  /** ⚡ v2.0.7 — 영수증·라벨 처리 속도 측정 로그(elapsedMs) 보존 (최근 30건) */
+  function recordOcrTiming(t) {
+    try {
+      if (!t) return;
+      fastStats.lastTiming = t;
+      fastStats.timings.push(t);
+      if (fastStats.timings.length > 30) fastStats.timings.shift();
+    } catch (e) {}
   }
   function emptyNativeOcr() { return { text: '', confidence: 0, engine: 'mlkit', empty: true, lowReason: 'no_text', lines: [], blocks: [] }; }
   /** v2.0.1 — 입구 1회 리사이즈: 긴 변 1280px(세로로 아주 긴 영수증은 1600px) · 이미 작으면 원본 그대로 통과 */
@@ -5372,17 +5393,33 @@
   }
   /** 한 조각(또는 단일 영수증) 읽기: 기본 gray → 부족하면 회전(90/180/270) 시도까지 */
   function recognizeOneWithRotation(dataUrl, note, context, opts, onProgress) {
+    opts = opts || {};
+    var tStart = Date.now();
+    var fastCut = !!opts._fastFirstCut;   // ⚡ v2.0.7 — 0° 1차 컷: 부족하면 추가 패스/회전을 멈추고 호출측 recOriented 가 방향 보정 경로로 넘긴다
+    var timing = { firstPassMs: 0, secondPassMs: 0, rotateMs: 0, passes: 1, rotations: 0, earlyExit: '', earlyExitReason: '' };
+    function stamp(extra) { return Object.assign({}, timing, extra || {}, { elapsedMs: Date.now() - tStart }); }
+    function withTiming(o, extra) { if (o && typeof o === 'object' && !o.timing) o.timing = stamp(extra); return o; }
     var core = recognizeSmart(dataUrl, onProgress).then(function (ocr1) {
+      timing.firstPassMs = Date.now() - tStart;
       var res1 = buildResult(ocr1.text, note, context, { ocrConfidence: ocr1.confidence, rules: opts.rules, blocks: ocr1.blocks, liveScanHint: opts && opts.liveScanHint });
-      // ⚡ v2.0.1 — 1차(0°) 결과가 유효 텍스트를 확보하면 2차 패스·재회전 0회로 즉시 반환
-      if (confidentFirstPass(ocr1 && ocr1.text)) return { result: res1, confidence: ocr1.confidence, pass: 1, engine: (ocr1 && ocr1.engine) || '' };
-      if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
-        return { result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit' };
+      // ⚡ v2.0.7 — 1차(0°)가 충분한 신뢰도(high 또는 한글/숫자 유효 길이)면 2차 전처리 패스·90°/270°/180° 회전 0회 즉시 반환
+      if (firstPassConfident(ocr1, res1)) {
+        var why = (res1 && res1.confidenceLevel === 'high') ? 'high-confidence' : 'valid-text-length';
+        timing.earlyExit = 'first-pass'; timing.earlyExitReason = why;
+        if (fastCut) fastStats.earlyExitCalls++;
+        return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1, engine: (ocr1 && ocr1.engine) || '', earlyExit: true, earlyExitReason: why });
       }
-      if (!needsSecondPass(res1)) return { result: res1, confidence: ocr1.confidence, pass: 1 };
+      // ⚡ v2.0.7 — 고속 1차 컷: 0° 1차가 부족하면 여기서 추가 패스를 멈추고 호출측(detectOrientation 경로)에 맡긴다
+      if (fastCut) return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1, engine: (ocr1 && ocr1.engine) || '', earlyExit: false });
+      if (ocr1 && ocr1.engine === 'mlkit' && res1 && res1.confidenceLevel === 'high' && qualityScore(res1) >= 14 && !needsSecondPass(res1)) {
+        timing.earlyExit = 'first-pass'; timing.earlyExitReason = 'high-confidence';
+        return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1, engine: 'mlkit', earlyExit: true, earlyExitReason: 'high-confidence' });
+      }
+      if (!needsSecondPass(res1)) return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1 });
       fastStats.secondPassCalls++;
+      var tSecond = Date.now();
       return preprocessForOcr(dataUrl).then(function (prep) {
-        if (!prep) return { result: res1, confidence: ocr1.confidence, pass: 1 };
+        if (!prep) return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1 });
         var variants = [];
         if (prep.isPhoto && prep.invertAdapt) variants.push(['invertAdapt', prep.invertAdapt]);
         if (prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
@@ -5390,7 +5427,7 @@
         if (!prep.isPhoto && prep.adapt) variants.push(['adapt', prep.adapt]);
         if (prep.invert) variants.push(['invert', prep.invert]);
         if (prep.invertBoost) variants.push(['invertBoost', prep.invertBoost]);
-        if (!variants.length) return { result: res1, confidence: ocr1.confidence, pass: 1 };
+        if (!variants.length) { timing.secondPassMs = Date.now() - tSecond; return withTiming({ result: res1, confidence: ocr1.confidence, pass: 1 }); }
         var best = { result: res1, confidence: ocr1.confidence, pass: 1 };
         var bestQ = qualityScore(res1);
         var chain = Promise.resolve();
@@ -5426,18 +5463,20 @@
             }, function () {});
           });
         });
-        return chain.then(function () { return best; });
+        return chain.then(function () { timing.secondPassMs = Date.now() - tSecond; best = Object.assign({}, best, { timing: stamp({ passes: (best.pass === 1 ? 1 : 2) }) }); return best; });
       });
     });
     // 🔄 결과가 부족하면 90°/180°/270° 돌려서 다시 읽는다 (회전된 영수증 대응)
     return core.then(function (out) {
+      if (fastCut) return out;   // ⚡ v2.0.7 고속 1차 컷: 0° 1차가 부족하면 회전은 호출측(recOriented → detectOrientation)에서
       var q0 = (out && out.result) ? qualityScore(out.result) : 0;
       var hasAmt = !!(out && out.result && out.result.parsed && out.result.parsed.amount > 0);
-      if (hasAmt && q0 >= 10) return out;
+      if (hasAmt && q0 >= 10) { if (out && !out.timing) out.timing = stamp(); return out; }
       // ⚡ v2.0.1 — 0° 1차에서 유효 텍스트 확보 → [90, 270, 180] 재회전 0회 즉시 반환
-      if (out && out.result && confidentFirstPass(out.result.ocrText)) return out;
+      if (out && out.result && confidentFirstPass(out.result.ocrText)) { if (!out.earlyExit) { out.earlyExit = true; out.earlyExitReason = 'valid-text-length'; } if (!out.timing) out.timing = stamp(); return out; }
       var best = out, bestQ = q0;
       var chain = Promise.resolve();
+      var tRot = Date.now(), rotDone = 0;
       // ⏱️ v2.0.4 — 0°가 약할 때 [90, 270, 180] 회전 OCR 전체 타임아웃 상한(기본 3초) → 진행률 0% 멈춤 원천 차단
       var rotBudget = (opts && opts.rotateBudgetMs != null) ? Number(opts.rotateBudgetMs) : (nativeOcrPlugin() ? 3000 : 4500);
       var rotDeadline = Date.now() + Math.max(400, rotBudget);
@@ -5446,7 +5485,7 @@
           if (bestQ >= 16) return;
           var remain = rotDeadline - Date.now();
           if (remain <= 60) return;
-          fastStats.rotateCalls++;
+          fastStats.rotateCalls++; rotDone++;
           var rotP = rotateDataUrl(dataUrl, deg).then(function (rot) {
             return recognize(rot, onProgress, 'gray').then(function (ocrR) {
               if (!ocrR || !ocrR.text) return;
@@ -5459,7 +5498,11 @@
           return promiseTimeout(rotP, remain, null);
         });
       });
-      return chain.then(function () { return best; });
+      return chain.then(function () {
+        timing.rotateMs = Date.now() - tRot; timing.rotations = rotDone;
+        if (best) best = Object.assign({}, best, { timing: stamp() });
+        return best;
+      });
     });
   }
 
@@ -5591,12 +5634,25 @@
         return o;
       }
       function recOriented(u, extraRot) {
-        return detectOrientation(u).then(function (ob) {
-          var urlP = ob.deg ? rotateDataUrl(u, ob.deg) : Promise.resolve(u);
-          return urlP.then(function (rotUrl) {
-            return recognizeOneWithRotation(rotUrl, note, context, opts, onProgress).then(function (o) {
-              if (o && o.result) { var tot = ((extraRot || 0) + (ob.deg || 0)) % 360; if (tot && !o.rotated) { o.rotated = tot; o.result.rotated = tot; } if (ob.deg) o.orientDeg = ob.deg; }
-              return sanitizeOcrOut(o);
+        var tRec = Date.now();
+        // ⚡ v2.0.7 — 고속 1차 컷: 먼저 0° 원본을 바로 읽고, 충분한 신뢰도(high 또는 한글/숫자 유효 길이)면
+        //   detectOrientation(별도 900px OCR 패스)와 90°/270°/180° 회전 재시도를 0회로 즉시 종료한다.
+        return recognizeOneWithRotation(u, note, context, Object.assign({}, opts, { _fastFirstCut: true }), onProgress).then(function (o0) {
+          if (o0 && o0.earlyExit) {
+            fastStats.orientSkipped++;
+            if (o0.result) { var tot0 = (extraRot || 0) % 360; if (tot0 && !o0.rotated) { o0.rotated = tot0; o0.result.rotated = tot0; } }
+            if (o0.timing) { o0.timing.totalMs = Date.now() - tRec; o0.timing.fastCut = '0deg-first'; recordOcrTiming(o0.timing); if (o0.result) o0.result.elapsedMs = o0.timing.elapsedMs; }
+            return sanitizeOcrOut(o0);
+          }
+          // 0° 1차가 부족하면 기존 방식대로 방향(0/90/180/270)을 고른 뒤 그 방향으로 다시 읽는다
+          return detectOrientation(u).then(function (ob) {
+            var urlP = ob.deg ? rotateDataUrl(u, ob.deg) : Promise.resolve(u);
+            return urlP.then(function (rotUrl) {
+              return recognizeOneWithRotation(rotUrl, note, context, opts, onProgress).then(function (o) {
+                if (o && o.result) { var tot = ((extraRot || 0) + (ob.deg || 0)) % 360; if (tot && !o.rotated) { o.rotated = tot; o.result.rotated = tot; } if (ob.deg) o.orientDeg = ob.deg; }
+                if (o && o.timing) { o.timing.totalMs = Date.now() - tRec; o.timing.fastCut = 'fallback-orient'; recordOcrTiming(o.timing); if (o.result) o.result.elapsedMs = o.timing.elapsedMs; }
+                return sanitizeOcrOut(o);
+              });
             });
           });
         });
@@ -6060,13 +6116,25 @@
    */
   function smartReadPhoto(dataUrl, note, context, opts, onProgress) {
     opts = opts || {};
+    var tAll = Date.now();
     // ⚡ v2.0.1 — 입구 1회 리사이즈(max 1280px · 아주 긴 영수증은 1600px · 작으면 원본) → OCR·바코드 공용
-    if (!opts._preShrunk) {
-      return callShrinkForOcr(dataUrl, opts).then(function (u) {
-        return smartReadPhotoCore(u, note, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
-      });
-    }
-    return smartReadPhotoCore(dataUrl, note, context, opts, onProgress);
+    var runP = (!opts._preShrunk)
+      ? callShrinkForOcr(dataUrl, opts).then(function (u) {
+          return smartReadPhotoCore(u, note, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
+        })
+      : smartReadPhotoCore(dataUrl, note, context, opts, onProgress);
+    // ⚡ v2.0.7 — 영수증·라벨 처리 속도 측정 로그(elapsedMs)를 결과에 보존한다
+    return runP.then(function (out) {
+      var totalMs = Date.now() - tAll;
+      // tier2AfterOcr 등이 새 객체로 감싸며 out.timing 을 잃을 수 있어, 직전에 기록된 처리 로그를 기본값으로 쓴다
+      var lastRec = (out && out.timing) || (fastStats.timings.length ? fastStats.timings[fastStats.timings.length - 1] : null) || {};
+      var base = lastRec;
+      var timing = Object.assign({ firstPassMs: 0, secondPassMs: 0, rotateMs: 0, passes: 1, rotations: 0, earlyExit: '', earlyExitReason: '' }, base, { totalMs: totalMs, elapsedMs: totalMs, kind: (out && out.result && out.result.labelInfo) ? 'label' : 'receipt-photo', at: Date.now(), fastCut: base.fastCut || '' });
+      if (out) { out.elapsedMs = totalMs; out.timing = timing; }
+      if (out && out.result) { out.result.elapsedMs = totalMs; out.result.ocrTiming = timing; }
+      recordOcrTiming(timing);
+      return out;
+    });
   }
   /** OCR 글자판에서 상품명 후보 추출 (880 바코드가 사전에 없을 때 제품 미리보기 카드용) */
   function productNameFromOcrResult(res) {
@@ -6248,8 +6316,10 @@
     shrinkForOcr: shrinkForOcr,
     confidentFirstPass: confidentFirstPass,
     detectOrientation: detectOrientation,
-    _fastStats: function () { return Object.assign({}, fastStats); },
-    _resetFastStats: function () { fastStats.shrinkCalls = 0; fastStats.tesseractCalls = 0; fastStats.tesseractBlocked = 0; fastStats.secondPassCalls = 0; fastStats.rotateCalls = 0; fastStats.barcodeCalls = 0; fastStats.nativeOcrCalls = 0; },
+    _fastStats: function () { return Object.assign({}, fastStats, { timings: fastStats.timings.slice() }); },
+    _lastTiming: function () { return fastStats.lastTiming ? Object.assign({}, fastStats.lastTiming) : null; },
+    _timings: function () { return fastStats.timings.map(function (t) { return Object.assign({}, t); }); },
+    _resetFastStats: function () { fastStats.shrinkCalls = 0; fastStats.tesseractCalls = 0; fastStats.tesseractBlocked = 0; fastStats.secondPassCalls = 0; fastStats.rotateCalls = 0; fastStats.barcodeCalls = 0; fastStats.nativeOcrCalls = 0; fastStats.earlyExitCalls = 0; fastStats.orientSkipped = 0; fastStats.lastTiming = null; fastStats.timings = []; },
     resolveBarcodeVerified: resolveBarcodeVerified,
     detectBarcodeRotations: detectBarcodeRotations,
     buildBarcodeVerifiedResult: buildBarcodeVerifiedResult,
