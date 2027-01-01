@@ -430,9 +430,57 @@
     return { menus: menus, urgent: urg.slice(0, 4).map(function (x) { return x.name; }) };
   }
 
+  /** 🏷️ v2.0.8 — 알림 제목에서 문맥 있는 짧은 값만 뽑는다 (D-3 · 3개 · 80% · 12,000원). 문맥 없는 맨 끝 숫자 추출 금지 */
+  function briefTokenOf(text) {
+    var t = String(text || '');
+    var dd = /D\s*-\s*(\d+)/i.exec(t);
+    if (dd) return 'D-' + dd[1];
+    if (/D-?day/i.test(t)) return 'D-day';
+    var pct = /(\d+(?:\.\d+)?)\s*%/.exec(t);
+    if (pct) return pct[1] + '%';
+    var cnt = /(\d+)\s*(개|건|회|일|알|포|정|모|봉|팩|병|캔)/.exec(t);
+    if (cnt) return cnt[1] + cnt[2];
+    var won = /(\d[\d,]*)\s*원/.exec(t);
+    if (won) return won[1] + '원';
+    return '';
+  }
+  /** 🔔 v2.0.8 — 오늘의 자동 알림 단일 소스(상단 🔔 smartAlertBadge 와 같은 목록)만 사용해 감자집사 왼쪽 칩·개수를 센다 */
+  function activeSmartAlertsForBrief() {
+    try {
+      if (window.WooriSmartAlerts && typeof window.WooriSmartAlerts.active === 'function') return window.WooriSmartAlerts.active() || [];
+    } catch (e0) {}
+    try {
+      if (window.HouseAppBridge && typeof window.HouseAppBridge.getAlerts === 'function') {
+        var all = window.HouseAppBridge.getAlerts() || [];
+        var pln = window.PocketLocalNotif;
+        var acked = function (k) { try { return !!(pln && typeof pln.isAckedToday === 'function' && k && pln.isAckedToday(k)); } catch (eA) { return false; } };
+        return all.filter(function (a) { return a && !acked(a.notifKey); });
+      }
+    } catch (e1) {}
+    return null;
+  }
   function brief() {
     var out = { count: 0, parts: [], line: '', text: '' };
     try {
+      var alerts = activeSmartAlertsForBrief();
+      if (alerts) {
+        out.source = 'smartAlerts';
+        out.alerts = alerts;
+        out.count = alerts.length;
+        out.parts = alerts.map(function (a) {
+          var title = String((a && a.title) || '').trim();
+          return { icon: (a && a.icon) || '🔔', text: title, tab: (a && a.tab) || '', level: (a && a.level) || 'mid', token: briefTokenOf(title) };
+        });
+        // 🌙 저녁 시간대 — 임박 재료 조합으로 오늘 저녁 메뉴 1~2개 미리 짚어 주기 (칩 개수에는 포함하지 않음)
+        try {
+          var hh = new Date().getHours();
+          if (hh >= 17) { var dn = dinnerSuggest(); if (dn) out.dinner = dn; }
+        } catch (eDn0) {}
+        out.line = out.parts.slice(0, 3).map(function (p) { return p.icon + ' ' + p.text; }).join(' · ');
+        out.text = out.line;
+        return out;
+      }
+      // 폴백(앱 초기화 전 테스트 등): 기존 계산
       var med = medDueToday();
       var exp = expiringSoon(3);
       var pend = pendingExpiry();
@@ -446,7 +494,6 @@
       if (fix.length) out.parts.push({ icon: '🔁', text: '미납 고정비 ' + fix.length + '개', tab: 'subs' });
       var vac = loadVaccineNext().filter(function (v) { var dd = diffDays(v.nextDate); return dd != null && dd <= 30; });
       if (vac.length) out.parts.push({ icon: '💉', text: '🐱 접종 ' + (diffDays(vac[0].nextDate) < 0 ? '지남' : 'D-' + diffDays(vac[0].nextDate)), tab: 'gamja' });
-      // 📅 보험·자동차보험·전세계약·필터 만기 30일 전 미리 챙기기
       var due30 = dueWithin30().filter(function (d) { return d.kind !== 'vaccine'; });
       out.due30 = due30;
       var insDue = due30.filter(function (d) { return d.kind === 'ins'; })[0];
@@ -459,14 +506,13 @@
       if (fltDue.length) out.parts.push({ icon: '🚿', text: '필터 교체 ' + fltDue.length + '개', tab: 'home' });
       out.count = med.length + exp.length + pend.length + fix.length + vac.length + due30.length;
       out.med = med; out.expiring = exp; out.pending = pend; out.unpaid = fix;
-      // 🌙 저녁 시간대 — 임박 재료 조합으로 오늘 저녁 메뉴 1~2개 미리 짚어 주기
       try {
-        var hh = new Date().getHours();
-        if (hh >= 17) {
-          var dn = dinnerSuggest();
-          if (dn) { out.dinner = dn; if (out.parts.length < 3) out.parts.push({ icon: '🍳', text: '저녁 ' + dn.menus[0].menu, tab: 'fridge' }); }
+        var hh2 = new Date().getHours();
+        if (hh2 >= 17) {
+          var dn2 = dinnerSuggest();
+          if (dn2) { out.dinner = dn2; if (out.parts.length < 3) out.parts.push({ icon: '🍳', text: '저녁 ' + dn2.menus[0].menu, tab: 'fridge' }); }
         }
-      } catch (eDn0) {}
+      } catch (eDn1) {}
       out.line = out.parts.slice(0, 3).map(function (p) { return p.icon + ' ' + p.text; }).join(' · ');
       out.text = out.line;
     } catch (e) {}

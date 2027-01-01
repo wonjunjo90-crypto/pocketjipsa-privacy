@@ -1724,7 +1724,10 @@
       return;
     }
     var cur = String(el.value || '');
-    var next = cur.trim() ? (cur.replace(/\s+$/, '') + ' ' + text) : text;
+    // 🎤 v2.0.8 — data-vi-overwrite="1" 칸(예: AI 확인 카드 품목명)은 말하면 기존 틀린 글자를 자동으로 덮어쓴다 (이어쓰기 X)
+    var overwrite = false;
+    try { overwrite = !!(el.hasAttribute && el.hasAttribute('data-vi-overwrite')); } catch (eOv0) {}
+    var next = overwrite ? text : (cur.trim() ? (cur.replace(/\s+$/, '') + ' ' + text) : text);
     var max = el.maxLength;
     if (typeof max === 'number' && max > 0 && next.length > max) next = next.slice(0, max);
     clearVoiceSnap(el);
@@ -1733,8 +1736,8 @@
     try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
     // 🧠 음성으로 채운 칸에서 사용자가 단어를 고치면 학습할 수 있게 스냅샷을 남긴다
-    recordVoiceResult(el, cur, next, text);
-    toast('🎤 “' + trimPreview(text) + '” 입력했어요');
+    recordVoiceResult(el, overwrite ? '' : cur, next, text);
+    toast('🎤 “' + trimPreview(text) + '” ' + (overwrite && cur.trim() ? '로 바꿔 썼어요' : '입력했어요'));
   }
 
   /* ---------------- 웹 음성 인식 (아이폰 사파리 PWA · 브라우저) ---------------- */

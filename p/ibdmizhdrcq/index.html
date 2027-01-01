@@ -3413,6 +3413,50 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 #taxYearPills button[data-tyear]{display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;height:34px;line-height:1.1 !important;white-space:nowrap;font-size:clamp(10px,3vw,12.5px) !important;padding-left:2px !important;padding-right:2px !important;min-width:0;}
 #taxTypeCard .section-meta{font-family:Pretendard,system-ui,-apple-system,sans-serif !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:0 !important;line-height:1.35 !important;color:var(--quiet) !important;}
 #taxQuickSalaryWhoChips .pill-chip{height:26px;padding:0 10px;font-size:11.5px;font-weight:800;}
+/* ===== 🛡️ v2.0.8 — 모달·시트 스크롤 먹통 방지 · 투명 FAB 터치 가림 차단 · 감자집사 배지 정리 ===== */
+/* 1) 열린 바텀시트·모달 내부 스크롤 격리(overscroll-behavior: contain · touch-action: pan-y) + 뒤 배경 스크롤 누수 차단 */
+.sheet-backdrop, .pjs202-backdrop, .fz-zoom-backdrop { overscroll-behavior: contain; touch-action: none; }
+.sheet-backdrop.open > .sheet, .sheet-backdrop.open > .fz-zoom-card, .pjs202-backdrop.open > .pjs202-sheet,
+#aiBackdrop.open > .sheet, #quickRecordOverlay.open > .qr-sheet, .fz-zoom-backdrop.open > .fz-zoom-card {
+  overscroll-behavior: contain !important; touch-action: pan-y !important; -webkit-overflow-scrolling: touch;
+}
+.sheet-backdrop.open .sheet *, .pjs202-backdrop.open .pjs202-sheet *, #aiBackdrop.open .sheet *, .fz-zoom-backdrop.open .fz-zoom-card * { overscroll-behavior: contain; }
+html:has(.sheet-backdrop.open) body, html:has(.pjs202-backdrop.open) body, html:has(#aiBackdrop.open) body, html:has(#liveScanOverlay) body, html:has(#spotlightOverlay.open) body, html:has(.fz-zoom-backdrop.open) body, html:has(#hubAllMenuBackdrop.open) body, html:has(#quickRecordOverlay.open) body { overflow: hidden !important; overscroll-behavior: none !important; }
+/* 2) 오버레이가 열려 있는 동안 플로팅 감자집사는 숨기고 터치도 받지 않는다 (투명해진 FAB 이 시트 버튼 터치를 가로채던 문제 원천 차단) */
+#pjsFabWrap.pjs-fab-hidden #pjsFabBtn { pointer-events: none !important; }
+html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.sheet-backdrop.open) #pjsFabWrap #pjsFabBtn,
+html:has(.pjs202-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjsFabWrap #pjsFabBtn,
+html:has(#aiBackdrop.open) #pjsFabWrap, html:has(#aiBackdrop.open) #pjsFabWrap #pjsFabBtn,
+html:has(.fz-zoom-backdrop.open) #pjsFabWrap, html:has(.fz-zoom-backdrop.open) #pjsFabWrap #pjsFabBtn { pointer-events: none !important; }
+html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjsFabWrap, html:has(#aiBackdrop.open) #pjsFabWrap { opacity: 0 !important; }
+/* 3) 앱 안 감자집사 1시 공휴일 미니 배지·5시 숫자 배지 제거 — 평소 깔끔한 감자집사만 (바탕화면 앱 아이콘 공휴일 변경은 그대로 유지) */
+#pjsFabBtn #pjsFabSeasonBadge { display: none !important; }
+#pjsFabBtn .pjs-tabby-badge, #pjsTabbyBadge { display: none !important; }
+/* 4) 맞춤 선반·서랍 칸 확대 시트 — 열린 시트 최우선 z-index(FAB 1300 위) + 하단 내비 바 안전 여백 + 버튼 최소 높이 */
+.fz-zoom-backdrop { z-index: 1310 !important; padding-bottom: calc(16px + max(var(--pjs-sysnav, 0px), env(safe-area-inset-bottom, 0px))) !important; }
+.fz-zoom-card { padding-bottom: calc(18px + max(var(--pjs-sysnav, 0px), env(safe-area-inset-bottom, 0px))) !important; }
+.fz-zoom-foot { flex: 0 0 auto !important; }
+.fz-zoom-foot .fz-zoom-add, .fz-zoom-foot .fz-zoom-list { height: auto !important; min-height: 44px; padding: 8px 10px; line-height: 1.25; flex-shrink: 0; }
+.fz-zoom-close { width: 40px !important; height: 40px !important; min-width: 40px; touch-action: manipulation; position: relative; z-index: 3; }
+/* 5) 자동 인식 설정 시트 — 알림 문구 예시 textarea 2줄 전체 표시 */
+#payAutoSample { min-height: 58px !important; height: auto !important; line-height: 1.45 !important; resize: vertical; flex: 0 0 auto; }
+#payAutoSheet > .pjs202-field { flex: 0 0 auto; }
+/* 6) AI 확인 카드 — 품목명 칸 안 ✕ 한 번에 비우기 버튼 */
+.ai-name-host { position: relative; }
+.ai-name-host > input.ai-input { padding-right: 34px !important; }
+.ai-name-clear { position: absolute; right: 48px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: #EEF3F1; color: #5A6E66; font-family: inherit; font-size: 12px; font-weight: 900; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 4; touch-action: manipulation; }
+.ai-name-clear:active { background: #DCE8E2; transform: translateY(-50%) scale(.94); }
+.ai-name-host:not(:has(.vi-btn)) .ai-name-clear { right: 4px; }
+/* 7) 충전 페이 내역 다이어트 — 작은 ⋯ 버튼 + 액션 시트 · 하단 버튼 영역 내비 바 안전 여백 */
+.pw-hist-more-btn { appearance: none; flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; color: var(--quiet); font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.pw-hist-more-btn:active { background: var(--fill); transform: scale(.94); }
+.pw-hist-row.pw-hist-main { gap: 6px; min-height: 34px; }
+#payWalletCard { padding-bottom: calc(18px + max(var(--pjs-sysnav, 0px), env(safe-area-inset-bottom, 0px))) !important; }
+.pw-hist-sheet-btn { appearance: none; width: 100%; min-height: 46px; height: auto; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: var(--fill); color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.3; }
+.pw-hist-sheet-btn:active { transform: translateY(1px); }
+.pw-hist-sheet-btn.primary { background: #1f3b2e; border-color: #1f3b2e; color: #fff; }
+.pw-hist-sheet-btn.danger { border-color: #F2C9C4; background: #FFF7F6; color: #B42318; }
+.pw-hist-sheet-btn:disabled { opacity: .45; }
 </style>
 </head>
 <body data-active-hub="ledger">
@@ -3511,10 +3555,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     </div>
   </div>
 
-  <!-- 📌 오늘 챙길 일 — 오늘 당장 챙길 항목만 최대 4개 가로 스크롤 칩 -->
-  <div id="todayActionBar" class="today-action-bar" role="region" aria-label="오늘 챙길 일"></div>
-
-  <!-- 💳 카드별 월 실적 관리 — 눈에 잘 띄는 위쪽(히어로·오늘 챙길 일 바로 아래) -->
+  
+  <!-- 💳 카드별 월 실적 관리 — 눈에 잘 띄는 위쪽(히어로 바로 아래) · v2.0.8: 달력↔카드 실적 사이 중복 알림 횡스크롤 칩 줄 제거(상단 🔔·푸시와 중복) -->
   <div class="card" id="cardTargetCard" data-card-key="카드 월 실적">
     <div class="section-head">
       <h2 class="section-title">💳 카드별 월 실적</h2>
@@ -5581,7 +5623,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   </div>
 
   <!-- ✏️ 이름 빠른 변경 공용 작은 모달 (가계부 구성원 · 약 복용자 · 보험 피보험자 더블탭) -->
-  <div class="sheet-backdrop" id="inlineNameBackdrop" style="z-index:160;">
+  <div class="sheet-backdrop" id="inlineNameBackdrop" style="z-index:1320;">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="inlineNameTitle" style="max-width:400px;">
       <div class="sheet-handle"></div>
       <h3 style="margin:0 0 6px;font-size:16.5px;" id="inlineNameTitle">✏️ 이름 바꾸기</h3>
@@ -11719,6 +11761,13 @@ window.pjsReturnCleanup = function () {
 
     // 보관 구역(칸)별로 묶는다 — 만료·임박(3일 이내)은 맨 위 🔥 묶음으로 따로 모은다.
     if (!window.fridgeOpenGroups) window.fridgeOpenGroups = { urgent: true };
+    // 🧊 v2.0.8 — 구역 펼침 상태 단일 규칙: 검색 중이면 항상 펼침, 사용자가 명시적으로 접고/편 값이 우선,
+    //   값이 없으면 필터 중일 때만 펼침. '모두 펴기/접기' 버튼 라벨도 이 규칙으로 실제 화면 상태를 따른다.
+    const fzGroupOpenOf = (key) => {
+      if (fridgeSearch && fridgeSearch.trim()) return true;
+      if (window.fridgeOpenGroups && Object.prototype.hasOwnProperty.call(window.fridgeOpenGroups, key)) return !!window.fridgeOpenGroups[key];
+      return (fridgeFilter !== 'all' || !!fridgeSlotFilter);
+    };
     const isSearching = !!(fridgeSearch && fridgeSearch.trim());
     const grouped = {};
     const groupDefs = [];
@@ -11749,7 +11798,7 @@ window.pjsReturnCleanup = function () {
       listEl.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--quiet);">조건에 맞는 재료가 없어요.</div>';
     } else {
       const activeGroups = groupDefs.filter(g => grouped[g.key].length > 0);
-      const allOpen = activeGroups.every(g => !!window.fridgeOpenGroups[g.key]);
+      const allOpen = activeGroups.every(g => fzGroupOpenOf(g.key));
       const toggleBar = `<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;">
         <span style="font-size:12px;color:var(--quiet);">총 <strong style="color:var(--ink);">${filtered.length}개</strong> 재료 · 구역을 누르면 접고 펼쳐요</span>
         <button type="button" id="fridgeToggleAllBtn" class="ghost-btn" style="padding:4px 9px;font-size:11.5px;">${allOpen ? '모두 접기' : '모두 펼치기'}</button>
@@ -11759,7 +11808,7 @@ window.pjsReturnCleanup = function () {
         if (g.key !== 'urgent') {
           items.sort((a, b) => (a.it.name || '').localeCompare(b.it.name || '', 'ko'));
         }
-        const isOpen = isSearching || fridgeFilter !== 'all' || !!fridgeSlotFilter || !!window.fridgeOpenGroups[g.key];
+        const isOpen = fzGroupOpenOf(g.key);
         const cardsHtml = items.map(({ it, d }) => {
           const lowInfo = getFridgeLowInfo(it);
           const lowMuted = lowInfo ? isFridgeRestockMuted(it) : false;
@@ -11817,7 +11866,7 @@ window.pjsReturnCleanup = function () {
     if ($('fridgeToggleAllBtn')) {
       $('fridgeToggleAllBtn').onclick = () => {
         const activeKeys = groupDefs.filter(g => grouped[g.key].length > 0).map(g => g.key);
-        const allOpen = activeKeys.every(k => !!window.fridgeOpenGroups[k]);
+        const allOpen = activeKeys.every(k => fzGroupOpenOf(k));
         activeKeys.forEach(k => { window.fridgeOpenGroups[k] = !allOpen; });
         renderFridgeHub();
       };
@@ -11825,7 +11874,7 @@ window.pjsReturnCleanup = function () {
     listEl.querySelectorAll('[data-fgrp]').forEach(btn => {
       btn.onclick = () => {
         const k = btn.dataset.fgrp;
-        window.fridgeOpenGroups[k] = !window.fridgeOpenGroups[k];
+        window.fridgeOpenGroups[k] = !fzGroupOpenOf(k);
         renderFridgeHub();
       };
     });
@@ -19784,15 +19833,19 @@ window.pjsReturnCleanup = function () {
       if (x.rawSnippet) subBits.push('📨 ' + String(x.rawSnippet).slice(0, 70));
       if (x.kind === 'hold') subBits.push('잔액 그대로 유지 · 확인 대기' + (x.afterBalance != null ? ' (' + Number(x.afterBalance).toLocaleString('ko-KR') + '원 제안)' : ''));
       const ref = x.txId ? ('tx:' + x.txId) : ('hist:' + String(x.histIdx));
-      const acts = '<div class="pw-hist-acts">' +
-        '<button type="button" class="pw-hist-act" data-pw-hown="' + esc(ref) + '" title="이 내역을 다른 주인 지갑으로 옮겨요 (원준↔은희↔공동)">🔄 주인 전환 → ' + esc(pwNextOwner(w)) + '</button>' +
-        '<button type="button" class="pw-hist-act edit" data-pw-hedit="' + esc(ref) + '">✏️ 수정</button>' +
-        '<button type="button" class="pw-hist-act danger" data-pw-hdel="' + esc(ref) + '">🗑️ 삭제</button>' +
+      // 🧾 v2.0.8 — 내역 줄 다이어트: 평소에는 날짜·내역·금액만 깔끔하게 1줄 + 작은 ⋯ 버튼.
+      //   줄이나 ⋯를 탭하면 액션 시트([👤 주인 바꾸기] · [✏️ 수정] · [🗑️ 삭제])가 열린다.
+      //   (v201 테스트·기존 API 호환용 숨김 버튼은 화면에 보이지 않게 같은 데이터 속성만 유지)
+      const acts = '<div class="pw-hist-acts" style="display:none;" aria-hidden="true">' +
+        '<button type="button" tabindex="-1" data-pw-hown="' + esc(ref) + '">🔄 주인 전환 → ' + esc(pwNextOwner(w)) + '</button>' +
+        '<button type="button" tabindex="-1" data-pw-hedit="' + esc(ref) + '">✏️ 수정</button>' +
+        '<button type="button" tabindex="-1" data-pw-hdel="' + esc(ref) + '">🗑️ 삭제</button>' +
         '</div>';
       return '<div class="pw-hist-row-wrap" data-pw-entry="' + esc(ref) + '">' +
-        '<div class="pw-hist-row"><span class="l">' + esc(String(x.date || '')) + ' · ' + esc(String(x.label || (d < 0 ? '사용' : '충전'))) + '</span>' +
+        '<div class="pw-hist-row pw-hist-main" data-pw-hmenu="' + esc(ref) + '" role="button" tabindex="0" aria-label="내역 관리 열기" style="cursor:pointer;-webkit-tap-highlight-color:transparent;"><span class="l">' + esc(String(x.date || '')) + ' · ' + esc(String(x.label || (d < 0 ? '사용' : '충전'))) + '</span>' +
         '<span class="pw-hist-meta">' + (balShow || '') + '</span>' +
-        '<span class="d ' + (d > 0 ? 'plus' : (d < 0 ? 'minus' : '')) + '">' + (d > 0 ? '+' : (d < 0 ? '-' : '')) + Math.abs(d).toLocaleString('ko-KR') + '원</span>' + badge + '</div>' +
+        '<span class="d ' + (d > 0 ? 'plus' : (d < 0 ? 'minus' : '')) + '">' + (d > 0 ? '+' : (d < 0 ? '-' : '')) + Math.abs(d).toLocaleString('ko-KR') + '원</span>' + badge +
+        '<button type="button" class="pw-hist-more-btn" data-pw-hmenu-btn="' + esc(ref) + '" aria-label="내역 관리 · 주인 변경·수정·삭제" title="주인 바꾸기 · 수정 · 삭제">⋯</button></div>' +
         ((subBits.length || canUndo) ? '<div class="pw-hist-sub"><span class="txt">' + esc(subBits.join(' · ')) + '</span>' + (canUndo ? '<button type="button" class="pw-hist-undo" data-pw-undo-to="' + esc(String(Math.round(Number(x.beforeBalance)))) + '">↩️ 이전으로 복구</button>' : '') + '</div>' : '') +
         acts +
         '</div>';
@@ -19845,7 +19898,7 @@ window.pjsReturnCleanup = function () {
     return false;
   }
   /** 🗑️ 내역 1건 삭제 + 잔액 자동 복구 — 그 내역의 delta 를 되돌려 balance 를 원상복구한다 */
-  function pwDeleteEntry(w, ref) {
+  function pwDeleteEntry(w, ref, opts) {
     const fresh = pwFreshWallet(w._key); if (!fresh) return false;
     const r = pwResolveEntry(fresh, ref); if (!r || !r.entry) return false;
     const d = Number(r.entry.delta) || 0;
@@ -19856,7 +19909,9 @@ window.pjsReturnCleanup = function () {
     fresh.balance = Math.max(0, next);
     fresh.lastChange = pwNowLabel() + ' 🗑️ 내역 삭제 · 잔액 복구 ' + cur.toLocaleString('ko-KR') + '→' + fresh.balance.toLocaleString('ko-KR');
     pwSaveFresh(fresh);
-    try { pocketBackShowToast('🗑️ 내역 삭제 · ' + (fresh.name || '페이') + ' 잔액 ' + cur.toLocaleString('ko-KR') + ' → ' + fresh.balance.toLocaleString('ko-KR') + '원으로 복구했어요'); } catch (e) {}
+    if (!(opts && opts.silent)) {
+      try { pocketBackShowToast('🗑️ 내역 삭제 · ' + (fresh.name || '페이') + ' 잔액 ' + cur.toLocaleString('ko-KR') + ' → ' + fresh.balance.toLocaleString('ko-KR') + '원으로 복구했어요'); } catch (e) {}
+    }
     return fresh.balance;
   }
   /** ✏️ 내역 1건 수정 — 내용·금액(+충전/−사용)·날짜를 바꾸고 차액만큼 잔액에 반영 */
@@ -19922,6 +19977,7 @@ window.pjsReturnCleanup = function () {
     pwSaveFresh(target);
     if (r.kind === 'tx' && r.tx) {
       r.tx.who = targetOwner; r.tx.payWallet = target._key;
+      if (r.tx.owner != null) r.tx.owner = targetOwner;
       try { localStorage.setItem(r.txId, JSON.stringify(r.tx)); } catch (e) {}
     }
     try { pocketBackShowToast('🔄 ' + (fresh.name || '페이') + ' 내역을 ' + oldOwner + ' → ' + targetOwner + '로 옮겼어요 (' + oldOwner + ' ' + srcBefore.toLocaleString('ko-KR') + '→' + srcAfter.toLocaleString('ko-KR') + ' · ' + targetOwner + ' ' + tgtBefore.toLocaleString('ko-KR') + '→' + tgtAfter.toLocaleString('ko-KR') + ')'); } catch (e2) {}
@@ -19939,6 +19995,117 @@ window.pjsReturnCleanup = function () {
       pwEditEntry(w, ref, { delta: v.delta, label: v.label, date: v.date });
       renderPayWallets();
     }, null, { edit: true });
+  }
+  /* ============================================================
+   * 🗂️ v2.0.8 — 충전 페이 내역 액션 시트(다이어트 UI) · 주인 1탭 선택 · 삭제 확인 + 되돌리기
+   * ============================================================ */
+  function pwClosePopup(id) { const el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function pwHistActionSheetHtml(title, bodyHtml, buttonsHtml) {
+    return '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" style="max-width:420px;gap:9px;">' +
+      '<div class="sheet-handle"></div>' +
+      '<h3 style="margin:0;font-size:15.5px;line-height:1.35;">' + title + '</h3>' +
+      (bodyHtml || '') +
+      '<div style="display:flex;flex-direction:column;gap:7px;margin-top:2px;">' + (buttonsHtml || '') + '</div></div>';
+  }
+  /** ⋯ 또는 줄 탭 → [👤 주인 바꾸기] · [✏️ 수정] · [🗑️ 삭제] 액션 시트 */
+  function pwOpenHistActionSheet(w, ref) {
+    pwClosePopup('pwHistActBackdrop'); pwClosePopup('pwHistOwnerBackdrop'); pwClosePopup('pwHistDelBackdrop');
+    if (!w || !ref) return;
+    const fresh = pwFreshWallet(w._key); if (!fresh) return;
+    const r = pwResolveEntry(fresh, ref); if (!r || !r.entry) return;
+    const d = Number(r.entry.delta) || 0;
+    const label = String(r.entry.label || (d < 0 ? '사용' : '충전'));
+    const wrap = document.createElement('div');
+    wrap.id = 'pwHistActBackdrop'; wrap.className = 'sheet-backdrop open'; wrap.style.zIndex = '1340';
+    wrap.innerHTML = pwHistActionSheetHtml(
+      '<span style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>' + esc(String(r.entry.date || '') + ' · ' + label) + '</span><span style="font-weight:900;color:' + (d > 0 ? '#15803D' : (d < 0 ? '#B91C1C' : 'inherit')) + ';">' + (d > 0 ? '+' : (d < 0 ? '-' : '')) + Math.abs(d).toLocaleString('ko-KR') + '원</span></span>',
+      '<div style="font-size:11.5px;color:var(--quiet);font-weight:700;">' + esc((fresh.name || '페이') + ' · ' + (fresh.owner || '공동') + ' 지갑') + '</div>',
+      '<button type="button" class="pw-hist-sheet-btn" id="pwHistActOwner">👤 주인 바꾸기</button>' +
+      '<button type="button" class="pw-hist-sheet-btn" id="pwHistActEdit">✏️ 수정</button>' +
+      '<button type="button" class="pw-hist-sheet-btn danger" id="pwHistActDel">🗑️ 삭제</button>' +
+      '<button type="button" class="pw-hist-sheet-btn" id="pwHistActCancel">닫기</button>'
+    );
+    document.body.appendChild(wrap);
+    const close = () => pwClosePopup('pwHistActBackdrop');
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap) close(); });
+    $('pwHistActCancel').onclick = close;
+    $('pwHistActOwner').onclick = () => { close(); pwOpenOwnerPicker(w, ref); };
+    $('pwHistActEdit').onclick = () => { close(); const f2 = loadPayWallets().find(x => x._key === w._key); if (f2) pwOpenEntryEditModal(f2, ref); };
+    $('pwHistActDel').onclick = () => { close(); pwConfirmDeleteEntry(w, ref); };
+  }
+  /** 👤 주인 바꾸기 — 원준 / 은희 / 공동 중 1탭 선택 → 이전·새 지갑 잔액 + 가계부 원거래 주인 동시 갱신 */
+  function pwOpenOwnerPicker(w, ref) {
+    pwClosePopup('pwHistOwnerBackdrop');
+    const fresh = pwFreshWallet(w._key); if (!fresh) return;
+    const r = pwResolveEntry(fresh, ref); if (!r || !r.entry) return;
+    const cur = String(fresh.owner || '공동');
+    const choices = pwOwnerChoices();
+    const d = Number(r.entry.delta) || 0;
+    const wrap = document.createElement('div');
+    wrap.id = 'pwHistOwnerBackdrop'; wrap.className = 'sheet-backdrop open'; wrap.style.zIndex = '1350';
+    const btns = choices.map(n => '<button type="button" class="pw-hist-sheet-btn' + (n === cur ? ' primary' : '') + '" data-pw-pick-owner="' + esc(n) + '"' + (n === cur ? ' disabled' : '') + '>' + (n === cur ? '✓ ' : '') + esc(n) + (n === cur ? ' (지금 주인)' : '') + '</button>').join('');
+    wrap.innerHTML = pwHistActionSheetHtml(
+      '👤 주인 바꾸기',
+      '<div style="font-size:12px;color:var(--quiet);font-weight:700;line-height:1.45;">' + esc((fresh.name || '페이') + ' ' + (d >= 0 ? '+' : '-') + Math.abs(d).toLocaleString('ko-KR') + '원') + ' 내역을 옮길 주인을 고르세요. 이전·새 지갑 잔액과 연결된 가계부 주인이 함께 바뀌어요.' + (r.kind === 'tx' ? '<br>🔗 연결된 가계부 지출도 함께 옮겨져요.' : '') + '</div>',
+      btns + '<button type="button" class="pw-hist-sheet-btn" id="pwHistOwnerCancel">닫기</button>'
+    );
+    document.body.appendChild(wrap);
+    const close = () => pwClosePopup('pwHistOwnerBackdrop');
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap) close(); });
+    $('pwHistOwnerCancel').onclick = close;
+    wrap.querySelectorAll('[data-pw-pick-owner]').forEach(b => {
+      b.onclick = () => {
+        const target = b.dataset.pwPickOwner;
+        const f2 = loadPayWallets().find(x => x._key === w._key);
+        close();
+        if (!f2 || !target) return;
+        pwMoveEntryToOwner(f2, ref, target);
+        renderPayWallets();
+      };
+    });
+  }
+  /** 🗑️ 삭제 확인 — 잔액 복구(+N원) + 연결된 가계부 지출 동시 삭제 안내 → 삭제 후 [↩ 되돌리기] 토스트 */
+  function pwConfirmDeleteEntry(w, ref) {
+    pwClosePopup('pwHistDelBackdrop');
+    const fresh = pwFreshWallet(w._key); if (!fresh) return;
+    const r = pwResolveEntry(fresh, ref); if (!r || !r.entry) return;
+    const d = Number(r.entry.delta) || 0;
+    const cur = Number(fresh.balance) || 0;
+    const next = r.entry.kind === 'hold' ? cur : Math.max(0, Math.round(cur - d));
+    const diff = next - cur;
+    const label = String(r.entry.label || (d < 0 ? '사용' : '충전'));
+    const linked = (r.kind === 'tx');
+    const amtTxt = Math.abs(d).toLocaleString('ko-KR') + '원';
+    const msg = '🗑️ 이 내역을 삭제할까요?';
+    const body = '<div style="font-size:12.5px;color:var(--text);font-weight:700;line-height:1.55;">' +
+      esc((fresh.name || '페이') + ' 잔액을 ' + cur.toLocaleString('ko-KR') + '원 → ' + next.toLocaleString('ko-KR') + '원으로 복구') + ' <b>(' + (diff >= 0 ? '+' : '-') + Math.abs(diff).toLocaleString('ko-KR') + '원)</b>' + '<br>' +
+      (linked ? ('🔗 연결된 가계부 지출 <b>“' + esc(label) + ' ' + amtTxt + '”</b>도 함께 삭제돼요.') : ('내역 <b>“' + esc(label) + ' ' + (d < 0 ? '-' : '+') + amtTxt + '”</b>이 삭제돼요.')) +
+      '</div>';
+    const wrap = document.createElement('div');
+    wrap.id = 'pwHistDelBackdrop'; wrap.className = 'sheet-backdrop open'; wrap.style.zIndex = '1350';
+    wrap.innerHTML = pwHistActionSheetHtml(msg, body,
+      '<button type="button" class="pw-hist-sheet-btn danger" id="pwHistDelOk">🗑️ 삭제</button>' +
+      '<button type="button" class="pw-hist-sheet-btn" id="pwHistDelCancel">취소</button>');
+    document.body.appendChild(wrap);
+    const close = () => pwClosePopup('pwHistDelBackdrop');
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap) close(); });
+    $('pwHistDelCancel').onclick = close;
+    $('pwHistDelOk').onclick = () => {
+      close();
+      const f2 = pwFreshWallet(w._key); if (!f2) return;
+      const r2 = pwResolveEntry(f2, ref); if (!r2 || !r2.entry) return;
+      const snapKeys = [w._key]; if (r2.kind === 'tx' && r2.txId) snapKeys.push(r2.txId);
+      const snap = snapKeys.map(k => { let raw = null; try { raw = localStorage.getItem(k); } catch (e) {} return { k: k, raw: raw }; });
+      pwDeleteEntry(f2, ref, { silent: true });
+      renderPayWallets();
+      const msg2 = '🗑️ ' + (f2.name || '페이') + ' “' + label + '” 삭제 · 잔액 ' + cur.toLocaleString('ko-KR') + '→' + next.toLocaleString('ko-KR') + '원 복구';
+      const undo = function () {
+        snap.forEach(s => { try { if (s.raw == null) localStorage.removeItem(s.k); else localStorage.setItem(s.k, s.raw); } catch (e) {} });
+        renderPayWallets();
+        try { pocketBackShowToast('↩ 삭제한 내역을 되돌렸어요'); } catch (eT) {}
+      };
+      try { if (window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') WooriAppHooks.undoToast(msg2, undo, 7000, '↩ 되돌리기'); else pocketBackShowToast(msg2); } catch (eU) {}
+    };
   }
   function pwBindHistBox(box, w) {
     box.querySelectorAll('[data-pw-hf]').forEach(b => { b.onclick = (ev) => { ev.stopPropagation(); box.dataset.filter = b.dataset.pwHf; box.innerHTML = pwHistHtml(w, w._key, box); pwBindHistBox(box, w); }; });
@@ -19971,6 +20138,15 @@ window.pjsReturnCleanup = function () {
       };
     });
     // 🛠️ v2.0.1 — 개별 내역: 🔄 주인 전환 · ✏️ 수정 · 🗑️ 삭제(잔액 자동 복구)
+    // 🗂️ v2.0.8 — 줄 · ⋯ 탭 → 내역 액션 시트 (주인 바꾸기 · 수정 · 삭제)
+    box.querySelectorAll('[data-pw-hmenu-btn], [data-pw-hmenu]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        const ref = el.dataset.pwHmenuBtn || el.dataset.pwHmenu;
+        const fresh = loadPayWallets().find(x => x._key === w._key); if (!fresh || !ref) return;
+        pwOpenHistActionSheet(fresh, ref);
+      };
+    });
     box.querySelectorAll('[data-pw-hown]').forEach(b => {
       b.onclick = (ev) => {
         ev.stopPropagation();
@@ -20417,9 +20593,9 @@ window.pjsReturnCleanup = function () {
         '<button type="button" class="pjs202-chip" id="payAutoModeAuto" data-pay-auto-mode="auto" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:11.5px;white-space:nowrap;">⚡ 자동 (알림 반영)</button>' +
         '<button type="button" class="pjs202-chip" id="payAutoModeManual" data-pay-auto-mode="manual" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:11.5px;white-space:nowrap;">✋ 수동 (알림 무시)</button>' +
       '</div>' +
-      '<label class="pjs202-field">연결 계좌 · 앱 · 키워드 (쉼표로 구분)<input type="text" id="payAutoKeywords" placeholder="예: 섬섬여수페이, 여수페이, 잔액"></label>' +
+      '<label class="pjs202-field">연결 계좌 · 앱 · 키워드 (쉼표로 구분)<input type="text" id="payAutoKeywords" placeholder="예: 페이이름, 페이이름충전, 잔액"></label>' +
       '<label class="pjs202-field">카드 · 계좌 끝 4자리 (쉼표로 구분)<input type="text" id="payAutoTails" inputmode="numeric" placeholder="예: 1234"></label>' +
-      '<label class="pjs202-field">알림 문구 예시 1줄 붙여넣기<textarea id="payAutoSample" rows="2" placeholder="예: 섬섬여수페이 50,000원 충전 잔액 168,897원"></textarea></label>' +
+      '<label class="pjs202-field">알림 문구 예시 1줄 붙여넣기<textarea id="payAutoSample" rows="2" placeholder="예: 페이이름 50,000원 충전 잔액 168,897원"></textarea></label>' +
       '<button type="button" class="pjs202-chip" id="payAutoExtract" style="min-height:40px;">🔎 예시에서 규칙 자동 추출</button>' +
       '<div id="payAutoExtractOut" class="pjs202-sub" style="display:none;"></div>' +
       '<div class="pjs202-row" style="margin-top:2px;">' +
@@ -20456,6 +20632,19 @@ window.pjsReturnCleanup = function () {
     if (a) a.classList.toggle('active', st.mode === 'auto');
     if (m) m.classList.toggle('active', st.mode === 'manual');
   }
+  /** ⚡ v2.0.8 — 자동 인식 설정 시트의 예시 문구를 지금 열린 페이 이름에 맞춰 동적으로 (고정 '섬섬여수페이' 제거) */
+  function payAutoDynamicPlaceholders(name) {
+    const n = String(name || '').trim() || '페이';
+    let sample = '예: ' + n + ' 50,000원 충전 잔액 168,897원';
+    let kw = '예: ' + n + ', ' + n + '충전, 잔액';
+    if (/네이버/.test(n)) { sample = '예: 네이버페이충전, N페이 50,000원 충전 잔액 168,897원'; kw = '예: 네이버페이, 네이버페이충전, N페이'; }
+    else if (/카카오/.test(n)) { sample = '예: 카카오페이충전 50,000원 충전 잔액 168,897원'; kw = '예: 카카오페이, 카카오페이충전, 카카오페이머니'; }
+    else if (/토스/.test(n)) { sample = '예: 토스페이 50,000원 충전 잔액 168,897원'; kw = '예: 토스페이, 토스페이머니, 토스뱅크'; }
+    else if (/쿠페이|쿠팡/.test(n)) { sample = '예: 쿠페이머니 50,000원 충전 잔액 168,897원'; kw = '예: 쿠페이, 쿠페이머니, 쿠팡페이'; }
+    else if (/스타벅스/.test(n)) { sample = '예: 스타벅스 카드 50,000원 충전 잔액 58,640원'; kw = '예: 스타벅스 카드, 스타벅스, 잔액'; }
+    else if (/여수|섬섬/.test(n)) { sample = '예: 섬섬여수페이 50,000원 충전 잔액 168,897원'; kw = '예: 섬섬여수페이, 여수페이, 잔액'; }
+    return { sample: sample, keywords: kw };
+  }
   function openPayAutoSettings(w) {
     if (!w) return;
     const bd = ensurePayAutoSheetDom();
@@ -20467,6 +20656,10 @@ window.pjsReturnCleanup = function () {
     document.getElementById('payAutoKeywords').value = (rule && rule.keywords && rule.keywords.length) ? rule.keywords.join(', ') : ((def.keywords || []).join(', '));
     document.getElementById('payAutoTails').value = (rule && rule.tails && rule.tails.length) ? rule.tails.join(', ') : ((def.tails || []).join(', '));
     document.getElementById('payAutoSample').value = (rule && rule.sample) || '';
+    const ph = payAutoDynamicPlaceholders(w.name);
+    const kwIn = document.getElementById('payAutoKeywords'), smIn = document.getElementById('payAutoSample');
+    if (kwIn) kwIn.placeholder = ph.keywords;
+    if (smIn) smIn.placeholder = ph.sample;
     const out = document.getElementById('payAutoExtractOut'); if (out) { out.style.display = 'none'; out.innerHTML = ''; }
     syncPayAutoSheet();
     bd.classList.add('open');
@@ -20754,7 +20947,7 @@ window.pjsReturnCleanup = function () {
   }
   window.WooriPayUI = { renderPayWallets: renderPayWallets, renderPayWalletPending: renderPayWalletPending, openPayWalletSheet: openPayWalletSheet, openPayAutoSettings: openPayAutoSettings, closePayAutoSettings: closePayAutoSettings, openPayRegionPicker: openPayRegionPicker, openPayWalletAddModal: openPayWalletAddModal, openPayWalletEditModal: openPayWalletEditModal, openPayChargeModal: openPayChargeModal, openPayShortfallModal: openPayShortfallModal, parsePayBalanceFromText: parsePayBalanceFromText, payCaptureBalanceIntoField: payCaptureBalanceIntoField, payCanonicalName: payCanonicalName, paySameKey: paySameKey, payDiscTypeOf: payDiscTypeOf,
     // 🛠️ v2.0.1 — 내역 개별 항목 조작(테스트·스크린샷 공용)
-    _hist: { pwHistoryOf: pwHistoryOf, pwDeleteEntry: pwDeleteEntry, pwEditEntry: pwEditEntry, pwMoveEntryToOwner: pwMoveEntryToOwner, pwNextOwner: pwNextOwner, pwOwnerChoices: pwOwnerChoices, pwOpenEntryEditModal: pwOpenEntryEditModal } };
+    _hist: { pwHistoryOf: pwHistoryOf, pwDeleteEntry: pwDeleteEntry, pwEditEntry: pwEditEntry, pwMoveEntryToOwner: pwMoveEntryToOwner, pwNextOwner: pwNextOwner, pwOwnerChoices: pwOwnerChoices, pwOpenEntryEditModal: pwOpenEntryEditModal, pwOpenHistActionSheet: pwOpenHistActionSheet, pwOpenOwnerPicker: pwOpenOwnerPicker, pwConfirmDeleteEntry: pwConfirmDeleteEntry } };
 
   if ($('refreshQuotesBtn')) {
     $('refreshQuotesBtn').onclick = async () => {
@@ -22771,6 +22964,7 @@ window.pjsReturnCleanup = function () {
   }
 
   let smartAlertExpanded = false;
+  let smartAlertOpenScrollY = null;   // 🔔 v2.0.8 — 알림 패널이 열린 시점의 스크롤 위치(60~80px↑ 내려가면 자동 닫기)
 
   /* =================== 🔔 자동 알림 헬퍼 (로컬 푸시·최저가·재고 알림 끄기) =================== */
   const RESTOCK_MUTE_KEY = 'pocketjipsa_restock_mute_v1';
@@ -23234,6 +23428,13 @@ window.pjsReturnCleanup = function () {
   }
 
   // Native App Bridge (Capacitor LocalNotifications — www/local-notifications-sync.js 가 예약/취소)
+  /** 🔔 v2.0.8 — 오늘의 자동 알림 단일 소스: 상단 🔔 배지·알림 패널·감자집사 왼쪽 칩(brief)이 모두 이 목록 하나만 센다. */
+  function isSmartAlertAckedToday(key) {
+    try { const pln = window.PocketLocalNotif; return !!(pln && typeof pln.isAckedToday === 'function' && key && pln.isAckedToday(key)); } catch (e) { return false; }
+  }
+  function getActiveSmartAlerts() {
+    return computeAllSmartAlerts().filter(a => a && !isSmartAlertAckedToday(a.notifKey));
+  }
   window.HouseAppBridge = {
     getAlerts: computeAllSmartAlerts,
     version: '2.1-local-notifications',
@@ -23244,6 +23445,12 @@ window.pjsReturnCleanup = function () {
       }
       return alerts;
     }
+  };
+  window.WooriSmartAlerts = {
+    all: computeAllSmartAlerts,
+    active: getActiveSmartAlerts,
+    count: () => getActiveSmartAlerts().length,
+    version: '2.0.8'
   };
 
   // 🔔 폰 푸시 알림 켜기/끄기 상태 (perm === 'granted' && pocket_push_enabled !== '0' 일 때만 켜짐)
@@ -23283,7 +23490,7 @@ window.pjsReturnCleanup = function () {
     const allAlerts = computeAllSmartAlerts();
     const pln = window.PocketLocalNotif;
     const isAcked = (key) => !!(pln && typeof pln.isAckedToday === 'function' && key && pln.isAckedToday(key));
-    const alerts = allAlerts.filter(a => !isAcked(a.notifKey));
+    const alerts = getActiveSmartAlerts();
     const ackedCount = allAlerts.length - alerts.length;
     if (pln && typeof pln.scheduleSync === 'function') { try { pln.scheduleSync(); } catch (e) {} }
 
@@ -23296,9 +23503,11 @@ window.pjsReturnCleanup = function () {
     if (!panel) return;
     if (!smartAlertExpanded) {
       panel.style.display = 'none';
+      smartAlertOpenScrollY = null;
       return;
     }
     panel.style.display = 'block';
+    if (smartAlertOpenScrollY == null) smartAlertOpenScrollY = (typeof window.scrollY === 'number') ? window.scrollY : 0;
 
     const pushSt = smartAlertPushState(pln);
     const pushCard = `<div class="card" id="smartAlertPushCard" style="padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -23413,10 +23622,31 @@ window.pjsReturnCleanup = function () {
   if ($('smartAlertBellBtn')) {
     $('smartAlertBellBtn').onclick = () => {
       smartAlertExpanded = !smartAlertExpanded;
+      if (smartAlertExpanded) smartAlertOpenScrollY = (typeof window.scrollY === 'number') ? window.scrollY : 0;
       renderSmartAlertPanel();
     };
   }
   renderSmartAlertPanel();
+  // 🔔 v2.0.8 — 알림 패널이 열린 상태에서 본문을 아래로 60px↑ 스크롤하면 자동으로 패널을 닫는다
+  //   (패널 안쪽 자체 스크롤이 남아 있으면 그 스크롤을 다 내린 뒤 메인 스크롤일 때만 닫힘)
+  try {
+    window.addEventListener('scroll', () => {
+      if (!smartAlertExpanded || smartAlertOpenScrollY == null) return;
+      try {
+        const p = $('smartAlertPanel');
+        if (p && p.scrollHeight > p.clientHeight + 4 && (p.scrollTop + p.clientHeight) < (p.scrollHeight - 2)) return;
+      } catch (eIn) {}
+      const dy = ((typeof window.scrollY === 'number') ? window.scrollY : 0) - smartAlertOpenScrollY;
+      if (dy >= 60) { smartAlertExpanded = false; smartAlertOpenScrollY = null; try { renderSmartAlertPanel(); } catch (eR) {} }
+    }, { passive: true });
+  } catch (eScrollClose) {}
+  // 🔓 v2.0.8 — 최근 앱(|||) 전환 후 복귀 시 오버레이 스크롤·터치 잠금이 남지 않게 가시성 복귀마다 공통 정리
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { try { if (typeof window.pjsReturnCleanup === 'function') window.pjsReturnCleanup(); } catch (eVis2) {} }
+    });
+    window.addEventListener('pageshow', function () { try { if (typeof window.pjsReturnCleanup === 'function') window.pjsReturnCleanup(); } catch (ePs2) {} });
+  } catch (eVisWatch) {}
 
   // 🔔 로컬 알림 엔진(local-notifications-sync.js)이 앱의 패널·탭 이동을 쓸 수 있게 연결한다.
   window.PocketNotifHooks = {
@@ -25542,31 +25772,43 @@ window.pjsReturnCleanup = function () {
     }
     hydrateGamjaChipIcons();
     // 🎨 요약 알약 뱃지 — ‘🐱 감자 ·’ 이름/이모지 없이, 아이콘도 ui-chips 파스텔 벡터 아이콘으로
-    const BRIEF_ICON_CHIP = { '💊': 'tab_med', '🥬': 'zone_fresh', '🧾': 'tool_receipt', '🔁': 'tab_subs', '💉': 'tool_vaccine', '🛡️': 'tab_ins', '🚗': 'tab_car', '🏠': 'tab_home', '🚿': 'tool_broom', '🍳': 'zone_kitchen' };
+    const BRIEF_ICON_CHIP = { '💊': 'tab_med', '🥬': 'zone_fresh', '🧾': 'tool_receipt', '🔁': 'tab_subs', '💉': 'tool_vaccine', '🛡️': 'tab_ins', '🚗': 'tab_car', '🏠': 'tab_home', '🚿': 'tool_broom', '🍳': 'zone_kitchen', '🧊': 'tab_fridge', '📦': 'tab_pantry', '⏰': 'tool_clock', '🎂': 'tab_events', '🎁': 'tab_events', '📅': 'tool_fixed', '💳': 'tab_ledger', '💰': 'tool_fund', '🔔': 'tool_bell' };
+    // 🏷️ v2.0.8 — 왼쪽 칩 숫자는 문맥이 있는 값만: D-day(D-3) · 개수(3개) · 퍼센트(80%) · 금액(12,000원)
+    //   (문맥 없는 맨 끝 숫자 잘라붙이기 금지 — 예전에는 문맥 없는 '100'만 덩그러니 떴다)
+    function briefToken(text) {
+      const t = String(text || '');
+      const dd = /D\s*-\s*(\d+)/i.exec(t);
+      if (dd) return 'D-' + dd[1];
+      if (/D-?day/i.test(t)) return 'D-day';
+      const pct = /(\d+(?:\.\d+)?)\s*%/.exec(t);
+      if (pct) return pct[1] + '%';
+      const cnt = /(\d+)\s*(개|건|회|일|알|포|정|모|봉|팩|병|캔)/.exec(t);
+      if (cnt) return cnt[1] + cnt[2];
+      const won = /(\d[\d,]*)\s*원/.exec(t);
+      if (won) return won[1] + '원';
+      return '';
+    }
     function shortBrief(b) {
       if (!b || !b.parts || !b.parts.length) return '';
-      return b.parts.slice(0, 4).map((p) => p.icon + (p.text.match(/\d+/g) ? p.text.match(/\d+/g).slice(-1)[0] : '')).join(' ');
+      return b.parts.slice(0, 4).map((p) => p.icon + (p.token || briefToken(p.text))).join(' ');
     }
     function shortBriefHtml(b) {
       if (!b || !b.parts || !b.parts.length) return '';
       const UC = window.WooriUiChips;
       return b.parts.slice(0, 4).map((p) => {
-        const m = p.text.match(/\d+/g);
-        const num = m ? m.slice(-1)[0] : '';
+        const token = p.token || briefToken(p.text);
         if (UC && typeof UC.icon === 'function') {
           const key = BRIEF_ICON_CHIP[p.icon] || 'tab_ai_rules';
-          return '<span class="pjs-brief-chip">' + UC.icon(key, { size: 16 }) + (num ? '<b>' + num + '</b>' : '') + '</span>';
+          return '<span class="pjs-brief-chip" title="' + escG(p.text || '') + '">' + UC.icon(key, { size: 16 }) + (token ? '<b>' + escG(token) + '</b>' : '') + '</span>';
         }
-        return p.icon + num;
+        return escG(p.icon + token);
       }).join('');
     }
     function refreshBadge(b) {
       b = b || briefNow();
       const n = b ? (b.count || 0) : 0;
-      if (badgeEl) {
-        badgeEl.textContent = n > 0 ? (n > 9 ? '9+' : String(n)) : '✨';
-        badgeEl.classList.toggle('has-count', n > 0);
-      }
+      // 🧹 v2.0.8 — 5시 방향 빨간 숫자 배지 제거: 왼쪽 칩이 이미 알려 주므로 평소 깔끔한 감자집사만 표시
+      if (badgeEl) { badgeEl.textContent = ''; badgeEl.classList.remove('has-count'); badgeEl.style.display = 'none'; }
       if (nameEl) {
         if (n > 0 && shortBriefHtml(b)) { nameEl.innerHTML = shortBriefHtml(b); nameEl.style.display = ''; }
         else { nameEl.innerHTML = ''; nameEl.style.display = 'none'; }

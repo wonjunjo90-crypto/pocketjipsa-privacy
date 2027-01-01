@@ -2470,7 +2470,12 @@
     var qtyHint = Math.max(1, Math.min(999, Number(hint.qty) || 1));
     var voiceCard = hint.mergedCard || null;
     var who0 = (context.people && context.people[0]) || '사용자 1';
-    var name = nameRaw || bName;
+    // 🏷️ v2.0.8 — 바코드·기억 DB 조회 상품명(bName)이 있으면 OCR 깨진 조각('YB 특를' 등)보다 우선 적용한다.
+    //   단, 사용자가 직접 고쳤거나 말로 알려 준 이름(nameSource manual/voice)은 바코드보다 우선.
+    var nameSrc0 = String(hint.nameSource || '');
+    var voiceNameHint = (voiceCard && voiceCard.voiceUsed && voiceCard.name) ? String(voiceCard.name).replace(/\s+/g, ' ').trim() : '';
+    var userName = (nameSrc0 === 'manual' || nameSrc0 === 'voice') ? nameRaw : '';
+    var name = voiceNameHint || userName || bName || nameRaw;
     var baseParsed = { amount: 0, merchant: '', date: todayStr || '', hasDate: false, method: '기타', payName: '', cardName: '', wallet: null, who: who0, category: '기타', categoryByRule: false, matchedRule: null, matchedMethodRule: null, keywords: ['실시간스캔'], lowReason: '', installmentMonths: 1, instFree: false, tags: [], learnedTag: null, learnedInstallment: null, receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 }, life: [] };
     if (!name) {
       baseParsed.lowReason = 'date_only';

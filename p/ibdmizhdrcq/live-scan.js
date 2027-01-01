@@ -1043,7 +1043,7 @@
   function currentScanHint(mode, stF) {
     var slotsOut = { expiry: state.slots.expiry || '', name: state.slots.name || '', pao: state.slots.pao || 0, barcode: state.slots.barcode || (state.barcode ? ((state.barcode.info && state.barcode.info.code) || state.barcode.raw) : '') };
     stF = stF || state.lastSt || state.bestSt || {};
-    if (mode === 'product' || mode === 'continue') return { name: slotsOut.name || (stF.name || ''), date: slotsOut.expiry, pao: slotsOut.pao, barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null, slots: slotsOut, productOnly: true, mergedText: state.merged.join('\n'), qty: state.qty || 0, voice: state.voice || null, mergedCard: state.mergedCard || null, voicePriority: !!(state.mergedCard && state.mergedCard.voiceUsed), eyeHint: (state.eyeSummary && state.eyeSummary.line) || '' };
+    if (mode === 'product' || mode === 'continue') return { name: slotsOut.name || (stF.name || ''), date: slotsOut.expiry, pao: slotsOut.pao, barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null, slots: slotsOut, productOnly: true, mergedText: state.merged.join('\n'), qty: state.qty || 0, voice: state.voice || null, mergedCard: state.mergedCard || null, voicePriority: !!(state.mergedCard && state.mergedCard.voiceUsed), eyeHint: (state.eyeSummary && state.eyeSummary.line) || '', nameSource: state.nameSource || '' };
     return { receiptOnly: true, mergedText: state.merged.join('\n'), barcode: slotsOut.barcode, barcodeItem: state.barcodeItem || null };
   }
   function dataUrlToBlob(dataUrl) {
@@ -1143,7 +1143,7 @@
       if (st.date && !state.slots.expiry) { state.slots.expiry = st.date; state.expiryFrame = frame; state.lastMeaningfulAt = Date.now(); try { if (state.continue) assignContinueExpiry(state.slots.expiry); } catch (eAe) {} }
       if (st.pao && !state.slots.pao) state.slots.pao = st.pao;
       // 센스가 없거나(구형 호출) 앞면 이름을 못 만든 경우에만 기존 줄 휴리스틱으로 보완 — 단 뒷면·바닥이면 금지
-      if (st.name && st.name.length >= 2 && !isNoiseLine(st.name) && !state.slots.name && (!an || an.side === 'front' || an.side === 'unknown') && (st.product || st.date || state.slots.expiry || state.slots.barcode)) { state.slots.name = st.name; state.nameFrame = frame; state.lastMeaningfulAt = Date.now(); }
+      if (st.name && st.name.length >= 2 && !isNoiseLine(st.name) && !state.slots.name && (!(state.barcodeItem && state.barcodeItem.ok && state.barcodeItem.item && state.barcodeItem.item.name)) && (!an || an.side === 'front' || an.side === 'unknown') && (st.product || st.date || state.slots.expiry || state.slots.barcode)) { state.slots.name = st.name; state.nameFrame = frame; state.lastMeaningfulAt = Date.now(); }
       if (!state.slotFrame) state.slotFrame = frame;
       // 🔎 1줄 실시간 미리보기 — 방금 읽은 내용
       if (st.preview) setPreview(st.preview);
@@ -1674,7 +1674,7 @@
             var anV = null; if (!st.strongReceipt) { try { anV = senseFrame(blocks, text, frame); } catch (eAnV) {} }
             if (st.date && !state.slots.expiry) { state.slots.expiry = st.date; state.expiryFrame = frame; }
             if (st.pao && !state.slots.pao) state.slots.pao = st.pao;
-            if (st.name && st.name.length >= 2 && !isNoiseLine(st.name) && !state.slots.name && (!anV || anV.side === 'front' || anV.side === 'unknown') && (st.product || st.date || state.slots.expiry || state.slots.barcode)) { state.slots.name = st.name; state.nameFrame = frame; }
+            if (st.name && st.name.length >= 2 && !isNoiseLine(st.name) && !state.slots.name && (!(state.barcodeItem && state.barcodeItem.ok && state.barcodeItem.item && state.barcodeItem.item.name)) && (!anV || anV.side === 'front' || anV.side === 'unknown') && (st.product || st.date || state.slots.expiry || state.slots.barcode)) { state.slots.name = st.name; state.nameFrame = frame; }
             if (!state.slotFrame) state.slotFrame = frame;
             if (st.score > best.score) { best = { score: st.score, frame: frame, st: st }; applyStatus(st, frame, ''); }
             try { updateGuide(); } catch (eGv) {}

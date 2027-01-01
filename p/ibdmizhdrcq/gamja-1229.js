@@ -3661,17 +3661,12 @@
   }
   function applySeasonBadge() {
     try {
-      var wrap = document.getElementById('pjsFabWrap'); if (!wrap) return;
-      // 🎨 v2.0.3 — 공휴일·시즌 배지는 반드시 감자집사 버튼 본체(#pjsFabBtn) 안쪽 모서리에 붙인다 (본체와 함께 드래그·이동, 따로 떠 있지 않음)
-      var host = document.getElementById('pjsFabBtn') || wrap;
+      var wrap = document.getElementById('pjsFabWrap');
+      // 🎃 v2.0.8 — 앱 안 플로팅 감자집사 1시 방향 공휴일·시즌 미니 배지 제거(평소 깔끔한 감자집사만 표시).
+      //   ※ 안드로이드 바탕화면 앱 아이콘 공휴일 자동 변경(DynamicIconPlugin·PocketIconState)은 그대로 유지된다!
       var badge = document.getElementById('pjsFabSeasonBadge');
-      if (!badge) { badge = document.createElement('span'); badge.id = 'pjsFabSeasonBadge'; }
-      if (badge.parentElement !== host) host.appendChild(badge);
-      var key = '', hol = '';
-      try { var st = window.PocketIconState && window.PocketIconState.resolve(); if (st) { key = st.key || ''; hol = st.holidayName || st.bdayText || ''; } } catch (eS) {}
-      var map = { christmas: '🎅', new_year: '🌅', holiday: '🧧', childrens_day: '🎈', hangul_day: '📝', birthday: '🎂' };
-      if (key && map[key]) { badge.textContent = map[key]; badge.style.display = 'flex'; badge.title = (key === 'holiday' ? hol : ({ christmas: '크리스마스', new_year: '새해 첫날', childrens_day: '어린이날', hangul_day: '한글날', birthday: '생일' })[key] || '') + ' 시즌 모드'; wrap.classList.add('pjs-season'); }
-      else { badge.style.display = 'none'; wrap.classList.remove('pjs-season'); }
+      if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
+      if (wrap) wrap.classList.remove('pjs-season');
     } catch (e) {}
   }
   var _uiRaf = null;
