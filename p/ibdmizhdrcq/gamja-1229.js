@@ -1705,33 +1705,92 @@
     var insTotal = ins.pension + ins.health + ins.employment + ins.accident + ins.longCare;
     return { ok: true, fields: { gross: gross, net: net || Math.max(0, gross - incomeTax - localTax - insTotal), base: base, incomeTax: incomeTax, localTax: localTax, insurance: ins, insuranceTotal: insTotal, ym: ym } };
   }
+  /* ----- v2.0.10 (#22) 급여명세서 월별 실제 누적 (×12 추정 뻥튀기 금지 · 같은 달 재업로드 덮어쓰기) ----- */
+  var PAYSLIP_MONTHS_KEY = 'pjs_payslip_months_v1';
+  function payslipMonthsAll() { try { var o = JSON.parse(localStorage.getItem(PAYSLIP_MONTHS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function payslipMonthKey(ym, whoKey) { return String(ym || '') + '|' + String(whoKey || 'A'); }
+  function payslipMonthOf(fields, opts) {
+    var f = fields || {}; opts = opts || {};
+    var who = opts.who && String(opts.who).length > 1 ? opts.who : (opts.who === 'B' ? (people()[1] || people()[0]) : (opts.who && opts.who !== 'A' ? opts.who : people()[0]));
+    var names = people(); var whoKey = (opts.who === 'B' || (who === names[1] && names[1] !== names[0])) ? 'B' : 'A';
+    var ym = String(f.ym || todayIso().slice(0, 7));
+    return { ym: ym, whoKey: whoKey, who: who };
+  }
+  function payslipMonthExists(ym, whoKey) { return !!payslipMonthsAll()[payslipMonthKey(ym, whoKey || 'A')]; }
+  function payslipMonthsOfYear(year, whoKey) {
+    var all = payslipMonthsAll(), out = [];
+    Object.keys(all).forEach(function (k) { var r = all[k]; if (r && String(r.whoKey || 'A') === String(whoKey || 'A') && String(r.ym || '').slice(0, 4) === String(year)) out.push(r); });
+    out.sort(function (a, b) { return String(a.ym).localeCompare(String(b.ym)); });
+    return out;
+  }
+  function findPayslipTx(ym, who) {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf('tx_') !== 0) continue;
+        var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e0) { continue; }
+        if (!o || o.deleted) continue;
+        if (String(o.type || '') !== '수입') continue;
+        if (String(o.date || '').slice(0, 7) !== String(ym)) continue;
+        if (String(o.note || '').indexOf('급여명세서 실수령액') < 0) continue;
+        if (who && o.who && String(o.who) !== String(who) && String(o.who) !== '공동') continue;
+        return { key: k, obj: o };
+      }
+    } catch (e) {}
+    return null;
+  }
   function applyPayslip(fields, opts) {
     opts = opts || {};
     var f = fields || {}; if (!(f.gross > 0 || f.net > 0)) return { ok: false };
-    var who = opts.who || people()[0];
-    // 1) 가계부 월급 수입(세후 실수령액)
-    var date = (f.ym ? (f.ym + '-25') : todayIso());
+    var mo = payslipMonthOf(f, opts);
+    var who = mo.who, whoKey = mo.whoKey, ym = mo.ym;
+    var allM = payslipMonthsAll();
+    var prevM = allM[payslipMonthKey(ym, whoKey)] || null;
+    // ① 월별 실제 기록 — 같은 달 재업로드면 덮어쓰기, 다른 달은 누적 합산 (없는 달을 ×12 등으로 추정하지 않는다)
+    allM[payslipMonthKey(ym, whoKey)] = { ym: ym, who: who, whoKey: whoKey, gross: Math.round(f.gross || 0), net: Math.round(f.net || 0), incomeTax: Math.round(f.incomeTax || 0), localTax: Math.round(f.localTax || 0), at: Date.now() };
+    try { localStorage.setItem(PAYSLIP_MONTHS_KEY, JSON.stringify(allM)); } catch (e0) {}
+    var yr = Number(String(ym).slice(0, 4)) || new Date().getFullYear();
+    var sumG = 0, sumI = 0, sumL = 0, sumNet = 0, mN = 0;
+    Object.keys(allM).forEach(function (k) { var r = allM[k]; if (!r || String(r.whoKey || 'A') !== whoKey || String(r.ym || '').slice(0, 4) !== String(yr)) return; sumG += Number(r.gross) || 0; sumI += Number(r.incomeTax) || 0; sumL += Number(r.localTax) || 0; sumNet += Number(r.net) || 0; mN++; });
+    // ② 가계부 월급 수입(세후 실수령액) — 같은 달 급여명세서 기록이 있으면 중복 추가 대신 금액·날짜 갱신
+    var date = String(ym) + '-25';
     var before = snapNow();
     if (f.net > 0) {
-      try { applyOneAction({ kind: 'tx', title: '월급', data: { date: date, type: '수입', fixed: false, category: '월급', method: '계좌이체', title: '월급', amount: Math.round(f.net), who: who, note: '급여명세서 실수령액 · 로컬 파싱', nature: '저축·이체' } }); } catch (e) {}
+      try {
+        var ex = findPayslipTx(ym, who);
+        if (ex) { ex.obj.amount = Math.round(f.net); ex.obj.date = date; ex.obj.note = '급여명세서 실수령액 · 로컬 파싱 · 같은 달 재업로드 덮어쓰기'; localStorage.setItem(ex.key, JSON.stringify(ex.obj)); }
+        else applyOneAction({ kind: 'tx', title: '월급', data: { date: date, type: '수입', fixed: false, category: '월급', method: '계좌이체', title: '월급', amount: Math.round(f.net), who: who, note: '급여명세서 실수령액 · 로컬 파싱', nature: '저축·이체' } });
+      } catch (e) {}
     }
-    // 2) 연말정산 세전 총급여·기납부세액 (숫자만 저장 · 이름·회사·사번·계좌 등 민감정보 0)
+    // ③ 연말정산 세전 총급여·기납부세액 = 월별 실제 누적 합계 (숫자만 저장 · 이름·회사·사번·계좌 등 민감정보 0)
     try {
-      var Y = window.WooriYearend; var yr = f.ym ? Number(f.ym.slice(0, 4)) : new Date().getFullYear();
+      var Y = window.WooriYearend;
       if (Y && Y.getYearData && Y.saveYearData) {
-        var names = people(); var key = (who === names[1] && names[1] !== names[0]) ? 'B' : 'A';
         var next = Y.getYearData(yr) || {};
         next.gross = next.gross || { A: 0, B: 0 }; next.prepaid = next.prepaid || { A: { income: 0, local: 0 }, B: { income: 0, local: 0 } };
-        if (f.gross > 0) next.gross[key] = Math.round(f.gross);
-        if (f.incomeTax > 0) next.prepaid[key].income = Math.round(f.incomeTax);
-        if (f.localTax > 0) next.prepaid[key].local = Math.round(f.localTax);
-        next.docs = next.docs || {}; next.docs[key] = { fileName: '급여명세서(로컬 파싱)', at: Date.now(), sourceKind: 'payslip', monthly: false, confidence: 'high', name: '', notes: ['HTML 급여명세서 100% 기기 내 파싱 · 원본·민감정보 미저장'] };
+        next.gross[whoKey] = Math.round(sumG);
+        next.prepaid[whoKey].income = Math.round(sumI);
+        next.prepaid[whoKey].local = Math.round(sumL);
+        next.monthlyActual = next.monthlyActual || {};
+        next.monthlyActual[whoKey] = { months: mN, net: Math.round(sumNet), gross: Math.round(sumG), incomeTax: Math.round(sumI), localTax: Math.round(sumL), ymList: Object.keys(allM).filter(function (k) { var r = allM[k]; return r && String(r.whoKey || 'A') === whoKey && String(r.ym || '').slice(0, 4) === String(yr); }).map(function (k) { return allM[k].ym; }).sort(), note: '월별 실제 누적 (×12 추정 안 함)' };
+        next.docs = next.docs || {}; next.docs[whoKey] = { fileName: '급여명세서(로컬 파싱)', at: Date.now(), sourceKind: 'payslip', monthly: true, confidence: 'high', name: '', notes: ['HTML 급여명세서 100% 기기 내 파싱 · 월별 실제 누적 · 원본·민감정보 미저장'] };
         Y.saveYearData(yr, next);
-        try { var rw = JSON.parse(localStorage.getItem('tax_year_' + yr) || 'null') || {}; rw.gross = rw.gross || { A: 0, B: 0 }; rw.prepaid = rw.prepaid || { A: { income: 0, local: 0 }, B: { income: 0, local: 0 } }; if (f.gross > 0) rw.gross[key] = Math.round(f.gross); if (f.incomeTax > 0) rw.prepaid[key].income = Math.round(f.incomeTax); if (f.localTax > 0) rw.prepaid[key].local = Math.round(f.localTax); rw.docs = rw.docs || {}; rw.docs[key] = next.docs[key]; rw.updatedAt = Date.now(); localStorage.setItem('tax_year_' + yr, JSON.stringify(rw)); } catch (eRw) {}
+        try {
+          var rw = JSON.parse(localStorage.getItem('tax_year_' + yr) || 'null') || {};
+          rw.gross = rw.gross || { A: 0, B: 0 }; rw.prepaid = rw.prepaid || { A: { income: 0, local: 0 }, B: { income: 0, local: 0 } };
+          rw.gross[whoKey] = Math.round(sumG);
+          rw.prepaid[whoKey].income = Math.round(sumI);
+          rw.prepaid[whoKey].local = Math.round(sumL);
+          rw.monthlyActual = next.monthlyActual;
+          rw.docs = rw.docs || {}; rw.docs[whoKey] = next.docs[whoKey];
+          rw.updatedAt = Date.now(); localStorage.setItem('tax_year_' + yr, JSON.stringify(rw));
+        } catch (eRw) {}
       }
     } catch (e2) {}
     finishUndo(before, '급여명세서 반영', { byGamja: true, kind: 'save' }); reloadApp();
-    return { ok: true, date: date };
+    return { ok: true, date: date, ym: ym, whoKey: whoKey, overwritten: !!prevM, months: mN, grossY: Math.round(sumG), netY: Math.round(sumNet), incomeTaxY: Math.round(sumI), localTaxY: Math.round(sumL) };
+  }
+  function payslipMonthlySummary(ym, whoKey) {
+    var all = payslipMonthsAll(); return all[payslipMonthKey(ym || '', whoKey || 'A')] || null;
   }
   function payslipPreviewLines(f) {
     if (!f) return [];
@@ -3802,6 +3861,11 @@
     parsePayslip: parsePayslipHtml,
     applyPayslip: applyPayslip,
     payslipPreviewLines: payslipPreviewLines,
+    payslipMonthExists: payslipMonthExists,
+    payslipMonthlySummary: payslipMonthlySummary,
+    payslipMonthsOfYear: payslipMonthsOfYear,
+    payslipMonthOf: payslipMonthOf,
+    PAYSLIP_MONTHS_KEY: PAYSLIP_MONTHS_KEY,
     runAutoSavings: runAutoSavings,
     installStorageRev: installStorageRev,
     accountBulkIntent: accountBulkIntent,

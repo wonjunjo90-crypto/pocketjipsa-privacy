@@ -28162,42 +28162,87 @@ window.pjsReturnCleanup = function () {
     };
   }
 
+  /** 🧾 v2.0.10 (#22) — 급여명세서 미리보기 카드 + 월별 실제 누적 / 같은 달 재업로드 덮어쓰기 확인 */
+  function renderPayslipPreviewCard(f, opts) {
+    opts = opts || {};
+    const out = $('taxDocResult');
+    const status = $('taxDocStatus');
+    const G = window.WooriGamjaPlus;
+    if (!G || !out) return;
+    window.__pjsPayslipFields = f;
+    const lines = G.payslipPreviewLines(f);
+    const mo = G.payslipMonthOf ? G.payslipMonthOf(f, { who: (typeof taxDocWho !== 'undefined' ? taxDocWho : 'A') }) : { ym: f.ym || '', whoKey: 'A' };
+    const mon = G.payslipMonthlySummary ? G.payslipMonthlySummary(mo.ym, mo.whoKey) : null;
+    const yearRows = G.payslipMonthsOfYear ? G.payslipMonthsOfYear(Number(String(mo.ym || '').slice(0, 4)), mo.whoKey) : [];
+    const cumLine = yearRows.length ? ('📊 ' + String(mo.ym || '').slice(0, 4) + '년 실제 누적 ' + yearRows.length + '개월 — 세전 ' + fmt(yearRows.reduce(function (s, r) { return s + (Number(r.gross) || 0); }, 0)) + '원 · 기납부 소득세 ' + fmt(yearRows.reduce(function (s, r) { return s + (Number(r.incomeTax) || 0); }, 0)) + '원 (없는 달은 추정하지 않아요)') : '';
+    out.innerHTML = '<div id="pjsPayslipPreview" style="font-size:12.5px;line-height:1.55;"><b>📄 급여명세서 미리보기 (100% 기기 내 파싱)</b><br>' + lines.map(function (x) { return '· ' + esc(x); }).join('<br>') +
+      (cumLine ? '<div id="pjsPayslipCumLine" style="font-size:11.5px;color:#065f46;font-weight:800;margin-top:5px;line-height:1.45;">' + esc(cumLine) + '</div>' : '') +
+      (opts.overwrote ? '<div style="font-size:11.5px;color:#92400e;font-weight:800;margin-top:4px;">♻️ ' + esc(mo.ym) + ' 같은 달 기록을 덮어썼어요 (중복 추가 0건)</div>' : '') +
+      '<div style="font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.5;">🔒 주민번호·계좌번호·사번·회사명·원본 HTML은 서버·AI로 보내지 않고 이 기기에도 저장하지 않아요. 숫자만 반영해요.</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button type="button" class="btn-soft accent" id="pjsPayslipApplyBtn" style="height:36px;font-size:12px;">반영하기 (월급 수입 + 연말정산 기납부세액)</button><button type="button" class="btn-soft" id="pjsPayslipCancelBtn" style="height:36px;font-size:12px;">취소</button></div></div>';
+    const ab = $('pjsPayslipApplyBtn');
+    if (ab) ab.onclick = function () {
+      const r2 = G.applyPayslip(window.__pjsPayslipFields, { who: (typeof taxDocWho !== 'undefined' ? taxDocWho : 'A') });
+      window.__pjsPayslipFields = null;
+      if (out) out.innerHTML = '<div class="ai-lead">✅ 급여명세서 숫자를 반영했어요. 실수령액 ' + fmt(f.net) + '원은 ' + esc(r2.ym || '') + ' 월급 수입으로, 세전 총급여 누적 ' + fmt(r2.grossY || f.gross) + '원(' + (r2.months || 1) + '개월 실제 누적)·기납부세액은 연말정산에 들어갔어요. (원본·민감정보 미저장)</div>';
+      if (status) status.textContent = '✅ 반영 완료 · 원본은 즉시 파기했어요.';
+      renderTaxHub();
+    };
+    const cb = $('pjsPayslipCancelBtn');
+    if (cb) cb.onclick = function () { window.__pjsPayslipFields = null; if (out) out.innerHTML = ''; if (status) status.textContent = '취소했어요. 원본은 저장하지 않았어요.'; };
+  }
+
   async function handleTaxDoc(file) {
     const Y = window.WooriYearend;
     if (!Y || !file) return;
     taxDocPendingFile = file;
     const status = $('taxDocStatus');
     const out = $('taxDocResult');
-    // 🔒 HTML 급여명세서: 100% 기기 내 파싱 · 외부 AI 전송 0 · 민감정보 미저장
+    // 🔒 HTML 급여명세서: 100% 기기 내 파싱 · 외부 AI 전송 0 · 민감정보 미저장 · 암호 보안메일은 앱 안 격리 뷰어 (#22 v2.0.10)
     if (/\.html?$/i.test(file.name || '') || /html/i.test(file.type || '')) {
       try {
         if (status) status.textContent = '🔒 HTML 급여명세서를 기기 안에서만 읽는 중… (서버 전송 0)';
         if (!window.WooriDocReader) throw new Error('문서 리더 없음');
-        const rr = await window.WooriDocReader.readFile(file, { maxPages: 5 });
-        const htext = (rr && rr.text) || '';
-        const pp = window.WooriGamjaPlus && window.WooriGamjaPlus.parsePayslipHtml ? window.WooriGamjaPlus.parsePayslipHtml(htext) : { ok: false };
+        const G = window.WooriGamjaPlus;
+        if (!G || !G.parsePayslipHtml) throw new Error('급여명세서 파서 없음');
+        let rawHtml = await window.WooriDocReader.readRawText(file);
+        let pp = G.parsePayslipHtml(rawHtml);
+        if (!pp || !pp.ok) {
+          // 🔑 암호 보안메일: 앱 안 격리 iframe(외부 통신 0 · 저장소/쿠키 0)에서 사용자가 직접 비밀번호를 입력하게 한다
+          if (status) status.textContent = '🔑 비밀번호가 걸린 보안메일 같아요 — 격리 뷰어에서 직접 풀어 주세요…';
+          const sm = await window.WooriDocReader.openSecureMail(rawHtml, { fileName: file.name || '' });
+          if (sm && sm.ok && sm.text) {
+            const extracted = sm.text;
+            sm.text = null; rawHtml = null;
+            pp = G.parsePayslipHtml(extracted);
+          } else {
+            rawHtml = null;
+            const rz = (sm && sm.reason) || 'unsupported';
+            if (rz === 'cancel') { if (status) status.textContent = '취소했어요 — 원본은 저장·전송하지 않았어요.'; if (out) out.innerHTML = ''; return; }
+            if (status) status.textContent = '🖼️ 앱 안 격리 뷰어로 열지 못한 보안메일이에요 — 화면을 캡처해서 사진으로 올려 주세요 (0원 OCR · 원본 미저장).';
+            if (out) out.innerHTML = '<div class="ai-lead" id="taxDocSecureFallback">🖼️ 이 보안메일은 앱 안 격리 뷰어에서 열리지 않았어요 (외부 스크립트에 기대는 메일이거나 이미지형 명세서).<br>① 메일 앱에서 비밀번호를 직접 입력해 연 뒤<br>② 열린 화면을 캡처해서 📷 사진·캡처로 올려 주세요 — 0원 OCR(PP-OCRv6)로 숫자만 읽고 원본·비번은 저장하지 않아요.</div>';
+            return;
+          }
+        }
         if (!pp || !pp.ok) {
           if (status) status.textContent = '🔒 기기 안에서 급여명세서 숫자를 찾지 못했어요. 원본은 저장·전송하지 않았어요 — ✏️ 수정으로 직접 넣어 주세요.';
           if (out) out.innerHTML = '<div class="ai-lead">HTML 급여명세서는 보안을 위해 기기 밖(AI 포함)으로 보내지 않아요. 숫자를 못 찾았으면 ✏️ 수정으로 직접 넣어 주세요.</div>';
           return;
         }
         const f = pp.fields;
-        window.__pjsPayslipFields = f;
-        const lines = window.WooriGamjaPlus.payslipPreviewLines(f);
-        if (status) status.textContent = '✅ 기기 안에서 읽었어요 — 아래 미리보기를 확인하고 반영해 주세요. (원본 미저장 · 전송 0)';
-        if (out) {
-          out.innerHTML = '<div id="pjsPayslipPreview" style="font-size:12.5px;line-height:1.55;"><b>📄 급여명세서 미리보기 (100% 기기 내 파싱)</b><br>' + lines.map(function(x){return '· ' + esc(x);}).join('<br>') + '<div style="font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.5;">🔒 주민번호·계좌번호·사번·회사명·원본 HTML은 서버·AI로 보내지 않고 이 기기에도 저장하지 않아요. 숫자만 반영해요.</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button type="button" class="btn-soft accent" id="pjsPayslipApplyBtn" style="height:36px;font-size:12px;">반영하기 (월급 수입 + 연말정산 기납부세액)</button><button type="button" class="btn-soft" id="pjsPayslipCancelBtn" style="height:36px;font-size:12px;">취소</button></div></div>';
-          const ab = $('pjsPayslipApplyBtn');
-          if (ab) ab.onclick = function () {
-            const r2 = window.WooriGamjaPlus.applyPayslip(window.__pjsPayslipFields, { who: (typeof taxDocWho !== 'undefined' ? taxDocWho : 'A') });
-            window.__pjsPayslipFields = null;
-            if (out) out.innerHTML = '<div class="ai-lead">✅ 급여명세서 숫자를 반영했어요. 실수령액 ' + fmt(f.net) + '원은 이번 달 월급 수입으로, 세전 총급여 ' + fmt(f.gross) + '원·기납부세액은 연말정산에 들어갔어요. (원본·민감정보 미저장)</div>';
-            if (status) status.textContent = '✅ 반영 완료 · 원본은 즉시 파기했어요.';
-            renderTaxHub();
-          };
-          const cb = $('pjsPayslipCancelBtn');
-          if (cb) cb.onclick = function () { window.__pjsPayslipFields = null; if (out) out.innerHTML = ''; if (status) status.textContent = '취소했어요. 원본은 저장하지 않았어요.'; };
+        // ♻️ 같은 달 재업로드 → 덮어쓰기 확인 (×12 추정 뻉튀기 금지 · 월별 실제 누적)
+        const whoNow = (typeof taxDocWho !== 'undefined' ? taxDocWho : 'A');
+        const mo = G.payslipMonthOf ? G.payslipMonthOf(f, { who: whoNow }) : { ym: f.ym || '', whoKey: 'A' };
+        if (f.ym && G.payslipMonthExists && G.payslipMonthExists(mo.ym, mo.whoKey)) {
+          if (status) status.textContent = '♻️ ' + mo.ym + ' 급여명세서가 이미 있어요 — 덮어쓸까요?';
+          if (out) {
+            out.innerHTML = '<div id="pjsPayslipOverwriteAsk" style="font-size:12.5px;line-height:1.55;"><b>♻️ ' + esc(mo.ym) + ' 급여명세서가 이미 있어요</b><br>같은 달 기록을 새 숫자로 덮어쓸까요? (월급 수입·연말정산 누적에서 이 달을 새 값으로 바꿔요 · 중복 추가 없음)</div><div style="display:flex;gap:6px;margin-top:8px;"><button type="button" class="btn-soft accent" id="pjsPayslipOverwriteYes" style="height:36px;font-size:12px;">덮어쓰기</button><button type="button" class="btn-soft" id="pjsPayslipOverwriteNo" style="height:36px;font-size:12px;">취소</button></div>';
+            const yb = $('pjsPayslipOverwriteYes'); if (yb) yb.onclick = function () { if (status) status.textContent = '✅ 기기 안에서 읽었어요 — 아래 미리보기를 확인하고 반영해 주세요. (원본 미저장 · 전송 0)'; renderPayslipPreviewCard(f, {}); };
+            const nb = $('pjsPayslipOverwriteNo'); if (nb) nb.onclick = function () { if (out) out.innerHTML = ''; if (status) status.textContent = '취소했어요 — 기존 기록은 그대로 두었어요.'; };
+          }
+          return;
         }
+        if (status) status.textContent = '✅ 기기 안에서 읽었어요 — 아래 미리보기를 확인하고 반영해 주세요. (원본 미저장 · 전송 0)';
+        renderPayslipPreviewCard(f, {});
         return;
       } catch (eH) {
         if (status) status.textContent = '🔒 HTML 급여명세서를 읽지 못했어요: ' + (eH && eH.message ? eH.message : eH) + ' — 원본은 전송·저장하지 않았어요.';
@@ -28206,24 +28251,44 @@ window.pjsReturnCleanup = function () {
     }
     if (status) status.textContent = '📄 문서를 0원으로 읽는 중…';
     let text = '';
-    try {
+    const readDocOnce = async function (pwOpt) {
       if (window.WooriDocReader && window.WooriDocReader.isDocFile(file)) {
-        const r = await window.WooriDocReader.readFile(file, { maxPages: 20 });
-        text = (r && r.text) || '';
+        const optsR = { maxPages: 20 };
+        if (pwOpt != null) optsR.password = pwOpt;
+        const r = await window.WooriDocReader.readFile(file, optsR);
+        return (r && r.text) || '';
       } else if (/^image\//i.test(file.type || '') || (window.WooriDocReader && window.WooriDocReader.isImageFile && window.WooriDocReader.isImageFile(file))) {
         if (!window.WooriFreeOCR || typeof window.WooriFreeOCR.recognize !== 'function') throw new Error('OCR 모듈을 불러오지 못했어요');
         const dataUrl = await fileToDataUrlQuick(file);
         const ocr = await window.WooriFreeOCR.recognize(dataUrl, function () {});
-        text = (ocr && ocr.text) || '';
+        return (ocr && ocr.text) || '';
       } else {
         if (status) status.textContent = '지원하지 않는 형식이에요 (PDF · HTML · HWPX · 엑셀 · 사진).';
+        return null;
+      }
+    };
+    try {
+      text = await readDocOnce(null);
+      if (text === null) return;
+    } catch (e) {
+      // 🔐 v2.0.10 (#22) — 암호 걸린 PDF: 비밀번호 입력창 → 폰 안에서만 복호화 → 읽고 즉시 폐기 (오타 시 자동 닫힘 없음 · 최대 3회)
+      if (e && e.code === 'pdf_password' && window.WooriDocReader && window.WooriDocReader.promptPassword) {
+        let okPw = false; let lastMsg = (e && e.message) || '암호가 걸린 PDF예요.';
+        for (let attempt = 0; attempt < 3 && !okPw; attempt++) {
+          if (status) status.textContent = '🔐 ' + (attempt === 0 ? '암호 걸린 PDF예요 — 폰 안에서만 풀고 비밀번호는 바로 버려요.' : '비밀번호가 맞지 않아요 — 다시 입력해 주세요.');
+          const pw = await window.WooriDocReader.promptPassword({ title: '🔐 암호 걸린 PDF', message: attempt === 0 ? '비밀번호는 이 폰 안에서만 쓰고 읽은 뒤 바로 버려요. 어디에도 저장·전송하지 않아요.' : '비밀번호가 맞지 않았어요. 다시 입력해 주세요 — 창은 저절로 닫히지 않아요.' });
+          if (pw == null) { if (status) status.textContent = '취소했어요 — 파일·비밀번호는 저장·전송하지 않았어요.'; return; }
+          try { text = await readDocOnce(pw); okPw = true; }
+          catch (e2) { lastMsg = (e2 && e2.message) || lastMsg; if (!(e2 && e2.code === 'pdf_password')) { if (status) status.textContent = '문서를 읽지 못했어요: ' + lastMsg; showTaxDocAiFallback(file, 'PDF를 읽지 못했어요: ' + lastMsg); return; } }
+        }
+        if (!okPw) { if (status) status.textContent = '🔐 ' + lastMsg + ' — 비밀번호를 3번 잘못 입력해 읽지 못했어요. 파일은 저장·전송하지 않았어요.'; return; }
+        if (status) status.textContent = '✅ 암호를 폰 안에서만 풀어 읽었어요 — 비밀번호는 바로 버렸어요.';
+      } else {
+        const emsg = '문서를 읽지 못했어요: ' + (e && e.message ? e.message : e);
+        if (status) status.textContent = emsg;
+        showTaxDocAiFallback(file, emsg);
         return;
       }
-    } catch (e) {
-      const emsg = '문서를 읽지 못했어요: ' + (e && e.message ? e.message : e);
-      if (status) status.textContent = emsg;
-      showTaxDocAiFallback(file, emsg);
-      return;
     }
     const parsed = Y.parseIncomeDoc(text, file.name || '');
     window.__lastTaxDocParse = parsed;
@@ -29842,6 +29907,7 @@ window.pjsReturnCleanup = function () {
 <script src="receipt-layout.js"></script>
 <script src="free-ocr.js"></script>
 <script src="doc-reader.js"></script>
+<script src="scan-guard-v210.js"></script>
 <script src="rewarded-ads.js"></script>
 <script src="ai-assistant.js"></script>
 <script src="pay-dict.js"></script>

@@ -2462,6 +2462,8 @@
     var nameRaw = String(hint.name || '').replace(/\s+/g, ' ').trim();
     try { if (nameRaw && window.WooriProductSense && WooriProductSense.stripLeadJunk) nameRaw = WooriProductSense.stripLeadJunk(nameRaw); } catch (eSL0) {}
     if (nameRaw && (isNoiseLabelText(nameRaw) || nameRaw.length > 40)) nameRaw = '';
+    // 🧹 v2.0.10 (#24·#29) — 외계어·문장 조각·2~3글자 일반어('포대')·한글 자모 깨짐 필터 (사용자가 직접 고친 이름·음성은 보호)
+    try { if (nameRaw && String(hint.nameSource || '') !== 'manual' && String(hint.nameSource || '') !== 'voice' && window.WooriScanGuard && WooriScanGuard.isGarbageName(nameRaw)) nameRaw = ''; } catch (eG210) {}
     var bItem = (hint.barcodeItem && hint.barcodeItem.ok && hint.barcodeItem.item) ? hint.barcodeItem.item : null;
     var bName = bItem && bItem.name ? String(bItem.name).trim() : '';
     var code = String(hint.barcode || '').replace(/\D/g, '');
@@ -2532,6 +2534,25 @@
         r.labelInfo = Object.assign({}, r.labelInfo || {}, { name: name, expiry: expVal, zone: nAct.data.zone || '', loc: nAct.data.loc || '', tab: nAct.tab });
       }
     } catch (eN2) {}
+    // ❄️ v2.0.10 (#26) — 연속 스캔 보관칸 스위치([❄️ 냉동]·[🥬 냉장]·[📦 상온]) 선택값이 있으면 자동 추론보다 우선
+    try {
+      var zc210 = String(hint.zoneChoice || '');
+      if (zc210 === 'freezer' || zc210 === 'fridge' || zc210 === 'room') {
+        var aZ210 = (r.actions || [])[0];
+        if (aZ210 && aZ210.data && (aZ210.kind === 'fridge_item' || aZ210.kind === 'pantry_item')) {
+          var nmZ210 = aZ210.data.name || name, expZ210 = aZ210.data.expiry || date || '', noteZ210 = aZ210.data.note || '';
+          if (zc210 === 'room') {
+            aZ210 = { kind: 'pantry_item', tab: 'pantry', title: nmZ210, data: { name: nmZ210, qty: qtyHint, cat: aZ210.data.cat || 'food', minQty: 1, loc: 'room_temp', expiry: expZ210, price: 0, note: noteZ210 }, _originSource: 'free_ocr', _labelScan: true };
+          } else {
+            aZ210 = { kind: 'fridge_item', tab: 'fridge', title: nmZ210, data: { name: nmZ210, qty: qtyHint, price: 0, expiry: expZ210, note: noteZ210, zone: zc210, loc: (zc210 === 'freezer' ? 'freezer' : 'fridge_shelf_top'), tip: (aZ210.data.tip || '') }, _originSource: 'free_ocr', _labelScan: true };
+          }
+          aZ210.data.zoneChoice = zc210;
+          if (code) aZ210.data.barcode = code;
+          r.actions = [aZ210];
+          r.labelInfo = Object.assign({}, r.labelInfo || {}, { name: nmZ210, expiry: expZ210, zone: aZ210.data.zone || '', loc: aZ210.data.loc || '', tab: aZ210.tab });
+        }
+      }
+    } catch (eZc210) {}
     r.ocrText = String(hint.mergedText || r.ocrText || '');
     if (code) { r.barcode = code; (r.actions || []).forEach(function (a) { if (a && a.data) a.data.barcode = code; }); if (r.labelInfo) r.labelInfo.barcode = code; }
     if (date) {

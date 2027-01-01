@@ -145,7 +145,9 @@
       // 🐱 감자 0원 로컬 조회 응답 결과
       answerResult: null,
       // 🧊 'fridge_layout' = 냉장고 문 연 구조 사진 전용 모드 (식재료 actions 무시 · fridgeLayout만 적용)
-      forceMode: ''
+      forceMode: '',
+      // 🧾 v2.0.10 — [나중에 다시 묻기] 저장 후 1회 재질문 · 오늘 저장 상품과 겹친 영수증 재고
+      receiptLaterOffer: null, receiptStockMatched: []
     };
   }
 
@@ -796,7 +798,11 @@
       '.ai-sub-chip:active{transform:scale(.95);background:var(--fill);}',
       '.ai-btn-row .ai-primary{flex:1.6 1 0!important;}',
       // ✨ v2.0.4 — [✨ 바로 읽기]를 시트 하단 고정 푸터 바로 올려 스크롤 0번에 1탭
-      '.ai-sticky-footer{position:sticky;bottom:-2px;z-index:6;background:var(--card);padding:10px 0 calc(4px + env(safe-area-inset-bottom, 0px));margin-top:2px;margin-bottom:-4px;box-shadow:0 -10px 12px -10px rgba(15,23,42,.16);}',
+      '.ai-sticky-footer{position:sticky;bottom:0;z-index:6;background:var(--card);padding:10px 0 calc(6px + max(env(safe-area-inset-bottom, 0px), var(--pjs-sysnav, 0px)));margin-top:2px;margin-bottom:0;box-shadow:0 -10px 12px -10px rgba(15,23,42,.16);}',
+      // 🧾 v2.0.10 (#22) — AI 사진·캡처 자동 입력 모달의 [닫기][✨ 바로 읽기] 고정 하단 바가 '2. 감자에게 시키기' 칸·버튼을 가리지 않게 하단 패딩·스크롤 여유 확보
+      '#aiBackdrop .ai-sheet{scroll-padding-bottom:calc(84px + max(env(safe-area-inset-bottom, 0px), var(--pjs-sysnav, 0px)));}',
+      '#aiModalBody:has(#aiInputActionBar){padding-bottom:14px;}',
+      '#aiInputActionBar{overflow:visible;}',
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -892,6 +898,8 @@
     try { return !!((S && S.note && String(S.note).trim()) || (S && Array.isArray(S.images) && S.images.length) || (S && Array.isArray(S.docs) && S.docs.length)); } catch (e) { return false; }
   }
   function aiSaveDraftNow() {
+    // 💾 v2.0.10 (#25) — 미저장 스캔·AI 등록이 있으면 기기 로컬에 자동 임시 저장 (상품 1건마다 · 수정·영수증 업로드 포함)
+    try { scanDraftAutosaveNow(); } catch (eSd0) {}
     try {
       if (!aiHasDraftContent()) { try { localStorage.removeItem(AI_DRAFT_KEY); } catch (e0) {} return; }
       if (S && (S.view === 'success' || S.view === 'ocr_loading' || S.view === 'loading')) return;
@@ -927,6 +935,17 @@
     wrap.addEventListener('click', function (ev) { if (ev.target === wrap) closeAiDiscardDialog(); });
   }
 
+  /** 🧾 v2.0.10 (#22) — 고정 하단 바([닫기][✨ 바로 읽기])가 ‘2. 감자에게 시키기’ 입력칸을 가리지 않게 스크롤을 보정한다 */
+  function ensureAiInputNoteVisible() {
+    try {
+      if (!els.aiBackdrop || !els.aiBackdrop.classList.contains('open')) return;
+      var sheet = els.aiBackdrop.querySelector('.sheet'); var bar = $('aiInputActionBar'); var note = $('aiNoteInput');
+      if (!sheet || !bar || !note) return;
+      var field = note.closest ? (note.closest('.ai-field') || note) : note;
+      var br = bar.getBoundingClientRect(), fr = field.getBoundingClientRect();
+      if (fr.bottom > br.top - 8) { sheet.scrollTop += Math.ceil(fr.bottom - br.top + 12); }
+    } catch (e) {}
+  }
   function openAssistant() {
     var fresh = initialState();
     Object.keys(fresh).forEach(function (k) { S[k] = fresh[k]; });
@@ -942,6 +961,8 @@
     }
     renderModal();
     els.aiBackdrop.classList.add('open');
+    // 🧾 v2.0.10 (#22) — 열자마자 입력칸이 하단 바에 가리지 않게 스크롤 보정
+    try { setTimeout(ensureAiInputNoteVisible, 40); setTimeout(ensureAiInputNoteVisible, 220); } catch (eNoteVis) {}
   }
   function aiDoClose() {
     closeAiDiscardDialog();
@@ -1493,15 +1514,16 @@
       (hasDocFiles ? '<div class="ai-hybrid-info" id="aiDocNotice"><b>⚡ 0원 자동 읽기</b> — PDF 최대 <b>20쪽</b> · 엑셀/CSV/HTML/TXT/HWPX <b>수백 건 일괄</b> 처리(폰 안에서만 · API 0 · 크레딧 0).</div>' : (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
         ? '📄 <b>PDF 서류</b>는 여러 쪽을 자동으로 나눠 분석해 한 번에 정리해요 (최대 20쪽 · 20MB)'
         : '📄 <b>PDF 서류</b>는 ⚡ 0원 자동 읽기(최대 20쪽) 또는 ✨ AI 정밀 분석(최대 3쪽 · 3MB 이하) 중 선택할 수 있어요.') + '</div>' : '')) +
-      '<div class="ai-btn-row ai-sticky-footer" id="aiInputActionBar">' +
-        '<button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;flex:0 0 88px!important;">닫기</button>' +
-        '<button type="button" class="btn-primary ai-grow ai-primary" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>✨ 바로 읽기</button>' +
-      '</div>' +
       '<details class="ai-help" id="aiInputHelpDetails"><summary>▶ 도움말 보기</summary>' +
         '<div class="ai-lead">✨ <b>바로 읽기</b>는 사진·문서를 0원 OCR로 먼저 읽고, 결제금액·핵심 정보를 못 찾거나 실물 사진이면 알아서 ✨ AI 정밀 분석으로 이어 읽어요.</div>' +
         '<div class="ai-lead" id="aiTransferHint">💸 은행 이체 알림·메모(<b>“아내에게 50만원 보냄”</b>, <b>“OO에게 30만원 이체”</b>)는 지출이 아닌 <b>이체(예산 제외)</b>로 자동 구분해요.</div>' +
         '<div class="ai-lead">⚡ 무료 OCR·0원 자동 읽기는 파일을 폰 안에서만 읽어요(인터넷·API 비용 0원 · 크레딧 차감 없음). ✨ AI 정밀 분석은 사진·PDF를 AI로 보내요. 저장 전에 탭·항목·금액을 직접 고칠 수 있고, <b>[확인 및 저장]</b>을 눌러야만 실제로 저장돼요.</div>' +
-      '</details>';
+      '</details>' +
+      // 🧾 v2.0.10 (#22) — 고정 하단 바([닫기][✨ 바로 읽기])를 도움말 아래 맨 마지막에 둬서 '2. 감자에게 시키기' 칸·버튼을 절대 가리지 않는다
+      '<div class="ai-btn-row ai-sticky-footer" id="aiInputActionBar">' +
+        '<button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;flex:0 0 88px!important;">닫기</button>' +
+        '<button type="button" class="btn-primary ai-grow ai-primary" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>✨ 바로 읽기</button>' +
+      '</div>';
   }
 
   function addFiles(files) {
@@ -2078,6 +2100,9 @@
     S.prefillCleared = false; S.ocrPickOpen = false; S.ocrAnonSnap = null; S.recoveredFromSummary = false;
     S.tier = Number(res && res.tier) || 0;
     S.actions = sanityCheckActions(normalizeRecognizedActions(attachActionMeta(((res && res.actions) || []).filter(function (a) { return !isOneTimeStockAction(a); }))), S.result);
+    // 🧾 v2.0.10 (#24) — 바코드 DB 이름 우선 · 외계어/과거 소비기한 기본 체크 해제 · 나중에 온 영수증 재고 중복 0
+    try { sanitizeScanActions(S.actions); } catch (eSan) {}
+    try { dedupeReceiptStock(S.actions, res); } catch (eDed) {}
     try { recordLastCapture(res); } catch (eRec) {}
     // 🧩 0원 OCR 결과에서 읽힌 항목이 있으면 먼저 미리보기로 보여 주고 사용자가 직접 판단·수정하거나 필요 시 [AI 정밀 분석]을 누르게 한다
     var coreMissing = false; try { coreMissing = !!(window.WooriFreeOCR && WooriFreeOCR.coreFieldsMissing && WooriFreeOCR.coreFieldsMissing(res)); } catch (eCm) {}
@@ -2195,6 +2220,14 @@
 
   function htmlOcrLow() {
     var res = S.result || {};
+    // 🧭 v2.0.10 (#10) — 현재 사진 문맥(영수증 / 상품 / 일반)에 맞는 버튼명·팁 · 음절 자연도 기반 실질 인식률
+    var ctxK = ocrContextOf(res);
+    var scanBtnLabel = ctxK === 'receipt' ? '📹 영수증 다시 스캔' : (ctxK === 'product' ? '📹 상품 다시 스캔' : '📹 다시 스캔');
+    var scanTip = ctxK === 'receipt'
+      ? '💡 영수증이 길거나 글씨가 흐리면 <b>[📹 영수증 다시 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.'
+      : (ctxK === 'product' ? '💡 상품명·소비기한이 잘 보이게 <b>[📹 상품 다시 스캔]</b>으로 바코드(뒷면) → 소비기한 → 앞면 순서로 비춰 보세요!' : '💡 글씨가 흐리면 <b>[📹 다시 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.');
+    var effC = { rate: Math.round(Number(S.ocrConfidence) || 0), garbled: false };
+    try { if (window.WooriScanGuard && typeof WooriScanGuard.effectiveOcrConfidence === 'function') effC = WooriScanGuard.effectiveOcrConfidence(S.ocrConfidence, S.ocrText); } catch (eEff) {}
     if (res.lowReason === 'date_only') {
       var dIso = String((res.parsed && res.parsed.scanDate) || '');
       return '' +
@@ -2207,7 +2240,7 @@
         '<div class="ai-card">' +
           '<div class="ai-card-title"><strong>📹 상품명이나 바코드를 함께 비춰 주세요</strong></div>' +
           '<div class="ai-lead">날짜' + (dIso ? '(<b>' + esc(dIso) + '</b>)' : '') + '만으로는 어떤 상품인지 알 수 없어서 저장하지 않았어요. 제품 앞면 이름이나 바코드가 같이 잡히면 그때 한 번에 등록돼요. (AI를 부르지 않고 0원으로 처리했어요)</div>' +
-          '<button type="button" class="btn-primary" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;margin-top:8px;">📹 다시 스캔하기</button>' +
+          '<button type="button" class="btn-primary" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;margin-top:8px;">📹 상품 다시 스캔</button>' +
         '</div>' +
         (S.ocrText ? '<details class="ai-ocr-details"><summary>📄 읽어낸 글자 보기</summary><div class="ai-ocr-box">' + esc(S.ocrText) + '</div></details>' : '') +
         '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft" id="aiLowManualBtn" style="height:42px;font-size:13.5px;">✏️ 직접 입력</button></div>';
@@ -2229,7 +2262,9 @@
     if (p.date) bits.push('날짜 ' + p.date);
     if (p.payName) bits.push('결제수단 ' + p.payName);
     var reason;
-    if (!p.amount && !p.merchant) reason = '사진에서 결제금액·가맹점 글자를 충분히 찾지 못했어요. 실물 종이 영수증은 ✨ AI 정밀 분석으로 바로 읽어요.';
+    if (!p.amount && !p.merchant) reason = ctxK === 'receipt'
+      ? '사진에서 결제금액·가맹점 글자를 충분히 찾지 못했어요. 실물 종이 영수증은 ✨ AI 정밀 분석으로 바로 읽어요.'
+      : (ctxK === 'product' ? '사진에서 상품명·소비기한 글자를 충분히 찾지 못했어요. ✨ AI 정밀 분석으로 바로 읽어요.' : '사진에서 글자를 충분히 찾지 못했어요. ✨ AI 정밀 분석으로 바로 읽어요.');
     else if (!p.merchant) reason = '가맹점 이름을 확실히 찾지 못했어요.';
     else if (!p.amount) reason = '결제금액을 찾지 못했어요.';
     else reason = '가맹점 분류가 확실하지 않아요. 실물 사진이거나 처음 보는 가게일 수 있어요.';
@@ -2259,7 +2294,7 @@
       '<div class="ai-summary">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
           '<span class="ai-badge ocr">⚡ 무료 OCR (0원)</span>' +
-          (S.ocrConfidence > 0 ? '<span class="ai-badge">글자 인식 ' + Math.round(S.ocrConfidence) + '%</span>' : '') +
+          (S.ocrConfidence > 0 ? '<span class="ai-badge' + (effC.garbled ? ' warn' : '') + '" id="aiOcrConfBadge">' + (effC.garbled ? ('글자 인식 ' + effC.rate + '% (원문 깨짐)') : ('글자 인식 ' + effC.rate + '%')) + '</span>' : '') +
           '<span class="ai-badge warn">분류 신뢰도 낮음' + (res.confidence != null ? ' ' + res.confidence + '%' : '') + '</span>' +
         '</div>' +
         esc(reason) +
@@ -2276,8 +2311,8 @@
         '</div>' +
         (S.actions && S.actions.length ? '<button type="button" class="btn-soft accent" id="aiLowOcrPreviewBtn" style="height:38px;font-size:13px;margin-top:6px;width:100%;">⚡ 무료 OCR 결과 그대로 수정해서 저장 (0원)</button>' : '') +
       '</div>' +
-      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft accent" id="aiLowVideoBtn" style="height:42px;font-size:13.5px;">📹 바로 스캔</button></div>' +
-        '<div style="font-size:11.5px;line-height:1.5;margin:6px 2px 0;color:var(--quiet);">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 바로 스캔]</b>으로 천천히 훑어 보세요! 프레임을 합쳐 읽어요.</div>';
+      '<div class="ai-btn-row"><button type="button" class="btn-soft" id="aiOcrBackBtn" style="height:42px;font-size:13.5px;">← 입력으로 돌아가기</button><button type="button" class="btn-soft accent" id="aiLowVideoBtn" data-ocr-ctx="' + ctxK + '" style="height:42px;font-size:13.5px;">' + scanBtnLabel + '</button></div>' +
+        '<div style="font-size:11.5px;line-height:1.5;margin:6px 4px 0;color:var(--quiet);" id="aiLowScanTip">' + scanTip + '</div>';
   }
 
   function bindOcrLow() {
@@ -2303,6 +2338,9 @@
     var pv = $('aiLowOcrPreviewBtn'); if (pv) pv.addEventListener('click', function () { S.error = ''; S.view = 'preview'; renderModal(); });
     var back = $('aiOcrBackBtn'); if (back) back.addEventListener('click', function () { S.error = ''; S.view = 'input'; renderModal(); });
     var man = $('aiLowManualBtn'); if (man) man.addEventListener('click', openManualEntry);
+    // 📹 v2.0.10 (#10) — [영수증 다시 스캔]은 영수증 모드로 바로 열린다 (live-scan 위임 클릭보다 먼저 실행)
+    var lowV = $('aiLowVideoBtn');
+    if (lowV) lowV.addEventListener('click', function () { try { window.__pjsLiveScanStartMode = (lowV.getAttribute('data-ocr-ctx') === 'receipt') ? 'receipt' : ''; } catch (eLv) {} });
   }
 
   /** 🔗 v2.0.5 — 영수증·지출 결과와 기존 알림 결제(tx)의 4키(날짜·금액·가맹점·카드끝4) 병합 후보 */
@@ -2454,12 +2492,17 @@
       var inc = a._include !== false;
       var emoji = (TAB_LABELS[a.tab] || '').split(' ')[0] || '📌';
       var bits = multiItemBits(a);
+      var warnBits = '';
+      if (a._pastExpiry) warnBits += '<div data-mc-warn="past-expiry" style="font-size:11.5px;font-weight:800;color:#92400e;background:#FFFBEB;border:1px solid #F59E0B;border-radius:9px;padding:5px 8px;margin-top:5px;line-height:1.4;">⚠️ 소비기한이 이미 지났어요 — 기본 체크를 풀어 뒀어요. 그래도 넣으려면 체크해 주세요.</div>';
+      if (a._garbageName) warnBits += '<div data-mc-warn="garbage-name" style="font-size:11.5px;font-weight:800;color:#92400e;background:#FFFBEB;border:1px solid #F59E0B;border-radius:9px;padding:5px 8px;margin-top:5px;line-height:1.4;">⚠️ 이름이 외계어로 읽혔어요 — [✏️ 고치기]로 이름을 고쳐 주세요.</div>';
+      if (a._barcodeNameFixed) warnBits += '<div data-mc-warn="barcode-name" style="font-size:11.5px;font-weight:800;color:#065f46;background:#ECFDF5;border:1px solid #34D399;border-radius:9px;padding:5px 8px;margin-top:5px;line-height:1.4;">🏷️ 바코드 DB의 공식 이름으로 맞췄어요.</div>';
       return '<div class="ai-card" data-mc-row="' + i + '" style="padding:11px 12px;' + (inc ? '' : 'opacity:.5;') + '">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<input type="checkbox" data-mc-check="' + i + '"' + (inc ? ' checked' : '') + ' aria-label="' + esc(a.title || '') + ' 저장에 포함" style="width:20px;height:20px;flex:0 0 auto;">' +
           '<div style="flex:1;min-width:0;">' +
             '<div style="font-size:13.5px;font-weight:900;line-height:1.3;">' + esc(emoji + ' ' + (a.title || (a.data && (a.data.name || a.data.title)) || '')) + '</div>' +
             '<div style="font-size:11.5px;color:var(--quiet);font-weight:700;margin-top:2px;line-height:1.4;">' + esc(bits.join(' · ')) + '</div>' +
+            warnBits +
           '</div>' +
           '<button type="button" class="btn-soft" data-mc-edit="' + i + '" style="flex:0 0 auto;height:32px;padding:0 10px;font-size:12px;font-weight:800;border-radius:10px;">✏️ 고치기</button>' +
         '</div>' +
@@ -4651,6 +4694,8 @@
             action.data.zone = nz;
           }
         }
+        // 💾 v2.0.10 (#25) — 확인 카드에서 이름·기한·수량을 고칠 때마다 미저장 임시저장 갱신
+        try { aiScheduleDraft(); } catch (eSdP) {}
       });
     });
     // 📦 기존 기록 매칭 1탭 선택 칩 — 기존 항목에 기한·정보만 추가 vs 새로 1개 더 추가 vs 개봉 처리
@@ -5224,6 +5269,8 @@
       if (d.barcode && !o.barcode) o.barcode = String(d.barcode);
       if (!o.photo && d.photo && /^data:image\//.test(String(d.photo))) { o.photo = String(d.photo); o.photoShow = 'photo'; }
       if (o.status !== 'consumed') o.status = 'active';
+      // 🕒 v2.0.10 (#24) — 오늘 저장한 재고인지 알 수 있게 마지막 반영 시각을 남긴다 (나중에 온 영수증 중복 재고 차단)
+      o.lastAt = Date.now();
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
@@ -5232,7 +5279,7 @@
     var item = {
       id: id, name: name, qty: (qtyMode === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), zone: zone, expiry: expiry,
       kind: expiry ? 'exact' : noExpKind,
-      note: note, status: 'active'
+      note: note, status: 'active', addedAt: Date.now()
     };
     if (loc) item.loc = loc;
     if (price > 0) item.price = price;
@@ -5288,12 +5335,13 @@
       }
       if (d.txId && !o.txId) o.txId = String(d.txId);
       o.updatedAt = todayIsoLocal();
+      o.lastAt = Date.now();
       LS.setItem(found.key, JSON.stringify(o));
       return 'update';
     }
     if (qtyModeP === 'consume') return 'skip';
     var id = 'p' + base36() + '_' + suffix;
-    var pItem = { id: id, name: name, cat: cat, qty: (qtyModeP === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal() };
+    var pItem = { id: id, name: name, cat: cat, qty: (qtyModeP === 'set' ? Math.max(0, Math.floor(Number(d.qty) || 0)) : qty), minQty: minQty, loc: loc, note: note, updatedAt: todayIsoLocal(), addedAt: Date.now() };
     if (d.txId) pItem.txId = String(d.txId);
     LS.setItem('pantry_item_' + id, JSON.stringify(pItem));
     return 'insert';
@@ -5338,7 +5386,7 @@
       return 'update';
     }
     var id = 'med_item_' + base36() + '_' + suffix;
-    LS.setItem(id, JSON.stringify({ id: id, name: name, owner: owner, times: times, note: note, photo: '', ts: Date.now() }));
+    LS.setItem(id, JSON.stringify({ id: id, name: name, owner: owner, times: times, note: note, photo: '', ts: Date.now(), addedAt: Date.now() }));
     return 'insert';
   }
 
@@ -6218,6 +6266,10 @@
       S.applied = { items: applied, rules: savedRules, ruleCommands: ruleCmdOut, firstTab: applied.length ? applied[0].tab : 'ledger' };
       // 🧾 v2.0.5 — 영수증 저장 직후 "방금 산 상품들, 바코드·앞면 찍어 냉장고에도 이어서 넣을까요?" 1탭 제안
       try { S.receiptContinueOffer = buildReceiptContinueOffer(applied); } catch (eOff) { S.receiptContinueOffer = null; }
+      // 🧾 v2.0.10 (#24) — [나중에 다시 묻기]를 골랐으면 상품 저장 직후 "영수증도 등록하실 건가요?" 1회 재질문
+      try { S.receiptLaterOffer = buildReceiptLaterOffer(applied); } catch (eOff2) { S.receiptLaterOffer = null; }
+      // 💾 v2.0.10 (#25) — 정상 저장 완료 → 미저장 임시저장 즉시 삭제 (중복 복구 팝업 0건)
+      try { if (window.WooriScanGuard) WooriScanGuard.draftClear(); } catch (eDc) {}
       try { recordLastSaved(applied, S.actions); } catch (eRecSv) {}
       S.ruleCommands = null; S.aiRuleCommands = null;
       S.view = 'success'; S.error = '';
@@ -6232,8 +6284,8 @@
           var goTabFB = function () { try { if (window.WooriAIApp && typeof window.WooriAIApp.switchHub === 'function') window.WooriAIApp.switchHub(firstTabFB); } catch (eGo) {} };
           if (window.WooriAppHooks && typeof WooriAppHooks.undoToast === 'function') WooriAppHooks.undoToast(doneMsgFB, goTabFB, 6000, '보러 가기');
           else if (window.WooriAppHooks && typeof WooriAppHooks.toast === 'function') WooriAppHooks.toast(doneMsgFB);
-          // 영수증 연속 스캔 제안이 없는 일반 저장은 시트를 자동으로 닫아 준다
-          if (!S.receiptContinueOffer) setTimeout(function () { try { closeAssistant(true); } catch (eCl0) {} }, 650);
+          // 영수증 연속 스캔 제안·영수증 재질문이 없는 일반 저장은 시트를 자동으로 닫아 준다
+          if (!S.receiptContinueOffer && !S.receiptLaterOffer) setTimeout(function () { try { closeAssistant(true); } catch (eCl0) {} }, 650);
         }
       } catch (eDoneFb) {}
       // 🧠 v1.0.217 #43990 — 저장 직후 1초 선택 바코드 유도 카드(바코드 없이 저장했을 때만 · 3초 자동 닫힘 · 건너뛰기)
@@ -6400,6 +6452,15 @@
       : '';
     var offer = S.receiptContinueOffer;
     var offerHtml = '';
+    // 🧾 v2.0.10 (#24) — ‘나중에 다시 묻기’를 골랐을 때만 저장 직후 1회 재질문
+    var laterHtml = '';
+    if (S.receiptLaterOffer) {
+      laterHtml = '<div class="ai-card" id="aiReceiptLaterOffer" style="border-color:var(--key);">' +
+        '<div class="ai-card-title"><strong>🧾 영수증도 등록하실 건가요?</strong></div>' +
+        '<div class="ai-lead">아까 [나중에 다시 묻기]를 골라서 한 번만 여쭤봐요. 영수증을 찍으면 가계부 지출로 정리하고, 방금 등록한 재고는 중복으로 넣지 않아요.</div>' +
+        '<div class="ai-btn-row" style="margin-top:8px;"><button type="button" class="btn-soft" id="aiReceiptLaterNoBtn" style="height:42px;font-size:13.5px;">없어요</button>' +
+        '<button type="button" class="btn-primary ai-grow" id="aiReceiptLaterYesBtn" style="height:42px;font-size:13.5px;">🧾 네, 영수증 찍기</button></div></div>';
+    }
     if (offer && offer.items && offer.items.length) {
       offerHtml = '<div class="ai-card" id="aiReceiptContinueOffer" style="border-color:var(--key);">' +
         '<div class="ai-card-title"><strong>🧾 방금 산 상품들, 바코드·앞면 찍어 냉장고에도 이어서 넣을까요?</strong></div>' +
@@ -6408,7 +6469,7 @@
         '<button type="button" class="btn-primary ai-grow" id="aiContScanBtn" style="height:42px;font-size:13.5px;">네, 연속 스캔</button></div></div>';
     }
     return '' +
-      '<div class="ai-ok">✅ ' + ap.items.length + '개 항목을 포켓집사에 저장했어요.</div>' + srcNote + offerHtml +
+      '<div class="ai-ok">✅ ' + ap.items.length + '개 항목을 포켓집사에 저장했어요.</div>' + srcNote + offerHtml + laterHtml +
       '<div class="ai-success-list">' + ap.items.map(function (it) {
         return '<div>' + esc(TAB_LABELS[it.tab] || it.tab) + ' · <b>' + esc(it.title) + '</b>' + (it.result === 'update' ? ' <span style="color:var(--quiet);">(기존 항목에 합칩)</span>' : '') + '</div>';
       }).join('') + '</div>' +
@@ -6435,6 +6496,19 @@
     });
     var skipBtn = $('aiContSkipBtn');
     if (skipBtn) skipBtn.addEventListener('click', function () { S.receiptContinueOffer = null; renderModal(); });
+    // 🧾 v2.0.10 (#24) — [🧾 네, 영수증 찍기] → 영수증 모드 스캔 열기 · [없어요] → 다시 안 묻는다
+    var rlYes = $('aiReceiptLaterYesBtn');
+    if (rlYes) rlYes.addEventListener('click', function () {
+      try { if (window.WooriScanGuard) WooriScanGuard.askSet(''); } catch (e0) {}
+      S.receiptLaterOffer = null;
+      closeAssistant(true);
+      setTimeout(function () { try { window.__pjsLiveScanStartMode = 'receipt'; if (window.WooriLiveScan && typeof WooriLiveScan.open === 'function') WooriLiveScan.open(); } catch (e1) {} }, 90);
+    });
+    var rlNo = $('aiReceiptLaterNoBtn');
+    if (rlNo) rlNo.addEventListener('click', function () {
+      try { if (window.WooriScanGuard) WooriScanGuard.askSet('none'); } catch (e0) {}
+      S.receiptLaterOffer = null; renderModal();
+    });
     var open = $('aiSuccessOpenBtn');
     if (open) open.addEventListener('click', function () {
       if (window.WooriAIApp && typeof window.WooriAIApp.switchHub === 'function') {
@@ -6914,6 +6988,170 @@
   /* ------------------------------------------------------------------
    * 7. 시작
    * ------------------------------------------------------------------ */
+  /* ================================================================
+   * 🧾 v2.0.10 — 스캔 가드 연동 (#24·#25 · #10 · #22)
+   *    · 바코드 DB 이름 우선 · 외계어/과거 소비기한 기본 체크 해제 · 나중에 온 영수증 재고 중복 0
+   *    · 미저장 스캔 자동 임시저장 + 재실행 복구 1줄 카드 · 영수증 [나중에 다시 묻기] 1회 재질문
+   * ================================================================ */
+  /** 바코드/기억 DB 에서 동기로 상품명 찾기 (내 기억 → 학습 캐시 → 정답 사전 → 다이소) */
+  function syncBarcodeNameOf(code) {
+    try {
+      var BR = window.WooriBarcodeRules; if (!BR || !code) return '';
+      var c = String(code).replace(/\D/g, ''); if (!c) return '';
+      var hit = null;
+      try { if (BR.myBarcodeGet) hit = BR.myBarcodeGet(c); } catch (e0) {}
+      if (hit && hit.name) return String(hit.name);
+      try { if (BR.cacheGet) hit = BR.cacheGet(c); } catch (e1) {}
+      if (hit && hit.name) return String(hit.name);
+      try { if (BR.pinnedAnswerGet) hit = BR.pinnedAnswerGet(c); } catch (e2) {}
+      if (hit && hit.name) return String(hit.name);
+      if (hit && hit.item && hit.item.name) return String(hit.item.name);
+      try { if (BR.daisoGet) hit = BR.daisoGet(c); } catch (e3) {}
+      if (hit && hit.name) return String(hit.name);
+    } catch (e) {}
+    return '';
+  }
+  /** 다중 체크 목록: ① 바코드 DB 이름 우선 ② 외계어·자모 깨짐 필터 ③ 오늘 이전 과거 소비기한 기본 체크 해제 */
+  function sanitizeScanActions(actions) {
+    var G = window.WooriScanGuard; if (!G || !Array.isArray(actions)) return;
+    var today = G.todayIso();
+    var multi = !!(S.result && (S.result.liveScanMulti || S.result.liveScanContinue));
+    actions.forEach(function (a) {
+      if (!a || !a.data) return;
+      if (a.kind !== 'fridge_item' && a.kind !== 'pantry_item' && a.kind !== 'med_item') return;
+      var d = a.data;
+      if (d.barcode) {
+        var nmSrc0 = String(a._nameSource || d.nameSource || '');
+        var badName0 = !d.name || (nmSrc0 !== 'manual' && nmSrc0 !== 'voice' && G.isGarbageName(d.name));
+        if (badName0) { var bn = syncBarcodeNameOf(d.barcode); if (bn && bn !== d.name) { d.name = bn; a.title = bn; a._barcodeNameFixed = true; } }
+      }
+      if (!multi) return;
+      var src = String(a._nameSource || d.nameSource || '');
+      if (src !== 'manual' && src !== 'voice' && d.name && G.isGarbageName(d.name)) { a._garbageName = true; a._include = false; }
+      var ex = String(d.expiry || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ex) && ex < today) { a._pastExpiry = true; a._include = false; }
+    });
+  }
+  /** 나중에 등록한 영수증 ↔ 오늘 이미 저장한 냉장·팬트리 상품이 같으면 재고는 새로 넣지 않는다 (중복 등록 0) */
+  function dedupeReceiptStock(actions, res) {
+    var G = window.WooriScanGuard; if (!G || !Array.isArray(actions)) return [];
+    var hasTx = actions.some(function (a) { return a && a.kind === 'tx'; });
+    if (!hasTx) return [];
+    var removed = [];
+    for (var i = actions.length - 1; i >= 0; i--) {
+      var a = actions[i];
+      if (!a || !a.data || ['fridge_item', 'pantry_item', 'med_item'].indexOf(a.kind) < 0) continue;
+      var hit = null; try { hit = G.matchTodayStock(a.data.name, a.data.barcode); } catch (e) {}
+      if (hit) { removed.unshift({ name: a.data.name || '', matched: hit.name }); actions.splice(i, 1); }
+    }
+    if (removed.length) {
+      S.receiptStockMatched = removed;
+      var txt = removed.map(function (x) { return '‘' + x.matched + '’'; }).join(', ');
+      res.summary = (String(res.summary || '').trim() ? String(res.summary).trim() + ' · ' : '') + '🧾 오늘 이미 등록한 ' + txt + ' 상품이에요 — 재고 중복 등록 0건 · 가계부 지출만 추가했어요';
+    }
+    return removed;
+  }
+  /** 미저장 스캔·AI 등록을 기기 로컬에 자동 임시저장 (#25) — 정상 저장 시 saveAll 에서 즉시 삭제 */
+  function scanDraftAutosaveNow() {
+    try {
+      var G = window.WooriScanGuard; if (!G) return false;
+      if (!S || ['preview', 'confirm_one', 'multi_check', 'questions', 'ocr_low'].indexOf(S.view) < 0) return false;
+      if (!Array.isArray(S.actions) || !S.actions.length) return false;
+      var hasPending = S.actions.some(function (a) { return a && a.data && ['fridge_item', 'pantry_item', 'med_item', 'tx'].indexOf(a.kind) >= 0; });
+      if (!hasPending) return false;
+      var th = ''; for (var i = 0; i < (S.images || []).length; i++) { var im = S.images[i]; if (im && im.thumb) { th = im.thumb; break; } }
+      return G.draftSaveActions(S.actions, { ask: G.askGet(), thumb: th, title: (S.result && S.result.summary) || '', receiptItems: (S.result && S.result.parsed && S.result.parsed.receiptItems) || [] });
+    } catch (e) { return false; }
+  }
+  /** 🧾 [나중에 다시 묻기]를 골랐을 때만: 상품 저장 직후 "영수증도 등록하실 건가요?" 1회 재질문 */
+  function buildReceiptLaterOffer(applied) {
+    try {
+      var G = window.WooriScanGuard; var ask = G ? G.askGet() : '';
+      if (ask !== 'later') return null;
+      var kinds = (applied || []).map(function (x) { return x && x.kind; });
+      if (kinds.indexOf('tx') >= 0) return null;
+      var hasProd = kinds.some(function (k) { return k === 'fridge_item' || k === 'pantry_item' || k === 'med_item'; });
+      if (!hasProd) return null;
+      return { items: (applied || []).filter(function (x) { return x && ['fridge_item', 'pantry_item', 'med_item'].indexOf(x.kind) >= 0; }).length };
+    } catch (e) { return null; }
+  }
+  /** 🛟 재실행·복귀 시 미저장 임시저장(24시간 이내) 1줄 복구 카드 */
+  function showScanDraftCard(o) {
+    o = o || {};
+    var G = window.WooriScanGuard;
+    var el = document.getElementById('pjsScanDraftCard');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pjsScanDraftCard';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top, 0px));z-index:2147482000;display:flex;align-items:center;gap:6px;background:#0f2e24;color:#e8fff5;border:1px solid #2E9E7E;border-radius:14px;padding:8px 10px;box-shadow:0 8px 22px rgba(0,0,0,.28);font-family:inherit;font-size:12px;font-weight:800;line-height:1.35;box-sizing:border-box;';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    var msg = document.createElement('span'); msg.id = 'pjsScanDraftCardMsg'; msg.style.cssText = 'flex:1 1 auto;min-width:0;word-break:keep-all;';
+    el.appendChild(msg);
+    if (o.expired) {
+      msg.textContent = '⏰ 아까 찍어 둔 스캔 상품이 24시간을 넘어 자동 만료됐어요.';
+      var okb = document.createElement('button'); okb.type = 'button'; okb.id = 'pjsScanDraftExpiredOk'; okb.textContent = '확인';
+      okb.style.cssText = 'flex:0 0 auto;height:32px;border-radius:10px;border:0;background:#2E9E7E;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;';
+      okb.onclick = function () { try { G.draftClear(); } catch (e) {} try { el.remove(); } catch (e2) {} };
+      el.appendChild(okb);
+      return;
+    }
+    var d = o.draft;
+    msg.textContent = '아까 찍어 둔 상품 ' + d.items.length + '개가 저장 안 됐어요. 이어서 저장할까요?';
+    var keep = document.createElement('button'); keep.type = 'button'; keep.id = 'pjsScanDraftResume'; keep.textContent = '이어서 저장';
+    keep.style.cssText = 'flex:0 0 auto;height:32px;border-radius:10px;border:0;background:#2E9E7E;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap;';
+    keep.onclick = function () { try { restoreScanDraft(); } catch (e) {} };
+    var drop = document.createElement('button'); drop.type = 'button'; drop.id = 'pjsScanDraftDrop'; drop.textContent = '버리기';
+    drop.style.cssText = 'flex:0 0 auto;height:32px;border-radius:10px;border:1px solid rgba(148,163,184,.5);background:#243044;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 10px;cursor:pointer;white-space:nowrap;';
+    drop.onclick = function () { try { G.draftClear(); } catch (e) {} try { el.remove(); } catch (e2) {} };
+    el.appendChild(keep); el.appendChild(drop);
+  }
+  function scanDraftCardCheck() {
+    try {
+      var G = window.WooriScanGuard; if (!G) return null;
+      var old = document.getElementById('pjsScanDraftCard');
+      var modalOpen = !!(els.aiBackdrop && els.aiBackdrop.classList.contains('open'));
+      if (modalOpen) { if (old) old.remove(); return null; }
+      var raw = null; try { raw = localStorage.getItem(G.DRAFT_KEY); } catch (e0) {}
+      var d = G.draftLoad();
+      if (!d || !d.items || !d.items.length) {
+        if (old) old.remove();
+        if (raw) showScanDraftCard({ expired: true });
+        return null;
+      }
+      showScanDraftCard({ draft: d });
+      return d;
+    } catch (e) { return null; }
+  }
+  function restoreScanDraft() {
+    var G = window.WooriScanGuard; var d = G && G.draftLoad(); if (!d || !d.items.length) return false;
+    var acts = d.items.map(function (it) {
+      return { kind: it.kind, tab: it.tab || '', title: it.title || (it.data && (it.data.name || it.data.title)) || '', data: it.data || {}, _include: it.checked !== false, _restored: true };
+    });
+    openAssistant();
+    S.actions = acts;
+    S.result = { summary: '📥 아까 찍어 둔 상품 ' + acts.length + '개를 불러왔어요 — 내용을 확인하고 [확인 및 저장]을 눌러 주세요.', actions: acts, source: 'restore', parsed: {} };
+    S.view = 'preview'; S.mcEditing = null; S.error = ''; S.receiptLaterOffer = null;
+    renderModal();
+    try { var el = document.getElementById('pjsScanDraftCard'); if (el) el.remove(); } catch (e) {}
+    return true;
+  }
+  /** #10 — 지금 실패 화면이 어떤 사진 문맥인지 (영수증 / 상품 / 일반) */
+  function ocrContextOf(res) {
+    try {
+      var txt = String((res && res.ocrText) || S.ocrText || '');
+      var p = (res && res.parsed) || {};
+      if ((res && (res.liveScanReceipt || res.receiptOnly)) || (p.receiptItems && p.receiptItems.length) || (p.receiptItemCounts && p.receiptItemCounts.total > 0)) return 'receipt';
+      if (/\d[\d,]{2,}\s*원|[\d,]{4,}\s*원\s*$/m.test(txt) && /(합계|총액|결제금액|승인|가맹점|카드|영수증|매출전표)/.test(txt)) return 'receipt';
+      if ((res && (res.labelInfo || res.cosmetic || res.barcodeUnregistered || res.confirmedBy === 'live_scan_triple')) || p.labelInfo || (p && p.cosmetic)) return 'product';
+      if (/(소비\s*기한|유통\s*기한|사용\s*기한|EXP|MFG|제품명|내용량|원재료|유통전문|개봉\s*후|영양정보)/i.test(txt)) return 'product';
+      if (S.result && (S.result.actions || []).some(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); })) return 'product';
+    } catch (e) {}
+    return 'general';
+  }
+
   function init() {
     injectStyles();
     ensureModals();
@@ -6923,6 +7161,13 @@
     try {
       if (!isPersonal()) refreshDeviceIdentity().then(function () { return syncTrialFromServer(true); });
     } catch (e) {}
+    // 🛟 v2.0.10 (#25) — 재실행·복귀 시 미저장 스캔 임시저장 복구 카드 확인
+    try {
+      window.__pjsScanDraftCheck = scanDraftCardCheck;
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'hidden') setTimeout(scanDraftCardCheck, 150); });
+      window.addEventListener('pageshow', function () { setTimeout(scanDraftCardCheck, 150); });
+      setTimeout(scanDraftCardCheck, 700);
+    } catch (eSdI) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
