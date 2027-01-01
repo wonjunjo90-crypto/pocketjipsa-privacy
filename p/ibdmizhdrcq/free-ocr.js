@@ -4662,6 +4662,47 @@
     } catch (e) {}
     return null;
   }
+  /* ---------------- ⚡ v2.0.4 ZXing-C++ 초고속 바코드 (PocketFastBarcode · 0.01초 선실행 · 없으면 ML Kit 폴백) ---------------- */
+  function fastBarcodePlugin() {
+    try {
+      var cap = window.Capacitor; if (!cap) return null;
+      var platform = ''; try { platform = (typeof cap.getPlatform === 'function') ? String(cap.getPlatform()) : String(cap.platform || ''); } catch (eP) {}
+      var isNative = false; try { isNative = (typeof cap.isNativePlatform === 'function') ? !!cap.isNativePlatform() : (!!platform && platform !== 'web'); } catch (eN) {}
+      if (!isNative || platform !== 'android') return null;
+      var plug = (cap.Plugins && cap.Plugins.PocketFastBarcode) ? cap.Plugins.PocketFastBarcode : null;
+      if (!plug && typeof cap.registerPlugin === 'function') { try { plug = cap.registerPlugin('PocketFastBarcode'); } catch (eR) { plug = null; } }
+      if (plug && typeof plug.decodeBitmap === 'function') return plug;
+    } catch (e) {}
+    return null;
+  }
+  function fastBarcodeScan(dataUrl, timeoutMs) {
+    return new Promise(function (resolve) {
+      var plug = fastBarcodePlugin();
+      if (!plug) { resolve(null); return; }
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, Number(timeoutMs) || 600);
+      try {
+        fastStats.barcodeCalls++;
+        var ret = plug.decodeBitmap({ data: dataUrl });
+        if (!ret || typeof ret.then !== 'function') { done = true; clearTimeout(timer); resolve(null); return; }
+        ret.then(function (r) {
+          if (done) return; done = true; clearTimeout(timer);
+          var list = (r && Array.isArray(r.barcodes)) ? r.barcodes : [];
+          resolve({ ok: !!(r && r.ok), available: !!(r && r.available), engine: (r && r.engine) || 'zxingcpp', barcodes: list, elapsedMs: Number(r && r.elapsedMs) || 0 });
+        }, function () { if (done) return; done = true; clearTimeout(timer); resolve(null); });
+      } catch (e) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+    });
+  }
+  /** 유효한 EAN-13 880… 한국 식품 바코드인지 (체크디짓 통과) */
+  function isKoreanFoodEan13(code) {
+    var c = String(code || '').replace(/[^0-9]/g, '');
+    if (c.length !== 13 || c.indexOf('880') !== 0) return false;
+    try {
+      var BR = window.WooriBarcodeRules;
+      if (BR && typeof BR.classify === 'function') { var info = BR.classify(c); return !!(info && info.kind === 'retail' && info.valid !== false); }
+    } catch (e) {}
+    return true;
+  }
   function mlkitNeedsForeignPass(t) {
     var s = String(t || '');
     var compact = s.replace(/\s+/g, '');
@@ -5240,11 +5281,16 @@
       if (out && out.result && confidentFirstPass(out.result.ocrText)) return out;
       var best = out, bestQ = q0;
       var chain = Promise.resolve();
+      // ⏱️ v2.0.4 — 0°가 약할 때 [90, 270, 180] 회전 OCR 전체 타임아웃 상한(기본 3초) → 진행률 0% 멈춤 원천 차단
+      var rotBudget = (opts && opts.rotateBudgetMs != null) ? Number(opts.rotateBudgetMs) : (nativeOcrPlugin() ? 3000 : 4500);
+      var rotDeadline = Date.now() + Math.max(400, rotBudget);
       [90, 270, 180].forEach(function (deg) {
         chain = chain.then(function () {
           if (bestQ >= 16) return;
+          var remain = rotDeadline - Date.now();
+          if (remain <= 60) return;
           fastStats.rotateCalls++;
-          return rotateDataUrl(dataUrl, deg).then(function (rot) {
+          var rotP = rotateDataUrl(dataUrl, deg).then(function (rot) {
             return recognize(rot, onProgress, 'gray').then(function (ocrR) {
               if (!ocrR || !ocrR.text) return;
               var resR = buildResult(ocrR.text, note, context, { ocrConfidence: ocrR.confidence, rules: opts.rules, blocks: ocrR.blocks });
@@ -5253,6 +5299,7 @@
               if (qr > bestQ) { best = { result: resR, confidence: ocrR.confidence, pass: 'rotate' + deg, rotated: deg }; bestQ = qr; }
             }, function () {});
           });
+          return promiseTimeout(rotP, remain, null);
         });
       });
       return chain.then(function () { return best; });
@@ -5547,20 +5594,28 @@
       } catch (e2) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
     });
   }
-  /** 한 방향(회전된 dataUrl)에서 바코드 1개 감지 — 네이티브 ML Kit + 웹 BarcodeDetector 병행 */
+  /** 한 방향(회전된 dataUrl)에서 바코드 1개 감지 — ZXing-C++ 0.01초 선실행 → 없으면 ML Kit + 웹 BarcodeDetector 폴백 */
   function detectBarcodeOnce(dataUrl, opts) {
     opts = opts || {};
     var tmo = Number(opts.timeoutMs) || 2200;
-    var plug = nativeOcrPlugin();
-    var nativeP = (plug && typeof plug.recognizeBarcode === 'function') ? mlkitBarcode(dataUrl, tmo) : Promise.resolve(null);
-    var webP = Promise.resolve(null);
-    if (typeof window.BarcodeDetector === 'function') {
-      webP = loadCanvasFromDataUrl(dataUrl).then(function (o) { return webBarcodeDetectCanvas(o.canvas, tmo); }).catch(function () { return null; });
-    }
-    return Promise.all([nativeP, webP]).then(function (arr) {
-      var a = firstValidBarcode(arr[0]); if (a) return { raw: a, via: plug ? 'mlkit' : 'web' };
-      var b = firstValidBarcode(arr[1]); if (b) return { raw: b, via: 'web' };
-      return null;
+    // ⚡ v2.0.4 — ZXing-C++ (PocketFastBarcode) 를 최우선 0.01초 선실행. 잡히면 즉시 반환
+    return fastBarcodeScan(dataUrl, Math.min(700, tmo)).then(function (fr) {
+      if (fr && fr.available) {
+        var f = firstValidBarcode(fr.barcodes);
+        return f ? { raw: f, via: 'zxingcpp', engine: fr.engine, elapsedMs: fr.elapsedMs } : null;
+      }
+      // ZXing-C++ 플러그인이 없거나 사용 불가 → 기존 ML Kit + 웹 BarcodeDetector 폴백
+      var plug = nativeOcrPlugin();
+      var nativeP = (plug && typeof plug.recognizeBarcode === 'function') ? mlkitBarcode(dataUrl, tmo) : Promise.resolve(null);
+      var webP = Promise.resolve(null);
+      if (typeof window.BarcodeDetector === 'function') {
+        webP = loadCanvasFromDataUrl(dataUrl).then(function (o) { return webBarcodeDetectCanvas(o.canvas, tmo); }).catch(function () { return null; });
+      }
+      return Promise.all([nativeP, webP]).then(function (arr) {
+        var a = firstValidBarcode(arr[0]); if (a) return { raw: a, via: plug ? 'mlkit' : 'web' };
+        var b = firstValidBarcode(arr[1]); if (b) return { raw: b, via: 'web' };
+        return null;
+      });
     });
   }
   /** 0° → 90° → 180° → 270° 순서로 바코드 감지 (시간 예산 초과 시 중단 가능) */
@@ -5588,16 +5643,30 @@
     var s = String(src || '');
     if (s === 'my-barcode' || s === 'my') return '내 기억';
     if (s === 'pinned-answer') return '정답 사전';
+    if (s === 'community-dict') return '공용 사전';
     if (/-pack$/.test(s)) return '내장 바코드팩';
     if (s === 'local-daiso' || s === 'local-store-var') return '매장 코드';
     if (s === 'local-cache' || s === 'manual' || s === 'receipt') return '내 기억';
     return '바코드';
   }
-  /** 바코드를 0원 로컬에서 해석 — 확실한(confirmed) 매칭만 verified=true. 네트워크 조회는 하지 않는다. */
+  function promiseTimeout(p, ms, fb) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var tm = setTimeout(function () { if (!done) { done = true; resolve(fb === undefined ? null : fb); } }, Math.max(1, Number(ms) || 1000));
+      Promise.resolve(p).then(function (v) { if (done) return; done = true; clearTimeout(tm); resolve(v); }, function () { if (done) return; done = true; clearTimeout(tm); resolve(fb === undefined ? null : fb); });
+    });
+  }
+  var pinnedAnswerGet = pinnedAnswerGet;
+  /** 바코드를 0원 로컬에서 해석 — 확실한(confirmed) 매칭만 verified=true. 오프라인 37.8만 팩 → 공용 사전 →(880 한국 식품만) 짧은 온라인 조회 */
   function resolveBarcodeVerified(dataUrl, opts) {
     opts = opts || {};
     var BR = window.WooriBarcodeRules; if (!BR) return Promise.resolve(null);
     var p = opts.code ? Promise.resolve({ raw: String(opts.code), deg: Number(opts.deg) || 0, via: opts.via || 'text' }) : detectBarcodeRotations(dataUrl, opts);
+    function tierOf(hit, resolved, verified, srcOverride) {
+      var code = String((resolved && resolved.info && resolved.info.code) || (resolved && resolved.item && resolved.item.code) || hit.raw).replace(/[^0-9]/g, '') || hit.raw;
+      var src = String(srcOverride || (resolved && (resolved.source || (resolved.item && resolved.item.src))) || '');
+      return { raw: hit.raw, code: code, deg: hit.deg || 0, via: hit.via || '', resolved: resolved, verified: !!verified, sourceKind: src, sourceLabel: barcodeSourceLabel(src) };
+    }
     return Promise.resolve(p).then(function (hit) {
       if (!hit || !hit.raw) return null;
       return Promise.resolve(BR.resolveCode(hit.raw, { noNetwork: true, labelText: String(opts.labelText || '') })).then(function (r) {
@@ -5605,7 +5674,28 @@
         var code = String(r.info.code || hit.raw).replace(/[^0-9]/g, '') || hit.raw;
         var src = String(r.source || (r.item && r.item.src) || '');
         var verified = !!(r.ok && r.item && r.item.name && (r.confidence === 'confirmed' || r.badge === '확실 ✓') && Number(r.stage || 1) <= 2 && src !== 'openfoodfacts' && src !== 'openbeautyfacts' && src !== 'upcitemdb');
-        return { raw: hit.raw, code: code, deg: hit.deg || 0, via: hit.via || '', resolved: r, verified: verified, sourceKind: src, sourceLabel: barcodeSourceLabel(src) };
+        if (verified) return tierOf(hit, r, true);
+        // 🏷️ v2.0.4 — 37.8만 팩에 없는 880… 식품 바코드: 공용 사전 → 짧은 온라인 조회로 상품명을 즉시 찾는다 (회전 OCR 기다리지 않음)
+        var cc = null; try { cc = window.WooriBarcodeCommunity; } catch (eCc) {}
+        var commP = (cc && typeof cc.lookup === 'function') ? promiseTimeout(Promise.resolve(cc.lookup(code)).catch(function () { return null; }), 800, null) : Promise.resolve(null);
+        return commP.then(function (cit) {
+          if (cit && cit.name) {
+            var item = Object.assign({ code: code, name: String(cit.name), brand: cit.brand || '', qty: cit.qty || '', spec: cit.qty || '', src: 'community-dict' }, cit);
+            var rr = { ok: true, source: 'community-dict', confidence: 'confirmed', badge: '확실 ✓', item: item, info: r.info, stage: 1 };
+            return tierOf(hit, rr, true, 'community-dict');
+          }
+          if (!opts.noOnline && isKoreanFoodEan13(code)) {
+            var onlineP = Promise.resolve(BR.resolveCode(hit.raw, { noNetwork: false, labelText: String(opts.labelText || '') })).catch(function () { return null; });
+            return promiseTimeout(onlineP, 1500, null).then(function (r2) {
+              if (r2 && r2.ok && r2.item && r2.item.name) {
+                var src2 = String(r2.source || r2.item.src || '');
+                return tierOf(hit, r2, true, src2);
+              }
+              return tierOf(hit, r, false);
+            });
+          }
+          return tierOf(hit, r, false);
+        });
       });
     }).catch(function () { return null; });
   }
@@ -5821,10 +5911,41 @@
     }
     return smartReadPhotoCore(dataUrl, note, context, opts, onProgress);
   }
+  /** OCR 글자판에서 상품명 후보 추출 (880 바코드가 사전에 없을 때 제품 미리보기 카드용) */
+  function productNameFromOcrResult(res) {
+    try {
+      var txt = String((res && res.ocrText) || '');
+      if (!txt.trim()) return '';
+      var PS = window.WooriProductSense;
+      var an = null; try { if (PS && PS.analyze) an = PS.analyze((res && res.blocks) || [], txt, {}); } catch (eP) {}
+      if (an && an.name) return String(an.name);
+      var q = frontQueryFromText(txt);
+      if (q) return q.split(/\s+/).slice(0, 4).join(' ');
+    } catch (e) {}
+    return '';
+  }
+  /** 🏷️ v2.0.4 — 유효한 880 식품 바코드인데 사전에 없을 때: '결제금액·가맹점 못 찾음' 대신 냉장고·팬트리 상품 등록 미리보기 카드로 전환 */
+  function buildFoodBarcodeDraft(code, name, noteT, context, todayStr, ocrText) {
+    var nm = String(name || '').trim().slice(0, 40) || ('바코드 상품 ' + code);
+    var hint = { name: nm, date: '', barcode: code, barcodeItem: { ok: false, source: 'barcode-unregistered', item: null }, noteTag: '🏷️ 바코드 ' + code + ' · 이름 확인 필요', summaryPrefix: '🏷️ [바코드 감지] ' };
+    var res = null;
+    try { res = buildLiveScanProductResult(hint, noteT, context, todayStr); } catch (eB) { res = null; }
+    if (!res) {
+      res = { ok: true, source: 'free_ocr', provider: 'FREE_OCR', cost: 0, summary: '🏷️ 바코드 ' + code + ' 감지 — 상품명을 확인해 주세요', confidence: 55, confidenceLevel: 'low', lowReason: 'barcode_unregistered', needsAi: true, actions: [], questions: [], rules: [], sources: [], ocrText: String(ocrText || ''), note: String(noteT || ''), parsed: { amount: 0, merchant: '', date: todayStr || '', category: '기타', method: '기타', who: (context && context.people && context.people[0]) || '사용자 1', receiptItems: [], receiptItemCounts: { total: 0, fridge: 0, pantry: 0, other: 0 } } };
+    }
+    res.barcode = code; res.barcodeUnregistered = true;
+    res.tier = 3; res.lowReason = 'barcode_unregistered'; res.needsAi = true; res.confidenceLevel = 'low';
+    if (ocrText) res.ocrText = String(ocrText);
+    (res.actions || []).forEach(function (a) { if (a && a.data) a.data.barcode = code; });
+    if (res.labelInfo) res.labelInfo.barcode = code;
+    res.summary = '🏷️ [바코드 감지] ' + code + ' — ' + nm + ' · 사전에 없는 바코드예요. 냉장고·팬트리 상품으로 등록할지 확인해 주세요.';
+    return res;
+  }
   function smartReadPhotoCore(dataUrl, note, context, opts, onProgress) {
     opts = opts || {}; context = context || {};
     var todayStr = context.today || (function () { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
     var noteT = String(note == null ? '' : note);
+    function emit(stage, label, pct) { try { if (typeof onProgress === 'function') onProgress({ stage: stage, label: label, progress: pct }); } catch (e0) {} }
     // 실시간 스캔에서 모은 슬롯(productOnly hint)은 기존 경로 그대로 — 바코드 확정이면 Tier 1
     if (opts.liveScanHint && opts.liveScanHint.productOnly) {
       return recognizeAndBuild(dataUrl, noteT, context, Object.assign({}, opts, { _preShrunk: true }), onProgress).then(function (out) {
@@ -5835,39 +5956,68 @@
     }
     var conflict = noteConflictsWithBarcodeTier(noteT);
     var native = !!nativeOcrPlugin();
-    var bcP = resolveBarcodeVerified(dataUrl, {});
-    var ocrP = null;
+    var ocrP = null, ocrStarted = false;
     function startOcr() {
       if (!ocrP) {
+        if (!ocrStarted) { ocrStarted = true; emit('ocr', '글자 인식', 0.50); }
         ocrP = recognizeAndBuild(dataUrl, noteT, context, Object.assign({}, opts, { _preShrunk: true }), onProgress);
         try { ocrP.catch(function () {}); } catch (e) {}
       }
       return ocrP;
     }
+    // ⚡ v2.0.4 — 입구 단계별 진행률: 바코드 스캔 15% → 글자 인식 50% → 분류 90% (0% 멈춤 차단)
+    emit('barcode', '바코드 스캔', 0.15);
+    var bcP = resolveBarcodeVerified(dataUrl, { noOnline: !!opts.noOnline, labelText: String(opts.labelText || '') });
     // ⚡ v2.0.1 — 네이티브(안드로이드)에서는 바코드 스캔과 OCR 1차 호출을 동시에 병렬 시작(순차 대기 제거)
     if (native) startOcr();
     if (conflict) {
       return bcP.then(function (tier) {
-        return startOcr().then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        return startOcr().then(function (o) { emit('classify', '분류', 0.90); return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
       });
     }
     return bcP.then(function (tier) {
+      var bcode = tier && tier.code ? String(tier.code) : '';
       if (!(tier && tier.verified)) {
-        return startOcr().then(function (o) { return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); });
+        return startOcr().then(function (o) { emit('classify', '분류', 0.90); return tier2AfterOcr(dataUrl, o, noteT, context, todayStr, tier, opts); }).then(function (out) {
+          // 🏷️ v2.0.4 — 유효한 880 식품 바코드가 잡혔는데 사전에 없어도 '결제금액·가맹점 못 찾음'으로 끝내지 않고 냉장고·팬트리 상품 미리보기 카드로 자동 전환 제안
+          try {
+            if (bcode && isKoreanFoodEan13(bcode)) {
+              var r = out && out.result; var hasProd = false;
+              try { hasProd = !!(r && (r.actions || []).some(function (a) { return a && (a.kind === 'fridge_item' || a.kind === 'pantry_item' || a.kind === 'med_item'); })); } catch (eHp) {}
+              if (!hasProd) {
+                var nm = productNameFromOcrResult(r);
+                var ocrTxt = String((r && r.ocrText) || '');
+                var draft = buildFoodBarcodeDraft(bcode, nm, noteT, context, todayStr, ocrTxt);
+                return { result: draft, confidence: draft.confidence, tier: 3, clues: (out && out.clues) || barcodeClueToClues(tier) };
+              }
+            }
+          } catch (eFd) {}
+          return out;
+        });
+      }
+      // Tier 1 확실 ✓ — 0원 즉시 확정 (AI 호출 0회)
+      // ⚡ v2.0.4 — 유효한 880… 식품 바코드(EAN-13)가 확정되면 0°→90°→270°→180° 회전 OCR을 기다리지 않고 즉시 상품명을 반환
+      if (isKoreanFoodEan13(bcode)) {
+        var resFood = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, {});
+        if (resFood) {
+          emit('classify', '분류', 0.90);
+          return { result: resFood, confidence: resFood.confidence, tier: 1, clues: barcodeClueToClues(tier) };
+        }
       }
       // Tier 1 확실 ✓ — 0원 즉시 확정 (AI 호출 0회). 단, 사진이 영수증이면 OCR 결과를 따른다.
       var guardMs = (opts.receiptGuardMs != null) ? Number(opts.receiptGuardMs) : (native ? 1500 : 0);
       if (guardMs <= 0) {
         var resFast = buildBarcodeVerifiedResult(tier, noteT, context, todayStr, {});
-        if (resFast) return { result: resFast, confidence: resFast.confidence, tier: 1, clues: barcodeClueToClues(tier) };
+        if (resFast) { emit('classify', '분류', 0.90); return { result: resFast, confidence: resFast.confidence, tier: 1, clues: barcodeClueToClues(tier) }; }
       }
-      var ocrP = startOcr();
-      ocrP.catch(function () {});
+      var ocrP2 = startOcr();
+      ocrP2.catch(function () {});
       return new Promise(function (resolve) {
         var settled = false;
         var tmr = setTimeout(function () { if (settled) return; settled = true; resolve({ kind: 'timeout' }); }, guardMs);
-        ocrP.then(function (o) { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'ocr', out: o }); }, function () { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'fail' }); });
+        ocrP2.then(function (o) { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'ocr', out: o }); }, function () { if (settled) return; settled = true; clearTimeout(tmr); resolve({ kind: 'fail' }); });
       }).then(function (r) {
+        emit('classify', '분류', 0.90);
         if (r.kind === 'ocr' && r.out && r.out.result) {
           var ores = r.out.result; var otxt = String(ores.ocrText || '');
           if (isReceiptResult(ores, otxt)) return tier2AfterOcr(dataUrl, r.out, noteT, context, todayStr, tier, opts);

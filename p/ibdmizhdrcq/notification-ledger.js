@@ -2854,11 +2854,12 @@
   function modalHtml() {
     return '' +
       '<div class="sheet-backdrop" id="notifLedgerBackdrop" role="dialog" aria-modal="true" aria-labelledby="notifLedgerTitle" style="z-index:640;">' +
-      '  <div class="sheet" style="max-height:88vh;overflow-y:auto;">' +
-      '    <div class="sheet-head">' +
+      '  <div class="sheet" id="notifLedgerSheet" style="max-height:88vh;overflow:hidden;display:flex;flex-direction:column;">' +
+      '    <div class="sheet-head" style="flex:0 0 auto;">' +
       '      <h3 class="sheet-title" id="notifLedgerTitle">🔔 알림 자동 기입 · 문자/카톡 붙여넣기</h3>' +
       '      <button type="button" class="icon-btn" id="notifLedgerCloseBtn" aria-label="닫기">✕</button>' +
       '    </div>' +
+      '    <div id="notifLedgerScroll" style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding:1px 2px 2px 0;margin-right:-2px;">' +
       '    <div id="notifPrivacyNote" style="font-size:12px;line-height:1.5;background:var(--fill,#f3f4f6);border-radius:10px;padding:9px 11px;margin-bottom:10px;color:var(--quiet,#5B6170);">' + (isPersonalEdition() ? '🔒 상단 알림·공유·붙여넣은 문구는 외부 서버로 전송되지 않고 폰 안에서만 읽어요.' : '🔒 공유하거나 붙여넣은 문구는 외부 서버로 전송되지 않고 폰 안에서만 읽어요.') + '</div>' +
       (isPersonalEdition() ? (
       '    <div id="notifAutoAccessBox" style="display:none;border:1px solid rgb(31 122 92 / .22);background:rgb(31 122 92 / .07);border-radius:12px;padding:10px 12px;margin-bottom:10px;flex-direction:column;gap:6px;">' +
@@ -2930,7 +2931,8 @@
       '      </div>' +
       '      <div class="field-group"><label class="field-label" for="notifFieldNote">메모 (선택)</label><input class="input" id="notifFieldNote" type="text" placeholder="예: 점심, 장보기 — 비워 두셔도 돼요"></div>' +
       '    </div>' +
-      '    <div class="sheet-actions">' +
+      '    </div>' +
+      '    <div class="sheet-actions" id="notifLedgerFooter" style="flex:0 0 auto;margin-top:2px;">' +
       '      <button type="button" class="btn-primary" id="notifRegisterBtn">가계부에 바로 등록</button>' +
       '    </div>' +
       '  </div>' +

@@ -2655,7 +2655,7 @@
 .qr-act-btn .uic-badge{width:18px!important;height:18px!important;}
 /* 🐱 오른쪽 아래 감자(포켓집사 비서) 플로팅 버튼 — 누르면 바로 듣고 도와줘요 */
 #pjsFabWrap{position:fixed;right:16px;bottom:calc(20px + max(24px, env(safe-area-inset-bottom, 24px)));width:56px;height:56px;min-width:56px;max-width:56px;min-height:56px;max-height:56px;aspect-ratio:1/1;flex:0 0 56px;box-sizing:border-box;z-index:1300;pointer-events:none;transition:opacity .2s ease, transform .2s ease;}
-#pjsFabWrap.pjs-fab-hidden{opacity:0;transform:translateY(16px) scale(.86);pointer-events:none;}
+#pjsFabWrap.pjs-fab-hidden{opacity:0 !important;transform:translateY(16px) scale(.86);pointer-events:none;}
 #pjsFabBtn{position:relative;width:56px;height:56px;min-width:56px;max-width:56px;min-height:56px;max-height:56px;aspect-ratio:1/1;flex:0 0 56px;box-sizing:border-box;border-radius:50%;border:0;padding:0;background:linear-gradient(160deg,#FFFDF6,#F4EAD3);cursor:pointer;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;justify-content:center;box-shadow:0 9px 18px -7px rgba(28,107,73,.55),0 3px 0 #1C6B49,0 0 0 2.5px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);transition:transform .16s ease, box-shadow .16s ease;}
 #pjsFabBtn:active{transform:translateY(2px) scale(.95);box-shadow:0 4px 10px -6px rgba(28,107,73,.55),0 1px 0 #1C6B49,0 0 0 2.5px #1C6B49,inset 0 2px 0 rgba(255,255,255,.9);}
 #pjsFabWrap.pjs-fab-dragging #pjsFabBtn{transform:scale(1.1);box-shadow:0 14px 26px -8px rgba(28,107,73,.7),0 3px 0 #1C6B49,0 0 0 2.5px #1C6B49;}
@@ -3359,8 +3359,58 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
 }
 </style>
+<style id="pjsV204Css">
+/* ===== v2.0.4 — ① 감자집사 FAB: 가장자리 드래그 먹통 원천 수정 (하위 요소 터치 가로채기 0) ===== */
+#pjsFabBtn, #pjsFabBtn .pjs-tabby-img, #pjsFabBtn .pjs-tabby-badge, #pjsFabBtn .pjs-tabby-name, #pjsFabBtn #pjsFabSeasonBadge { touch-action: none !important; }
+#pjsFabBtn .pjs-tabby-name, #pjsFabBtn .pjs-tabby-badge, #pjsFabBtn #pjsFabSeasonBadge { pointer-events: none !important; }
+/* ② 가계부 상단 1줄 3칩 바: [● 🏠 연결됨] · [+ 추가] · [? 사용법] — 다른 탭 알약과 같은 높이·패딩·폰트 */
+#hubLedger .hero-top{display:flex !important;flex-wrap:nowrap !important;justify-content:space-between !important;align-items:center !important;gap:8px !important;width:100%;}
+#hubLedger .hero-top > *{min-width:0;margin-left:0 !important;}
+#hubLedger .hero-top #houseSyncPill, #hubLedger .hero-top #spotlightTourHelpBtn{height:30px !important;padding:0 9px !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;border-radius:999px !important;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto;}
+#hubLedger .hero-top #openAddBtn{appearance:none;height:30px !important;padding:0 11px !important;font-size:11px !important;font-weight:800 !important;line-height:1 !important;border-radius:999px !important;border:1px solid #176B48 !important;background:linear-gradient(180deg,#1F7A5C,#176B48) !important;color:#FFFFFF !important;box-shadow:0 2px 0 #0E4E34;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex:0 0 auto;box-sizing:border-box;cursor:pointer;}
+#hubLedger .hero-top #openAddBtn:active{transform:translateY(1px);box-shadow:0 1px 0 #0E4E34;}
+@media (max-width:360px){
+  #hubLedger .hero-top{gap:6px !important;}
+  #hubLedger .hero-top #houseSyncPill, #hubLedger .hero-top #spotlightTourHelpBtn{padding:0 8px !important;font-size:10.5px !important;}
+  #hubLedger .hero-top #openAddBtn{padding:0 9px !important;font-size:10.5px !important;}
+}
+/* ③ 월간 달력 제목 = 월/연도 선택 버튼 (2027년 1월 ▾) + 연·월 선택 시트 */
+.cal-month-title-btn{appearance:none;border:0;background:transparent;padding:2px 4px 2px 0;margin:0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;cursor:pointer;border-radius:10px;text-align:left;}
+.cal-month-title-btn:active{background:var(--fill);}
+.cal-month-title-btn .cal-caret{font-size:12px;color:var(--quiet);font-weight:900;line-height:1;transform:translateY(1px);}
+#calMonthPickerBackdrop{z-index:660;}
+#calMonthPickerSheet .cmp-year-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--fill);border-radius:14px;padding:7px 8px;}
+#calMonthPickerSheet .cmp-year-btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);width:44px;height:40px;border-radius:12px;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 var(--line);}
+#calMonthPickerSheet .cmp-year-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line);}
+#calMonthPickerSheet .cmp-year-label{font-size:19px;font-weight:900;color:var(--text);letter-spacing:-.01em;}
+#calMonthPickerSheet .cmp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+#calMonthPickerSheet .cmp-month-btn{appearance:none;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 2px 0 var(--line);}
+#calMonthPickerSheet .cmp-month-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line);}
+#calMonthPickerSheet .cmp-month-btn.active{background:var(--key);border-color:var(--key);color:var(--on-key);box-shadow:0 2px 0 #0E4E34;}
+#calMonthPickerSheet .cmp-month-btn.today-mark{position:relative;}
+#calMonthPickerSheet .cmp-month-btn.today-mark::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:999px;background:#22C55E;}
+#calMonthPickerSheet .cmp-actions{display:flex;gap:8px;}
+#calMonthPickerSheet .cmp-actions > button{flex:1 1 0;min-width:0;}
+/* ④ 감자집사 전역 일관 반투명 — 어디서든 텍스트·버튼·카드와 겹치거나 스크롤 중이면 opacity .40, 터치·드래그·열림 시 1 */
+#pjsFabWrap.pjs-fab-dim{opacity:.40 !important;}
+#pjsFabWrap.pjs-fab-dim.open, #pjsFabWrap.pjs-fab-dim.pjs-fab-dragging, #pjsFabWrap.pjs-fab-dim.fab-menu-open, #pjsFabWrap.pjs-fab-dim.pjs-fab-touch, #pjsFabWrap.pjs-fab-dim:active{opacity:1 !important;}
+#pjsFabWrap.pjs-fab-touch{opacity:1 !important;}
+#pjsFabWrap.pjs-fab-ghost{opacity:.40;}
+#pjsFabWrap.pjs-fab-ghost.open, #pjsFabWrap.pjs-fab-ghost:active, #pjsFabWrap.pjs-fab-ghost.pjs-fab-dragging, #pjsFabWrap.pjs-fab-ghost.fab-menu-open{opacity:1;}
+/* ⑤ 상단 상태바 안전영역 보호막 — 전 탭 스크롤 시 글씨가 상태바(KT 9:16…)와 겹치지 않게 */
+#pjsTopSafeScrim{position:fixed;top:0;left:0;right:0;height:var(--pjs-safe-top, env(safe-area-inset-top, 0px));background:var(--ground);z-index:90;pointer-events:none;display:block;}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  #pjsTopSafeScrim{background:var(--ground);background:color-mix(in srgb, var(--ground) 92%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+}
+/* ⑥ 연말정산 — 연도 선택 바 정렬·화살표 정원 통일 · 세무 유형 안내문 본문 폰트 통일 */
+#taxYearPills .tax-year-nav{width:34px !important;height:34px !important;flex:0 0 34px !important;min-width:34px !important;padding:0 !important;border-radius:999px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;font-size:13px !important;line-height:1 !important;box-sizing:border-box;}
+#taxYearPills button[data-tyear]{display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;height:34px;line-height:1.1 !important;white-space:nowrap;font-size:clamp(10px,3vw,12.5px) !important;padding-left:2px !important;padding-right:2px !important;min-width:0;}
+#taxTypeCard .section-meta{font-family:Pretendard,system-ui,-apple-system,sans-serif !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:0 !important;line-height:1.35 !important;color:var(--quiet) !important;}
+#taxQuickSalaryWhoChips .pill-chip{height:26px;padding:0 10px;font-size:11.5px;font-weight:800;}
+</style>
 </head>
 <body data-active-hub="ledger">
+<div id="pjsTopSafeScrim" aria-hidden="true"></div>
 <div class="wrap">
   <div class="hub-tabs-wrap">
   <nav class="hub-nav" id="hubNav" aria-label="포켓집사 메뉴">
@@ -3392,24 +3442,18 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   <div class="hub-view active" id="hubLedger">
   <div class="gamja-today-strip" id="gamjaTodayStrip" role="group" aria-label="오늘 딱 3가지 요약"></div>
   <div class="hero" id="hubLedgerHero">
-    <div class="hero-top">
-      <div class="month-nav">
-        <button class="icon-btn" id="prevMonth" aria-label="이전 달">
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
-        </button>
-        <span class="month-label" id="monthLabel">2026년 12월</span>
-        <button class="icon-btn" id="nextMonth" aria-label="다음 달">
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-        </button>
-      </div>
+    <div class="hero-top" id="ledgerTopBar">
+      <!-- v2.0.4 — 1줄 3칩 바: [● 🏠 연결됨](supabase-sync가 맨 앞에 주입) · [+ 추가] · [? 사용법] -->
+      <button type="button" class="add-btn" id="openAddBtn" style="font-size:11.5px;padding:0 8px;" aria-label="가계부에 직접 추가" title="가계부에 직접 추가">
+        <span data-uic="tool_add" data-uic-size="15"></span>
+        <span>+ 추가</span>
+      </button>
       <button type="button" id="spotlightTourHelpBtn" class="hero-help-btn" title="스포트라이트 사용법 다시 보기" aria-label="사용법 다시 보기">❓ 사용법</button>
-      <div style="display:flex;gap:4px;align-items:center;">
-        <button type="button" class="add-btn" id="openAddBtn" style="font-size:11.5px;padding:0 8px;">
-          <span data-uic="tool_add" data-uic-size="15"></span>
-          <span>직접 추가</span>
-        </button>
-      </div>
     </div>
+    <!-- v2.0.4 — 월·연도 이동은 월간 달력 제목(2027년 1월 ▾) 시트 1곳으로 통일. 기존 스크립트 호환용 숨김 요소 -->
+    <span id="monthLabel" hidden style="display:none!important;">2026년 12월</span>
+    <button type="button" id="prevMonth" hidden style="display:none!important;" aria-hidden="true" tabindex="-1">이전 달</button>
+    <button type="button" id="nextMonth" hidden style="display:none!important;" aria-hidden="true" tabindex="-1">다음 달</button>
 
     <div id="heroMainRow" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div style="flex:1;min-width:0;">
@@ -3500,7 +3544,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     <div class="cal-head">
       <div class="cal-head-main">
         <div class="cal-eyebrow">월간 달력</div>
-        <h2 class="cal-month-title" id="calMonthTitle">2026년 12월</h2>
+        <h2 class="cal-month-title" style="margin:0;"><button type="button" class="cal-month-title-btn" id="calMonthTitleBtn" aria-haspopup="dialog" aria-controls="calMonthPickerBackdrop" title="연도·월 선택" aria-label="연도·월 선택"><span id="calMonthTitle">2026년 12월</span><span class="cal-caret" aria-hidden="true">▾</span></button></h2>
       </div>
       <span class="cal-status" id="calSummaryMeta">지출 없는 달</span>
     </div>
@@ -4364,7 +4408,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
         </div>
         <button type="button" class="hero-help-btn tab-help-btn" data-tab-help="ins" title="보험 사용법 다시 보기" aria-label="보험 사용법 다시 보기">❓ 사용법</button>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          <a href="prompt:보험 탭에 올릴 보험 증권 PDF나 캡쳐 사진 보낼게, 보장 내용·보험료·만기 정리해서 넣어줘" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">📷 증권 등록</a>
+          <button type="button" id="insDocUploadBtn" class="ghost-btn" style="background:#ECF5F1;color:#17231D;border-color:#D2E4DC;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">📎 서류·증권 올리기</button>
           <button type="button" id="addInsBtn" class="ghost-btn" style="background:#E0EFE8;color:#17231D;border:0;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">+ 추가</button>
         </div>
       </div>
@@ -4465,13 +4509,16 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
         <button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>
       </div>
       <div id="taxQuickSalaryBar" style="display:none;flex-direction:column;gap:6px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgb(255 255 255 / .72);border:1px solid #D2E3DB;">
-        <div id="taxQuickSalaryWho" style="font-size:12px;font-weight:800;color:#1E5B46;display:flex;align-items:center;gap:5px;">세전 연봉 바로 입력</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div id="taxQuickSalaryWho" style="font-size:12px;font-weight:800;color:#1E5B46;display:flex;align-items:center;gap:5px;">세전 연봉 바로 입력</div>
+          <div id="taxQuickSalaryWhoChips" role="group" aria-label="연봉 입력할 구성원 선택" style="display:flex;gap:5px;margin-left:auto;"></div>
+        </div>
         <div style="display:flex;gap:6px;align-items:stretch;">
           <input class="input" id="taxQuickSalaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 5200 또는 52,000,000" title="만원 단위 또는 원 (예: 5200 또는 52,000,000원)" aria-label="세전 연봉 입력 만원 단위 또는 원" style="flex:1;min-width:0;height:42px;font-size:13px;">
           <button type="button" class="btn-primary" id="taxQuickSalaryApply" style="flex:0 0 auto;width:auto;height:42px;padding:0 16px;font-size:13.5px;">계산</button>
         </div>
       </div>
-      <div id="taxOwnerBadge" style="font-size:11.5px;opacity:.85;margin-top:8px;">⚠️ 참고용 모의 계산입니다 — 국세청 공식 신고·대행이 아니에요. 주민등록번호·홈택스 인증서·공공기관 연동 없이 이 기기 안에서만 계산해요.<br>원천징수영수증·급여명세서는 0원으로 읽고, 가계부 수입에는 세후 실수령액만 기록해요.</div>
+      <div id="taxOwnerBadge" style="font-size:11.5px;opacity:.85;margin-top:8px;line-height:1.45;">⚠️ 참고용 모의 계산 — 국세청 공식 신고·대행이 아니고, 주민등록번호·홈택스 연동 없이 이 기기 안에서만 계산해요.</div>
     </div>
 
     <div class="card" id="taxTypeCard">
@@ -4539,11 +4586,6 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       <div class="hub-list" id="taxChecklist"></div>
     </div>
 
-    <div class="card" id="taxDisclaimerCard">
-      <div style="font-size:11.5px;color:var(--quiet);line-height:1.55;">
-        ⚠️ <strong>참고용 모의 계산 (국세청 공식 신고/대행 아님)</strong> — 실제 환급·납부액과 다를 수 있어요. 이 탭은 주민등록번호·홈택스 인증서·공공기관 연동을 하지 않고, 기기에 입력·저장된 급여·공제·가계부 값만으로 예상 금액을 계산합니다.
-      </div>
-    </div>
   </div>
 
   <div class="hub-view" id="hubMed">
@@ -5994,6 +6036,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 <textarea id="gamjaVoiceSink" data-vi-force="1" data-gamja-voice="1" data-vi-skip="1" aria-hidden="true" tabindex="-1" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;resize:none;border:0;padding:0;"></textarea>
 <input type="file" id="gamjaCameraInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="gamjaGalleryInput" accept="image/*,video/*,.pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>
+<input type="file" id="gamjaDocInput" accept=".pdf,application/pdf,.xlsx,.xls,.csv,.html,.htm,.txt,.hwpx,.docx" hidden>
 
 <script>
 (() => {
@@ -7420,6 +7463,65 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     sessionStorage.setItem('ledger_month', currentMonth);
     render();
   }
+  /** 📅 v2.0.4 — 고른 연·월로 가계부·달력 즉시 전환 (메인 가계부 월 상태는 currentYear/currentMonth · sessionStorage) */
+  function setLedgerMonth(y, m) {
+    y = Number(y); m = Number(m);
+    if (!(y >= 1990 && y <= 2100) || !(m >= 1 && m <= 12)) return;
+    clearDonutSelectionState();
+    currentYear = y; currentMonth = m;
+    sessionStorage.setItem('ledger_year', currentYear);
+    sessionStorage.setItem('ledger_month', currentMonth);
+    render();
+  }
+  let _calPickerYear = 0;
+  function ensureCalMonthPicker() {
+    if ($('calMonthPickerBackdrop')) return;
+    const bd = document.createElement('div');
+    bd.className = 'sheet-backdrop'; bd.id = 'calMonthPickerBackdrop';
+    bd.setAttribute('role', 'dialog'); bd.setAttribute('aria-modal', 'true'); bd.setAttribute('aria-labelledby', 'calMonthPickerTitle');
+    bd.innerHTML = '<div class="sheet" id="calMonthPickerSheet" role="document" style="max-width:420px;">' +
+      '<div class="sheet-head"><h3 class="sheet-title" id="calMonthPickerTitle">📅 연도 · 월 선택</h3><button type="button" class="icon-btn" id="calMonthPickerClose" aria-label="닫기">✕</button></div>' +
+      '<div class="cmp-year-row"><button type="button" class="cmp-year-btn" id="cmpPrevYear" aria-label="이전 해">◀</button><span class="cmp-year-label" id="cmpYearLabel">2027년</span><button type="button" class="cmp-year-btn" id="cmpNextYear" aria-label="다음 해">▶</button></div>' +
+      '<div class="cmp-grid" id="cmpMonthGrid" role="group" aria-label="월 선택"></div>' +
+      '<div class="cmp-actions"><button type="button" class="btn-soft" id="cmpCloseBtn">닫기</button><button type="button" class="btn-primary" id="cmpTodayBtn">이번 달로</button></div>' +
+    '</div>';
+    document.body.appendChild(bd);
+    bd.addEventListener('click', (e) => { if (e.target === bd) closeCalMonthPicker(); });
+    $('calMonthPickerClose').onclick = closeCalMonthPicker;
+    $('cmpCloseBtn').onclick = closeCalMonthPicker;
+    $('cmpPrevYear').onclick = () => { _calPickerYear--; renderCalMonthPicker(); };
+    $('cmpNextYear').onclick = () => { _calPickerYear++; renderCalMonthPicker(); };
+    $('cmpTodayBtn').onclick = () => {
+      const now = new Date(); setLedgerMonth(now.getFullYear(), now.getMonth() + 1); closeCalMonthPicker();
+      try { pocketBackShowToast('이번 달 · ' + currentYear + '년 ' + currentMonth + '월'); } catch (e0) {}
+    };
+    $('cmpMonthGrid').addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-cmp-month]') : null;
+      if (!b) return;
+      setLedgerMonth(_calPickerYear, Number(b.getAttribute('data-cmp-month')));
+      closeCalMonthPicker();
+      try { pocketBackShowToast(currentYear + '년 ' + currentMonth + '월로 이동'); } catch (e1) {}
+    });
+  }
+  function renderCalMonthPicker() {
+    const yl = $('cmpYearLabel'); if (yl) yl.textContent = _calPickerYear + '년';
+    const grid = $('cmpMonthGrid'); if (!grid) return;
+    const now = new Date(); const isThisYear = _calPickerYear === now.getFullYear();
+    let html = '';
+    for (let m = 1; m <= 12; m++) {
+      const active = (_calPickerYear === currentYear && m === currentMonth);
+      const todayMark = isThisYear && m === now.getMonth() + 1;
+      html += '<button type="button" class="cmp-month-btn' + (active ? ' active' : '') + (todayMark ? ' today-mark' : '') + '" data-cmp-month="' + m + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + m + '월</button>';
+    }
+    grid.innerHTML = html;
+  }
+  function openCalMonthPicker() {
+    ensureCalMonthPicker();
+    _calPickerYear = currentYear;
+    renderCalMonthPicker();
+    const bd = $('calMonthPickerBackdrop'); if (bd) bd.classList.add('open');
+  }
+  function closeCalMonthPicker() { const bd = $('calMonthPickerBackdrop'); if (bd) bd.classList.remove('open'); }
   /** 📅 월간 달력 카드 좌우 스와이프(드래그)로 전달·다음달 이동 — 세로 스크롤·날짜 클릭과 충돌 금지 (|dx|>48 && |dx|>|dy|*1.4) */
   function initCalSwipe() {
     const card = $('ledgerCalendarCard');
@@ -9421,6 +9523,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 
   $('prevMonth').onclick = () => changeLedgerMonth(-1);
   $('nextMonth').onclick = () => changeLedgerMonth(1);
+  if ($('calMonthTitleBtn')) $('calMonthTitleBtn').onclick = openCalMonthPicker;
   initCalSwipe();
   buildCatChips();
   $('openAddBtn').onclick = () => openSheet(null);
@@ -21239,11 +21342,12 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     }
 
     if ($('addInsBtn')) $('addInsBtn').onclick = () => openInsEditModal(null);
+    if ($('insDocUploadBtn')) $('insDocUploadBtn').onclick = () => { try { if (window.WooriGamjaFab && typeof WooriGamjaFab.openPhotoModal === 'function') WooriGamjaFab.openPhotoModal(); else if (window.WooriAssistant && typeof WooriAssistant.open === 'function') WooriAssistant.open(); } catch (e) {} };
 
     const filtered = insOwnerFilter === 'all' ? all : (insOwnerFilter === '연납' ? all.filter(x => x.cycle === '연납') : all.filter(x => x.owner === insOwnerFilter && x.cycle !== '연납'));
     const listEl = $('insPolicyList');
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="hub-card" style="text-align:center;color:var(--muted);padding:24px;">등록된 보험이 없어요. + 추가 또는 📷 증권 등록으로 넣어 보세요!</div>';
+      listEl.innerHTML = '<div class="hub-card" style="text-align:center;color:var(--muted);padding:24px;">등록된 보험이 없어요. + 추가 또는 📎 서류·증권 올리기로 넣어 보세요!</div>';
       return;
     }
 
@@ -25723,6 +25827,17 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       }
       // 🧑‍🏫 자비스 감자 사용법 Q&A 1탭 이동 버튼 (2026-12-29)
       if (key.indexOf('tab:') === 0) { const tb = key.slice(4); closeBubble(true, true); try { if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub(tb); } catch (eTb) {} return; }
+      // 📅 v2.0.4 — 해당 월/탭 바로가기 버튼: month:YYYY-MM / month-cal:YYYY-MM
+      if (key.indexOf('month:') === 0 || key.indexOf('month-cal:') === 0) {
+        const wantCal = key.indexOf('month-cal:') === 0;
+        const ym = (wantCal ? key.slice(10) : key.slice(6)).split('-').map(Number);
+        closeBubble(true, true);
+        try { if (window.WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); } catch (eM1) {}
+        try { if (window.WooriAIApp && typeof WooriAIApp.focusDate === 'function') WooriAIApp.focusDate(ym[0] + '-' + ('0' + ym[1]).slice(-2) + '-01'); } catch (eM2) {}
+        if (wantCal) setTimeout(() => { try { const c = document.getElementById('ledgerCalendarCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (eM3) {} }, 180);
+        try { if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('📅 ' + ym[0] + '년 ' + ym[1] + '월 가계부로 이동'); } catch (eM4) {}
+        return;
+      }
       if (key === 'allmenu') { closeBubble(true, true); try { const b = document.getElementById('hubAllMenuBtn'); if (b) b.click(); } catch (eAm) {} return; }
       if (key === 'notif-open') { closeBubble(true, true); try { if (window.WooriNotificationLedger && WooriNotificationLedger.open) WooriNotificationLedger.open(); else { if (WooriAppHooks && WooriAppHooks.switchHub) WooriAppHooks.switchHub('ledger'); const b = document.getElementById('notifLedgerOpenBtn'); if (b) b.click(); } } catch (eNo) {} return; }
       if (key === 'report-open') { closeBubble(true, true); try { const b = document.getElementById('openHouseReportBtn'); if (b) b.click(); } catch (eRo) {} return; }
@@ -26073,7 +26188,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       if (liveEl) liveEl.hidden = true;
     }
     function bindPhotoInputs() {
-      ['gamjaCameraInput', 'gamjaGalleryInput'].forEach((id) => {
+      ['gamjaCameraInput', 'gamjaGalleryInput', 'gamjaDocInput'].forEach((id) => {
         const inp = $(id); if (!inp || inp.dataset.bound === '1') return;
         inp.dataset.bound = '1';
         inp.onchange = () => {
@@ -26204,11 +26319,12 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       m.style.zIndex = '1500';
       m.innerHTML = '<div class="sheet" style="max-width:420px;">' +
         '<div class="sheet-handle"></div>' +
-        '<div class="sheet-head"><h3 class="sheet-title" id="gamjaPhotoModalTitle">📷 사진·영상 올리기</h3>' +
+        '<div class="sheet-head"><h3 class="sheet-title" id="gamjaPhotoModalTitle">📎 사진·영상·파일 올리기</h3>' +
         '<button type="button" class="icon-btn" id="gamjaPhotoModalClose" aria-label="닫기">✕</button></div>' +
         '<div style="display:grid;gap:8px;">' +
           '<button type="button" class="btn-soft accent" id="gamjaPhotoModalCam" style="height:52px;font-size:14px;font-weight:800;">📸 카메라로 사진 찍기</button>' +
           '<button type="button" class="btn-soft" id="gamjaPhotoModalGal" style="height:52px;font-size:14px;font-weight:800;">🖼️ 앨범에서 사진·영상 고르기</button>' +
+          '<button type="button" class="btn-soft" id="gamjaPhotoModalDoc" style="height:52px;font-size:14px;font-weight:800;">📄 파일·문서 고르기 (PDF·엑셀·HWPX·TXT)</button>' +
           '<button type="button" class="btn-soft" id="gamjaPhotoModalScan" style="height:52px;font-size:14px;font-weight:800;">📹 실시간 스캔 (카메라·짧은 영상)</button>' +
         '</div>' +
         '<div style="font-size:11.5px;color:var(--quiet);line-height:1.5;margin-top:8px;">영수증·결제 화면·제품 라벨·바코드를 고르면 0원 OCR로 바로 읽어요. 영상을 고르면 0.5초 간격 프레임으로 읽어요.</div>' +
@@ -26220,6 +26336,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       if (bc) bc.onclick = () => { closeGamjaPhotoModal(); closeBubble(true, true); try { const inp = $('gamjaCameraInput'); if (inp) { inp.value = ''; inp.click(); } } catch (e) {} };
       const bg = document.getElementById('gamjaPhotoModalGal');
       if (bg) bg.onclick = () => { closeGamjaPhotoModal(); closeBubble(true, true); try { const inp = $('gamjaGalleryInput'); if (inp) { inp.value = ''; inp.click(); } } catch (e) {} };
+      const bdoc = document.getElementById('gamjaPhotoModalDoc');
+      if (bdoc) bdoc.onclick = () => { closeGamjaPhotoModal(); closeBubble(true, true); try { const inp = $('gamjaDocInput'); if (inp) { inp.value = ''; inp.click(); } } catch (e) {} };
       const bs = document.getElementById('gamjaPhotoModalScan');
       if (bs) bs.onclick = () => { closeGamjaPhotoModal(); openGamjaLiveScan(); };
       return m;
@@ -26319,21 +26437,24 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       const vp = fabViewport(); const vw = vp.vw, vh = vp.vh;
       // 🧊 레이아웃이 아직 잡히지 않은 초기 프레임(vw<200)에서는 위치를 찍지 않는다 — 잘못된 좌표로 버튼이 화면 밖에 눌리거나 width가 줄지 않게
       if (vw < 200 || vh < 300) { lockFabSquare(); return; }
-      const maxX = Math.max(4, vw - FAB_SIZE - 4);
+      // 🛡️ v2.0.4 — 좌우 최소 14px 안전 여백(안드로이드 뒤로가기 제스처·화면 밖 잘림 방지): 기존에 4px로 저장된 극단 좌표도 자동 보정
+      const FAB_EDGE = 14;
+      const maxX = Math.max(FAB_EDGE, vw - FAB_SIZE - FAB_EDGE);
       // 🚫 v1.0.215 #43124 — 아래는 안드로이드 하단 제스처 바/네비게이션 영역과 절대 겹치지 않게 최소 여백을 강제
       //    (하단 최소 24px + safe-area-inset-bottom, 최소 60px 확보)
       const bottomSafe = Math.max(60, 24 + safeInsetPx('bottom', 0));
-      const maxY = Math.max(4, vh - FAB_SIZE - bottomSafe);
+      const maxY = Math.max(FAB_EDGE, vh - FAB_SIZE - bottomSafe);
       // 🚫 위로는 상태바(safe-area-inset-top)+56px · 상단 탭 줄 아래까지만 — 상태바·탭 줄 위로 감자가 넘어가지 않게
       let minTop = safeInsetPx('top', 28) + 56;
       try { const tw = document.querySelector('.hub-tabs-wrap'); const tb = tw ? tw.getBoundingClientRect().bottom : 0; if (tb > 0 && tb + 4 > minTop) minTop = tb + 4; } catch (eTb) {}
-      minTop = Math.min(minTop, maxY);
+      minTop = Math.min(Math.max(FAB_EDGE, minTop), maxY);
       if (!isFinite(x)) x = maxX; if (!isFinite(y)) y = maxY;
-      x = Math.max(4, Math.min(maxX, x)); y = Math.max(minTop, Math.min(maxY, y));
+      x = Math.max(FAB_EDGE, Math.min(maxX, x)); y = Math.max(minTop, Math.min(maxY, y));
       lockFabSquare();
       wrap.style.left = Math.round(x) + 'px'; wrap.style.top = Math.round(y) + 'px'; wrap.style.right = 'auto'; wrap.style.bottom = 'auto';
       wrap.classList.toggle('fab-left', x + FAB_SIZE / 2 < vw / 2);
       try { placeGamjaBubble(); } catch (ePl2) {}
+      return { x: Math.round(x), y: Math.round(y) };
     }
     function restoreFabPos(tries) {
       tries = tries || 0;
@@ -26342,7 +26463,11 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
         const vp = fabViewport();
         if ((vp.vw < 200 || vp.vh < 300) && tries < 30) { setTimeout(() => restoreFabPos(tries + 1), 80); return; }
         const p = JSON.parse(localStorage.getItem('pjs_fab_pos_v1') || 'null');
-        if (p && typeof p.x === 'number' && typeof p.y === 'number' && isFinite(p.x) && isFinite(p.y)) setFabPos(p.x, p.y);
+        if (p && typeof p.x === 'number' && typeof p.y === 'number' && isFinite(p.x) && isFinite(p.y)) {
+          const fixed = setFabPos(p.x, p.y);
+          // 🛡️ v2.0.4 — 저장된 극단 좌표(x=0 등)는 안전 범위(≥14px)로 보정해 다시 저장
+          if (fixed && (fixed.x !== Math.round(p.x) || fixed.y !== Math.round(p.y))) { try { localStorage.setItem('pjs_fab_pos_v1', JSON.stringify(fixed)); } catch (eFixP) {} }
+        }
       } catch (e0) {}
     }
     restoreFabPos();
@@ -26354,8 +26479,9 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     fab.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       const r = wrap.getBoundingClientRect();
-      fabStart = { px: e.clientX, py: e.clientY, x: r.left, y: r.top };
+      fabStart = { px: e.clientX, py: e.clientY, x: r.left, y: r.top, id: e.pointerId };
       fabMoved = false; fabDragging = false;
+      wrap.classList.add('pjs-fab-touch');   // ✋ 터치하는 동안은 항상 선명(opacity 1)
       clearTimeout(fabHoldTimer);
       fabHoldTimer = setTimeout(() => { if (fabStart && !fabMoved) { fabDragging = true; try { closeFabMenu(); } catch (eCfm) {} wrap.classList.add('pjs-fab-dragging'); } }, 420);
       try { fab.setPointerCapture(e.pointerId); } catch (e2) {}
@@ -26363,28 +26489,36 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     fab.addEventListener('pointermove', (e) => {
       if (!fabStart) return;
       const dx = e.clientX - fabStart.px, dy = e.clientY - fabStart.py;
-      if (Math.hypot(dx, dy) > 10) fabMoved = true;
+      // ⚡ v2.0.4 — 8px 넘게 움직이면 420ms를 기다리지 않고 즉시 드래그 시작(붙잡자마자 끌어도 먹통 0). 짧은 탭(≤8px)만 탭으로 인정.
+      if (!fabDragging && Math.hypot(dx, dy) > 8) {
+        fabMoved = true; fabDragging = true;
+        clearTimeout(fabHoldTimer); fabHoldTimer = null;
+        try { closeFabMenu(); } catch (eCfm2) {}
+        wrap.classList.add('pjs-fab-dragging');
+      } else if (Math.hypot(dx, dy) > 8) { fabMoved = true; }
       if (!fabDragging) return;
       setFabPos(fabStart.x + dx, fabStart.y + dy);
     });
     function fabEnd() {
-      if (!fabStart) return;
+      if (!fabStart) { fabDragging = false; wrap.classList.remove('pjs-fab-dragging', 'pjs-fab-touch'); return; }
       const wasDragging = fabDragging;
       clearTimeout(fabHoldTimer); fabHoldTimer = null;
-      fabDragging = false; wrap.classList.remove('pjs-fab-dragging');
+      fabDragging = false; wrap.classList.remove('pjs-fab-dragging', 'pjs-fab-touch');
       fabStart = null;
       if (wasDragging) {
         const r = wrap.getBoundingClientRect();
-        const snapX = (r.left + FAB_SIZE / 2 < window.innerWidth / 2) ? 12 : (window.innerWidth - FAB_SIZE - 16);
+        const FAB_EDGE2 = 14;
+        const snapX = (r.left + FAB_SIZE / 2 < window.innerWidth / 2) ? FAB_EDGE2 : (window.innerWidth - FAB_SIZE - 16);
         const bottomSafe2 = Math.max(60, 24 + safeInsetPx('bottom', 0));
         const y = Math.max(8, Math.min(window.innerHeight - FAB_SIZE - bottomSafe2, r.top));
-        setFabPos(snapX, y);
-        try { localStorage.setItem('pjs_fab_pos_v1', JSON.stringify({ x: Math.round(snapX), y: Math.round(y) })); } catch (e3) {}
+        const snapped = setFabPos(snapX, y);
+        try { localStorage.setItem('pjs_fab_pos_v1', JSON.stringify(snapped && isFinite(snapped.x) ? snapped : { x: Math.round(snapX), y: Math.round(y) })); } catch (e3) {}
         fabSuppressClick = true; setTimeout(() => { fabSuppressClick = false; }, 400);
       }
     }
     fab.addEventListener('pointerup', fabEnd);
     fab.addEventListener('pointercancel', fabEnd);
+    fab.addEventListener('lostpointercapture', () => { if (fabStart) fabEnd(); else { fabDragging = false; wrap.classList.remove('pjs-fab-dragging', 'pjs-fab-touch'); } });
     fab.addEventListener('click', (e) => {
       if (fabSuppressClick) { fabSuppressClick = false; return; }
       // 🎙️ 말풍선이 이미 열려 있고 듣는 중이 아니면(결과 화면 등) 닫지 않고 바로 다음 음성 듣기 시작 — 연속 말하기 (2026-12-27)
@@ -26460,6 +26594,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
         });
       },
       openWithPhoto: function () { openBubble({ listen: false }); askPhoto(); },
+      openPhotoModal: function () { try { openGamjaPhotoModal(); } catch (e) {} },
       close: function (silent) { closeBubble(!!silent); },
       refresh: function () { refreshBrief(); },
       isOpen: function () { return wrap.classList.contains('open'); },
@@ -27180,13 +27315,22 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   if ($('addCardTargetBtn')) $('addCardTargetBtn').onclick = () => cardTargetEditModal(null);
 
   /* ---------- 🧾 연말정산 ---------- */
-  let taxSelectedYear = new Date().getFullYear();
+  // 🗓️ v2.0.4 — 1~5월은 전년도 귀속이 기본 선택 (2027-01 → 2026년 귀속) · 6~12월은 올해 귀속
+  function taxDefaultYear(now) {
+    const d = now || new Date();
+    return (d.getMonth() + 1 <= 5) ? d.getFullYear() - 1 : d.getFullYear();
+  }
+  let taxSelectedYear = taxDefaultYear();
   let taxDocWho = 'A';
   let taxDocPendingFile = null;
 
   function taxYearsList() {
-    const yr = Number(taxSelectedYear) || new Date().getFullYear();
-    return [yr - 1, yr, yr + 1];
+    const cal = new Date().getFullYear();
+    const yr = Number(taxSelectedYear) || taxDefaultYear();
+    const list = [cal - 1, cal, cal + 1];
+    if (list.indexOf(yr) < 0) list.push(yr);
+    list.sort((a, b) => a - b);
+    return list;
   }
 
   function taxInsuranceYear() {
@@ -27722,9 +27866,10 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     const years = taxYearsList();
     const pillWrap = $('taxYearPills');
     if (pillWrap) {
+      const calYear = new Date().getFullYear();
       pillWrap.innerHTML =
         `<button type="button" class="pill-chip tax-year-nav" id="taxYearPrev" data-tyear-nav="-1" aria-label="이전 연도">◀</button>` +
-        years.map(y => `<button type="button" class="pill-chip${y === yr ? ' active' : ''}" data-tyear="${y}" aria-pressed="${y === yr}">${y}년</button>`).join('') +
+        years.map(y => { const lb = y + '년' + (y >= calYear ? '(예상)' : ''); return `<button type="button" class="pill-chip${y === yr ? ' active' : ''}" data-tyear="${y}" aria-pressed="${y === yr}" aria-label="${y}년${y === calYear ? ' 예상' : ''}">${lb}</button>`; }).join('') +
         `<button type="button" class="pill-chip tax-year-nav" id="taxYearNext" data-tyear-nav="1" aria-label="다음 연도">▶</button>`;
     }
     try { renderTaxTypes(); } catch (eTT) {}
@@ -27734,23 +27879,28 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     const { yd, result, plan, names, input } = data;
     const names2 = names.map((n, i) => i === 0 ? P_A : P_B);
 
-    // 💰 연봉 바로 입력 바 — 세전 총급여가 아직 0원일 때만 표시
+    // 💰 연봉 바로 입력 바 — 둘 중 한 명이라도 세전 총급여가 비어 있으면 표시 · 원준/은희 선택 칩 제공
     const quickBar = $('taxQuickSalaryBar');
     if (quickBar) {
       const qKey = taxDocWho === 'B' ? 'B' : 'A';
-      const qGross = Number(yd.gross && yd.gross[qKey]) || 0;
-      quickBar.style.display = qGross > 0 ? 'none' : 'flex';
+      const anyEmpty = taxKeys.some(k => !(Number(yd.gross && yd.gross[k]) > 0));
+      quickBar.style.display = anyEmpty ? 'flex' : 'none';
       const qWho = $('taxQuickSalaryWho');
       if (qWho) qWho.innerHTML = personIconHTML(qKey === 'B' ? P_B : P_A, qKey === 'B' ? 1 : 0, 16) + '<span>' + esc(qKey === 'B' ? P_B : P_A) + ' · 세전 연봉 바로 입력</span>';
+      const qChips = $('taxQuickSalaryWhoChips');
+      if (qChips) {
+        qChips.innerHTML = taxKeys.map((k, i) => `<button type="button" class="pill-chip${qKey === k ? ' active' : ''}" data-qwho="${k}" aria-pressed="${qKey === k}">${esc(i === 0 ? P_A : P_B)}</button>`).join('');
+        qChips.querySelectorAll('[data-qwho]').forEach(b => { b.onclick = () => { taxDocWho = b.dataset.qwho === 'B' ? 'B' : 'A'; renderTaxHub(); }; });
+      }
     }
 
     // Hero
     const tot = result.totals;
     const refundVal = tot.hasRefund ? tot.refund : tot.estimatedBenefit;
     if ($('taxTotalRefund')) $('taxTotalRefund').textContent = (tot.hasRefund && tot.refund < 0 ? '-' : '약 ') + fmt(Math.abs(refundVal)) + '원';
-    if ($('taxHeroSub')) $('taxHeroSub').textContent = tot.hasRefund
-      ? (tot.refund >= 0 ? '기납부세액 대비 예상 환급액' : '기납부세액 대비 추가 납부 예상') + ' · 참고용 모의 계산 (국세청 공식 신고/대행 아님 · 지방소득세 포함)'
-      : '절세 효과 예상 · 참고용 모의 계산 (국세청 공식 신고/대행 아님 — 세전 총급여·기납부세액을 넣으면 환급액으로 계산)';
+    if ($('taxHeroSub')) $('taxHeroSub').textContent = (yr >= new Date().getFullYear() ? yr + '년(예상) 귀속 · ' : yr + '년 귀속 · ') + (tot.hasRefund
+      ? (tot.refund >= 0 ? '예상 환급액' : '추가 납부 예상') + ' · 참고용 모의 계산'
+      : '예상 절세 효과 · 참고용 모의 계산');
 
     // Doc who chips + status
     const whoWrap = $('taxDocWhoChips');
@@ -28999,6 +29149,32 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     }
     return false;
   }
+  /* 🐱 v2.0.4 — 전 탭·전 화면 공통: 감자 버튼 밑에 텍스트·버튼·카드가 겹치거나 스크롤 중이면 opacity .40으로 자동 반투명 */
+  function overlapsAnyContent(r) {
+    if (!r || r.width < 2 || r.height < 2) return false;
+    var P = pts(r);
+    var SKIPCLS = ['wrap', 'hub-view', 'app-shell', 'col', 'grid-2'];
+    for (var i = 0; i < P.length; i++) {
+      var stack = null;
+      try { stack = document.elementsFromPoint(P[i][0], P[i][1]); } catch (e) { stack = null; }
+      if (!stack || !stack.length) continue;
+      for (var k = 0; k < stack.length; k++) {
+        var el = stack[k];
+        if (!el || !el.closest) continue;
+        if (el.closest('#pjsFabWrap') || el.id === 'pjsTopSafeScrim') continue;
+        if (el === document.body || el === document.documentElement) continue;
+        var cs = null; try { cs = window.getComputedStyle(el); } catch (e2) {}
+        if (cs && cs.pointerEvents === 'none') continue;
+        if (cs && (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0)) continue;
+        var isPlainWrap = false;
+        for (var c = 0; c < SKIPCLS.length; c++) if (el.classList && el.classList.contains(SKIPCLS[c])) { isPlainWrap = true; break; }
+        if (isPlainWrap) continue;
+        return true;
+      }
+    }
+    return false;
+  }
+  var _scrollingUntil = 0;
   function evaluate() {
     try {
       var wrap = document.getElementById('pjsFabWrap');
@@ -29006,7 +29182,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
       // 모달(시트) 열려 있으면 감자·알약 숨김 — 시트 속 칩·버튼을 가리지 않게
       var anyModal = !!document.querySelector('.sheet-backdrop.open, [id$="Backdrop"].open, dialog[open]');
       if (anyModal) {
-        wrap.classList.remove('pjs-pill-away', 'pjs-fab-dodge');
+        wrap.classList.remove('pjs-pill-away', 'pjs-fab-dodge', 'pjs-fab-dim', 'pjs-fab-touch');
         if (!wrap.classList.contains('pjs-fab-hidden')) { wrap.classList.add('pjs-fab-hidden'); wrap.__pjsDodgeHidden = true; }
         return;
       }
@@ -29016,6 +29192,15 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
         try { var als = document.getElementById('assetLockScreen'); var appLk = document.getElementById('appLockScreen'); if ((als && als.style.display !== 'none' && als.getClientRects().length > 0) || (appLk && appLk.classList.contains('open'))) otherHide = true; } catch (eLk) {}
         if (!otherHide) wrap.classList.remove('pjs-fab-hidden');
       }
+      var crisp = wrap.classList.contains('open') || wrap.classList.contains('pjs-fab-dragging') || wrap.classList.contains('fab-menu-open') || wrap.classList.contains('pjs-fab-touch') || document.body.classList.contains('spotlight-tour-fab');
+      var dim = false;
+      if (!crisp) {
+        try {
+          if (Date.now() < _scrollingUntil) dim = true;
+          else { var fr = document.getElementById('pjsFabBtn').getBoundingClientRect(); if (fr && fr.width > 2 && fr.bottom > 0 && fr.top < (window.innerHeight || 0)) dim = overlapsAnyContent(fr); }
+        } catch (eDim) { dim = false; }
+      }
+      wrap.classList.toggle('pjs-fab-dim', !!dim && !crisp);
       if (wrap.classList.contains('open') || wrap.classList.contains('pjs-fab-dragging') || document.body.classList.contains('spotlight-tour-fab')) {
         wrap.classList.remove('pjs-pill-away', 'pjs-fab-dodge'); return;
       }
@@ -29033,10 +29218,15 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
     } catch (e) {}
   }
   function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; evaluate(); }, 90); }
-  window.addEventListener('scroll', schedule, { passive: true });
+  function onAnyScroll() { _scrollingUntil = Date.now() + 280; schedule(); }
+  window.addEventListener('scroll', onAnyScroll, { passive: true });
+  document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('load', function () { setTimeout(evaluate, 300); setTimeout(evaluate, 1100); });
   document.addEventListener('click', function () { setTimeout(evaluate, 160); }, true);
+  document.addEventListener('pointerdown', function () { setTimeout(evaluate, 20); }, true);
+  document.addEventListener('pointerup', function () { _scrollingUntil = 0; setTimeout(evaluate, 60); }, true);
+  document.addEventListener('pointercancel', function () { _scrollingUntil = 0; setTimeout(evaluate, 60); }, true);
   try {
     if (window.MutationObserver && document.body) {
       var mo = new MutationObserver(function () { schedule(); });
@@ -29045,6 +29235,7 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
   } catch (eM) {}
   try { setInterval(function () { if (document.visibilityState !== 'hidden') evaluate(); }, 900); } catch (eI) {}
   window.__pjsFabDodgeEval = evaluate;
+  window.__pjsFabDimTest = function (on) { _scrollingUntil = on ? Date.now() + 60000 : 0; evaluate(); };
   setTimeout(evaluate, 500);
 })();
 </script>

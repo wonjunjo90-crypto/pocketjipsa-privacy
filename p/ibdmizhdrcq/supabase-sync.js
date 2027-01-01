@@ -850,13 +850,11 @@
     pillEl.setAttribute('aria-label', '우리집 공용 연결');
     pillEl.innerHTML = '<span class="house-sync-dot" id="houseSyncPillDot"></span><span id="houseSyncPillText"></span>';
     pillEl.addEventListener('click', function () { openModal(); });
-    // 🏠 상단 헤더 배치: 가계부 히어로 상단의 [2026년 12월]·[❓ 사용법] 옆의 작은 공유 배지로 이동
+    // 🏠 상단 헤더 배치: 가계부 히어로 상단 1줄 3칩 바의 맨 앞 [● 🏠 연결됨] — 이어서 [+ 추가] · [❓ 사용법]
     var headerRow = document.querySelector('#hubLedger .hero-top');
     var helpBtn = document.getElementById('spotlightTourHelpBtn');
-    if (headerRow && helpBtn && helpBtn.parentNode === headerRow) {
-      headerRow.insertBefore(pillEl, helpBtn);
-    } else if (headerRow) {
-      headerRow.appendChild(pillEl);
+    if (headerRow) {
+      headerRow.insertBefore(pillEl, headerRow.firstChild);
     } else {
       document.body.appendChild(pillEl);
     }

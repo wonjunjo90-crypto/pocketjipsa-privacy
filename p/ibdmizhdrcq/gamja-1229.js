@@ -2112,7 +2112,7 @@
       '목표에서 필수 고정비를 빼고 변동 예산을 자동 계산해 [12월 남은 변동 금액]을 첫 화면 맨 위에 보여 줘요.',
       '저에게 “우리집 월 소비 목표 250만원으로 해 줘”라고 말해도 돼요.'
     ], choices: [{ label: '📒 가계부로', key: 'tab:ledger', primary: true }] },
-    { key: 'ledger_list', re: /지출\s*내역|거래\s*내역|날짜별\s*내역|내역\s*(검색|찾기|보는|숨|안\s*보|왜)/, title: '📒 지출 내역 보는 법', lines: [
+    { key: 'ledger_list', re: /(지출|거래|날짜별)\s*내역\s*(보는\s*법|보는법|어떻게\s*봐|어디서\s*봐|방법|사용법|숨|안\s*보|왜)|내역\s*(검색|찾기|숨|안\s*보|왜)/, title: '📒 지출 내역 보는 법', lines: [
       '가계부의 날짜별 지출 내역은 기본엔 접혀 있어요. 검색창에 가게명·금액·#태그를 넣거나 필터를 고르면 바로 아래에 결과가 보여요.',
       '날짜별로 보려면 📅 월간 달력에서 날짜를 누르면 그날 내역이 펼쳐져요.',
       '검색 결과는 5건씩 접히지 않고 전체가 한 번에 보여요.'
@@ -2194,9 +2194,84 @@
     var tot = plans.reduce(function (a, p2x) { return a + (Number(p2x.amount) || 0); }, 0);
     return { kind: 'plus', op: 'answer', icon: '🔁', title: '🔁 고정비·구독 ' + plans.length + '개 · ' + won(tot), lines: plans.slice(0, 8).map(function (p2x) { return '· ' + (p2x.title || '고정비') + ' ' + won(p2x.amount) + (p2x.day ? ' (' + p2x.day + '일)' : ''); }), focus: { tab: 'subs' } };
   }
+  /* ============================================================
+   * 📒 v2.0.4 — "저번 달 지출 내역 어떻게 돼" 같은 조회 질문을 사용법 안내 대신 실제 수치로 답한다
+   *   · 지난달 총지출·건수·상위 카테고리 요약 + 해당 월/탭 바로가기 버튼
+   * ============================================================ */
+  function periodSummaryIntent(t) {
+    var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    // 사용법을 묻는 말(~법·방법·사용법·어디서 봐·어떻게 봐)은 가이드로 넘긴다
+    if (/(?:하는\s*법|하는법|쓰는\s*법|쓰는법|보는\s*법|보는법|방법|사용법|가이드|설명서|어디서\s*(?:봐|보|확인)|어떻게\s*(?:봐|보|써|쓰|해|하|하는|설정|등록|추가|관리|숨|꺼|켜|지워|바꿔|고쳐))/.test(s)) return null;
+    var queryCue = /(어떻게\s*(?:돼|되|됐|되고|되었)|어떻(?:게|긴)?\s*(?:해|한|했)|어때|어떤\s*(?:지|가|데)|얼마(?:야|나|였|썼|나갔|씀|인가|지)?|얼매|내역|현황|요약|통계|몇\s*(?:건|번)|보여\s*줘|보여줘|알려\s*줘|알려줘|말해\s*줘|뭐\s*썼|뭘\s*썼|뭐\s*샀|궁금)/;
+    if (!queryCue.test(s)) return null;
+    // 기록 명령(금액+원 등)은 조회가 아니다
+    if (/\d[\d,]*\s*원/.test(s)) return null;
+    // 주제: 지출·수입·소비·내역
+    if (!/(지출|수입|소비|내역|가계부|생활비|카드값|쓴\s*돈|쓴돈)/.test(s)) return null;
+    var isIncome = /(수입|벌었|들어온\s*돈|버는\s*돈)/.test(s);
+    // 기간 해석
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth() + 1;
+    var pm = /(20\d{2})\s*년\s*(\d{1,2})\s*월/.exec(s);
+    if (pm) { y = Number(pm[1]); m = Number(pm[2]); }
+    else if (/(지난\s*달|지난달|저번\s*달|저번달|전\s*달|전달|지난\s*월|전월)/.test(s)) { m -= 1; if (m < 1) { m = 12; y -= 1; } }
+    else if (/(이번\s*달|이번달|이달|금월|당월|현재)/.test(s)) { /* 이번 달 */ }
+    else if (/올해|금년/.test(s)) { m = 0; }
+    else {
+      var yOnly = /(20\d{2})\s*년/.exec(s);
+      if (yOnly) { y = Number(yOnly[1]); m = 0; }
+      else {
+        var mm = /(?:^|\s)(\d{1,2})\s*월(?:\s|$|도|은|는|이|에|달|치)/.exec(s);
+        if (mm && Number(mm[1]) >= 1 && Number(mm[1]) <= 12) { m = Number(mm[1]); if (m > (now.getMonth() + 1)) y -= 1; }
+      }
+    }
+    var txs = []; try { txs = loadTx().filter(function (x) { return x && !x.deleted; }); } catch (eTx) { txs = []; }
+    var inRange = txs.filter(function (x) {
+      var ty = String(x.type || (/수입/.test(String(x.category || '')) ? '수입' : '지출'));
+      if (isIncome ? ty !== '수입' : ty !== '지출') return false;
+      var d = String(x.date || '');
+      if (!/^\d{4}-\d{2}/.test(d)) return false;
+      if (m === 0) return d.slice(0, 4) === String(y);
+      return d.slice(0, 7) === y + '-' + (m < 10 ? '0' + m : m);
+    });
+    var who = '';
+    try { var pl = people(); if (pl && pl.length > 1) { if (s.indexOf('은희') >= 0 || s.indexOf('은히') >= 0) who = pl[1]; else if (s.indexOf(String(pl[0])) >= 0) who = pl[0]; } } catch (eWh) {}
+    if (who) inRange = inRange.filter(function (x) { return String(x.who || '') === who; });
+    var sum = inRange.reduce(function (a, x) { return a + (Number(x.amount) || 0); }, 0);
+    var cnt = inRange.length;
+    var byCat = {};
+    inRange.forEach(function (x) { var c = String(x.category || '기타'); byCat[c] = (byCat[c] || 0) + (Number(x.amount) || 0); });
+    var ranked = Object.keys(byCat).map(function (c) { return { c: c, v: byCat[c] }; }).sort(function (a, b) { return b.v - a.v; });
+    var periodName = m === 0 ? (y + '년') : (y + '년 ' + m + '월');
+    var ym = m === 0 ? y + '-01' : (y + '-' + (m < 10 ? '0' + m : m));
+    var typeWord = isIncome ? '수입' : '지출';
+    var title = (isIncome ? '💵 ' : '📒 ') + periodName + (who ? ' · ' + who : '') + ' ' + typeWord + ' 요약';
+    var lines = [];
+    if (!cnt) {
+      lines.push(periodName + '에는 기록된 ' + typeWord + '이 없어요.');
+    } else {
+      lines.push((isIncome ? '총수입 ' : '총지출 ') + won(sum) + ' · ' + cnt + '건' + (cnt > 1 ? ' (평균 ' + won(Math.round(sum / cnt)) + ')' : ''));
+      ranked.slice(0, 3).forEach(function (r, i) { lines.push((i + 1) + '. ' + r.c + ' ' + won(r.v) + ' (' + Math.round(r.v / Math.max(1, sum) * 100) + '%)'); });
+      var top = inRange.slice().sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); })[0];
+      if (top && cnt > 1) lines.push('가장 큰 ' + typeWord + ': ' + (top.title || typeWord) + ' ' + won(top.amount) + ' (' + String(top.date || '').slice(5) + ')');
+    }
+    var choices = [];
+    if (m !== 0) choices.push({ label: '📒 ' + y + '년 ' + m + '월 가계부 보기', key: 'month:' + ym, primary: true });
+    choices.push({ label: '📒 가계부로', key: 'tab:ledger' });
+    if (m !== 0) choices.push({ label: '📅 ' + m + '월 달력으로', key: 'month-cal:' + ym });
+    return { kind: 'plus', op: 'answer', icon: isIncome ? '💵' : '📒', title: title, lines: lines, choices: choices };
+  }
   function usageHelpIntent(t) {
     if (!t) return null;
     var s = String(t);
+    // 🧭 v2.0.4 — "어떻게 돼 / 얼마야 / 어때 / 내역 / 보여줘 / 알려줘" 같은 데이터 조회 질문은 사용법 안내로 보내지 않는다
+    //   · 사용법 가이드: "~법 / 방법 / 사용법 / 어디서 봐 / 어떻게 봐"
+    //   · 실제 조회: "어떻게 돼 / 얼마야 / 어때 / 얼마 썼어 / 내역 / 보여줘 / 알려줘"
+    var guideCue = /(?:하는\s*법|하는법|쓰는\s*법|쓰는법|보는\s*법|보는법|방법|사용법|가이드|설명서|튜토리얼|어디서\s*(?:봐|보|확인|찾)|어디(?:에|서)?\s*(?:있|봐|보|확인|찾|열|누르)|어떻게\s*(?:봐|보|써|쓰|해|하|하는|설정|등록|추가|관리|숨|꺼|켜|지워|바꿔|고쳐|찍|올려|넣|쓰는)|어떡해|어떻게\s*보면)/;
+    var dataQueryCue = /(?:어떻게\s*(?:돼|되|됐|되고|되었)|어때|어떤\s*(?:지|가|데)|얼마(?:야|나|였|썼|나갔|씀|인가|지)?|얼매|내역|현황|요약|통계|몇\s*(?:건|번|개)|보여\s*줘|보여줘|알려\s*줘|알려줘|말해\s*줘|뭐\s*썼|뭘\s*썼|뭐\s*샀)/;
+    var featureGuide = /(?:AI\s*크레딧|정밀\s*분석.*(?:크레딧|한도|제한|무료)|무료\s*체험|전용판|스토어판)/;
+    if (dataQueryCue.test(s) && !guideCue.test(s) && !featureGuide.test(s)) return null;
     // ✏️ v1.0.212 — "유통기한 1월 5일까지로 바꿔"·"수량 3개로 고쳐" 같은 수정 명령은 안내가 아니라 수정으로 보낸다
     if (/(유통\s*기한|소비\s*기한|수량|개수|복용\s*시간|시간|주행거리|금액|메모)\s*(?:을|를|은|는)?\s*.{0,16}?(?:바꿔|고쳐|수정|변경|옮겨|옮기)/.test(s) && !/(어떻게|어떤|방법|사용법|어디)/.test(s)) return null;
     // 📂 v1.0.212 — "냉장고 탭 열어"·"연말정산 탭 열어" 같은 탭 이동 명령은 안내가 아니라 이동으로 보낸다
@@ -2414,6 +2489,8 @@
     if ((x = inventoryQuickQuery(t))) return x;
     // 🔁 v1.0.212 — “고정비·구독 목록 보여줘/뭐 있어?” 는 사용법 안내보다 먼저 목록으로 답한다
     if ((x = fixedListQuick(t))) return x;
+    // 📒 v2.0.4 — "저번 달 지출 내역 어떻게 돼" 같은 조회 질문은 사용법 안내보다 먼저 실제 수치로 답한다
+    if ((x = periodSummaryIntent(t))) return x;
     if ((x = usageHelpIntent(t))) return x;
     if ((x = coinUsdIntent(t))) return x;
     if ((x = houseFlagIntent(t))) return x;
@@ -3716,6 +3793,7 @@
     execFollowup: execFollowup,
     plusExecute: plusExecute,
     usageHelpIntent: usageHelpIntent,
+    periodSummaryIntent: periodSummaryIntent,
     USAGE_HELP_TOPICS: USAGE_HELP_TOPICS,
     parseWonLoose: parseWonLoose,
     parseKoNum: parseKoNum,

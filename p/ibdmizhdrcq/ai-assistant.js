@@ -100,6 +100,8 @@
   function isOneTimeStockAction(a) {
     try {
       if (!a || (a.kind !== 'fridge_item' && a.kind !== 'pantry_item')) return false;
+      // 🏷️ v2.0.4 — 바코드·라벨 스캔으로 확인한 포장 제품(예: 삼양 불닭떡볶이 880107331086…)은 배달 음식(떡볶이·김밥·치킨…) 일회성 품목으로 버리지 않는다
+      if (a._labelScan || (a.data && a.data.barcode)) return false;
       var F = window.WooriFreeOCR;
       if (F && typeof F.isOneTimeItem === 'function') return !!F.isOneTimeItem((a.data && a.data.name) || a.title || '');
     } catch (e) {}
@@ -127,6 +129,8 @@
     return headers;
   }
 
+  /* 🛡️ v2.0.4 — 사진이 1장이라도 담긴 상태에서는 절대 보이면 안 되는 빈 입력 안내문 (상태 동기화 원천 규칙) */
+  var EMPTY_INPUT_ERR = '사진·문서를 고르거나 메모를 입력해 주세요.';
   function initialState() {
     return {
       view: 'input', image: null, images: [], docs: [], note: '', error: '', notice: '',
@@ -739,7 +743,9 @@
       '.ai-sub-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}',
       '.ai-sub-chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--quiet);font:inherit;font-size:11.5px;font-weight:800;padding:7px 11px;border-radius:999px;cursor:pointer;}',
       '.ai-sub-chip:active{transform:scale(.95);background:var(--fill);}',
-      '.ai-btn-row .ai-primary{flex:1.6 1 0!important;}'
+      '.ai-btn-row .ai-primary{flex:1.6 1 0!important;}',
+      // ✨ v2.0.4 — [✨ 바로 읽기]를 시트 하단 고정 푸터 바로 올려 스크롤 0번에 1탭
+      '.ai-sticky-footer{position:sticky;bottom:-2px;z-index:6;background:var(--card);padding:10px 0 calc(4px + env(safe-area-inset-bottom, 0px));margin-top:2px;margin-bottom:-4px;box-shadow:0 -10px 12px -10px rgba(15,23,42,.16);}',
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -904,14 +910,18 @@
     if (window.WooriDocReader && typeof window.WooriDocReader.isDocFile === 'function' && window.WooriDocReader.isDocFile(file)) { addFiles([file]); return; }
     if (!/^image\//i.test(file.type || 'image/')) return;
     S.error = '';
+    S._loadingFiles = true;
     S.view = 'loading';
     renderModal();
     compressImageFile(file).then(function (img) {
+      S._loadingFiles = false;
       S.images = [img];
       syncPrimaryImage();
+      S.error = '';
       S.view = 'input';
       renderModal();
     }).catch(function () {
+      S._loadingFiles = false;
       S.error = '사진을 읽지 못했어요. 다른 사진(JPG·PNG)으로 다시 시도해 주세요.';
       S.view = 'input';
       renderModal();
@@ -942,6 +952,8 @@
 
   function renderModal() {
     if (!els.aiBody) return;
+    // 🛡️ v2.0.4 — 사진·문서가 1장이라도 담겨 있으면 '사진·문서를 고르거나 메모를 입력해 주세요.' 빨간 안내문은 절대 표시하지 않는다(상태 동기화)
+    try { if (S.error === EMPTY_INPUT_ERR && canAnalyze()) S.error = ''; } catch (e0) {}
     if (S.view === 'input') { els.aiBody.innerHTML = htmlInput(); bindInput(); }
     else if (S.view === 'loading') { els.aiBody.innerHTML = htmlLoading(); }
     else if (S.view === 'credit') { els.aiBody.innerHTML = htmlCreditGate(); bindCreditGate(); }
@@ -963,6 +975,8 @@
     var mode = '';
     try { mode = String(window.__pjsPendingAutoRun || ''); } catch (e0) { mode = ''; }
     if (!mode) return;
+    // 🛡️ v2.0.4 — 파일 압축·첨부가 끝나기 전에 자동 실행하면 '사진·문서를 고르거나…' 오류가 남는다 → 로딩 중이면 기다렸다가 실행
+    if (S && S._loadingFiles) return;
     try { window.__pjsPendingAutoRun = ''; } catch (e1) {}
     var ln = ''; try { ln = String(window.__pjsPendingLiveNote || ''); window.__pjsPendingLiveNote = ''; } catch (e2) {}
     if (ln && !String(S.note || '').trim()) { S.note = ln; try { var ta = $('aiNoteInput'); if (ta) ta.value = ln; } catch (e3) {} }
@@ -1175,12 +1189,13 @@
 
   function htmlError() {
     if (!S.error) return '';
+    // 🛡️ v2.0.4 — 사진·문서가 담겨 있는데 '고르거나 메모를 입력해 주세요.'가 뜨는 모순은 절대 금지
+    if (canAnalyze() && S.error === EMPTY_INPUT_ERR) return '';
     var extras = (S.view === 'input')
       ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
           '<button type="button" class="btn-soft accent" id="aiErrVoiceBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">🎙️ 말로 알려주기</button>' +
           '<button type="button" class="btn-soft" id="aiErrManualBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">✏️ 직접 입력하기</button>' +
-          '<button type="button" class="btn-soft accent" id="aiErrVideoBtn" style="height:34px;font-size:12px;padding:0 10px;border-radius:10px;">📹 영상·실시간 스캔</button>' +
-        '</div><div style="font-size:11.5px;line-height:1.5;margin-top:7px;opacity:.9;">💡 영수증이 길거나 글씨가 흐리면 <b>[📹 영상·실시간 스캔]</b>으로 천천히 훑어 보세요! 여러 프레임을 합쳐서 읽어요.</div>'
+        '</div>'
       : '';
     return '<div class="ai-error"><div>' + esc(S.error) + '</div>' + extras + '</div>';
   }
@@ -1296,7 +1311,7 @@
       (hasDocFiles ? '<div class="ai-hybrid-info" id="aiDocNotice"><b>⚡ 0원 자동 읽기</b> — PDF 최대 <b>20쪽</b> · 엑셀/CSV/HTML/TXT/HWPX <b>수백 건 일괄</b> 처리(폰 안에서만 · API 0 · 크레딧 0).</div>' : (pdf ? '<div class="ai-hybrid-info" id="aiPdfNotice">' + (personal
         ? '📄 <b>PDF 서류</b>는 여러 쪽을 자동으로 나눠 분석해 한 번에 정리해요 (최대 20쪽 · 20MB)'
         : '📄 <b>PDF 서류</b>는 ⚡ 0원 자동 읽기(최대 20쪽) 또는 ✨ AI 정밀 분석(최대 3쪽 · 3MB 이하) 중 선택할 수 있어요.') + '</div>' : '')) +
-      '<div class="ai-btn-row">' +
+      '<div class="ai-btn-row ai-sticky-footer" id="aiInputActionBar">' +
         '<button type="button" class="btn-soft" id="aiCloseBtn" style="height:44px;font-size:14px;flex:0 0 88px!important;">닫기</button>' +
         '<button type="button" class="btn-primary ai-grow ai-primary" id="aiOcrBtn" style="height:44px;font-size:14px;" ' + dis + '>✨ 바로 읽기</button>' +
       '</div>' +
@@ -1360,6 +1375,8 @@
       files = files.slice(0, room);
     }
     var keepError = S.error;
+    if (docAdded) S.notice = '📄 문서 ' + docAdded + '개를 담았어요 — ⚡ 0원 자동 읽기로 폰 안에서 바로 정리해요 (PDF 최대 ' + FREE_DOC_PDF_MAX_PAGES + '쪽 · 엑셀/CSV/HTML/TXT/HWPX 수백 건 일괄).';
+    S._loadingFiles = true;
     S.view = 'loading';
     els.aiBody.innerHTML = '<div class="ai-center"><div class="ai-spinner"></div><div class="ai-lead">파일 ' + files.length + '개를 준비하는 중…</div></div>';
     Promise.all(files.map(function (f) { return isPdfFile(f) ? readPdfFile(f) : compressImageFile(f); })).then(function (imgs) {
@@ -1375,33 +1392,39 @@
         var photoN = all.filter(function (x) { return !isPdfItem(x); }).length;
         var pdfPages = all.reduce(function (s, x) { return s + (isPdfItem(x) ? pdfUnitPages(x) : 0); }, 0);
         if (photoN > AI_MAX_PHOTOS_PERSONAL) {
+          S._loadingFiles = false;
           S.error = '전용판 사진은 한 번에 최대 ' + AI_MAX_PHOTOS_PERSONAL + '장까지 담을 수 있어요. (지금 ' + photoN + '장)';
           S.view = 'input'; renderModal(); return;
         }
         if (pdfPages > AI_MAX_PDF_PAGES_PERSONAL) {
+          S._loadingFiles = false;
           S.error = '전용판은 PDF를 한 번에 최대 ' + AI_MAX_PDF_PAGES_PERSONAL + '쪽까지 분석할 수 있어요. (지금 ' + pdfPages + '쪽 담김)';
           S.view = 'input'; renderModal(); return;
         }
+        S._loadingFiles = false;
         S.images = all;
         syncPrimaryImage();
-        S.error = keepError;
+        S.error = (keepError === EMPTY_INPUT_ERR && canAnalyze()) ? '' : keepError;
         S.view = 'input';
         renderModal();
         return;
       }
       // 📄 비용 방어(스토어판): 사진 1장 + PDF 1쪽 = 1장 — 총 3장(쪽)을 넘으면 첨부를 받지 않는다.
       if (totalUnits(curImgs) + totalUnits(imgs) > AI_MAX_PHOTOS) {
+        S._loadingFiles = false;
         S.error = AI_PAGE_LIMIT_MSG;
         S.view = 'input';
         renderModal();
         return;
       }
+      S._loadingFiles = false;
       S.images = curImgs.concat(imgs).slice(0, AI_MAX_PHOTOS);
       syncPrimaryImage();
-      S.error = keepError;
+      S.error = (keepError === EMPTY_INPUT_ERR && canAnalyze()) ? '' : keepError;
       S.view = 'input';
       renderModal();
     }).catch(function (err) {
+      S._loadingFiles = false;
       var code = String(err && err.message || '');
       if (code === 'pdf_too_large') {
         S.error = isPersonal()
@@ -1548,7 +1571,7 @@
 
   /** ✨ 바로 읽기 — 첨부·메모에 따라 0원 경로를 먼저 타고, 0원으로 부족할 때만 AI 안내/호출로 이어 준다 */
   function runSmartRead() {
-    if (!canAnalyze()) { S.error = '사진·문서를 고르거나 메모를 입력해 주세요.'; renderModal(); return; }
+    if (!canAnalyze()) { S.error = EMPTY_INPUT_ERR; renderModal(); return; }
     if (hasDocs()) { runFreeOcr(); return; }
     if (hasPdf()) { analyzeInput(false); return; }
     runFreeOcr();
@@ -1628,11 +1651,14 @@
     var i = Number(idx) || 0, n = Math.max(1, Number(total) || 1);
     var overall = n > 1 ? Math.round(((i + (pct / 100)) / n) * 100) : pct;
     S.ocrProgress = overall;
+    try { (window.__pjsOcrProgressLog = window.__pjsOcrProgressLog || []).push({ pct: overall, label: (p && p.label) || '' }); } catch (eLog) {}
     var bar = $('aiOcrProgressBar'); if (bar) bar.style.width = Math.max(6, overall) + '%';
     var tx = $('aiOcrProgressText');
     if (tx) {
       var label = '사진에서 글자를 읽는 중…';
-      if (p && p.status === 'loading language traineddata') label = '한국어 글자 모델 준비 중…';
+      // ⚡ v2.0.4 — 단계별 진행률(바코드 스캔 15% → 글자 인식 50% → 분류 90%) 실시간 표시
+      if (p && p.label) label = String(p.label);
+      else if (p && p.status === 'loading language traineddata') label = '한국어 글자 모델 준비 중…';
       else if (p && p.status === 'initializing api') label = '무료 OCR 엔진 준비 중…';
       else if (p && p.status === 'second pass') label = '더 선명하게 다시 읽는 중…';
       tx.textContent = (n > 1 ? '(' + (i + 1) + '/' + n + '장) ' : '') + label + ' ' + pct + '%';
