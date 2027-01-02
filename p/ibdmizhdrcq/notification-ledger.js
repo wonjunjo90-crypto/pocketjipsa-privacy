@@ -403,7 +403,7 @@
   }
   /** 🏦 v2.0.6 — 계좌 잔액·마스킹 계좌번호를 별도 필드로만 분리 추출 (자산 탭은 건드리지 않음) */
   function extractBankBalance(flat) {
-    var m = /(?:계좌|통장)\s*잔액\s*[:：]?\s*([0-9][0-9,]*)\s*원?/.exec(String(flat || ''));
+    var m = /(?:계좌|통장|예금)\s*잔액\s*[:：]?\s*([0-9][0-9,]*)\s*원?/.exec(String(flat || ''));
     return m ? payAmountNum(m[1]) : null;
   }
   function extractMaskedAccount(flat) {
@@ -428,11 +428,13 @@
     var payName = hit && hit.entry ? hit.entry.official : (payRaw ? (canonicalPayName(payRaw) || payRaw) : '페이');
     if (payName && !/페이|머니/.test(payName)) payName += ' 머니';
     var bm = BANK_NAMES_RE.exec(s);
-    var pBal = extractNotifBalance(s);          // 계좌 잔액 제외 후의 페이 잔액(없으면 null)
+    // 🛡️ v2.0.12 (#36) — 은행 앱의 'OO페이충전' 출금 알림에 적힌 계좌 잔액은 **은행 통장 잔액에만** 반영한다.
+    //   라벨이 '계좌 잔액'이든 그냥 '잔액 1,023,160원'이든 은행 출금 알림의 숫자는 계좌 잔액이다 — 페이 잔액(balance)으로 절대 쓰지 않는다(항상 null).
     var bBal = extractBankBalance(s);
+    if (bBal == null) bBal = extractNotifBalance(s);   // '잔액 N원'만 적힌 은행 출금 알림 → 계좌 잔액으로만 분리
     return {
       kind: 'pay_topup', fromBank: true, amount: amt, merchant: payName + ' 충전', payName: payName,
-      method: '간편결제(페이)', direction: '이체', noteBrand: payName + ' 충전', balance: pBal,
+      method: '간편결제(페이)', direction: '이체', noteBrand: payName + ' 충전', balance: null,
       bankName: bankNameNorm(bm && bm[1]) || '', bankBalance: bBal, accountMasked: extractMaskedAccount(s),
       topupDiscount: 0
     };
@@ -606,7 +608,11 @@
         if (upM) upAmt = payAmountNum(upM[1]);
         if (upAmt > 0) {
           var discM = /(?:할인|보너스|혜택)\s*[:：]?\s*([0-9][0-9,]*)\s*원/.exec(flat);
-          return { kind: 'pay_topup', amount: upAmt, merchant: pOff + ' 충전', payName: pOff, method: pMethod, direction: '지출', noteBrand: pOff + ' 충전', balance: pBal, topupDiscount: discM ? payAmountNum(discM[1]) : 0 };
+          // 🛡️ v2.0.12 (#36) — 은행 출금·계좌 알림이면 그 안의 '잔액'은 계좌 잔액이다 → 페이 잔액(balance) 아님
+          var fromBankUp = /\[\s*출금\s*\]|출금\s*(?:완료|되었)|(?:계좌|통장|예금)\s*잔액|[0-9]{2,6}-[0-9]{1,6}-[0-9]{1,6}\*{2,}/.test(flat) || BANK_NAMES_RE.test(flat);
+          var upPayBal = fromBankUp ? null : pBal;
+          var upBankBal = fromBankUp ? (extractBankBalance(flat) != null ? extractBankBalance(flat) : extractNotifBalance(flat)) : null;
+          return { kind: 'pay_topup', fromBank: fromBankUp, amount: upAmt, merchant: pOff + ' 충전', payName: pOff, method: fromBankUp ? '간편결제(페이)' : pMethod, direction: fromBankUp ? '이체' : '지출', noteBrand: pOff + ' 충전', balance: upPayBal, bankBalance: upBankBal, accountMasked: fromBankUp ? extractMaskedAccount(flat) : '', topupDiscount: discM ? payAmountNum(discM[1]) : 0 };
         }
       }
       // 3-c) 일반 사용 알림 — "가게] 65,889원 | 잔액 128,406원", "가게에서 12,000원 결제", "결제금액 65,889원"
@@ -1006,7 +1012,7 @@
         // 💳 알림 속 잔액·캐시백·충전 정보
         if (structured.balance != null) result.notifBalance = Number(structured.balance) || 0;
         if (structured.cashback) result.cashback = structured.cashback;
-        if (structured.kind === 'pay_topup') { result.payTopup = true; result.topupDiscount = Number(structured.topupDiscount) || 0; }
+        if (structured.kind === 'pay_topup') { result.payTopup = true; result.fromBank = !!structured.fromBank; result.topupDiscount = Number(structured.topupDiscount) || 0; }
         if (structured.accountMasked) { result.bankAccount = structured.accountMasked; result.accountMasked = structured.accountMasked; }
         if (structured.bankBalance != null) { result.bankBalance = Number(structured.bankBalance) || 0; }
         if (structured.bankName) result.bankName = structured.bankName;
@@ -1046,7 +1052,8 @@
         if (tcp) { result.transferPurpose = tcp.purpose; result.transferTarget = tcp.target; result.transferPurposeLabel = tcp.label; result.transferByAlias = !!tcp.byAlias; }
       } catch (eTp) {}
     }
-    if (result.notifBalance == null && payName && !isTransfer && !isDeposit) {
+    // 🛡️ v2.0.12 (#36) — 페이 충전(pay_topup)에는 알림 원문에서 페이 잔액을 아무리 찾아도 채우지 않는다 (은행 계좌 잔액 오인식 원천 차단)
+    if (result.notifBalance == null && payName && !isTransfer && !isDeposit && !result.payTopup) {
       var nbM = extractNotifBalance(text);
       if (nbM != null) result.notifBalance = nbM;
       var cbM = detectCashbackInfo(text);
@@ -2251,8 +2258,19 @@
     if (!w) return null;
     var ts = Number(opts && opts.postedAt) || Date.now();
     var need = Number(parsed.amount) || 0;
-    var newBal = (parsed.notifBalance != null && parsed.notifBalance >= 0) ? parsed.notifBalance : ((Number(w.balance) || 0) + need);
     var oldB = Math.round(Number(w.balance) || 0);
+    // 🛡️ v2.0.12 (#36) — 은행 앱 충전 출금 알림(네이버페이충전·카카오페이충전·토스페이충전·쿠페이충전 …)의 '계좌 잔액'은 절대 페이 잔액을 덮어쓰지 않는다.
+    //   충전 페이 잔액은 '기존 잔액 + 충전 금액'으로만 가산한다. (회귀: 1,950 + 10,000 → 11,950원 · 1,023,160원 아님)
+    var fromBankTopup = !!(parsed.fromBank || parsed.payTopupFromBank || (parsed.notifKind === 'pay_topup' && parsed.bankBalance != null));
+    var newBal = fromBankTopup ? (oldB + need) : ((parsed.notifBalance != null && parsed.notifBalance >= 0) ? parsed.notifBalance : (oldB + need));
+    // 🏦 은행 통장 잔액 관찰 노트(pjs_bank_accounts_v1)에만 계좌 잔액을 반영한다
+    if (fromBankTopup && parsed.bankBalance != null) {
+      try {
+        if (window.WooriTrust209 && typeof window.WooriTrust209.observeBank === 'function') {
+          window.WooriTrust209.observeBank({ bankName: parsed.bankName || '', bankAccount: parsed.bankAccount || parsed.accountMasked || '', accountMasked: parsed.accountMasked || '', bankBalance: parsed.bankBalance, amount: need }, '지출');
+        }
+      } catch (eOb9) {}
+    }
     var dstr = (opts && opts.date ? String(opts.date).slice(5) : new Date().toISOString().slice(5, 10));
     // 🚨 v1.0.210 — 충전인데 잔액이 이상하게 튀면(예: 10,000원 충전 후 5,421,460원) 자동 덮어쓰기 차단 → 1탭 확인 카드 (#41537)
     if (!(opts && opts.forceBalance) && balanceJumpAnomaly(oldB, Math.round(newBal), need, true)) {

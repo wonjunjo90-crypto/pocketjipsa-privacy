@@ -116,9 +116,9 @@
       + '    <span class="ls-corner ls-corner-tl"></span><span class="ls-corner ls-corner-tr"></span><span class="ls-corner ls-corner-bl"></span><span class="ls-corner ls-corner-br"></span>'
       + '    <div id="liveScanScanLine"></div>'
       + '  </div>'
-      // ── 가이드 안쪽 심플 1줄 멘트: "안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요" (2.8초 미인식·흐림·어두움 시 표시 · 인식/탭 즉시 숨김) ──
+      // ── 가이드 안쪽 심플 1줄 멘트: "안 읽히면 화면을 톡! 눌러 주세요 🐾" (2.8초 미인식·흐림·어두움 시 표시 · 인식/탭 즉시 숨김) ──
       + '  <div id="liveScanScanTip" data-dark="0" aria-live="polite" style="position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) translateY(4px);max-width:94%;display:none;flex-direction:column;align-items:center;gap:5px;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;">'
-      + '    <div style="background:rgba(255,255,255,.94);color:#173328;border:1px solid rgba(30,107,85,.16);border-radius:999px;padding:8px 13px;font-size:11.5px;font-weight:800;line-height:1.3;text-align:center;box-shadow:0 4px 14px rgba(23,51,40,.16);white-space:nowrap;">안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요</div>'
+      + '    <div style="background:rgba(255,255,255,.94);color:#173328;border:1px solid rgba(30,107,85,.16);border-radius:999px;padding:8px 13px;font-size:11.5px;font-weight:800;line-height:1.3;text-align:center;box-shadow:0 4px 14px rgba(23,51,40,.16);white-space:nowrap;">안 읽히면 화면을 톡! 눌러 주세요 🐾</div>'
       + '    <div id="liveScanScanTipNext" style="display:none;background:rgba(225,242,235,.96);color:#1E6B55;border:1px solid #BFDDD0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:800;line-height:1.3;box-shadow:0 3px 10px rgba(23,51,40,.10);white-space:nowrap;">🔍 2배 · 🎙️ 말로 채우기</div>'
       + '  </div>'
       // 🎯 v2.0.10 (#9) — 탭 초점 노란 사각형 피드백 · 🔦 플래시 · 🔍 소비기한 2배 확대 · 바코드 없어요(떠 있는 흰색 칩)
@@ -401,7 +401,7 @@
   }
 
   /* ================================================================
-   * 🎨 v2.0.11 (#33) — 시안 B 가이드 안쪽 1줄 멘트: "안 읽히면 화면을 톡! 눌러 초점을 맞춰 보세요"
+   * 🎨 v2.0.11 (#33) — 시안 B 가이드 안쪽 1줄 멘트: "안 읽히면 화면을 톡! 눌러 주세요 🐾"
    *   · 노출: ① 현재 단계에서 2.8초(2.5~3초) 동안 미인식 시 스르륵 (바로 찍히면 미노출)
    *           ② 흐림(선명도 < BLUR_MIN) / 어두움(luma < DARK_LUMA) 감지 시 즉시 (어두우면 🔦 살짝 강조)
    *   · 숨김: 인식 성공 또는 화면 탭 초점 순간 즉시
@@ -506,15 +506,15 @@
     if (state.scanMode === 'receipt') return '🧾 영수증이에요 — 전체가 다 보이게 비춰 주세요';
     if (state.scanMode === 'doc') return '📄 문서예요 — [📸 찰칵] 1번으로 분류할게요';
     // 🛡️ v2.0.10 (#11·#29) — ① 바코드(뒷면) → ② 소비기한 → ③ 제품 앞면(제품명)
-    if (state.stage === 1) return state.fillMissing ? '🔒 바코드·상품명은 잠금 유지 — 빠진 소비기한만 비춰 주세요' : '① 바코드(뒷면)를 먼저 비춰 주세요';
-    if (state.stage === 2) return state.fillMissing ? '🔒 빠진 소비기한만 비춰 주세요 (바코드·상품명 잠금)' : '② 소비기한을 비춰 주세요';
+    if (state.stage === 1) return state.fillMissing ? '🔒 바코드·상품명은 잠금 유지 — 빠진 소비기한만 비춰 주세요' : '① 뒷면 바코드 먼저 보여 주세요 🐾';
+    if (state.stage === 2) return state.fillMissing ? '🔒 빠진 소비기한만 비춰 주세요 (바코드·상품명 잠금)' : '② 이제 소비기한을 보여 주세요 📅';
     if (state.stage >= 3) {
       var fS = slotFlags();
       if (fS.hasName && fS.hasExp) return '✅ 다 모았어요 — 더 비출 게 없으면 [✅ 완료]를 눌러 주세요';
       if (fS.hasName && !fS.hasExp) return '✅ 상품명 확인! 소비기한은 [✅ 완료]로 넘어가기';
-      return '③ 제품 앞면(제품명)을 비춰 주세요 (소비기한은 [✅ 완료]로 넘어가기)';
+      return '③ 마지막으로 앞면 보여 주세요 ✨';
     }
-    return '① 바코드(뒷면)를 먼저 비춰 주세요';
+    return '① 뒷면 바코드 먼저 보여 주세요 🐾';
   }
   function setScanMode(mode) {
     mode = ({ auto: 1, product: 1, receipt: 1, doc: 1 })[mode] ? mode : 'auto';
@@ -1307,13 +1307,13 @@
     if (st.strongReceipt) return '🧾 영수증 구조를 잡았어요 — 가장 선명한 프레임을 자동으로 분석할게요!';
     if (st.receipt && !f.hasName && !f.hasExp && !f.hasBc) return '🧾 영수증 같은 글자가 보여요 — 합계·승인 줄까지 비춰 주세요.';
     // 🛡️ v2.0.10 (#11·#29) — ① 바코드(뒷면) → ② 소비기한 → ③ 제품 앞면(제품명)
-    if (state.scanMode !== 'receipt' && state.scanMode !== 'doc' && state.stage === 1) return '① 바코드(뒷면)를 먼저 비춰 주세요 — 바코드가 없으면 [바코드 없어요].';
-    if (state.scanMode !== 'receipt' && state.scanMode !== 'doc' && state.stage === 2) return f.hasExp ? '✅ 소비기한 ' + fmtExpDots(state.slots.expiry) + ' 확인! 이제 제품 앞면을 비춰 주세요.' : '② 소비기한을 비춰 주세요 — 날짜가 잘 읽히게 가까이.';
+    if (state.scanMode !== 'receipt' && state.scanMode !== 'doc' && state.stage === 1) return '① 뒷면 바코드 먼저 보여 주세요 🐾 — 바코드가 없으면 [바코드 없어요].';
+    if (state.scanMode !== 'receipt' && state.scanMode !== 'doc' && state.stage === 2) return f.hasExp ? '✅ 소비기한 ' + fmtExpDots(state.slots.expiry) + ' 확인! 이제 제품 앞면을 비춰 주세요.' : '② 이제 소비기한을 보여 주세요 📅 — 날짜가 잘 읽히게 가까이.';
     if (f.hasExp && f.hasName) return '✅ ' + (f.hasName ? '상품명' : '') + (f.hasBc ? ' + 바코드' : '') + ' + 소비기한 모두 확인! 더 비출 게 없으면 [✅ 완료]를 눌러 주세요.';
     if (f.hasExp && !f.hasName) return '✅ 소비기한 ' + fmtExpDots(state.slots.expiry) + ' 확인! ③ 제품 앞면(상품명)을 비춰 주세요.';
     if (f.hasName && !f.hasExp) return '✅ 상품명 ' + (state.slots.name || f.bName) + ' 확인! 소비기한을 못 찾았으면 [✅ 완료]를 눌러 주세요.';
     if (f.hasBc && !f.hasExp) return '✅ 바코드 확인! ② 소비기한을 비춰 주세요.';
-    return '① 바코드(뒷면)를 먼저 비춰 주세요 — 바코드가 없으면 [바코드 없어요].';
+    return '① 뒷면 바코드 먼저 보여 주세요 🐾 — 바코드가 없으면 [바코드 없어요].';
   }
   function tick() {
     if (state.closed || state.busy || state.paused) return;   // v2.0.1: 바코드 확보(locked) 후에도 OCR 은 계속 읽는다

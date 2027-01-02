@@ -444,18 +444,18 @@
     SOURCE_RANK: SOURCE_RANK,
     SOURCE_LABEL: SOURCE_LABEL,
     CUSTOM_ATTRIBUTION: CUSTOM_ATTRIBUTION,
-    // 🤖 v2.0.6 — AI Hub 2차 모델 (pocketjipsa_eye.tflite 2.67MB + labels.txt 2,798개 NFC 정규화 · 출처 고지 유지)
+    // 🤖 v2.0.12 — AI Hub 3차 모델 (pocketjipsa_eye.tflite 5.86MB + labels.txt 8,457개 NFC 정규화 · 출처 고지 유지)
     AIHUB: {
       model: 'assets/pocketjipsa_eye.tflite',
       labels: 'assets/pocketjipsa_eye.txt',
-      labelCount: 2798,
-      categories: ['한국 상품명 2차 확장 (2,798종)'],
+      labelCount: 8457,
+      categories: ['한국 상품명 3차 확장 (8,457종)'],
       normalization: 'NFC',
       bundled: true,
-      round: 2,
-      sizeBytes: 2796056,
-      sha256: '9b7100762d51e95258ce1624e754a7490bb76b0ce0499678220dd0b98c6b5227',
-      labelsSha256: '23c74b92a825e9ca9ca0da722952550e79245b298e06332fa125095618e4c618',
+      round: 3,
+      sizeBytes: 6146192,
+      sha256: '86de976e4a73ba84f9de131777ba0ddb8e337079a28dcf04b34e73528a6dbb1f',
+      labelsSha256: 'fb7e1c3921b89429b2eeeefb72e1828acb0a536173a50c89b0ada2378192952f',
       attribution: CUSTOM_ATTRIBUTION,
       originalsIncluded: false
     },

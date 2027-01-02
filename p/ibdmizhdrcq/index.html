@@ -507,7 +507,10 @@
   /* 가계부 목록·달력·도넛 상세의 카테고리 태그 */
   .tx-cat-tag { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
   .tx-cat-tag .ccc-badge { margin-right: 1px; }
-  .cat-detail-title .ccc-badge, .cal-sel-title .ccc-badge { margin-right: 6px; vertical-align: -4px; }
+  .cat-detail-title .ccc-badge, .cal-sel-title .ccc-badge { margin-right: 6px; vertical-align: middle; }
+  /* 🌿 v2.0.12 (#35) — 가계부 내역 행 왼쪽 둥근 카테고리 배지 정중앙 정렬 (아이콘 가로·세로 중앙 · 배지 세로 middle) */
+  .cat-detail-title > .ccc-badge, .cal-sel-title > .ccc-badge { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
+  .cat-detail-title > .ccc-badge > svg, .cal-sel-title > .ccc-badge > svg { display: block; margin: 0 auto; }
   .dn-subbar-ic .ccc-badge { display: inline-flex; vertical-align: -5px; }
   .dn-drill-emoji .ccc-badge { display: inline-flex; vertical-align: middle; }
   .dn-badge-svg { pointer-events: none; }
@@ -680,6 +683,8 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
+  /* 🌿 v2.0.12 (#38) — 한 칸짜리 줄(내역 추가 모달 '날짜')은 가로 전체 사용: 360px에서도 2027-01-02 10글자 안 잘림 */
+  .row-2 > .field-group:only-child { grid-column: 1 / -1; min-width: 0; }
   .who-seg {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2853,7 +2858,9 @@ body.spotlight-tour-fab #pjsFabBtn{animation:tabbyFabGlow 1.15s ease-in-out infi
   grid-area:title; min-width:0; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;
   word-break:normal !important; overflow-wrap:normal !important; font-size:13px; font-weight:700; line-height:1.35;
 }
-.cal-selected-box .cat-detail-title > svg,.cal-selected-box .cat-detail-title > span{display:inline-block; vertical-align:-3px; margin-right:3px;}
+.cal-selected-box .cat-detail-title > svg,.cal-selected-box .cat-detail-title > span:not(.ccc-badge){display:inline-block; vertical-align:-3px; margin-right:3px;}
+/* 🌿 v2.0.12 (#35) — 달력 일자 내역 왼쪽 둥근 카테고리 배지: inline-block 덮어쓰기 제거 → 가로·세로 정중앙 */
+.cal-selected-box .cat-detail-title > .ccc-badge{display:inline-flex; align-items:center; justify-content:center; line-height:1; vertical-align:middle; margin-right:5px;}
 .cal-selected-box .cat-detail-amt{grid-area:amt; justify-self:end; font-size:13.5px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
 .cal-selected-box .cat-detail-sub{
   grid-area:sub; min-width:0; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;
@@ -3233,6 +3240,15 @@ body { overscroll-behavior-x: none; }
 #taxYearPills button[data-tyear]{flex:1 1 0;min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px;}
 #taxYearPills .tax-year-nav{flex:0 0 30px;min-width:30px;width:30px;padding:0 !important;}
 </style>
+<style id="v212Style">
+/* ===== v2.0.12 — #37(2백) 냉장고 상단 숫자 카드 필터 통합 · 상온 · 3D 맵 접기 ===== */
+.hub-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:6px;}
+.hub-stat-grid .hub-stat{padding:11px 4px;}
+.hub-stat.room .num{color:#B5892E;}
+.hub-stat-grid .hub-stat.active{background:#E6F4EC;box-shadow:inset 0 0 0 2px var(--key);}
+.fridge-list-in-card{margin-top:10px;}
+#fridgeMapToggleBtn{white-space:nowrap;}
+</style>
 <style id="pjsV202Css">
 /* ===== v2.0.2 — 냉장고 전 형태 높이 통일 (4도어·양문형·2도어·1도어·김치냉장고) ===== */
 .fz-fridge-unit{height:318px;}
@@ -3396,7 +3412,8 @@ input, textarea, select, [contenteditable="true"], .selectable, pre, code,
 #calMonthPickerSheet .cmp-month-btn.today-mark{position:relative;}
 #calMonthPickerSheet .cmp-month-btn.today-mark::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:999px;background:#22C55E;}
 #calMonthPickerSheet .cmp-actions{display:flex;gap:8px;}
-#calMonthPickerSheet .cmp-actions > button{flex:1 1 0;min-width:0;}
+#calMonthPickerSheet .cmp-actions > button{flex:1 1 0;min-width:0;height:46px;min-height:46px;padding:0 10px;font-size:15.5px;font-weight:700;line-height:1.25;letter-spacing:-.01em;border-radius:12px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;}
+/* 🌿 v2.0.12 (#34) — 연도·월 선택 팝업 [닫기]·[이번 달로] 버튼 높이·너비·패딩·폰트 크기 100% 통일 */
 /* ④ 감자집사 전역 일관 반투명 — 어디서든 텍스트·버튼·카드와 겹치거나 스크롤 중이면 opacity .40, 터치·드래그·열림 시 1 */
 #pjsFabWrap.pjs-fab-dim{opacity:.40 !important;}
 #pjsFabWrap.pjs-fab-dim.open, #pjsFabWrap.pjs-fab-dim.pjs-fab-dragging, #pjsFabWrap.pjs-fab-dim.fab-menu-open, #pjsFabWrap.pjs-fab-dim.pjs-fab-touch, #pjsFabWrap.pjs-fab-dim:active{opacity:1 !important;}
@@ -3711,9 +3728,29 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
       <div class="hub-stat urgent" data-ffilter="urgent"><div class="num" id="fCntUrgent">0</div><div class="lbl">임박·확인</div></div>
       <div class="hub-stat fridge" data-ffilter="fridge"><div class="num" id="fCntFridge">0</div><div class="lbl">냉장</div></div>
       <div class="hub-stat freezer" data-ffilter="freezer"><div class="num" id="fCntFreezer">0</div><div class="lbl">냉동</div></div>
+      <div class="hub-stat room" data-ffilter="room"><div class="num" id="fCntRoom">0</div><div class="lbl">상온</div></div>
     </div>
 
-    <div class="card">
+<div class="card">
+      <div class="section-head">
+        <h3 class="section-title"><span data-uic="zone_fridge" data-uic-size="20"></span> 냉장고 재고</h3>
+        <span class="section-meta" id="fridgeFoodSpendMeta">이번 달 식비·마트 연동</span>
+      </div>
+      <div class="uic-search-wrap" style="margin-bottom:10px;"><span data-uic="tool_search" data-uic-size="18"></span><input class="input" id="fridgeSearch" type="search" placeholder="재료 이름, 위치, 메모 검색..." style="width:100%;"></div>
+      <div class="pill-row" id="fridgeFilterPills">
+        <button type="button" class="pill-chip" data-ffilter="fridge_veg"><span data-uic="zone_fresh" data-uic-size="16"></span> 신선·야채</button>
+        <button type="button" class="pill-chip" data-ffilter="pantry"><span data-uic="zone_pantry" data-uic-size="16"></span> 소스·양념·실온</button>
+      </div>
+      <div id="fridgeSlotFilterBanner" class="fz-slot-banner" style="display:none;"></div>
+      <div id="fridgeFoodLedgerBox" style="margin-top:10px;"></div>
+
+      <!-- 🧊 v2.0.12 (#37 · 2백) — 검색창 + 재고 목록을 한 세트로 위로 통합 -->
+      <div class="fridge-list-in-card">
+        <div class="fridge-grid" id="fridgeList"></div>
+      </div>
+    </div>
+
+<div class="card">
       <div class="section-head">
         <h3 class="section-title"><span data-uic="tool_cart" data-uic-size="20"></span> 장보기 메모</h3>
         <span class="section-meta" id="shopMeta">0개 남음</span>
@@ -3729,55 +3766,38 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
       <div class="section-head" style="margin-bottom:8px;">
         <h3 class="section-title"><span data-uic="tool_map" data-uic-size="20"></span> 우리집 냉장·식재료 구역 맵</h3>
         <span class="section-meta" id="fridgeZoneMapMeta">칸 탭 = 확대해서 보기 · 빠른 두 번 탭 = 이름 변경</span>
+        <button type="button" class="ghost-btn" id="fridgeMapToggleBtn" aria-expanded="false" aria-controls="fridgeZoneMapBody" style="flex:0 0 auto;padding:5px 10px;font-size:11.5px;font-weight:800;">▸ 펼치기</button>
       </div>
-      <!-- 📷 사진으로 3D 맵 만들기 — 냉장고 문 연 사진 한 장 → fridge_layout 전용 모드로 3D 맞춤 도면 생성 -->
-      <button type="button" id="fridge3dPhotoBtn" style="width:100%;height:44px;margin:0 0 10px;border-radius:13px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E7F4EF);color:#173029;font-family:inherit;font-size:13px;font-weight:800;box-shadow:0 3px 0 #CFE0D8;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 사진으로 3D 맵 만들기 <span style="font-weight:700;font-size:11.5px;color:#4F7B6C;">· 냉장고 문 연 사진 한 장</span></button>
-      <input type="file" id="fridge3dPhotoBtnInput" accept="image/*" hidden>
-      <div class="fz-type-chips" id="fridgeTypeChips">
-        <button type="button" class="fz-type-chip active" data-ftype="4door">4도어</button>
-        <button type="button" class="fz-type-chip" data-ftype="sidemount">양문형</button>
-        <button type="button" class="fz-type-chip" data-ftype="twodoor">2도어 (위아래)</button>
-        <button type="button" class="fz-type-chip" data-ftype="minidoor">1도어 미니(원룸)</button>
-        <button type="button" class="fz-type-chip fz-kimchi-chip" id="fridgeKimchiToggle" aria-pressed="false">+ 김치냉장고</button>
-        <button type="button" class="fz-type-chip fz-kimchi-form-chip" id="fridgeKimchiFormToggle" style="display:none;" aria-pressed="false">🔄 스탠드형(상·중·하)</button>
+      <div id="fridgeZoneMapBody" style="display:none;">
+        <!-- 📷 사진으로 3D 맵 만들기 — 냉장고 문 연 사진 한 장 → fridge_layout 전용 모드로 3D 맞춤 도면 생성 -->
+        <button type="button" id="fridge3dPhotoBtn" style="width:100%;height:44px;margin:0 0 10px;border-radius:13px;border:1px solid #BFD9CE;background:linear-gradient(180deg,#FFFFFF,#E7F4EF);color:#173029;font-family:inherit;font-size:13px;font-weight:800;box-shadow:0 3px 0 #CFE0D8;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 사진으로 3D 맵 만들기 <span style="font-weight:700;font-size:11.5px;color:#4F7B6C;">· 냉장고 문 연 사진 한 장</span></button>
+        <input type="file" id="fridge3dPhotoBtnInput" accept="image/*" hidden>
+        <div class="fz-type-chips" id="fridgeTypeChips">
+          <button type="button" class="fz-type-chip active" data-ftype="4door">4도어</button>
+          <button type="button" class="fz-type-chip" data-ftype="sidemount">양문형</button>
+          <button type="button" class="fz-type-chip" data-ftype="twodoor">2도어 (위아래)</button>
+          <button type="button" class="fz-type-chip" data-ftype="minidoor">1도어 미니(원룸)</button>
+          <button type="button" class="fz-type-chip fz-kimchi-chip" id="fridgeKimchiToggle" aria-pressed="false">+ 김치냉장고</button>
+          <button type="button" class="fz-type-chip fz-kimchi-form-chip" id="fridgeKimchiFormToggle" style="display:none;" aria-pressed="false">🔄 스탠드형(상·중·하)</button>
+        </div>
+        <button type="button" class="fz-flip-btn" id="fridgeTwodoorFlipBtn" aria-pressed="false" style="display:none;">🔄 상·하 전환</button>
+        <div class="fz3-toolbar" id="fridge3dToolbar" role="group" aria-label="3D 냉장고 칸 편집">
+          <span class="fz3-tb-label"><span data-uic="zone_fridge" data-uic-size="16"></span> 3D 칸 편집</span>
+          <select id="fridge3dTarget" class="fz3-select" aria-label="편집할 칸 그룹">
+            <option value="main">본실 선반</option>
+            <option value="door">문짝 칸</option>
+            <option value="freezer">냉동실 칸</option>
+            <option value="drawer">서랍</option>
+          </select>
+          <button type="button" class="fz3-btn" id="fridge3dAddBtn">+칸</button>
+          <button type="button" class="fz3-btn" id="fridge3dDelBtn">-칸</button>
+          <button type="button" class="fz3-btn" id="fridge3dRenameBtn">✏️ 이름</button>
+          <button type="button" class="fz3-btn fz3-reset" id="fridge3dResetBtn" title="AI 맞춤 도면과 추가한 칸을 0으로 되돌려 기본 3D 도면으로 복원 (식재료는 그대로 보존)">↺ 기본 도면</button>
+          <span class="fz3-count" id="fridge3dCount"></span>
+        </div>
+        <div class="fz-map" id="fridgeZoneMap"></div>
       </div>
-      <button type="button" class="fz-flip-btn" id="fridgeTwodoorFlipBtn" aria-pressed="false" style="display:none;">🔄 상·하 전환</button>
-      <div class="fz3-toolbar" id="fridge3dToolbar" role="group" aria-label="3D 냉장고 칸 편집">
-        <span class="fz3-tb-label"><span data-uic="zone_fridge" data-uic-size="16"></span> 3D 칸 편집</span>
-        <select id="fridge3dTarget" class="fz3-select" aria-label="편집할 칸 그룹">
-          <option value="main">본실 선반</option>
-          <option value="door">문짝 칸</option>
-          <option value="freezer">냉동실 칸</option>
-          <option value="drawer">서랍</option>
-        </select>
-        <button type="button" class="fz3-btn" id="fridge3dAddBtn">+칸</button>
-        <button type="button" class="fz3-btn" id="fridge3dDelBtn">-칸</button>
-        <button type="button" class="fz3-btn" id="fridge3dRenameBtn">✏️ 이름</button>
-        <button type="button" class="fz3-btn fz3-reset" id="fridge3dResetBtn" title="AI 맞춤 도면과 추가한 칸을 0으로 되돌려 기본 3D 도면으로 복원 (식재료는 그대로 보존)">↺ 기본 도면</button>
-        <span class="fz3-count" id="fridge3dCount"></span>
-      </div>
-      <div class="fz-map" id="fridgeZoneMap"></div>
     </div>
-
-    <div class="card">
-      <div class="section-head">
-        <h3 class="section-title"><span data-uic="zone_fridge" data-uic-size="20"></span> 냉장고 재고</h3>
-        <span class="section-meta" id="fridgeFoodSpendMeta">이번 달 식비·마트 연동</span>
-      </div>
-      <div class="uic-search-wrap" style="margin-bottom:10px;"><span data-uic="tool_search" data-uic-size="18"></span><input class="input" id="fridgeSearch" type="search" placeholder="재료 이름, 위치, 메모 검색..." style="width:100%;"></div>
-      <div class="pill-row" id="fridgeFilterPills">
-        <button type="button" class="pill-chip active" data-ffilter="all"><span data-uic="zone_all" data-uic-size="16"></span> 전체</button>
-        <button type="button" class="pill-chip" data-ffilter="urgent"><span data-uic="zone_urgent" data-uic-size="16"></span> 임박·확인</button>
-        <button type="button" class="pill-chip" data-ffilter="fridge"><span data-uic="zone_fridge" data-uic-size="16"></span> 냉장실</button>
-        <button type="button" class="pill-chip" data-ffilter="freezer"><span data-uic="zone_freezer" data-uic-size="16"></span> 냉동실</button>
-        <button type="button" class="pill-chip" data-ffilter="fridge_veg"><span data-uic="zone_fresh" data-uic-size="16"></span> 신선·야채</button>
-        <button type="button" class="pill-chip" data-ffilter="pantry"><span data-uic="zone_pantry" data-uic-size="16"></span> 소스·양념·실온</button>
-      </div>
-      <div id="fridgeSlotFilterBanner" class="fz-slot-banner" style="display:none;"></div>
-      <div id="fridgeFoodLedgerBox" style="margin-top:10px;"></div>
-    </div>
-
-    <div class="fridge-grid" id="fridgeList"></div>
 
     <div class="card" id="fridgeConsumedCard" style="display:none;">
       <button type="button" class="btn-soft" id="fridgeConsumedToggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;">
@@ -3792,6 +3812,7 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
         <span>🗑️ 버려진 식재료 · 낭비 비용 (<span id="fCntWaste">0</span>건 · <strong id="fWasteTotalBadge" style="color:var(--red);">0원</strong>)</span>
         <span id="fWasteArrow">▼</span>
       </button>
+      <div id="fridgeWasteQuipBadge" class="gamja-quip-badge" style="display:none;"></div>
       <div id="fridgeWasteSummary" style="font-size:12px;color:var(--quiet);margin-top:8px;"></div>
       <div id="fridgeWasteControls" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;">
         <button type="button" class="ghost-btn" id="fWasteClearPrevBtn" style="padding:4px 9px;font-size:11.5px;">🧹 지난 달 비우기</button>
@@ -4920,7 +4941,7 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
         <label class="field-label" for="fDate">날짜</label>
         <div style="position:relative;">
           <div style="display:flex;gap:6px;align-items:center;">
-            <input class="input" id="fDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" style="flex:1;">
+            <input class="input" id="fDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" style="flex:1;min-width:0;font-variant-numeric:tabular-nums;">
             <button type="button" class="ghost-btn" id="fDateCalBtn" style="height:42px;padding:0 10px;font-size:15px;flex:0 0 auto;">📅</button>
           </div>
           <div id="fDateCalPop" style="display:none;margin-top:6px;"></div>
@@ -5389,6 +5410,14 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
         <button type="button" class="btn-soft" id="openAiRulesBtn" title="학습된 우리집 규칙 보기 · 수정 · 삭제" style="width:100%;height:42px;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;"><span style="display:inline-flex;align-items:center;gap:6px;"><span data-uic="tab_ai_rules" data-uic-size="18"></span>🧠 학습 규칙 보기 · 관리</span><span style="opacity:.6;">›</span></button>
         <div style="font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.5;">자동 학습은 백그라운드에서 계속 동작하고, 여기서 배운 규칙을 확인·수정·삭제할 수 있어요.</div>
       </div>
+      <!-- 🐹 v2.0.12 (#39) — 감자집사 말투 스위치 4종 (1탭 선택 · 말풍선·칭찬·1줄 비유에만 적용 · 경고는 항상 존댓말) -->
+      <div id="gamjaToneSettingBox" style="background:var(--fill);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;line-height:1.35;">🐹 감자집사 말투 <span id="gamjaToneCurrent" style="font-size:11px;font-weight:800;color:var(--accent);">✨ 밝은 비서체</span></div>
+        </div>
+        <div id="gamjaToneGrid" class="gq-tone-grid" role="group" aria-label="감자집사 말투 선택"></div>
+        <div style="font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.5;">말풍선·칭찬·1줄 비유에만 적용돼요. 숫자·오류·이체·약 안내 같은 진지한 경고는 어떤 말투든 항상 또박또박 안내해요.</div>
+      </div>
       <div style="font-size:12.5px;font-weight:800;margin:0 0 8px;color:var(--text);">✏️ 상부 메뉴 이름 · 순서 · 숨김</div>
       <div id="hubNameFields" style="display:grid;gap:8px;margin-bottom:14px;"></div>
       <div id="hubHideHint" style="font-size:11px;color:var(--quiet);margin:-4px 0 10px;line-height:1.45;"></div>
@@ -5547,7 +5576,7 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">Silero VAD (silero_vad.int8.onnx · 208KB) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 1 전 기종 공통 음성 VAD 사양 · 기본 번들 0MB · Tier 1 실제 동작은 Web Audio 에너지 VAD 필터</div></div>
           <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">k2-fsa/sherpa-onnx — GTCRN · Speaker Verification · Silero VAD v5 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">Tier 2~3 선택형 Wi-Fi 팩 카탈로그(기본 번들 0MB · arm64-v8a) · 주변 잡음/TV 제거 · 3초 목소리 지문 화자 구분 · VAD v5 2.22MB</div></div>
           <div class="oss-row oss-row-v202" data-license="Apache-2.0" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ZXing-C++ Android 3.2.3 · CameraX 1.4.1 <span style="font-weight:800;color:#1E5B46;">· Apache License 2.0</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">초고속 바코드(전 기종 공통) · tryHarder/tryInvert 옵션 적용 · 1280×720 KEEP_ONLY_LATEST · 기본 번들 0MB 모델</div></div>
-          <div class="oss-row oss-row-v202" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">pocketjipsa_eye.tflite + labels.txt (2,798개 한국 상품명 NFC · 2차 모델) <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">2차 번들 눈 모델 2,796,056 bytes · SHA 9b710076…b5227 · 원본 이미지·CSV 미포함 · 한국 상품명 2,798종</div></div>
+          <div class="oss-row oss-row-v202" data-license="AI-Hub" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">pocketjipsa_eye.tflite + labels.txt (8,457개 한국 상품명 NFC · 3차 모델) <span style="font-weight:800;color:#1E5B46;">· 한국지능정보사회진흥원(AI-Hub) 사업결과 활용</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">3차 번들 눈 모델 6,146,192 bytes · SHA 86de976e…bb1f · 원본 이미지·CSV 미포함 · 한국 상품명 8,457종</div></div>
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">ko-chrono · eonje · korean-numbers · docscan (원칙/reimplemented) <span style="font-weight:800;color:#1E5B46;">· MIT License</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">한국어 날짜·시간·한글 숫자·문서 흔들림/빛반사/어두움 체크 — 모델 0MB 순수 JS 재구현</div></div>
           <div class="oss-row oss-row-v202" data-license="MIT" style="background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;"><div style="font-size:11.5px;font-weight:900;color:#17231D;">aijacob/uncrinkle (방식) · idiolect-core · semCache · smart-ai-cache (방식) <span style="font-weight:800;color:#1E5B46;">· Apache-2.0 / MIT</span></div><div style="font-size:10.5px;color:var(--quiet);line-height:1.4;">문서 평탄화 전처리(모델 0MB 순수 JS) · Confirmed-Only 음운 개인사전 · 4단 캐시 — 전부 순수 JS 재구현</div></div>
         </div>
@@ -5698,8 +5727,9 @@ html:has(.sheet-backdrop.open) #pjsFabWrap, html:has(.pjs202-backdrop.open) #pjs
         <h3 class="sheet-title" id="houseReportTitle">📸 이번 달 살림 성적표</h3>
         <span class="section-meta" id="houseReportMonthLabel"></span>
       </div>
+      <div id="houseReportQuipBadge" class="gamja-quip-badge" style="display:none;"></div>
       <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--fill);display:flex;justify-content:center;">
-        <img id="houseReportPreviewImg" alt="이번 달 살림 성적표 미리보기" style="display:block;width:100%;height:auto;">
+      <img id="houseReportPreviewImg" alt="이번 달 살림 성적표 미리보기" style="display:block;width:100%;height:auto;">
       </div>
       <div class="sheet-actions">
         <button type="button" class="btn-soft" id="closeHouseReportBtn" style="flex:1 1 0;min-width:0;height:46px;">닫기</button>
@@ -8493,6 +8523,8 @@ window.pjsReturnCleanup = function () {
     $('budgetBarFill').setAttribute('data-tl', budgetTl);
     try { renderTodayActionBar(); } catch (eTa) {}
     try { renderCardTargets(); } catch (eCt) {}
+    // 🐹 v2.0.12 (#39) — 오늘 지출 0원이면 하루 1회 무지출 칭찬 말풍선 (평일 낮 제외 · 기록 3건 이상일 때만)
+    try { if (window.WooriGamjaQuips) WooriGamjaQuips.onLedgerRender({ todayIso: todayIsoStr, monthCount: monthTx.length, todayCount: monthTx.filter(t => t.date === todayIsoStr).length, monthSpent: total }); } catch (eGqZ) {}
     try { renderGamjaTodayStrip(); } catch (eGs0) {}
     try { renderRepeatSuggestion(); } catch (eRp) {}
     try { if (activeHub === 'tax') renderTaxHub(); } catch (eTx) {}
@@ -10109,6 +10141,8 @@ window.pjsReturnCleanup = function () {
         try { render(); } catch (eR9) {}
         try { renderSubsHub(); } catch (eS9) {}
         renderFixedBudgetModal(true);
+        // 🐹 v2.0.12 (#39) — 고정비·구독 해지 한 줄 비유 (1년 환산)
+        try { if (window.WooriGamjaQuips) WooriGamjaQuips.show('subCancel', { force: true, name: String(p.title || '고정비'), amt: Math.max(0, Number(p.amount) || 0) }); } catch (eGqS) {}
       };
 
       const payBtn = document.createElement('button');
@@ -11528,6 +11562,8 @@ window.pjsReturnCleanup = function () {
     const bd = document.getElementById('wasteGaugeBackdrop'); if (bd) bd.classList.remove('open');
     wasteGaugeState = null;
     try { renderFridgeHub(); } catch (e) {}
+    // 🐹 v2.0.12 (#39) — 실제 버린 기록이 생겼을 때만 낭비 비유 말풍선 1회
+    try { if (window.WooriGamjaQuips) WooriGamjaQuips.show('waste', { force: true, item: it.name || '식재료', amt: Math.round((st.fullPrice || 0) * ratio) }); } catch (eGqW) {}
     try {
       if (typeof showUndoToast === 'function') showUndoToast('🗑️ ' + (it.name || '식재료') + ' ' + Math.round(ratio * 100) + '% 버림 처리했어요', () => {
         try { if (newKey) localStorage.removeItem(newKey); } catch (e) {}
@@ -11700,6 +11736,8 @@ window.pjsReturnCleanup = function () {
       saveFridgeItem(it);
       renderFridgeHub();
       if (typeof renderSmartAlertPanel === 'function') renderSmartAlertPanel();
+      // 🐹 v2.0.12 (#39) — 임박 구출·다 먹음 한 줄 칭찬 (8초 안 중복 방지)
+      try { if (window.WooriGamjaQuips && Date.now() - (window.__pjsLastRescueQuipAt || 0) > 8000) { window.__pjsLastRescueQuipAt = Date.now(); WooriGamjaQuips.show('rescue', { force: true, item: name, amt: wasteItemPrice(it) || 0 }); } } catch (eGqR) {}
       try { if (window.WooriAppHooks && WooriAppHooks.undoToast) WooriAppHooks.undoToast('✅ ' + name + ' → 다 먹은 재료로 옮겼어요', undoConsume, 7000, '↩️ 되돌리기'); else if (window.WooriAppHooks && WooriAppHooks.toast) WooriAppHooks.toast('✅ ' + name + ' → 다 먹은 재료로 옮겼어요'); } catch (eTs) {}
       // 📦 재고가 0이 되면 감자가 먼저 최저가를 물어본다
       if (window.WooriGamjaFab && typeof WooriGamjaFab.onStockEmpty === 'function') {
@@ -11886,6 +11924,23 @@ window.pjsReturnCleanup = function () {
     $('fCntUrgent').textContent = urgentItems.length;
     $('fCntFridge').textContent = active.filter(x => x.zone === 'fridge').length;
     $('fCntFreezer').textContent = active.filter(x => x.zone === 'freezer').length;
+    // 🧊 v2.0.12 (#37 · 2백) — 상온(팬트리·실온) 개수도 상단 카드에 표시
+    if ($('fCntRoom')) $('fCntRoom').textContent = active.filter(x => x.zone === 'pantry' || x.zone === 'storage').length;
+    // 🧊 v2.0.12 (#37 · 2백) — 상단 숫자 카드 = 필터(활성 표시) · 3D 구역 맵은 접기/펼치기(기본 접힘)
+    try {
+      document.querySelectorAll('.hub-stat-grid .hub-stat[data-ffilter]').forEach(el => {
+        const on = el.dataset.ffilter === fridgeFilter;
+        el.classList.toggle('active', on); el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const mapOpen = localStorage.getItem('pjs_fridge_map_open_v1') === '1';
+      const mb = $('fridgeZoneMapBody'); if (mb) mb.style.display = mapOpen ? '' : 'none';
+      const mt = $('fridgeMapToggleBtn');
+      if (mt) {
+        mt.textContent = mapOpen ? '▾ 접기' : '▸ 펼치기';
+        mt.setAttribute('aria-expanded', mapOpen ? 'true' : 'false');
+        mt.onclick = () => { try { localStorage.setItem('pjs_fridge_map_open_v1', mapOpen ? '0' : '1'); } catch (e0) {} renderFridgeHub(); };
+      }
+    } catch (eMap12) {}
     renderFridgeZoneMap(active);
     if (fridgeZoomSlot) {
       if (fzSlots.indexOf(fridgeZoomSlot) < 0) closeFridgeZoneZoom();
@@ -11896,18 +11951,31 @@ window.pjsReturnCleanup = function () {
     if ($('fridgeFoodLedgerBox')) $('fridgeFoodLedgerBox').innerHTML = '';
 
     // Shopping checklist
+    // 🧊 v2.0.12 (#37 · 2백) — 빈 칸 정리: 팬트리 '장보기 담기'가 text 로 저장해 빈 줄·'1개 남음' 오류가 났던 문제 원천 수정
+    //   (title ↔ text 통일 · 빈 항목은 자동 정리 · 0개면 깔끔한 1줄 안내)
     const shops = [];
+    let shopBlankKeys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith('shop_')) {
-        try { shops.push(JSON.parse(localStorage.getItem(k))); } catch {}
+        try {
+          const sh = JSON.parse(localStorage.getItem(k) || 'null');
+          if (!sh || typeof sh !== 'object') { shopBlankKeys.push(k); continue; }
+          const ttl = String(sh.title != null ? sh.title : (sh.text != null ? sh.text : '')).trim();
+          if (!ttl) { shopBlankKeys.push(k); continue; }
+          if (sh.title !== ttl) sh.title = ttl;
+          if (sh.id == null) sh.id = k;
+          shops.push(sh);
+        } catch (eSh0) { shopBlankKeys.push(k); }
       }
     }
+    if (shopBlankKeys.length) { try { shopBlankKeys.forEach(k => localStorage.removeItem(k)); } catch (eSh1) {} }
     shops.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.ts || 0) - (a.ts || 0));
-    $('shopMeta').textContent = `${shops.filter(s => !s.done).length}개 남음`;
+    const remainShop = shops.filter(s => !s.done).length;
+    $('shopMeta').textContent = remainShop > 0 ? `${remainShop}개 남음` : (shops.length ? '다 샀어요 ✓' : '0개');
     const shopList = $('shopList');
     if (shops.length === 0) {
-      shopList.innerHTML = '<div style="font-size:13px;color:var(--quiet);padding:4px 0;">장볼 게 아직 없어요. 위 입력창에 적어 두세요!</div>';
+      shopList.innerHTML = '<div style="font-size:12px;color:var(--quiet);padding:2px 0;">장볼 게 없어요 — 위에 적어 두면 여기에 담겨요.</div>';
     } else {
       shopList.innerHTML = shops.map(s => `
         <div class="hub-row">
@@ -11948,6 +12016,7 @@ window.pjsReturnCleanup = function () {
     // Fridge list
     let filtered = active.filter(it => {
       if (fridgeFilter === 'urgent') return getFridgeDday(it).urgent;
+      if (fridgeFilter === 'room') return it.zone === 'pantry' || it.zone === 'storage';
       if (fridgeFilter === 'fridge_veg') return String(it.loc || '') === 'fridge_veg' || (it.zone === 'fridge' && !it.loc);
       if (fridgeFilter !== 'all') return it.zone === fridgeFilter;
       return true;
@@ -12389,6 +12458,7 @@ window.pjsReturnCleanup = function () {
     } else {
       $('fridgeWasteCard').style.display = 'none';
     }
+    try { if (window.WooriGamjaQuips) WooriGamjaQuips.onWasteRender(); } catch (eGq0) {}
   }
 
   $('addShopBtn').onclick = () => {
@@ -12406,6 +12476,7 @@ window.pjsReturnCleanup = function () {
       fridgeFilter = el.dataset.ffilter;
       fridgeSlotFilter = '';
       document.querySelectorAll('#fridgeFilterPills .pill-chip').forEach(c => c.classList.toggle('active', c.dataset.ffilter === fridgeFilter));
+      document.querySelectorAll('.hub-stat-grid .hub-stat[data-ffilter]').forEach(c => { const on = c.dataset.ffilter === fridgeFilter; c.classList.toggle('active', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       renderFridgeHub();
     };
   });
@@ -13027,7 +13098,7 @@ window.pjsReturnCleanup = function () {
         const it = all.find(x => x.id === btn.dataset.pshop);
         if (!it) return;
         const sid = String(Date.now());
-        localStorage.setItem('shop_' + sid, JSON.stringify({ id: sid, text: `${it.name} (팬트리 보충)`, done: false }));
+        localStorage.setItem('shop_' + sid, JSON.stringify({ id: sid, title: `${it.name} (팬트리 보충)`, text: `${it.name} (팬트리 보충)`, done: false }));
         btn.textContent = '✓ 담김!';
         btn.disabled = true;
       };
@@ -14433,7 +14504,19 @@ window.pjsReturnCleanup = function () {
       </div>
     `).join('') : '<div style="font-size:13px;color:var(--quiet);">멤버십 해지 예정일이나 갱신일을 메모해 두세요.</div>';
     $('subNoteList').querySelectorAll('[data-subnote-del]').forEach(b => {
-      b.onclick = () => { localStorage.removeItem(b.dataset.subnoteDel); renderSubsHub(); };
+      b.onclick = () => {
+        const rmN = notes.find(x => x.id === b.dataset.subnoteDel) || null;
+        localStorage.removeItem(b.dataset.subnoteDel);
+        // 🐹 v2.0.12 (#39) — 구독·해지 메모 정리 시 한 줄 비유 (메모에 금액이 있으면 실제 금액 사용)
+        try {
+          if (window.WooriGamjaQuips) {
+            const mtxt = String((rmN && (rmN.desc || '')) || '');
+            const mm = /([0-9][0-9,]*)\s*원/.exec(mtxt);
+            WooriGamjaQuips.show('subCancel', { force: true, name: (rmN && rmN.title) || '구독', amt: mm ? Number(String(mm[1]).replace(/,/g, '')) : 0 });
+          }
+        } catch (eGqS2) {}
+        renderSubsHub();
+      };
     });
   }
 
@@ -23156,6 +23239,13 @@ window.pjsReturnCleanup = function () {
             log[id] = !log[id];
             localStorage.setItem(`med_log_${today}`, JSON.stringify(log));
             renderMedHub();
+            // 🐹 v2.0.12 (#39) — 오늘 등록한 약·영양제를 모두 체크하면 완료 칭찬
+            try {
+              if (log[id] && window.WooriGamjaQuips) {
+                const allDone = items.every(m => !!(log[m.id] || log[m._key]));
+                if (allDone && items.length) WooriGamjaQuips.show('medDone', { force: true, count: items.length });
+              }
+            } catch (eGqM) {}
           };
         });
 
@@ -27979,6 +28069,20 @@ window.pjsReturnCleanup = function () {
       const ach = items.filter(x => x.achieved).length;
       meta.textContent = items.length ? (ach + '/' + items.length + '개 달성 · ' + ym) : '목표를 채우면 체크카드로 전환!';
     }
+    // 🐹 v2.0.12 (#39) — 카드 실적 목표를 새로 달성한 순간 한 줄 축하 (이전 상태 저장과 비교 · 첫 로딩 소음 0)
+    try {
+      const Qc = window.WooriGamjaQuips;
+      if (Qc) {
+        const KT = 'pjs_card_target_ach_v1';
+        let prevAch = {}; try { prevAch = JSON.parse(localStorage.getItem(KT) || '{}') || {}; } catch (e0) { prevAch = {}; }
+        const curAch = {};
+        items.forEach(x => { if (x.achieved) curAch[x.id] = 1; });
+        const hadPrev = Object.keys(prevAch).length > 0;
+        try { localStorage.setItem(KT, JSON.stringify(curAch)); } catch (e1) {}
+        const newly = hadPrev ? items.filter(x => x.achieved && !prevAch[x.id]) : [];
+        if (newly.length) { const nx = newly[0]; Qc.show('goalHit', { force: true, name: nx.name || '카드 실적', amt: Math.max(Number(nx.target) || 0, Number(nx.spent) || 0) }); }
+      }
+    } catch (eGqG) {}
     if (!items.length) {
       // #41947 — 빈 상태 안내는 여기 1곳만 노출(아래 도움말 줄은 숨김)
       const _fh0 = $('cardTargetFootHint'); if (_fh0) _fh0.style.display = 'none';
@@ -29469,6 +29573,8 @@ window.pjsReturnCleanup = function () {
       try { if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} } } catch (e) {}
       await preloadHouseReportCat();
       const s = houseReportSnapshot();
+      // 🐹 v2.0.12 (#39) — 성적표 카드(미리보기) 위 1줄 메모 배지
+      try { if (window.WooriGamjaQuips) { WooriGamjaQuips.paintReportBadge(s); WooriGamjaQuips.show('monthly', { item: '이번 달 살림', amt: Math.max(0, Number(s.remain) > 0 ? Number(s.remain) : Number(s.total) || 0), summaryLine: '총 ' + won(s.total) + '원 정리했어요.', remainTxt: (Number(s.remain) >= 0 ? won(s.remain) + '원' : '초과 ' + won(Math.abs(s.remain)) + '원') }); } } catch (eGqRpt) {}
       const cv = drawHouseReportCanvas(s);
       const dataUrl = cv.toDataURL('image/png');
       let blob = null;
@@ -30075,6 +30181,7 @@ window.pjsReturnCleanup = function () {
 <script src="voice-v202.js"></script>
 <script src="gamja-1229.js"></script>
 <script src="gamja-1230.js"></script>
+<script src="gamja-quips.js"></script>
 <script src="dynamic-icon.js"></script>
 <script src="coupang-banner.js"></script>
 <script>
