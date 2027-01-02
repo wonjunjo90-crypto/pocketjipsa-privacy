@@ -67,10 +67,30 @@
     }
     return false;
   }
+  /* ---------- ①-b 비상품명(가격·중량 숫자만 · 영양성분/주의문/보관문구 · 조사/기호 깨짐) — v2.0.12.1 (#43) ---------- */
+  var NUM_UNIT_RE = /\d[\d,]*(?:\.\d+)?\s*(?:kg|g|mg|mcg|ml|mL|ML|l|L|리터|kcal|cal|kj|%|원|개|입|매|포|팩|봉지|봉|병|캔|통|알|정|캡슐|스푼|cm|mm|m|ea|pk|w|v|mah|gb|tb|hz|인분|인|회|구|조각|쪽|줌|컵|티스푼)/i;
+  var LABEL_ONLY_RE = /^(?:영양\s*정보|영양\s*성분|1일\s*영양\s*성분(?:\s*기준치)?|영양\s*성분\s*기준치|기준치|나트륨|탄수화물|당류|지방|트랜스\s*지방|포화\s*지방|콜레스테롤|단백질|칼로리|열량|비타민|무기질|식이섬유|주의\s*사항|주의\s*문구|주의|보관\s*방법|보관\s*조건|보관\s*문구|보관법|실온\s*보관|냉장\s*보관|냉동\s*보관|개봉\s*후\s*보관|개봉\s*후|유통\s*기한|소비\s*기한|사용\s*기한|제조\s*일(?:자)?|제조\s*연월일|원재료\s*명?|내용량|제조원|판매원|유통\s*전문\s*판매원|품목\s*보고\s*번호|식품\s*유형|포장\s*재질|반품\s*(?:및\s*)?교환|교환\s*장소|소비자\s*상담\s*실?|고객\s*상담\s*센터?|부정\s*[·.\/]?\s*불량\s*식품|가격|금액|중량|총량|원산지|제조국|수입원|내용물|포장|뚜껑|라벨|제품\s*명|상품\s*명|품명|품목|제품|상품|식품)(?:\s*[:：]?\s*[\d,.%()\-\/~a-zA-Z]+)?$/;
+  var PARTICLE_ONLY_RE = /^(?:의|는|은|이|가|을|를|에|에서|으로|로|와|과|도|만|까지|부터|에게|에는|에도|으로는|에서는|이라는|라고|하며|하면|되고|되어|이다|한다|된다|있다|없다|그리고|또는|및)$/;
+  /** 가격·중량 숫자만 · 영양성분/주의문/보관문구 · 단일 조사/특수기호 깨짐처럼 '상품명'이 아닌 글자인가 */
+  function isNonProductName(name) {
+    var raw = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    if (!raw) return true;
+    var compact = raw.replace(/\s+/g, '');
+    if (compact.length < 2) return true;                                    // 짧은 1글자 무의미 문자
+    if (!/[가-힣A-Za-z]/.test(raw)) return true;                            // 숫자·기호만
+    if (/^[^가-힣A-Za-z0-9]+$/.test(raw)) return true;                      // 특수기호 깨짐
+    var leftover = raw.replace(NUM_UNIT_RE, ' ').replace(/[\d\s.,:;()\[\]{}\-~+*\/\\|_'"`^#$@!?%&]+/g, '');
+    if (!/[가-힣A-Za-z]/.test(leftover)) return true;                       // '1,500원' · '100g' · '3.5%' · '500 kcal' — 가격·중량 숫자만
+    if (/^(?:개|입|매|포|팩|봉지?|병|캔|통|알|정|캡슐|스푼|인분|회|구|조각|쪽|줌|컵|리터|그램|키로|킬로|그람)$/.test(leftover)) return true;   // '2개입' 같은 수량 단위 조각
+    if (LABEL_ONLY_RE.test(raw)) return true; // 영양성분·주의사항·보관방법 등 라벨 문구
+    if (PARTICLE_ONLY_RE.test(compact)) return true;                        // 단일 조사·어미 조각
+    return false;
+  }
   /** OCR 잡음·외계어 이름인가 (진짜 상품명이면 false) */
   function isGarbageName(name) {
     var raw = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
     if (!raw) return true;
+    if (isNonProductName(raw)) return true;                               // v2.0.12.1 (#43) 비상품명 사전 필터
     if (hasCompatJamo(raw)) return true;                                   // 자모 깨짐(ㄱㄴㄷ 조각)
     if (/[^\s]{1,}/.test(raw) && /(.)\1{3,}/.test(raw)) return true;        // 같은 글자 4번↑
     var compact = raw.replace(/\s+/g, '');
@@ -327,6 +347,7 @@
     naturalness: naturalness,
     mixedLatinGarbage: mixedLatinGarbage,
     isGarbageName: isGarbageName,
+    isNonProductName: isNonProductName,
     cleanName: cleanName,
     textQuality: textQuality,
     effectiveOcrConfidence: effectiveOcrConfidence,

@@ -522,7 +522,15 @@
       var toneTail = ({ bright: ' 정리했어요.', nya: ' 냥냥~ 🐾', butler: ' 정리했사옵니다.', friend: ' 정리 끝.' })[tone] || '';
       core = toneLead + sumShort + toneTail;
     }
-    var text = opts.compact ? core : [chosen.intro, core, chosen.ending].filter(Boolean).join(' ');
+    // 🐾 v2.0.12.1 (#43) — 같은 호칭이 도입어·본문에 연달아 두 번 나오지 않게 ("주인아~ … 주인아!!" 중복 호칭 제거)
+    var introTxt = chosen.intro || '';
+    var coreTxt = core || '';
+    ['주인아', '주인님'].forEach(function (voc) {
+      if (coreTxt.indexOf(voc) === 0 && introTxt.indexOf(voc) === 0) {
+        introTxt = introTxt.replace(new RegExp('^' + voc + '[!~,\\s.]*'), '').trim();
+      }
+    });
+    var text = opts.compact ? core : [introTxt, coreTxt, chosen.ending].filter(Boolean).join(' ');
     // 최근 노출 ID 저장 (중복 방지 로테이션)
     if (opts.avoidRecent !== false) {
       var rec = readRecent(); rec.push(chosen.id); if (rec.length > 30) rec = rec.slice(-30); writeRecent(rec);
